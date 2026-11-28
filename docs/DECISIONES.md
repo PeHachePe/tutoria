@@ -3003,3 +3003,30 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Consecuencias:** ningún formulario de la aplicación devuelve ya errores desde la acción. Si uno nuevo necesita poner un error del servidor bajo un campo concreto (un correo repetido que solo sabe el servidor), puede devolverlo con `fieldTree`, porque ese sí se corrige editando el campo.
 
 **Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
+
+## D-101 · Los e2e contra Supabase local, con su propio script, la base desde la semilla y un alumno por test (28/11/2026, propuesta)
+
+**Contexto:** el 7.1a2 escribe los primeros e2e contra Supabase local (filas 2.2 y 2.3 de `E2E-PENDIENTES.md`), los únicos que ven juntas la aplicación y la base: RLS, disparadores, las Edge Functions y la ejecución real del código. Los e2e de siempre van contra la versión `demo`, con los datos simulados, y cada uno empieza de cero con su propio `localStorage`. Contra Supabase, todos comparten una sola base, y lo que escribe uno (una entrega, el aviso aceptado, las ejecuciones que cuenta el límite) lo ve el siguiente. El 7.1b reutilizará esto para el docente.
+
+**Decisión:**
+
+- Un proyecto `local` de Playwright (`e2e/local/`) que solo se lanza con `npm run e2e:local` (`scripts/e2e-local.mjs`, en Node, igual en macOS y Windows). El script comprueba que Supabase está arrancado, hace `supabase db reset`, espera a que Auth responda (el reinicio lo para, y con la compilación en la caché el primer test llegaba antes) y lanza Playwright con `E2E_TARGET=local`.
+- Con esa variable, la configuración compila `--configuration local` en `dist/local` y la sirve en el puerto 4301 con `serve:demo`, que ahora acepta la carpeta. `npm run e2e` no cambia y sigue sin depender de Docker.
+- Cada test entra con un alumno distinto de 1.º DAW A (`LOCAL_STUDENTS`), para que en paralelo no se pisen.
+- Los escenarios que tienen que funcionar con las dos versiones de los datos (dos pestañas, la sesión cerrada en otra pestaña o caducada y el borrador sin red) se escriben una vez (`e2e/support/tab-and-session-tests.ts`) y cada versión pone cómo los provoca: la barra de desarrollo con los datos simulados, y la red del navegador (`page.route`) contra Supabase.
+- Un trabajo `e2e-local` en el CI que arranca Supabase en el propio runner, porque Supabase necesita el Docker de la máquina y no cabe en la imagen de Playwright (D-048).
+
+**Alternativas:**
+
+- **Un servidor web para cada versión en la configuración de siempre:** compilaría las dos versiones en cada `npm run e2e`, aunque solo se use una.
+- **Sin `db reset`, con datos que se limpian al acabar:** depende de que cada test deshaga lo suyo, y un test que falla a medias deja la base sucia para el siguiente.
+- **Un solo alumno para todos los tests:** obligaría a ejecutarlos en serie, y el límite de diez ejecuciones por minuto los mezclaría.
+
+**Consecuencias:**
+
+- `npm run e2e:local` borra lo que haya en la base local. Lo avisan su cabecera y el `CLAUDE.md`.
+- El CI tarda unos minutos más en ese trabajo, en paralelo con los otros.
+- Un test local que necesite un alumno sin tocar coge uno nuevo de `LOCAL_STUDENTS`: quedan una docena sin usar en la clase.
+- Dos ejecuciones de Playwright a la vez en la misma carpeta se pisan, porque cada una vacía `test-results/` al empezar. No es nuevo, pero ahora hay dos comandos: uno cada vez.
+
+**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.

@@ -89,7 +89,7 @@ Que el alumno resuelva un ejercicio en una sola pantalla: lee el enunciado y los
 ## Criterios de aceptación
 
 - [ ] Abrir un ejercicio crea el intento o recupera el que ya existe (el estado del chip coincide con el del catálogo).
-- [ ] Lucía Martín ve el enunciado y los 4 ejemplos del ejercicio 3, con «Y 1 comprobación oculta».
+- [ ] Lucía Martín ve el enunciado y los 4 ejemplos del ejercicio 3, con «Y 2 comprobaciones ocultas».
 - [ ] Un ejercicio no asignado muestra el estado sin acceso con «Volver a los ejercicios».
 - [ ] Dos columnas desde 768 px y pestañas por debajo, sin desplazar la página a 375 × 667, 768 × 1024 y 1280 × 720.
 - [ ] El enunciado se pliega y el código ocupa el espacio.
