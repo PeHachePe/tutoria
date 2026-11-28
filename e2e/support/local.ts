@@ -1,0 +1,82 @@
+import { expect, type Page, type Response } from '@playwright/test';
+
+import { MOCK_PASSWORD } from '../../src/app/data/mock/fixtures/users';
+
+/** The API of local Supabase (environment.local.ts): what a cut network stops reaching. */
+export const LOCAL_API = 'http://127.0.0.1:55321';
+
+/**
+ * Students of 1.º DAW A for the tests against local Supabase, one per test: they run in parallel on
+ * one database, so no two tests touch the same attempts (or count runs against the same limit).
+ * Lucía stays for the smoke test, which signs in with her demo account.
+ */
+export const LOCAL_STUDENTS = {
+  smoke: 'lucia.martin@tutoria.test',
+  /** Hugo asked for hints in several exercises: the catalog counts them from tutor_interaction. */
+  hints: 'hugo.sanchez@tutoria.test',
+  twoTabs: 'carmen.navarro@tutoria.test',
+  twoTabsAxe: 'sofia.morales@tutoria.test',
+  signOutElsewhere: 'iker.etxeberria@tutoria.test',
+  draft: 'valentina.castro@tutoria.test',
+  expired: 'adrian.lopez@tutoria.test',
+  typicalMistake: 'nerea.torres@tutoria.test',
+  infiniteLoop: 'omar.elidrissi@tutoria.test',
+  rateLimit: 'paula.romero@tutoria.test',
+  submitted: 'marc.puig@tutoria.test',
+} as const;
+
+/** Fills in the login form: the seed accounts of local Supabase share the test password. */
+export async function fillSignIn(page: Page, email: string): Promise<void> {
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(MOCK_PASSWORD);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+/**
+ * Signs a seed student in from the login, accepts the notice on the registered data and skips the
+ * welcome of the guided help: no student of the seed has seen them yet (D-041, 7.0a).
+ */
+export async function signInLocal(page: Page, email: string): Promise<void> {
+  await page.goto('/login');
+  await fillSignIn(page, email);
+  await acceptDataNotice(page);
+  await skipWelcome(page);
+}
+
+/** Whether a response is the write of a table of local Supabase, not a read. */
+function isWriteOf(table: string) {
+  return (response: Response) =>
+    response.url().startsWith(`${LOCAL_API}/rest/v1/${table}`) &&
+    response.request().method() !== 'GET';
+}
+
+/**
+ * «Entendido» in the notice on the registered data, once the catalog shows it, and the wait until
+ * Supabase records it: a navigation right after would cancel the write, and the notice would show
+ * again on the next page.
+ */
+export async function acceptDataNotice(page: Page): Promise<void> {
+  const notice = page.getByRole('dialog', { name: 'Antes de empezar: tus datos' });
+  await expect(notice).toBeVisible();
+  const recorded = page.waitForResponse(isWriteOf('app_user'));
+  await notice.getByRole('button', { name: 'Entendido' }).click();
+  await expect(notice).toBeHidden();
+  expect((await recorded).ok()).toBe(true);
+}
+
+/** «Saltar la bienvenida» of the guided help, and the wait until Supabase records it. */
+export async function skipWelcome(page: Page): Promise<void> {
+  const recorded = page.waitForResponse(isWriteOf('user_guide_state'));
+  await page.getByRole('button', { name: 'Saltar la bienvenida' }).click();
+  expect((await recorded).ok()).toBe(true);
+}
+
+/**
+ * Cuts the network to local Supabase, as a lost connection would: the page itself keeps loading
+ * from its own server, so a reload still works. Returns what brings it back.
+ */
+export async function cutLocalApi(page: Page): Promise<() => Promise<void>> {
+  const pattern = `${LOCAL_API}/**`;
+  await page.route(pattern, (route) => route.abort('internetdisconnected'));
+  return () => page.unroute(pattern);
+}

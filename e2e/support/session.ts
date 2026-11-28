@@ -27,7 +27,7 @@ export const USERS = {
 } as const;
 
 /** localStorage keys of the mock data (data/mock/mock-db.ts and mock-network.ts). */
-const DB_KEY = 'tutoria.mock-db';
+export const MOCK_DB_KEY = 'tutoria.mock-db';
 const SESSION_KEY = 'tutoria.mock-session';
 const LATENCY_KEY = 'tutoria.mock-latency';
 
@@ -119,7 +119,7 @@ export async function startAs(
       if (database) localStorage.setItem(dbKey, database);
     },
     {
-      dbKey: DB_KEY,
+      dbKey: MOCK_DB_KEY,
       sessionKey: SESSION_KEY,
       latencyKey: LATENCY_KEY,
       userId,
