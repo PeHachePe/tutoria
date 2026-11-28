@@ -94,6 +94,7 @@
               ]
             },
             "local": {
+              "outputPath": "dist/local",
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
