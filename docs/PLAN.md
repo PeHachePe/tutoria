@@ -904,6 +904,11 @@ export class LoginPage {
   private readonly auth = inject(AuthStore);
 
   protected readonly model = signal({ email: '', password: '' });
+  /** Why the last sign-in failed; gone as soon as a field changes. */
+  protected readonly failure = linkedSignal<unknown, string | null>({
+    source: this.model,
+    computation: () => null,
+  });
   protected readonly loginForm = form(
     this.model,
     (path) => {
@@ -914,9 +919,9 @@ export class LoginPage {
     {
       submission: {
         action: async (field) => {
+          this.failure.set(null);
           const result = await this.auth.signIn(field().value());
-          if (result.ok) return;
-          return { kind: 'serverError', message: 'Correo o contraseña incorrectos' };
+          if (!result.ok) this.failure.set('Correo o contraseña incorrectos');
         },
         // Focus management: move the focus to the first invalid field
         onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
@@ -938,8 +943,8 @@ En la plantilla:
     }
   </mat-form-field>
 
-  @if (loginForm().errors()[0]; as error) {
-    <p role="alert">{{ error.message }}</p>
+  @if (failure(); as message) {
+    <p role="alert">{{ message }}</p>
   }
 
   <button matButton="filled" type="submit" [disabled]="loginForm().submitting()">
@@ -948,7 +953,7 @@ En la plantilla:
 </form>
 ```
 
-Los campos de Material se integran con Signal Forms y deciden cuándo mostrar `<mat-error>` según el estado del campo. El error del servidor queda en el formulario y se anuncia con `role="alert"`. Las clases de Tailwind solo colocan (`w-full`); el aspecto del campo y del botón lo da el tema. Las listas, como las pruebas de un ejercicio, se validan con `applyEach`. `submit()` solo se llama a mano cuando no hay un `<form>` que enviar, como en un asistente de varios pasos.
+Los campos de Material se integran con Signal Forms y deciden cuándo mostrar `<mat-error>` según el estado del campo. El error del servidor va a su propia señal (`failure`) y se anuncia con `role="alert"`; no se devuelve desde la acción, porque un error devuelto deja el formulario inválido hasta que cambia un campo y el botón ya no reenvía los mismos datos, lo que impide reintentar tras perder la red (D-100). Las clases de Tailwind solo colocan (`w-full`); el aspecto del campo y del botón lo da el tema. Las listas, como las pruebas de un ejercicio, se validan con `applyEach`. `submit()` solo se llama a mano cuando no hay un `<form>` que enviar, como en un asistente de varios pasos.
 
 Los bloques de plantilla de este documento van marcados como `angular`, no como `html`: así Prettier los formatea con el parser de Angular y respeta `@if` y `@for`.
 

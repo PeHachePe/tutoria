@@ -61,13 +61,13 @@
           }
         </mat-form-field>
 
-        @if (loginForm().errors()[0]; as error) {
+        @if (failure(); as message) {
           <p
             role="alert"
             class="mb-4 flex items-start gap-2 rounded-lg bg-error-container p-3 text-body-medium text-on-error-container"
           >
             <mat-icon>error</mat-icon>
-            <span>{{ error.message }}</span>
+            <span>{{ message }}</span>
           </p>
         }
 

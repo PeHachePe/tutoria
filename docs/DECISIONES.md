@@ -2988,3 +2988,18 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Consecuencias:** se ejecuta al cerrar la PEC3 y la PEC4, y su resultado se publica y se enlaza desde el README entonces (`PENDIENTES.md`). El manual de usuario se cuenta en las cifras; sus PDF siguen en `docs/manual/`.
 
 **Aprobación:** el autor eligió el tablero y la presentación entre los prototipos, pidió la revisión del tono y aprobó el guion de las láminas. Lo técnico, por delegación del autor.
+
+## D-100 · El error del servidor de un formulario va a su propia señal, no de vuelta al formulario (28/11/2026, propuesta)
+
+**Contexto:** los e2e del acceso del 7.1a1 destaparon que, tras «No hay conexión» o «Demasiados intentos», pulsar «Entrar» otra vez con los mismos datos no hacía nada. En Signal Forms, un error devuelto por la acción de `submission` es un error del formulario hasta que cambia un campo, y `submit()` no ejecuta la acción con el formulario inválido. Con una contraseña incorrecta se nota poco, porque se corrige; con un fallo pasajero, lo natural es reintentar sin tocar nada. Los diálogos de la aplicación ya hacían otra cosa: guardan el fallo en una señal `failure` y la acción devuelve `undefined`.
+
+**Decisión:** el acceso sigue a los diálogos. El fallo va a `failure`, un `linkedSignal` del modelo que vuelve a `null` en cuanto cambia un campo (como hacía el error devuelto), y la acción lo borra al empezar. La alerta lo lee de ahí. El §4.6 del plan cambia su ejemplo.
+
+**Alternativas:**
+
+- **`ignoreValidators: 'all'`:** dejaría enviar también con los campos vacíos.
+- **Devolver el error solo cuando no es pasajero:** dos caminos para lo mismo, y el alumno tampoco entiende por qué a veces el botón no responde.
+
+**Consecuencias:** ningún formulario de la aplicación devuelve ya errores desde la acción. Si uno nuevo necesita poner un error del servidor bajo un campo concreto (un correo repetido que solo sabe el servidor), puede devolverlo con `fieldTree`, porque ese sí se corrige editando el campo.
+
+**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.

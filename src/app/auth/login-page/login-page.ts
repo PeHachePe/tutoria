@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { email, form, FormField, FormRoot, required, submit } from '@angular/forms/signals';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
@@ -74,6 +74,11 @@ export class LoginPage {
   });
 
   protected readonly model = signal({ email: '', password: '' });
+  /** Why the last sign-in failed, as an alert of the form; gone as soon as a field changes. */
+  protected readonly failure = linkedSignal<unknown, string | null>({
+    source: this.model,
+    computation: () => null,
+  });
   protected readonly loginForm = form(
     this.model,
     (path) => {
@@ -89,10 +94,15 @@ export class LoginPage {
     },
     {
       submission: {
+        // The failure goes to its own signal, as in the dialogs, not back to the form: an error
+        // returned here would leave the form invalid until a field changes, and «Entrar» could not
+        // send the same data again after losing the network (step 7.1a1)
         action: async (field) => {
+          this.failure.set(null);
           const result = await this.auth.signIn(field().value());
           if (!result.ok) {
-            return { kind: 'server', message: signInErrorMessage(result.error) };
+            this.failure.set(signInErrorMessage(result.error));
+            return undefined;
           }
           // Still submitting until the next page shows, so the button keeps saying "Entrando…"
           await this.router.navigateByUrl(afterSignInPath(this.redirect()));
