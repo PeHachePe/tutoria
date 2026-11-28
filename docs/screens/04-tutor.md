@@ -115,7 +115,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - El nivel se dice con texto, no solo con los escalones.
 - Los botones deshabilitados siguen enfocables (`disabledInteractive`).
 - La pestaña con aviso se llama «Tutor, respuesta nueva».
-- La mascota flotante es un botón «Abrir el tutor» / «Cerrar el tutor» con `aria-expanded` y `aria-controls` al panel. Plegado, la respuesta nueva se anuncia con su propia región `aria-live`, porque la del panel no está en la página.
+- La mascota flotante es un botón «Abrir el tutor» / «Cerrar el tutor» con `aria-expanded` y `aria-controls` al panel. Con el punto de una respuesta sin ver, se llama «Abrir el tutor, respuesta nueva», como la pestaña del móvil: el punto solo se ve (7.1a3). Plegado, la respuesta nueva se anuncia con su propia región `aria-live`, porque la del panel no está en la página.
 - El bocadillo no roba el foco en ninguno de sus estados. «Pensando» se anuncia una vez («El tutor está pensando…») y la respuesta, una vez y completa, en esa misma región (`polite`): una intervención nunca interrumpe al lector de pantalla. El bocadillo es un botón «Abrir el tutor: » seguido de lo que dice (su nombre va explícito, para que no se pierdan los espacios entre el texto y el código), y «Cerrar el aviso», otro botón, los dos alcanzables con el teclado después de la mascota. «Pensando» no tiene botones: la mascota abre el tutor.
 - El atajo se llama «Pregúntale al tutor por qué falla el ejemplo N», para distinguir los de cada fila.
 - La voz no sustituye a nada: todo lo que el tutor dice está escrito y todo lo que se puede hacer hablando se puede hacer con el teclado (RF-08). Las regiones `aria-live` siguen igual con la voz activada; los ajustes avisan de que con un lector de pantalla no hace falta activarla.
@@ -126,17 +126,17 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 
 ## Criterios de aceptación
 
-- [ ] Conversación completa subiendo del nivel 1 al 3, con la etiqueta de cada nivel y el medidor al día.
-- [ ] Pedir la solución («Dame la solución») obtiene una pregunta de vuelta y queda registrado como elusión.
-- [ ] Recargar conserva la conversación y el nivel.
-- [ ] Un fallo de red a mitad de respuesta muestra el aviso y «Reintentar» la recupera sin perder la pregunta.
-- [ ] Un intento entregado muestra su conversación sin poder preguntar.
-- [ ] En el móvil, el punto de la pestaña «Tutor» aparece con una respuesta nueva y se va al abrirla.
-- [ ] El tutor pasa de fijo a flotante y de vuelta, y se recuerda al recargar; flotante, se abre con el foco en la pregunta y se minimiza con el botón, la mascota o Esc, con el foco de vuelta en la mascota.
-- [ ] Plegado, una respuesta nueva asoma en el bocadillo, se anuncia y abre el tutor.
+- [x] Conversación completa subiendo del nivel 1 al 3, con la etiqueta de cada nivel y el medidor al día.
+- [x] Pedir la solución («Dame la solución») obtiene una pregunta de vuelta y queda registrado como elusión.
+- [x] Recargar conserva la conversación y el nivel.
+- [x] Un fallo de red a mitad de respuesta muestra el aviso y «Reintentar» la recupera sin perder la pregunta.
+- [x] Un intento entregado muestra su conversación sin poder preguntar.
+- [x] En el móvil, el punto de la pestaña «Tutor» aparece con una respuesta nueva y se va al abrirla.
+- [x] El tutor pasa de fijo a flotante y de vuelta, y se recuerda al recargar; flotante, se abre con el foco en la pregunta y se minimiza con el botón, la mascota o Esc, con el foco de vuelta en la mascota.
+- [x] Plegado, una respuesta nueva asoma en el bocadillo, se anuncia y abre el tutor.
 - [ ] Ejecutar con todo superado lanza la fiesta, y volver a ejecutar sin romper nada, aplausos; mejorar lanza el ánimo; con fallos no sale nada.
 - [ ] Cada respuesta nueva lanza su reacción con su emoji y mueve la mascota; dos seguidas se suman sin cortarse; sin «Emojis animados», los mismos emojis estáticos; reducidas, su emoji pequeño; desactivadas, nada; con «reducir movimiento», su emoji se desvanece sin moverse.
-- [ ] axe sin infracciones en claro y oscuro, con conversación, vacía, cargando, con error y entregada.
+- [ ] axe sin infracciones en claro y oscuro, con conversación, vacía, cargando, con error y entregada. Hecho en el 7.1a3 salvo «con error al cargar la conversación», que la barra de desarrollo no provoca de forma fiable (`E2E-PENDIENTES.md`).
 - [x] «¿Cuántos me quedan?» responde con los datos del alumno y dice «Ha consultado tu progreso»; «pon el modo oscuro» lo aplica con «Deshacer»; «ponme el siguiente» deja el botón (2.5e).
 - [x] «Arréglame el código» con un `retrun` deja «Aplicar la corrección» con «Línea 5: retrun → return»; «formatéalo», «ejecuta las pruebas» y «entrégalo» dejan su botón y dicen qué pasó; sin despiste, no hay arreglo (2.5f, con datos simulados).
 - [x] Tres ejecuciones seguidas con la misma prueba fallando traen una intervención con «El tutor te escribe»; no se repite hasta otros tres fallos ni antes de tres minutos, y recargar no la repite (6.2b).
@@ -147,7 +147,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - [x] Plegado, «Pregúntale al tutor» enseña «pensando» y después la respuesta sin mover el foco; una intervención entra sin «pensando»; «Cerrar el aviso» deja el punto (6.2d).
 - [x] El atajo sale solo en los ejemplos visibles que fallan y en el móvil cambia a la pestaña «Tutor» (6.2d).
 - [x] Una intervención de ayuda reacciona en reducido y un logro, completo (6.2d).
-- [ ] axe sin infracciones en claro y oscuro con el bocadillo en «pensando», con respuesta y con error (6.2d).
+- [x] axe sin infracciones en claro y oscuro con el bocadillo en «pensando», con respuesta y con error (6.2d).
 - [x] Con la voz activada, «Escuchar» dice la respuesta frase a frase sin leer el código, con la voz elegida o la más natural, y «Parar» (bajo la respuesta o en la cabecera) la calla (6.1a).
 - [x] Con la voz desactivada no aparece ningún control de voz ni se descarga su código (6.1a).
 - [x] «Dictar» escribe en el campo lo que se dice sin borrar lo escrito y no envía nada; sin permiso para el micrófono, el aviso dice qué hacer y se puede seguir escribiendo (6.1b).
