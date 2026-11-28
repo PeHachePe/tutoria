@@ -1044,7 +1044,10 @@ describe('WorkspacePage', () => {
   describe('floating tutor', () => {
     afterEach(() => localStorage.clear());
 
-    const mascot = () => screen.getByRole('button', { name: /^(Abrir|Cerrar) el tutor$/ });
+    const mascot = () =>
+      screen.getByRole('button', {
+        name: /^(Abrir el tutor(, respuesta nueva)?|Cerrar el tutor)$/,
+      });
     const question = () => screen.getByRole('textbox', { name: 'Pregunta al tutor' });
 
     async function expand(): Promise<void> {
@@ -1336,6 +1339,8 @@ describe('WorkspacePage', () => {
         expect(announced()).not.toContain('Mira el bucle.');
         expect(dot()).toBeTruthy();
         expect(document.activeElement).toBe(mascot());
+        // The dot is only drawn: the name of the mascot says it too
+        expect(mascot().getAttribute('aria-label')).toBe('Abrir el tutor, respuesta nueva');
 
         await tutor.requestHint();
         await fixture.whenStable();
@@ -1846,7 +1851,10 @@ describe('WorkspacePage', () => {
   describe('call with the tutor (6.1c)', () => {
     afterEach(() => localStorage.clear());
 
-    const mascot = () => screen.getByRole('button', { name: /^(Abrir|Cerrar) el tutor$/ });
+    const mascot = () =>
+      screen.getByRole('button', {
+        name: /^(Abrir el tutor(, respuesta nueva)?|Cerrar el tutor)$/,
+      });
 
     /** Turns the voice on, calls and lets «Te escucho» end: the microphone is open. */
     async function renderCalling(setup: Setup = {}) {

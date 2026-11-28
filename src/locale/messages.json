@@ -1313,6 +1313,7 @@
     "workspace.codeWidth": "Ancho del código",
     "workspace.openTutor": "Abrir el tutor",
     "workspace.closeTutor": "Cerrar el tutor",
+    "workspace.openTutorUnread": "Abrir el tutor, respuesta nueva",
     "tutor.bubble.thinking": "El tutor está pensando…",
     "workspace.back": "Volver a los ejercicios",
     "workspace.backTooltip": "Volver a los ejercicios",

@@ -228,6 +228,7 @@
     "tutor.float": "Fes flotant el tutor",
     "tutor.fix": "Fixa el tutor a la dreta",
     "workspace.openTutor": "Obre el tutor",
+    "workspace.openTutorUnread": "Obre el tutor, resposta nova",
     "workspace.closeTutor": "Tanca el tutor",
     "dataNotice.title": "Abans de començar: les teves dades",
     "dataNotice.recorded": "Mentre treballes, TutorIA desa el teu codi, la conversa amb el tutor, les proves que executes, les pistes que demanes, quan enganxes codi i quan surts de la pantalla de treball.",

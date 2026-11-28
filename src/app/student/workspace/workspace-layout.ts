@@ -227,6 +227,13 @@ export class WorkspaceLayout {
   protected readonly tutorOpen = signal(false);
   protected readonly openTutorLabel = $localize`:@@workspace.openTutor:Abrir el tutor`;
   protected readonly closeTutorLabel = $localize`:@@workspace.closeTutor:Cerrar el tutor`;
+  /** The dot of an answer not seen yet is only drawn: its name says it too, as the phone tab's. */
+  protected readonly toggleName = computed(() => {
+    if (this.tutorOpen()) return this.closeTutorLabel;
+    return this.tutorUnread()
+      ? $localize`:@@workspace.openTutorUnread:Abrir el tutor, respuesta nueva`
+      : this.openTutorLabel;
+  });
   private readonly tutorToggle = viewChild<ElementRef<HTMLElement>>('tutorToggle');
   /** The open floating tutor; the column one is not there while the tutor floats. */
   private readonly floatingPanel = viewChild<TutorPanel>('floatingPanel');

@@ -228,6 +228,7 @@
     "tutor.float": "Float the tutor",
     "tutor.fix": "Dock the tutor on the right",
     "workspace.openTutor": "Open the tutor",
+    "workspace.openTutorUnread": "Open the tutor, new answer",
     "workspace.closeTutor": "Close the tutor",
     "dataNotice.title": "Before you start: your data",
     "dataNotice.recorded": "While you work, TutorIA saves your code, the conversation with the tutor, the tests you run, the hints you ask for, when you paste code and when you leave the workspace.",

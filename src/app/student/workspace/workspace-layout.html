@@ -177,7 +177,7 @@
         class="relative grid size-16 place-items-center rounded-full bg-primary-container shadow-lg outline-offset-2 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
         aria-controls="floating-tutor"
         [attr.aria-expanded]="tutorOpen()"
-        [attr.aria-label]="tutorOpen() ? closeTutorLabel : openTutorLabel"
+        [attr.aria-label]="toggleName()"
         [matTooltip]="tutorOpen() ? closeTutorLabel : openTutorLabel"
         matTooltipPosition="before"
         (click)="toggleTutor()"
