@@ -16,7 +16,7 @@ export type SimulatedFailure =
  * from the dev toolbar of the `demo` build, which is then closed so it covers nothing.
  */
 export async function failNextRequest(page: Page, failure: SimulatedFailure): Promise<void> {
-  const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo' });
+  const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo', exact: true });
   await toggle.click();
   await page.getByRole('combobox', { name: 'Fallar la siguiente petición' }).click();
   await page.getByRole('option', { name: failure, exact: true }).click();

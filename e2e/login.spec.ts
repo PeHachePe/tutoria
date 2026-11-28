@@ -1,10 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { A11Y, expectNoAxeViolations } from './support/axe';
-import { startAs } from './support/session';
+import { failNextRequest, type SimulatedFailure } from './support/dev-toolbar';
+import { expectNoPageScroll, VIEWPORTS } from './support/layout';
+import { SLOW_LATENCY, startAs, USERS } from './support/session';
 
 /** Test password of every seed user (data/mock/fixtures/users.ts). */
 const PASSWORD = 'tutoria';
+
+/** Lucía, the student of the demo accounts (USERS.student). */
+const STUDENT_EMAIL = 'lucia.martin@tutoria.test';
 
 async function signIn(page: Page, email: string, password: string): Promise<void> {
   await page.getByLabel('Correo').fill(email);
@@ -35,7 +40,7 @@ test.describe('acceso', () => {
     await expect(page.getByText('Introduce tu correo')).toBeVisible();
     await expectNoAxeViolations(page, 'errores de los campos');
 
-    await signIn(page, 'lucia.martin@tutoria.test', 'otra');
+    await signIn(page, STUDENT_EMAIL, 'otra');
     await expect(page.getByRole('alert')).toHaveText(/Correo o contraseña incorrectos/);
     await expectNoAxeViolations(page, 'error del servidor');
 
@@ -46,7 +51,7 @@ test.describe('acceso', () => {
   });
 
   for (const [role, email, home] of [
-    ['alumna', 'lucia.martin@tutoria.test', '/alumno'],
+    ['alumna', STUDENT_EMAIL, '/alumno'],
     ['docente', 'marta.ibanez@tutoria.test', '/docente/en-vivo'],
     ['administración', 'admin@tutoria.test', '/admin/usuarios'],
   ] as const) {
@@ -68,7 +73,7 @@ test.describe('acceso', () => {
   test('una contraseña incorrecta no dice si la cuenta existe; una desactivada, sí (D-041)', async ({
     page,
   }) => {
-    await signIn(page, 'lucia.martin@tutoria.test', 'otra');
+    await signIn(page, STUDENT_EMAIL, 'otra');
     await expect(page.getByRole('alert')).toHaveText(/Correo o contraseña incorrectos/);
 
     await page.getByLabel('Correo').fill('raul.medina@tutoria.test');
@@ -81,7 +86,7 @@ test.describe('acceso', () => {
   });
 
   test('se usa con el teclado: Intro envía el formulario', async ({ page }) => {
-    await page.getByLabel('Correo').fill('lucia.martin@tutoria.test');
+    await page.getByLabel('Correo').fill(STUDENT_EMAIL);
     await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
     await page.getByLabel('Contraseña', { exact: true }).press('Enter');
 
@@ -93,27 +98,60 @@ test.describe('acceso', () => {
     // One student per class, as their classes study different subjects (2.5c)
     await expect(page.getByRole('menuitem', { name: /Alumna/ })).toHaveCount(2);
 
-    await page.getByRole('menuitem', { name: /Docente/ }).click();
+    // «Docente», not «Docente sin clases» (7.0b1): the one who has classes
+    await page.getByRole('menuitem', { name: /^Docente(?! sin clases)/ }).click();
 
     await expect(page).toHaveURL('/docente/en-vivo');
   });
 
   test('cabe en la pantalla sin scroll en móvil, tablet y escritorio', async ({ page }) => {
-    for (const { width, height } of [
-      { width: 375, height: 667 },
-      { width: 768, height: 1024 },
-      { width: 1280, height: 720 },
-    ]) {
+    for (const { name, width, height } of VIEWPORTS) {
       await page.setViewportSize({ width, height });
-      const overflow = await page.evaluate(() => {
-        const root = document.documentElement;
-        return {
-          x: root.scrollWidth - root.clientWidth,
-          y: root.scrollHeight - root.clientHeight,
-        };
-      });
-      expect(overflow, `scroll a ${width}×${height} px`).toEqual({ x: 0, y: 0 });
+      await expectNoPageScroll(page, name);
     }
+  });
+
+  test('un correo mal escrito no se envía y lo dice bajo el campo', async ({ page }) => {
+    await signIn(page, 'lucia.martin', PASSWORD);
+
+    await expect(page.getByText('El correo no es válido')).toBeVisible();
+    await expect(page.getByLabel('Correo')).toBeFocused();
+    await expect(page).toHaveURL('/login');
+  });
+
+  for (const [failure, message] of [
+    ['Sin conexión', 'No hay conexión. Comprueba la red e inténtalo de nuevo'],
+    ['Demasiadas peticiones', 'Demasiados intentos. Espera un momento e inténtalo de nuevo'],
+    ['Error desconocido', 'No se ha podido entrar. Inténtalo de nuevo'],
+  ] satisfies [SimulatedFailure, string][]) {
+    test(`un fallo «${failure}» lo dice y se puede volver a enviar`, async ({ page }) => {
+      await failNextRequest(page, failure);
+
+      await signIn(page, STUDENT_EMAIL, PASSWORD);
+      await expect(page.getByRole('alert')).toContainText(message);
+
+      await page.getByRole('button', { name: 'Entrar' }).click();
+      await expect(page).toHaveURL('/alumno');
+    });
+  }
+
+  test('mostrar la contraseña no pierde lo escrito, y los campos ayudan al gestor de contraseñas', async ({
+    page,
+  }) => {
+    const password = page.getByLabel('Contraseña', { exact: true });
+    const toggle = page.getByRole('button', { name: 'Mostrar contraseña' });
+    await expect(page.getByLabel('Correo')).toHaveAttribute('autocomplete', 'username');
+    await expect(password).toHaveAttribute('autocomplete', 'current-password');
+    await password.fill(PASSWORD);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(password).toHaveValue(PASSWORD);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(password).toHaveAttribute('type', 'password');
   });
 });
 
@@ -126,4 +164,62 @@ test('tras entrar, vuelve a la página que se pidió sin sesión', async ({ page
 
   await expect(page).toHaveURL('/docente/historico');
   await expect(page.getByRole('heading', { level: 1, name: 'Histórico' })).toBeFocused();
+});
+
+test('mientras entra, el botón dice «Entrando…» y ni él ni las cuentas de demostración se pulsan', async ({
+  page,
+}) => {
+  await startAs(page, null, { latency: SLOW_LATENCY });
+  await page.goto('/login');
+
+  await signIn(page, STUDENT_EMAIL, PASSWORD);
+
+  await expect(page.getByRole('button', { name: 'Entrando…' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Cuentas de demostración' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Administración/ })).toBeDisabled();
+  await expect(page).toHaveURL('/alumno', { timeout: 10_000 });
+});
+
+test('con la sesión abierta, el acceso lleva a su inicio', async ({ page }) => {
+  await startAs(page, USERS.student);
+
+  await page.goto('/login');
+
+  await expect(page).toHaveURL('/alumno');
+});
+
+test('si la sesión se cierra en otra pestaña, lo dice y al entrar vuelve donde estaba', async ({
+  page,
+  context,
+}) => {
+  await startAs(page, USERS.student);
+  await page.goto('/alumno/ajustes');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/alumno');
+  await otherTab.getByRole('button', { name: 'Menú de usuario' }).click();
+  await otherTab.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+
+  await expect(page).toHaveURL('/login?redirect=%2Falumno%2Fajustes');
+  await expect(page.getByText('Se ha cerrado tu sesión, quizá en otra pestaña')).toBeVisible();
+  await signIn(page, STUDENT_EMAIL, PASSWORD);
+  await expect(page).toHaveURL('/alumno/ajustes');
+});
+
+test('si la sesión caduca, «Volver a entrar» lo dice y vuelve donde estaba', async ({ page }) => {
+  await startAs(page, USERS.student);
+  await page.goto('/alumno/ajustes');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
+
+  // The settings live in the browser: the catalog is the next page that asks the data for something
+  await failNextRequest(page, 'Sesión caducada');
+  await page.getByRole('link', { name: 'Ejercicios' }).click();
+  await page.getByRole('button', { name: 'Volver a entrar' }).click();
+
+  await expect(page).toHaveURL('/login?redirect=%2Falumno');
+  await expect(page.getByText('Tu sesión ha caducado')).toBeVisible();
+  await signIn(page, STUDENT_EMAIL, PASSWORD);
+  await expect(page).toHaveURL('/alumno');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ejercicios' })).toBeFocused();
 });
