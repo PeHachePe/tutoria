@@ -24,3 +24,22 @@ export async function failNextRequest(page: Page, failure: SimulatedFailure): Pr
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 }
+
+/** The latencies of the dev toolbar, by their label. */
+export type SimulatedLatency = 'Sin espera' | 'Normal' | 'Lenta';
+
+/**
+ * Changes the latency of the simulated network from the dev toolbar in the middle of a test, once
+ * the screen has loaded fast: what the page asks for later is slow, to look at it while it waits.
+ */
+export async function setLatency(page: Page, latency: SimulatedLatency): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo', exact: true });
+  await toggle.click();
+  const option = page
+    .getByRole('radiogroup', { name: 'Latencia' })
+    .getByRole('radio', { name: latency, exact: true });
+  await option.click();
+  await expect(option).toBeChecked();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+}
