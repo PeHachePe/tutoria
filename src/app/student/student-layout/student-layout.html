@@ -1,7 +1,8 @@
 <app-skip-link />
 
 <header>
-  <mat-toolbar class="gap-2">
+  <!-- Tighter on a phone, so the bar fits in 320 px (WCAG 1.4.10) with its four buttons -->
+  <mat-toolbar class="gap-1 sm:gap-2">
     <app-brand />
     <nav aria-label="Principal" i18n-aria-label="@@nav.main" class="flex-1">
       <ul class="flex">
@@ -11,7 +12,7 @@
             [appGuideAnchor]="anchors.navExercises"
             [attr.aria-current]="onCatalog() ? 'page' : null"
             [class]="inExercises() ? 'underline decoration-2 underline-offset-8' : ''"
-            class="rounded-md px-3 py-2 text-label-large"
+            class="rounded-md px-2 py-2 text-label-large sm:px-3"
             i18n="@@nav.catalog"
           >
             Ejercicios
