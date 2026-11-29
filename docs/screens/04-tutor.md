@@ -142,6 +142,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - [x] Tres ejecuciones seguidas con la misma prueba fallando traen una intervención con «El tutor te escribe»; no se repite hasta otros tres fallos ni antes de tres minutos, y recargar no la repite (6.2b).
 - [x] Cuatro minutos sin actividad traen una sola intervención, y ninguna con el alumno fuera de la pestaña, con una pregunta a medio escribir o con la proactividad desactivada (6.2b).
 - [x] Superar una prueba que llevaba tres fallos trae una felicitación, sin esperar al cooldown (6.2b).
+- [x] Si la ejecución que supera esa prueba termina mientras el tutor aún responde, la felicitación llega en cuanto acaba la respuesta, salvo que el código haya cambiado (7.1a3).
 - [x] Una intervención que el tutor calla o que falla no deja turno, aviso ni reacción (6.2b).
 - [ ] Una petición proactiva sin motivo real recibe silencio del servidor, sin llamada al modelo (6.2c).
 - [x] Plegado, «Pregúntale al tutor» enseña «pensando» y después la respuesta sin mover el foco; una intervención entra sin «pensando»; «Cerrar el aviso» deja el punto (6.2d).

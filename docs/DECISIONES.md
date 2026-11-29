@@ -3030,3 +3030,25 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Dos ejecuciones de Playwright a la vez en la misma carpeta se pisan, porque cada una vacía `test-results/` al empezar. No es nuevo, pero ahora hay dos comandos: uno cada vez.
 
 **Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
+
+## D-102 · La felicitación espera a la respuesta en curso, y la barra puede fallar una operación concreta (29/11/2026, propuesta)
+
+**Contexto:** en el 7.1a3 salieron dos huecos. El primero, en el tutor proactivo. Si el alumno arregla la prueba que se le resistía mientras el tutor aún escribe una respuesta, la felicitación se perdía: el logro no espera (2.7), y en ese momento el tutor no puede intervenir. El segundo, en la barra de desarrollo. «Fallar la siguiente petición» hace fallar la primera petición que salga, y la conversación del tutor se carga justo después del intento, así que su estado de error no se podía alcanzar.
+
+**Decisión:**
+
+- **El logro espera a la respuesta que ya está llegando**, sea una pregunta, una pista u otra intervención, con sus acciones. `TutorStore.settled()` se resuelve cuando no queda ninguna en camino. Después, `ProactivityMonitor` hace la comprobación de esa ejecución como siempre, si no ha llegado otra ejecución entretanto. Esa comprobación vuelve a mirar los silencios y que el código no haya cambiado desde la ejecución. Las demás esperas no cambian: si la conversación se está cargando o el tutor está hablando en voz alta, el logro se pierde.
+- **«Solo en»** junto a «Fallar la siguiente petición», con «Cualquier petición» (lo de siempre) y «La conversación del tutor». `MockNetwork.request()` recibe un nombre de operación opcional (`FailableOperation`), y un fallo dirigido a una operación deja pasar a las demás. La elección se mantiene mientras la barra está abierta. El 7.1b puede añadir las operaciones del docente que lo necesiten.
+
+**Alternativas:**
+
+- **Que el logro espere a la siguiente comprobación del temporizador:** llegaría hasta 15 s tarde y, en ese tiempo, el alumno ya está en otra cosa.
+- **Esperar con un `effect()` sobre `answering`:** la espera es de una petición concreta, y una promesa la expresa sin otro efecto (D-087).
+- **Fallar «la petición número N»:** depende del orden de las peticiones, que cambia con la latencia y con cada pantalla.
+
+**Consecuencias:**
+
+- Una felicitación puede llegar unos segundos después de la ejecución, justo tras la respuesta que la tapaba. Nunca más tarde.
+- `request()` sigue aceptando llamadas sin nombre: solo `history()` lleva el suyo.
+
+**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
