@@ -475,6 +475,49 @@ describe('TutorStore', () => {
     expect(store.canAsk()).toBe(true);
   });
 
+  describe('settled (7.1a3)', () => {
+    it('resolves at once with no answer on its way', async () => {
+      await loaded();
+
+      await expect(store.settled()).resolves.toBeUndefined();
+    });
+
+    it('waits for every answer on its way, an intervention and a question asked meanwhile', async () => {
+      await loaded();
+      const proactive = deferred<void>();
+      const question = deferred<void>();
+      ask.mockImplementationOnce(() => answer(['Ánimo'], 1, { waitFor: proactive.promise }));
+      ask.mockImplementationOnce(() => answer(['Mira'], 1, { waitFor: question.promise }));
+      const stepping = store.intervene('failures');
+      await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+      let done = false;
+      const settling = store.settled().then(() => (done = true));
+
+      proactive.resolve();
+      await stepping;
+      // A question asked while it waited is waited for too
+      const asking = store.ask('¿Y ahora?');
+      await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+      await Promise.resolve();
+      expect(done).toBe(false);
+      question.resolve();
+      await asking;
+      await settling;
+
+      expect(done).toBe(true);
+    });
+
+    it('resolves when the answer fails too', async () => {
+      await loaded();
+      ask.mockImplementationOnce(() => failing(new Error('offline')));
+
+      const asking = store.requestHint();
+      await store.settled();
+
+      expect(await asking).toBe(false);
+    });
+  });
+
   describe('stepping in on its own (2.7)', () => {
     it('sends the reason, and the turn shows up with its first words', async () => {
       await loaded();

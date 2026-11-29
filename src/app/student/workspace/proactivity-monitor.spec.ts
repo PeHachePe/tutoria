@@ -92,6 +92,8 @@ describe('ProactivityMonitor', () => {
   let turns: ReturnType<typeof signal<readonly TutorTurn[]>>;
   let canAsk: ReturnType<typeof signal<boolean>>;
   let intervening: ReturnType<typeof signal<boolean>>;
+  let answering: ReturnType<typeof signal<boolean>>;
+  let settled: ReturnType<typeof vi.fn<TutorStore['settled']>>;
   let drafting: ReturnType<typeof signal<boolean>>;
   let intervene: ReturnType<typeof vi.fn<TutorStore['intervene']>>;
   let browserEvents: NewProcessEvent[];
@@ -122,7 +124,16 @@ describe('ProactivityMonitor', () => {
         { provide: SettingsStore, useValue: { proactive } },
         {
           provide: TutorStore,
-          useValue: { loadedEvents, turns, canAsk, intervening, drafting, intervene },
+          useValue: {
+            loadedEvents,
+            turns,
+            canAsk,
+            intervening,
+            answering,
+            drafting,
+            intervene,
+            settled,
+          },
         },
         {
           provide: BrowserSignals,
@@ -157,6 +168,8 @@ describe('ProactivityMonitor', () => {
     turns = signal<readonly TutorTurn[]>([]);
     canAsk = signal(true);
     intervening = signal(false);
+    answering = signal(false);
+    settled = vi.fn<TutorStore['settled']>(() => Promise.resolve());
     drafting = signal(false);
     intervene = vi.fn<TutorStore['intervene']>(() => Promise.resolve(true));
     browserEvents = [];
@@ -241,6 +254,7 @@ describe('ProactivityMonitor', () => {
       // Asked a minute ago: the help waits, the achievement does not
       turns.set([questionAt(1.5)]);
       await runTests('t1');
+      // Not for an answer on its way: the conversation is loading again, say
       canAsk.set(false);
       await runTests();
       expect(intervene).not.toHaveBeenCalled();
@@ -248,7 +262,73 @@ describe('ProactivityMonitor', () => {
       canAsk.set(true);
       await wait(4 * MINUTE);
 
+      expect(settled).not.toHaveBeenCalled();
       expect(reasons()).not.toContain('achievement');
+    });
+
+    describe('with an answer on its way (7.1a3)', () => {
+      let finish: () => void;
+
+      /** Three failures and, while the tutor answers (`busy`), the run that passes. */
+      async function passWhileBusy(busy: WritableSignal<boolean>): Promise<void> {
+        const ended = new Promise<void>((resolve) => {
+          finish = () => {
+            busy.set(false);
+            canAsk.set(true);
+            resolve();
+          };
+        });
+        settled.mockReturnValue(ended);
+        setUp();
+        await runTests('t1');
+        await runTests('t1');
+        turns.set([questionAt(1.5)]);
+        await runTests('t1');
+        busy.set(true);
+        canAsk.set(false);
+        await runTests();
+      }
+
+      it('celebrates once the answer to a question ends', async () => {
+        await passWhileBusy(answering);
+        expect(intervene).not.toHaveBeenCalled();
+
+        finish();
+        await wait(0);
+
+        expect(reasons()).toEqual<ProactiveReason[]>(['achievement']);
+      });
+
+      it('celebrates once an intervention on its way ends', async () => {
+        await passWhileBusy(intervening);
+        expect(intervene).not.toHaveBeenCalled();
+
+        finish();
+        await wait(0);
+
+        expect(reasons()).toEqual<ProactiveReason[]>(['achievement']);
+      });
+
+      it('says nothing if the code changed while it waited', async () => {
+        await passWhileBusy(answering);
+
+        runOutdated.set(true);
+        finish();
+        await wait(0);
+
+        expect(intervene).not.toHaveBeenCalled();
+      });
+
+      it('leaves it to the check of a run that came meanwhile', async () => {
+        await passWhileBusy(answering);
+
+        // It fails again: nothing to celebrate any more
+        await runTests('t1');
+        finish();
+        await wait(0);
+
+        expect(reasons()).not.toContain('achievement');
+      });
     });
   });
 

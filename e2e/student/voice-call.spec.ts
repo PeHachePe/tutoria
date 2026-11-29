@@ -165,7 +165,7 @@ test.describe('llamada con el tutor', () => {
     await page.getByRole('tab', { name: 'Tutor', exact: true }).click();
     await page.getByRole('button', { name: 'Llamar al tutor' }).click();
     await page.getByRole('tab', { name: 'Código' }).click();
-    await expect(page.getByRole('tab', { name: /^Tutor ?, en llamada$/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Tutor, en llamada', exact: true })).toBeVisible();
   });
 
   test(

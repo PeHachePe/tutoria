@@ -34,6 +34,8 @@ export type WatchedExercise = Pick<Exercise, 'id' | 'maxRepeatedFailures' | 'max
  * or offline, or is busy: the tutor answering or speaking, the tests running, a submission, a
  * question half written, the student speaking in a call or writing code. What waits is looked at
  * again in the next check; an achievement does not wait, as late congratulations make no sense.
+ * Only an answer on its way when the run ends is waited for, a few seconds: the check of that run
+ * comes once it ends, if the code has not changed nor another run come meanwhile (7.1a3).
  * When the first words arrive, the same silences are looked at again (D-088).
  *
  * Opening the exercise and typing count as activity, and only the absences of this visit count:
@@ -111,6 +113,11 @@ export class ProactivityMonitor {
    * achievement, which would come late there and must not hide the others.
    */
   private async check(after: 'run' | 'timer'): Promise<void> {
+    if (after === 'run' && (this.tutor.answering() || this.tutor.intervening())) {
+      const run = this.attempts.lastRun();
+      await this.tutor.settled();
+      if (this.attempts.lastRun() !== run) return;
+    }
     const attempt = this.attempts.attempt();
     const exercise = this.exercise();
     if (!attempt || exercise?.id !== attempt.exerciseId) return;

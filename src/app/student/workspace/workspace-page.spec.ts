@@ -996,13 +996,13 @@ describe('WorkspacePage', () => {
 
       await TestBed.inject(TutorStore).requestHint();
       await fixture.whenStable();
-      expect(tutorTab().textContent).toContain('Tutor, respuesta nueva');
       expect(screen.getByRole('tab', { name: 'Tutor, respuesta nueva' })).toBe(tutorTab());
+      expect(text(tutorTab())).toBe('Tutor');
 
       await user.click(tutorTab());
-      expect(text(tutorTab())).toBe('Tutor');
+      expect(screen.getByRole('tab', { name: 'Tutor' })).toBe(tutorTab());
       await user.click(screen.getByRole('tab', { name: 'Ejercicio' }));
-      expect(text(tutorTab())).toBe('Tutor');
+      expect(screen.getByRole('tab', { name: 'Tutor' })).toBe(tutorTab());
     });
 
     it('marks the answers of the next exercise too, as the screen stays when it opens (6.2d)', async () => {
@@ -2027,7 +2027,16 @@ describe('WorkspacePage', () => {
       const { fixture } = await renderCalling({ compact: true });
       await userEvent.setup().click(screen.getByRole('tab', { name: 'Código' }));
       await fixture.whenStable();
-      expect(screen.getByRole('tab', { name: 'Tutor , en llamada' })).toBeTruthy();
+      // One hidden name, never a space before the comma (7.1a3)
+      expect(screen.getByRole('tab', { name: 'Tutor, en llamada' })).toBeTruthy();
+    });
+
+    it('says both on a phone: an answer not seen yet and the call', async () => {
+      const { fixture } = await renderCalling({ compact: true });
+      await userEvent.setup().click(screen.getByRole('tab', { name: 'Código' }));
+      await TestBed.inject(TutorStore).requestHint();
+      await fixture.whenStable();
+      expect(screen.getByRole('tab', { name: 'Tutor, respuesta nueva, en llamada' })).toBeTruthy();
     });
   });
 });
