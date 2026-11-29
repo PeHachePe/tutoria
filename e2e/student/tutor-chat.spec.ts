@@ -87,6 +87,30 @@ test.describe('chat del tutor', () => {
     },
   );
 
+  test(
+    'accesibilidad: pasa axe sin poder cargar la conversación, y «Reintentar» la trae',
+    A11Y,
+    async ({ page }) => {
+      await startAs(page, USERS.student);
+      await openExercise(page, ASSIGNMENTS.twoAttempts, 'Contar números pares');
+      // Only the conversation fails: the attempt of the other number loads before it
+      await failNextRequest(page, 'Servicio no disponible', 'La conversación del tutor');
+      await page.getByRole('button', { name: 'Intento 2 de 2' }).click();
+      await page
+        .getByRole('menu')
+        .getByRole('menuitem', { name: /Intento 1/ })
+        .click();
+      const alert = page.getByRole('alert').filter({
+        hasText: 'No se ha podido cargar la conversación.',
+      });
+      await expect(alert).toBeVisible();
+      await expectNoAxeViolations(page, 'sin cargar la conversación');
+      await alert.getByRole('button', { name: 'Reintentar' }).click();
+      await expect(alert).toHaveCount(0);
+      await expect(conversation(page)).toBeVisible();
+    },
+  );
+
   test('accesibilidad: pasa axe con el ejercicio entregado', A11Y, async ({ page }) => {
     await startAs(page, USERS.student);
     await openExercise(page, ASSIGNMENTS.withConversation, 'Invertir un vector');

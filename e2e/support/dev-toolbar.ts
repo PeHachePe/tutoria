@@ -11,16 +11,30 @@ export type SimulatedFailure =
   | 'Datos no válidos'
   | 'Error desconocido';
 
+/** The requests «Solo en» can aim a failure at, besides any request. */
+export type FailableOperation = 'La conversación del tutor';
+
 /**
  * Makes the next request of the simulated data fail, as a person trying the error states would:
- * from the dev toolbar of the `demo` build, which is then closed so it covers nothing.
+ * from the dev toolbar of the `demo` build, which is then closed so it covers nothing. With `only`,
+ * the next request of that operation, letting the others through.
  */
-export async function failNextRequest(page: Page, failure: SimulatedFailure): Promise<void> {
+export async function failNextRequest(
+  page: Page,
+  failure: SimulatedFailure,
+  only?: FailableOperation,
+): Promise<void> {
   const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo', exact: true });
   await toggle.click();
-  await page.getByRole('combobox', { name: 'Fallar la siguiente petición' }).click();
-  await page.getByRole('option', { name: failure, exact: true }).click();
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  const choices: [string, string][] = [
+    ['Solo en', only ?? 'Cualquier petición'],
+    ['Fallar la siguiente petición', failure],
+  ];
+  for (const [field, option] of choices) {
+    await page.getByRole('combobox', { name: field }).click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  }
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 }

@@ -98,6 +98,15 @@
             }
           </mat-select>
         </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Solo en</mat-label>
+          <mat-select [value]="failScope()" (selectionChange)="setFailScope($event.value)">
+            <mat-option [value]="none">Cualquier petición</mat-option>
+            @for (option of failureScopeOptions; track option.operation) {
+              <mat-option [value]="option.operation">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       </div>
 
       <div class="flex flex-col items-start gap-2">

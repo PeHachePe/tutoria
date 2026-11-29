@@ -150,6 +150,39 @@ describe('MockNetwork', () => {
     vi.useRealTimers();
   });
 
+  it('fails only the next request of a named operation, letting the others through', async () => {
+    const network = create();
+    network.setLatency({ min: 0, max: 0 });
+    const conversation = vi.fn(() => 'history');
+
+    network.failNextRequest('unavailable', 'conversation');
+    expect(network.failNext()).toBe('unavailable');
+    expect(network.failNextOperation()).toBe('conversation');
+
+    await expect(network.request(() => 'other')).resolves.toBe('other');
+    await expect(network.request(() => 'unnamed', undefined)).resolves.toBe('unnamed');
+    expect(network.failNext()).toBe('unavailable');
+    await expect(network.request(conversation, 'conversation')).rejects.toMatchObject({
+      kind: 'unavailable',
+    });
+    expect(conversation).not.toHaveBeenCalled();
+    expect(network.failNext()).toBeNull();
+    expect(network.failNextOperation()).toBeNull();
+    await expect(network.request(conversation, 'conversation')).resolves.toBe('history');
+  });
+
+  it('fails a named operation too when the failure is for any request', async () => {
+    const network = create();
+    network.setLatency({ min: 0, max: 0 });
+
+    network.failNextRequest('network');
+    expect(network.failNextOperation()).toBeNull();
+
+    await expect(network.request(() => 'ok', 'conversation')).rejects.toMatchObject({
+      kind: 'network',
+    });
+  });
+
   it('cancels a pending failure', async () => {
     const network = create();
     network.setLatency({ min: 0, max: 0 });
