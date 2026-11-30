@@ -19,6 +19,7 @@ import { PasswordField } from './password-field';
 import { ROLE_LABELS, ROLES } from './role-labels';
 import { userActionMessage } from './user-action-message';
 import { toUserFormModel, type UserFormModel, userSchema } from './user-form';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** The account to edit, or null for a new one, and what the dialog needs to judge it. */
 export interface UserDialogData {
@@ -164,6 +165,7 @@ export class UserDialog {
     }),
     {
       submission: {
+        onInvalid: focusFirstError,
         action: async (field) => {
           this.failure.set(null);
           try {

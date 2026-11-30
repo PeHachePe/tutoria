@@ -13,6 +13,7 @@ import {
 import { PasswordField } from './password-field';
 import { userActionMessage } from './user-action-message';
 import { passwordRules } from './user-form';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** Whose password it is, and how to save the new one. */
 export interface PasswordDialogData {
@@ -86,6 +87,7 @@ export class PasswordDialog {
 
   protected readonly passwordForm = form(signal<PasswordModel>({ password: '' }), passwordSchema, {
     submission: {
+      onInvalid: focusFirstError,
       action: async (field) => {
         this.failure.set(null);
         try {

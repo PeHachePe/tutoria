@@ -295,9 +295,13 @@ const OUTCOME_OPTIONS = [...CLASS_OUTCOMES, null].map((value) => ({
         </p>
       } @else {
         <!-- Also without students: the heads of the columns hold the menus of the subjects -->
-        <!-- It scrolls in its own zone, both ways, with all the height the panel has; the names stay -->
+        <!-- It scrolls in its own zone, both ways, with all the height the panel has; the names stay.
+             Its scroll padding is the sticky header and names: what takes the focus is never left
+             under them (WCAG 2.4.11). On a phone the page is not as high as the window, as the
+             heading and the buttons fill it: the table takes almost a screen of its own and the
+             page scrolls to it (step 7.1c1) -->
         <div
-          class="min-h-0 flex-1 overflow-auto scroll-shadows"
+          class="min-h-0 flex-1 overflow-auto scroll-shadows scroll-pt-18 scroll-pl-40 max-[599px]:h-[max(18rem,calc(100dvh-7rem))] max-[599px]:flex-none sm:scroll-pl-56"
           [appGuideAnchor]="anchors.groupsTable"
         >
           <!-- The whole width: the names take what is left, each subject a column of its own width -->

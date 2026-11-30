@@ -33,6 +33,7 @@ import type { ContentLocale } from '../../data/localized-text';
 import { DEFAULT_OPENING_TIME } from '../../shared/due-date';
 import { blockSchema, toBlockDraft, toBlockFormModel } from './block-form';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** The block to edit, or null for a new one, and the language of the interface. */
 export interface BlockDialogData {
@@ -188,6 +189,7 @@ export class BlockDialog {
 
   protected readonly blockForm = form(this.model, blockSchema, {
     submission: {
+      onInvalid: focusFirstError,
       action: async (field) => {
         this.failed.set(false);
         try {

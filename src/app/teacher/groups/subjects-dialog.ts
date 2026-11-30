@@ -25,6 +25,7 @@ import { groupActionMessage } from './group-action-message';
 import { teacherChoices } from './group-form';
 import { hasWholeGroup, subjectsSchema, toGroupDrafts, toSubjectsFormModel } from './subjects-form';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** What «Añadir asignaturas» needs: the class, its groups, the subjects and how to add one. */
 export interface SubjectsDialogData {
@@ -268,6 +269,7 @@ export class SubjectsDialog {
 
   protected readonly subjectsForm = form(this.model, subjectsSchema(this.classSubjects), {
     submission: {
+      onInvalid: focusFirstError,
       action: async (field) => {
         this.failure.set(null);
         const { teacherId } = field().value();

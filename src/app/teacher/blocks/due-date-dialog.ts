@@ -24,6 +24,7 @@ import {
 
 import { provideLocalizedDateAdapter } from '../../core/i18n/localized-date-adapter';
 import { DEFAULT_DUE_TIME, withTime } from '../../shared/due-date';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** The exercise whose due date is chosen, and the date it has. */
 export interface DueDateDialogData {
@@ -138,6 +139,7 @@ export class DueDateDialog {
     },
     {
       submission: {
+        onInvalid: focusFirstError,
         action: async (field) => {
           const { day, time } = field().value();
           // Required: a valid form always has the day

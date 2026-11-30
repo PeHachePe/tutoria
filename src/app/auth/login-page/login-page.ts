@@ -17,6 +17,7 @@ import { afterSignInPath } from '../after-sign-in-path';
 import { AuthStore } from '../auth-store';
 import { DEMO_ACCOUNTS, DemoAccount } from '../demo-accounts';
 import { signInErrorMessage } from '../sign-in-error-message';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /**
  * Login (ficha 01-acceso, RF-01): email and password with Signal Forms (4.6). After signing in it
@@ -109,7 +110,7 @@ export class LoginPage {
           return undefined;
         },
         // Focus management: move the focus to the first invalid field
-        onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
+        onInvalid: focusFirstError,
       },
     },
   );

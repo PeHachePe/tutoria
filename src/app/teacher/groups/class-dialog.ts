@@ -21,6 +21,7 @@ import { type ClassFormModel, classSchema, existingEntry, toClassFormModel } fro
 import { groupActionMessage } from './group-action-message';
 import { shiftSchoolYear } from '../../data/school-year';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** Suggestions under the name: enough to find a class, not the whole school. */
 const MAX_SUGGESTIONS = 8;
@@ -174,6 +175,7 @@ export class ClassDialog {
 
   protected readonly classForm = form(this.model, classSchema, {
     submission: {
+      onInvalid: focusFirstError,
       action: async (field) => {
         // One that exists is joined: the page asks for the subjects next
         const joined = this.joined();

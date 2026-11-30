@@ -55,8 +55,11 @@
             >
               No se crean
             </h3>
+            <!-- The long lists scroll inside: focusable, so the keyboard can scroll them (7.1c1) -->
             <ul
-              class="flex max-h-40 flex-col overflow-y-auto rounded-lg border border-outline-variant"
+              tabindex="0"
+              aria-labelledby="new-students-skipped"
+              class="flex max-h-40 flex-col overflow-y-auto rounded-lg border border-outline-variant outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
             >
               @for (item of skipped(); track item.row.line) {
                 <li class="flex items-start gap-3 px-3 py-2">
@@ -86,7 +89,9 @@
               Se crean
             </h3>
             <ul
-              class="flex max-h-60 flex-col overflow-y-auto rounded-lg border border-outline-variant"
+              tabindex="0"
+              aria-labelledby="new-students-created"
+              class="flex max-h-60 flex-col overflow-y-auto rounded-lg border border-outline-variant outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
             >
               @for (row of toCreate(); track row.line) {
                 <li class="flex items-center gap-3 px-3 py-2">
@@ -215,7 +220,8 @@
             </p>
           </div>
           <ul
-            class="flex max-h-60 flex-col overflow-y-auto rounded-lg border border-outline-variant"
+            tabindex="0"
+            class="flex max-h-60 flex-col overflow-y-auto rounded-lg border border-outline-variant outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
             aria-label="Cuentas creadas"
             i18n-aria-label="@@newStudents.done.list"
           >
