@@ -460,6 +460,47 @@ describe('TourRunner', () => {
       expect(tour.popover?.wrapper.classList).toContain('app-guide-in-overlay');
     });
 
+    it('measures the piece again while it moves just after it is lit, as the page lays out (7.1c2)', async () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+      const element = shownPiece('submit');
+      let top = 684;
+      element.getBoundingClientRect = () => ({ x: 220, y: top, width: 120, height: 40 }) as DOMRect;
+      const { end } = await start([{ anchor: 'submit', ...STEP }, STEP]);
+
+      vi.advanceTimersToNextFrame();
+      expect(tour.refresh).not.toHaveBeenCalled();
+      top = 527;
+      vi.advanceTimersToNextFrame();
+      expect(tour.refresh).toHaveBeenCalledTimes(1);
+      top = 684;
+      vi.advanceTimersToNextFrame();
+      expect(tour.refresh).toHaveBeenCalledTimes(2);
+
+      // About a second later, the page has settled: it is no longer watched
+      for (let frame = 0; frame < 60; frame++) vi.advanceTimersToNextFrame();
+      top = 0;
+      vi.advanceTimersToNextFrame();
+      expect(tour.refresh).toHaveBeenCalledTimes(2);
+
+      tour.destroy('done');
+      await end;
+    });
+
+    it('stops watching the piece when the tour ends', async () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+      const element = shownPiece('submit');
+      let top = 684;
+      element.getBoundingClientRect = () => ({ x: 220, y: top, width: 120, height: 40 }) as DOMRect;
+      const { end } = await start([{ anchor: 'submit', ...STEP }]);
+
+      tour.destroy('done');
+      await end;
+      top = 527;
+      vi.advanceTimersToNextFrame();
+
+      expect(tour.refresh).not.toHaveBeenCalled();
+    });
+
     it('names on the globe the piece of its step, for the manual to act on it (7.0c)', async () => {
       void (await start([{ ...STEP, anchor: 'help' }, STEP]));
 
@@ -852,6 +893,23 @@ describe('TourRunner', () => {
       ]);
       expect(document.activeElement).toBe(hints.dots[0]);
       expect(runner.beaconsShown()).toBe(true);
+    });
+
+    it('moves aside a beacon that would cover another one, as a list and its first item (7.1c2)', async () => {
+      const at = (anchor: GuideAnchorId, x: number, y: number) => {
+        piece(anchor).getBoundingClientRect = () => ({ left: x, top: y }) as DOMRect;
+      };
+      at('run-tests', 266, 318);
+      at('hint', 282, 336);
+      at('submit', 600, 318);
+      piece('format-code').getBoundingClientRect = () => ({ left: 290, top: 320 }) as DOMRect;
+
+      await runner.showBeacons([
+        ...BEACONS,
+        { anchor: 'format-code', title: 'Formatear', text: 'Ordena tu código' },
+      ]);
+
+      expect(hints.config.hints?.map((hint) => hint.beacon?.offsetX ?? 0)).toEqual([0, 32, 0, 64]);
     });
 
     it('lights nothing on a screen without its pieces', async () => {

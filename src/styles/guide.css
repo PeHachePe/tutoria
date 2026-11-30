@@ -40,6 +40,25 @@
   inset: auto auto 1rem 1rem !important;
 }
 
+/* On a phone the dialog is as wide as the screen and its buttons are in that corner: the globe
+   covered them, and the task could not go on. There the dialog goes down to the bottom edge and the
+   globe up to the top one, without an arrow, so they never meet (7.1c2). Once the dialog has moved,
+   TourRunner measures it again. */
+@media (width < 40rem) {
+  /* As specific as the corner above, which it follows, so it wins */
+  .app-guide-popover.app-guide-in-overlay.driver-popover {
+    inset: 0.5rem 0.5rem auto !important;
+  }
+
+  .app-guide-popover.app-guide-in-overlay .driver-popover-arrow {
+    display: none;
+  }
+
+  .driver-active .cdk-global-overlay-wrapper:has(.driver-active-element) {
+    align-items: flex-end !important;
+  }
+}
+
 /* The arrow is a triangle of borders: only the side that points at the piece takes the colour, as
    driver.js leaves the other three transparent */
 .app-guide-popover .driver-popover-arrow-side-left {

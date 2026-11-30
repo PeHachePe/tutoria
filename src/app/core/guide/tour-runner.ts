@@ -55,6 +55,10 @@ export class GuideLibrary {
 
 /** A piece of the next page, or of a dialog that opens, has this long to show. */
 const WAIT_FOR_PIECE_MS = 8000;
+/** A beacon is 28 px wide (guide.css): this far apart, two never touch. */
+const BEACON_SPACING = 32;
+/** Frames a lit piece is watched for, in case the page is still laying out: about a second. */
+const WATCH_PIECE_FRAMES = 60;
 /** A piece that is drawn again goes away for a moment: only after this long is it gone. */
 const WAIT_FOR_REMOVED_MS = 300;
 /** The room around the piece and its corners, as the shapes of Material (guide.css). */
@@ -128,6 +132,8 @@ export class TourRunner {
   private hints: Hints | undefined;
   private stopHintKeys: (() => void) | undefined;
   private mascot: ComponentRef<Mascot> | undefined;
+  /** The next look at the lit piece (watchPiece), while it is watched. */
+  private pieceFrame: number | undefined;
   private readonly beaconsShownState = signal(false);
   /** The app has ended (a test, a reload): what was downloading must not start. */
   private ended = false;
@@ -211,6 +217,9 @@ export class TourRunner {
         },
         onHighlighted: (element, driveStep) => {
           if (element) dropPopupAttributes(element);
+          // driver.js measures the piece once, and the page may still be laying out: as the
+          // workspace loads, «Entregar» moves for a frame and the globe pointed at a gap (7.1c2)
+          this.watchPiece(element, () => tour.refresh());
           const step = driveStep.data?.['step'] as GuideStep | undefined;
           const sideMenu = options.sideMenu;
           // driver.js does not notice that Esc or the backdrop closed the menu under its entry
@@ -228,6 +237,7 @@ export class TourRunner {
         },
         onDestroyed: (_element, _step, { reason }) => {
           leaving.unsubscribe();
+          this.stopWatchingPiece();
           options.sideMenu?.close();
           this.dropMascot();
           this.tour = undefined;
@@ -261,6 +271,7 @@ export class TourRunner {
     if (shown.length === 0) return;
     const createHints = await this.library.hints();
     if (this.ended) return;
+    const offsets = spreadOut(shown.map(({ element }) => element.getBoundingClientRect()));
     const onPopoverRender = (popover: PopoverDOM) => {
       popover.closeButton.setAttribute('aria-label', TEXTS.close);
       popover.footerButtons.prepend(
@@ -271,6 +282,7 @@ export class TourRunner {
       hints: shown.map(({ beacon, element }, index) => ({
         id: String(index),
         element,
+        beacon: offsets[index] ? { offsetX: offsets[index] } : undefined,
         popover: { title: beacon.title, description: beacon.text, onPopoverRender },
       })),
       buttonText: TEXTS.gotIt,
@@ -337,6 +349,32 @@ export class TourRunner {
       .subscribe((result: unknown) => {
         if (result) saved();
       });
+  }
+
+  /**
+   * For a moment after it is lit, measures the piece again whenever it moves: driver.js only does
+   * when the window scrolls or changes its size.
+   */
+  private watchPiece(element: Element | undefined, refresh: () => void): void {
+    this.stopWatchingPiece();
+    const view = this.document.defaultView;
+    if (!element || !view) return;
+    let last = boxOf(element);
+    let frames = 0;
+    const watch = () => {
+      const now = boxOf(element);
+      if (now !== last) refresh();
+      last = now;
+      this.pieceFrame =
+        ++frames < WATCH_PIECE_FRAMES ? view.requestAnimationFrame(watch) : undefined;
+    };
+    this.pieceFrame = view.requestAnimationFrame(watch);
+  }
+
+  private stopWatchingPiece(): void {
+    if (this.pieceFrame !== undefined)
+      this.document.defaultView?.cancelAnimationFrame(this.pieceFrame);
+    this.pieceFrame = undefined;
   }
 
   /** Once no dialog is open (the help panel itself), which would take the focus back. */
@@ -518,6 +556,31 @@ export class TourRunner {
       .map((element) => element.closest<HTMLElement>('[role="tab"]') ?? element)
       .find(isShown);
   }
+}
+
+/**
+ * How far right each beacon moves so it does not cover another one: a piece that starts where the
+ * one before does (a list and its first item) would put its beacon on top of it, and then neither
+ * could be pressed (WCAG 2.5.8, 7.1c2).
+ */
+function spreadOut(pieces: readonly Pick<DOMRect, 'left' | 'top'>[]): number[] {
+  const placed: { x: number; y: number }[] = [];
+  return pieces.map(({ left, top }) => {
+    const crowds = (x: number) =>
+      placed.some(
+        (dot) => Math.abs(dot.x - x) < BEACON_SPACING && Math.abs(dot.y - top) < BEACON_SPACING,
+      );
+    let offset = 0;
+    while (crowds(left + offset)) offset += BEACON_SPACING;
+    placed.push({ x: left + offset, y: top });
+    return offset;
+  });
+}
+
+/** Where a piece is on screen and its size, to know when it moves. */
+function boxOf(element: Element): string {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return `${x},${y},${width},${height}`;
 }
 
 function activeStep(tour: Driver): GuideStep | undefined {
