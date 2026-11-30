@@ -123,6 +123,7 @@ const SKELETON_ROWS = [1, 2, 3, 4];
             }
           </p>
           <mat-selection-list
+            class="app-growing-list"
             aria-label="Ejercicios del banco"
             i18n-aria-label="@@addExercises.list"
             (selectionChange)="onSelection($event.source.selectedOptions.selected)"
@@ -133,19 +134,22 @@ const SKELETON_ROWS = [1, 2, 3, 4];
                 [selected]="row.assigned || chosen().has(row.id)"
                 [disabled]="row.assigned"
                 [togglePosition]="'before'"
+                [lines]="row.elsewhere && !row.assigned ? 3 : 2"
               >
                 <span matListItemTitle [attr.lang]="row.lang">{{ row.title }}</span>
-                <span matListItemLine class="flex items-center gap-2">
+                <span matListItemLine class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <app-difficulty-chip [difficulty]="row.difficulty" />
                   @if (row.assigned) {
                     <span i18n="@@addExercises.assigned">Ya está en el bloque</span>
                   } @else {
                     <code class="font-mono">{{ row.functionName }}()</code>
-                    @if (row.elsewhere) {
-                      <span i18n="@@addExercises.elsewhere">También en {{ row.elsewhere }}</span>
-                    }
                   }
                 </span>
+                <!-- Unscoped text of a three-line item is the only line Material lets wrap (up to
+                     two lines): the blocks it is in are often longer than the dialog is wide -->
+                @if (row.elsewhere && !row.assigned) {
+                  <span i18n="@@addExercises.elsewhere">También en {{ row.elsewhere }}</span>
+                }
               </mat-list-option>
             }
           </mat-selection-list>

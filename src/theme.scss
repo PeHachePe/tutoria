@@ -239,6 +239,22 @@ body {
   );
 }
 
+// Lists whose items grow with their text (step 7.1b2): Material gives each item a fixed height for
+// its number of lines, and a line that wraps on a phone («También en …» of «Añadir ejercicios»)
+// would spill over the next item.
+.app-growing-list {
+  @include mat.list-overrides(
+    (
+      list-item-two-line-container-height: auto,
+      list-item-three-line-container-height: auto,
+    )
+  );
+
+  .mat-mdc-list-item {
+    padding-block: 8px;
+  }
+}
+
 // «Colgar» (step 6.1c): red, as in any call, so the way out of it is found at a glance.
 .app-hang-up-button {
   @include mat.button-overrides(
