@@ -145,6 +145,21 @@ describe('LiveStore', () => {
     expect(store.rows()[1].attempt?.id).toBe('a1');
   });
 
+  it('reads the snapshot only once the watch is ready, so no change falls in between', async () => {
+    let ready!: () => void;
+    service.ready = () => new Promise((resolve) => (ready = resolve));
+
+    const store = TestBed.inject(LiveStore);
+    // Not settle(): the app is not stable while the store waits
+    await vi.waitFor(() => expect(service.listener).not.toBeNull());
+    expect(service.snapshotCalls).toEqual([]);
+
+    ready();
+    await settle();
+    expect(service.snapshotCalls).toEqual(['g1/todos', 'g1/b2']);
+    expect(store.selection()?.blockId).toBe('b2');
+  });
+
   it('ignores the changes of a previous selection and stops watching it', async () => {
     const store = await create();
     const previous = service.listener;

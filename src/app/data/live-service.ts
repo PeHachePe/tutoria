@@ -63,6 +63,16 @@ export type LiveUpdate =
   /** What the student asked the tutor and its answer, for the detail of the attempt (4.2). */
   | { readonly type: 'interaction'; readonly interaction: TutorInteraction };
 
+/** A watch of a group: when it starts telling the changes, and how to stop it. */
+export interface LiveWatch {
+  /**
+   * Resolves once the changes reach `onUpdate`, or once waiting is pointless (the connection
+   * failed or took too long): what happens from then on is not lost.
+   */
+  readonly ready: Promise<void>;
+  readonly stop: () => void;
+}
+
 /** Another attempt of the same student at the same assignment: what its link needs. */
 export interface AttemptRef {
   readonly id: string;
@@ -105,7 +115,8 @@ export abstract class LiveService {
 
   /**
    * Calls `onUpdate` with each attempt that changes and each new event and tutor interaction the
-   * teacher can see; the caller keeps those of the group. Returns the function that stops watching.
+   * teacher can see; the caller keeps those of the group. A change only arrives once `ready`
+   * resolves, so a snapshot read before it may miss one (7.1b1, D-103).
    */
-  abstract watch(groupId: string, onUpdate: (update: LiveUpdate) => void): () => void;
+  abstract watch(groupId: string, onUpdate: (update: LiveUpdate) => void): LiveWatch;
 }

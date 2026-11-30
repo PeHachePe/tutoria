@@ -1,4 +1,5 @@
 import { inject, Service } from '@angular/core';
+import { REALTIME_SUBSCRIBE_STATES } from '@supabase/supabase-js';
 
 import { DataError } from '../data-error';
 import {
@@ -9,6 +10,7 @@ import {
   LiveService,
   type LiveSnapshot,
   type LiveUpdate,
+  type LiveWatch,
 } from '../live-service';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { unwrap } from './supabase-error';
@@ -32,6 +34,12 @@ import { compareGroups } from '../group-name';
  * `attempt_detail_realtime`.
  */
 const MINUTE_MS = 60_000;
+
+/**
+ * How long a watch waits for Realtime to listen to the database before the panel loads anyway: it
+ * takes about a second locally, and a broken connection should not keep the panel loading (D-103).
+ */
+export const LIVE_READY_TIMEOUT_MS = 3000;
 
 /** An attempt with its events and tutor interactions, as the snapshot reads it. */
 const ATTEMPT_COLUMNS = '*, process_event(*), tutor_interaction(*)';
@@ -152,7 +160,11 @@ export class SupabaseLiveService extends LiveService {
     };
   }
 
-  watch(groupId: string, onUpdate: (update: LiveUpdate) => void): () => void {
+  watch(groupId: string, onUpdate: (update: LiveUpdate) => void): LiveWatch {
+    let markReady!: () => void;
+    const ready = new Promise<void>((resolve) => (markReady = resolve));
+    // Without an answer from Realtime the panel loads anyway, as it would without live changes
+    const timeout = setTimeout(markReady, LIVE_READY_TIMEOUT_MS);
     const channel = this.supabase
       .channel(`live:${groupId}`)
       .on<Row<'attempt'>>(
@@ -175,8 +187,21 @@ export class SupabaseLiveService extends LiveService {
         { event: 'INSERT', schema: 'public', table: 'tutor_interaction' },
         (change) => onUpdate({ type: 'interaction', interaction: toTutorInteraction(change.new) }),
       )
-      .subscribe();
-    return () => void this.supabase.removeChannel(channel);
+      // The channel joins first and listens to the database a moment later: only then do the
+      // changes arrive. A failed connection has nothing to wait for.
+      .on('system', {}, (message: { extension?: string }) => {
+        if (message.extension === 'postgres_changes') markReady();
+      })
+      .subscribe((status) => {
+        if (status !== REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) markReady();
+      });
+    return {
+      ready: ready.finally(() => clearTimeout(timeout)),
+      stop: () => {
+        markReady();
+        void this.supabase.removeChannel(channel);
+      },
+    };
   }
 
   /**

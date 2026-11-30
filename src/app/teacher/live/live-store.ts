@@ -98,7 +98,7 @@ export class LiveStore {
       this.stopWatching();
       const generation = ++this.generation;
       let pending: LiveUpdate[] | null = [];
-      this.stopWatching = this.live.watch(group.id, (update) => {
+      const watch = this.live.watch(group.id, (update) => {
         if (generation !== this.generation) return;
         if (pending) {
           pending.push(update);
@@ -107,6 +107,9 @@ export class LiveStore {
           this.stateResource.update((loaded) => loaded && withUpdate(loaded, update));
         }
       });
+      this.stopWatching = watch.stop;
+      // Read before Realtime listens, a change in between would never arrive (D-103)
+      await watch.ready;
       let snapshot = await this.live.snapshot(group.id, blockId ?? null);
       let shown = blockId ?? null;
       if (blockId === undefined) {
