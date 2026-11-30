@@ -76,9 +76,14 @@ test.describe('tutor proactivo', () => {
     page,
   }) => {
     await openWithClock(page);
-    await failThreeTimes(page);
-    await expect(interventions(page)).toHaveCount(0);
+    // Two failures are under the threshold: not even the timer finds a reason
+    await runCode(page, SUM_CODE.partial);
+    await runAgain(page);
     await page.clock.fastForward(PROACTIVE_WAIT_MS);
+    await expect(interventions(page)).toHaveCount(0);
+
+    // The third one reaches it, and the check right after the run steps in
+    await runAgain(page);
     await expectInterventions(page, 1);
 
     await runAgain(page);
