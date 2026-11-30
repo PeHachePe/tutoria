@@ -12,7 +12,7 @@ export type SimulatedFailure =
   | 'Error desconocido';
 
 /** The requests «Solo en» can aim a failure at, besides any request. */
-export type FailableOperation = 'La conversación del tutor';
+export type FailableOperation = 'La conversación del tutor' | 'El alta de varios alumnos';
 
 /**
  * Makes the next request of the simulated data fail, as a person trying the error states would:

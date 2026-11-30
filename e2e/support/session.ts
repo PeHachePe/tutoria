@@ -8,6 +8,7 @@ import {
   DAW_STUDENT_IDS,
   NEW_STUDENT_IDS,
   NEW_TEACHER_ID,
+  OTHER_TEACHER_ID,
   TEACHER_ID,
 } from '../../src/app/data/mock/fixtures/users';
 import { WELCOME_VERSIONS } from '../../src/app/core/guide/welcome-versions';
@@ -24,6 +25,8 @@ export const USERS = {
   /** Marina, new this year and in no class yet: the empty catalog. */
   studentWithoutClass: NEW_STUDENT_IDS[0],
   teacher: TEACHER_ID,
+  /** Javier, of 1.º DAM B, who also gives «Desdoble inglés» in Marta's 1.º DAW A. */
+  otherTeacher: OTHER_TEACHER_ID,
   /** A teacher without classes: the empty states of the teacher's screens. */
   teacherWithoutGroups: NEW_TEACHER_ID,
   admin: ADMIN_ID,

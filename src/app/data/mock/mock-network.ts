@@ -14,9 +14,10 @@ export const MOCK_NETWORK_STORAGE_KEY = 'tutoria.mock-latency';
 
 /**
  * Requests the dev toolbar can fail on their own, when failing the next one of any kind would hit
- * another first: the conversation of the tutor loads right after the attempt (7.1a3).
+ * another first: the conversation of the tutor loads right after the attempt (7.1a3), and the
+ * dialog of the list of new students loads the classes before it creates anything (7.1c1).
  */
-export type FailableOperation = 'conversation';
+export type FailableOperation = 'conversation' | 'createStudents';
 
 interface PendingFailure {
   readonly kind: DataErrorKind;

@@ -56,7 +56,10 @@ const FAILURE_OPTIONS: readonly { readonly kind: DataErrorKind; readonly label: 
 const FAILURE_SCOPE_OPTIONS: readonly {
   readonly operation: FailableOperation;
   readonly label: string;
-}[] = [{ operation: 'conversation', label: 'La conversación del tutor' }];
+}[] = [
+  { operation: 'conversation', label: 'La conversación del tutor' },
+  { operation: 'createStudents', label: 'El alta de varios alumnos' },
+];
 
 /** How the simulated class spreads over the blocks (D-068). */
 const SPREAD_OPTIONS: readonly { readonly spread: SimulationSpread; readonly label: string }[] = [
