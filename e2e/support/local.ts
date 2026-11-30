@@ -1,9 +1,24 @@
 import { expect, type Page, type Response } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { MOCK_PASSWORD } from '../../src/app/data/mock/fixtures/users';
 
 /** The API of local Supabase (environment.local.ts): what a cut network stops reaching. */
 export const LOCAL_API = 'http://127.0.0.1:55321';
+
+/**
+ * The publishable key of local Supabase, read from where the app takes it (environment.local.ts),
+ * as `scripts/e2e-local.mjs` does: written once. Public by design, the same in every local
+ * Supabase and already in the client: the RLS protects the data, not the key.
+ */
+export const PUBLISHABLE_KEY =
+  /publishableKey: '([^']+)'/.exec(
+    readFileSync(
+      path.join(__dirname, '..', '..', 'src', 'environments', 'environment.local.ts'),
+      'utf8',
+    ),
+  )?.[1] ?? '';
 
 /**
  * Students of 1.º DAW A for the tests against local Supabase, one per test: they run in parallel on
@@ -26,6 +41,8 @@ export const LOCAL_STUDENTS = {
   /** Seen live by Marta (7.1b1): a run reaches the panel, a question the detail. */
   seenLive: 'alba.rubio@tutoria.test',
   askedLive: 'alex.ruiz@tutoria.test',
+  /** Calls the tutor of a teacher's preview from outside the interface (7.1b2): refused. */
+  previewRefused: 'noa.fernandez@tutoria.test',
 } as const;
 
 /** Marta, the teacher of 1.º DAW A, who follows those students live. */
@@ -103,4 +120,48 @@ export async function cutLocalApi(page: Page): Promise<() => Promise<void>> {
   const pattern = `${LOCAL_API}/**`;
   await page.route(pattern, (route) => route.abort('internetdisconnected'));
   return () => page.unroute(pattern);
+}
+
+/** What `callApi` got back: the HTTP status and the body, parsed if it is JSON. */
+export interface ApiResponse {
+  readonly status: number;
+  readonly body: unknown;
+}
+
+/**
+ * Calls local Supabase as the signed-in user of the page, with their session, as a client that
+ * skips the interface would: a table or RPC of the REST API (`rest/v1/…`) or an Edge Function
+ * (`functions/v1/…`).
+ */
+export function callApi(
+  page: Page,
+  path: string,
+  { method = 'GET', body }: { method?: string; body?: unknown } = {},
+): Promise<ApiResponse> {
+  return page.evaluate(
+    async ({ api, key, path, method, body }) => {
+      const sessionKey = Object.keys(localStorage).find((name) => name.endsWith('-auth-token'));
+      const token = (
+        JSON.parse(localStorage.getItem(sessionKey ?? '') ?? '{}') as { access_token?: string }
+      ).access_token;
+      const response = await fetch(`${api}/${path}`, {
+        method,
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      let parsed: unknown = text;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        // Not JSON: the text as it is
+      }
+      return { status: response.status, body: parsed };
+    },
+    { api: LOCAL_API, key: PUBLISHABLE_KEY, path, method, body },
+  );
 }

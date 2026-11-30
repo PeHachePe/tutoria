@@ -7,6 +7,7 @@ import {
   DAM_STUDENT_IDS,
   DAW_STUDENT_IDS,
   NEW_STUDENT_IDS,
+  NEW_TEACHER_ID,
   TEACHER_ID,
 } from '../../src/app/data/mock/fixtures/users';
 import { WELCOME_VERSIONS } from '../../src/app/core/guide/welcome-versions';
@@ -23,6 +24,8 @@ export const USERS = {
   /** Marina, new this year and in no class yet: the empty catalog. */
   studentWithoutClass: NEW_STUDENT_IDS[0],
   teacher: TEACHER_ID,
+  /** A teacher without classes: the empty states of the teacher's screens. */
+  teacherWithoutGroups: NEW_TEACHER_ID,
   admin: ADMIN_ID,
 } as const;
 
@@ -129,6 +132,40 @@ export async function startAs(
       userId,
       database: userId ? databaseFor(userId, seed, dataNoticeSeen) : null,
       latency,
+    },
+  );
+}
+
+/**
+ * Goes on as another user of the same simulated data, with what the teacher just changed, as the
+ * user menu of the dev toolbar would: the next page opens with their session, their notice on the
+ * registered data and the welcome of the guided help already seen (step 7.1b2).
+ */
+export async function switchUser(page: Page, userId: string): Promise<void> {
+  await page.evaluate(
+    ({ dbKey, sessionKey, userId, seenAt, welcome }) => {
+      const saved = JSON.parse(localStorage.getItem(dbKey) ?? 'null') as {
+        tables: {
+          users: { id: string; privacyNoticeSeenAt: string | null }[];
+          guideStates: Record<string, { welcome: number }>;
+        };
+      } | null;
+      if (saved) {
+        const { tables } = saved;
+        tables.users = tables.users.map((user) =>
+          user.id === userId ? { ...user, privacyNoticeSeenAt: seenAt } : user,
+        );
+        tables.guideStates = { ...tables.guideStates, [userId]: { welcome } };
+        localStorage.setItem(dbKey, JSON.stringify(saved));
+      }
+      localStorage.setItem(sessionKey, userId);
+    },
+    {
+      dbKey: MOCK_DB_KEY,
+      sessionKey: SESSION_KEY,
+      userId,
+      seenAt: NOTICE_SEEN_AT,
+      welcome: Math.max(...Object.values(WELCOME_VERSIONS)),
     },
   );
 }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { A11Y, expectNoAxeViolations } from '../support/axe';
-import { LOCAL_API, LOCAL_STUDENTS, signInLocal } from '../support/local';
+import { LOCAL_API, LOCAL_STUDENTS, PUBLISHABLE_KEY, signInLocal } from '../support/local';
 import {
   ASSIGNMENTS,
   INFINITE_LOOP,
@@ -17,9 +17,6 @@ import {
 const RUNS_PER_MINUTE = 10;
 /** The sandbox stops the whole run after a second (D-042); this leaves room for the round trip. */
 const TIMEOUT_ROUND_TRIP_MS = 5000;
-
-/** The publishable key of local Supabase (environment.local.ts), public by design. */
-const PUBLISHABLE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
 /**
  * Calls the Edge Function `execute` as the app would, for the attempt of the signed-in student at

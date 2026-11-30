@@ -1,0 +1,262 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { APP_PATHS, STUDENT_PARAMS } from '../../src/app/core/app-paths';
+import { DAW_ENGLISH_GROUP_ID } from '../../src/app/data/mock/fixtures/users';
+import { A11Y, expectNoAxeViolations } from '../support/axe';
+import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
+import { startAs, switchUser, USERS } from '../support/session';
+import { bankUrl, blocksUrl, GROUPS } from '../support/teacher';
+
+/** The blocks of 1.º DAW A, Desarrollo web, in their order in the seed. */
+const WEB_BLOCKS = [
+  'Tema 1: Validación de formularios',
+  'Tema 2: URL y peticiones',
+  'Tema 3: Textos de la interfaz',
+  'Tema 4: Datos de la tienda',
+] as const;
+
+/** «Bloques del grupo», a card per block. */
+function blockList(page: Page): Locator {
+  return page.getByRole('list', { name: 'Bloques del grupo' });
+}
+
+/** The titles of the blocks, in their order. */
+function blockTitles(page: Page): Locator {
+  return blockList(page).getByRole('heading', { level: 2 });
+}
+
+/** The card of a block, by its title. */
+function block(page: Page, title: string): Locator {
+  return blockList(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 2, name: title, exact: true }) });
+}
+
+/** The exercises of a block, a list named by its title, each as a link to its form. */
+function exercisesOf(page: Page, title: string): Locator {
+  return page.getByRole('list', { name: title, exact: true }).getByRole('link');
+}
+
+/** Opens a menu by the name of its button, in the page or in a part of it, and returns it. */
+async function openMenu(
+  page: Page,
+  button: string,
+  within: Page | Locator = page,
+): Promise<Locator> {
+  await within.getByRole('button', { name: button, exact: true }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+/** Opens the blocks of 1.º DAW A, Desarrollo web, and waits for them. */
+async function openWebBlocks(page: Page): Promise<void> {
+  await page.goto(blocksUrl(GROUPS.web));
+  await expect(blockTitles(page)).toHaveText([...WEB_BLOCKS]);
+}
+
+/**
+ * Drags with the mouse in small steps, as the CDK needs to notice a drag: from the middle of a
+ * handle to a little past the middle of the target, in the direction of the move.
+ */
+async function drag(page: Page, handle: Locator, target: Locator): Promise<void> {
+  const from = await handle.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) throw new Error('Nada que arrastrar');
+  const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+  const toY = to.y + to.height / 2 + (to.y > from.y ? to.height / 4 : -to.height / 4);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + (toY > y ? 8 : -8), { steps: 4 });
+  await page.mouse.move(x, toY, { steps: 20 });
+  await page.mouse.up();
+}
+
+// Bloques (ficha 08, step 4.3b) and what a student of the group sees, with the simulated data
+test.describe('bloques', () => {
+  test(
+    'accesibilidad: con datos, con cada diálogo y con un menú abierto, en cada ancho',
+    A11Y,
+    async ({ page }) => {
+      test.slow();
+      await startAs(page, USERS.teacher);
+      await openWebBlocks(page);
+      const first = WEB_BLOCKS[0];
+      for (const { name, width, height } of VIEWPORTS) {
+        await page.setViewportSize({ width, height });
+        await expectNoAxeViolations(page, `con datos, ${name}`);
+        // 1.8: no screen of the teacher scrolls sideways on a phone
+        await expectNoPageScroll(page, `con datos, ${name}`, { vertical: false });
+
+        const menu = await openMenu(page, `Acciones del bloque «${first}»`);
+        await expectNoAxeViolations(page, `menú del bloque, ${name}`);
+        await menu.getByRole('menuitem', { name: 'Fecha de entrega para todo el bloque' }).click();
+        let dialog = page.getByRole('dialog', { name: 'Fecha de entrega' });
+        await expect(dialog).toBeVisible();
+        await expectNoAxeViolations(page, `fecha de entrega, ${name}`);
+        await dialog.getByRole('button', { name: 'Cancelar' }).click();
+
+        await block(page, first).getByRole('button', { name: 'Añadir ejercicios' }).click();
+        dialog = page.getByRole('dialog', { name: 'Añadir ejercicios' });
+        await expect(dialog.getByRole('option').first()).toBeVisible();
+        await expectNoAxeViolations(page, `añadir ejercicios, ${name}`);
+        await dialog.getByRole('button', { name: 'Cancelar' }).click();
+
+        await page.getByRole('button', { name: 'Nuevo bloque' }).click();
+        dialog = page.getByRole('dialog', { name: 'Nuevo bloque' });
+        await expect(dialog).toBeVisible();
+        await expectNoAxeViolations(page, `nuevo bloque, ${name}`);
+        await dialog.getByRole('button', { name: 'Cancelar' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+
+      // «Asignar a un bloque…», from the bank
+      await page.goto(bankUrl());
+      await page.getByRole('button', { name: 'Acciones de «Contar números pares»' }).click();
+      await page.getByRole('menuitem', { name: 'Asignar a un bloque…' }).click();
+      await expect(page.getByRole('dialog', { name: 'Asignar a un bloque' })).toBeVisible();
+      for (const { name, width, height } of VIEWPORTS) {
+        await page.setViewportSize({ width, height });
+        await expectNoAxeViolations(page, `asignar desde el banco, ${name}`);
+      }
+    },
+  );
+
+  test('accesibilidad: un grupo sin bloques y un docente sin grupos', A11Y, async ({ page }) => {
+    // The administration sees every group, also the split of another teacher without blocks
+    await startAs(page, USERS.admin);
+    await page.goto(blocksUrl(DAW_ENGLISH_GROUP_ID));
+    await expect(page.getByText('Este grupo todavía no tiene bloques')).toBeVisible();
+    await expectNoAxeViolations(page, 'sin bloques');
+
+    await switchUser(page, USERS.teacherWithoutGroups);
+    await page.goto(blocksUrl());
+    await expect(page.getByText('Todavía no tienes grupos')).toBeVisible();
+    await expectNoAxeViolations(page, 'sin grupos');
+  });
+
+  test('crear un bloque, añadirle ejercicios y ordenarlo con «Subir», «Bajar» y arrastrando', async ({
+    page,
+  }) => {
+    await startAs(page, USERS.teacher);
+    await openWebBlocks(page);
+    await page.getByRole('button', { name: 'Nuevo bloque' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nuevo bloque' });
+    await dialog
+      .getByRole('textbox', { name: 'Título', exact: true })
+      .fill('Repaso de la evaluación');
+    await dialog.getByRole('button', { name: 'Crear el bloque' }).click();
+    await expect(page.getByText('Bloque creado')).toBeVisible();
+    // At the end, with the focus on its title
+    await expect(blockTitles(page)).toHaveText([...WEB_BLOCKS, 'Repaso de la evaluación']);
+    await expect(blockTitles(page).last()).toBeFocused();
+    await expect(block(page, 'Repaso de la evaluación')).toContainText('Sin ejercicios');
+
+    await block(page, 'Repaso de la evaluación')
+      .getByRole('button', { name: 'Añadir ejercicios' })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Añadir ejercicios' });
+    await add.getByRole('option', { name: /Contraseña segura/ }).click();
+    await add.getByRole('option', { name: /Total del carrito/ }).click();
+    await add.getByRole('button', { name: 'Añadir 2 ejercicios' }).click();
+    await expect(page.getByText('2 ejercicios añadidos')).toBeVisible();
+    await expect(exercisesOf(page, 'Repaso de la evaluación')).toHaveText([
+      'Contraseña segura',
+      'Total del carrito',
+    ]);
+
+    // «Subir» and «Bajar» move a block one place, and say where it went
+    const menu = await openMenu(page, 'Acciones del bloque «Repaso de la evaluación»');
+    await menu.getByRole('menuitem', { name: 'Subir' }).click();
+    await expect(blockTitles(page)).toHaveText([
+      ...WEB_BLOCKS.slice(0, 3),
+      'Repaso de la evaluación',
+      WEB_BLOCKS[3],
+    ]);
+    // «Total del carrito» is also in «Tema 4»: the one of this block
+    const review = block(page, 'Repaso de la evaluación');
+    await (
+      await openMenu(page, 'Acciones de «Total del carrito»', review)
+    )
+      .getByRole('menuitem', { name: 'Subir' })
+      .click();
+    await expect(exercisesOf(page, 'Repaso de la evaluación')).toHaveText([
+      'Total del carrito',
+      'Contraseña segura',
+    ]);
+
+    // Dragging, by its handle, over the first block
+    await drag(
+      page,
+      page.getByRole('button', { name: 'Arrastrar el bloque «Repaso de la evaluación»' }),
+      block(page, WEB_BLOCKS[0]).getByRole('heading', { level: 2 }),
+    );
+    await expect(blockTitles(page)).toHaveText(['Repaso de la evaluación', ...WEB_BLOCKS]);
+    // It stays after a reload: it was saved
+    await page.reload();
+    await expect(blockTitles(page).first()).toHaveText('Repaso de la evaluación');
+  });
+
+  test('la fecha de entrega de todo el bloque la ve un alumno del grupo en su catálogo', async ({
+    page,
+  }) => {
+    await startAs(page, USERS.teacher);
+    await openWebBlocks(page);
+    const title = WEB_BLOCKS[0];
+    const menu = await openMenu(page, `Acciones del bloque «${title}»`);
+    await menu.getByRole('menuitem', { name: 'Fecha de entrega para todo el bloque' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Fecha de entrega' });
+    await dialog.getByRole('textbox', { name: 'Día' }).fill('18/06/2027');
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Fecha de entrega guardada en todo el bloque')).toBeVisible();
+    for (const exercise of await exercisesOf(page, title).allTextContents()) {
+      await expect(
+        page.getByRole('button', { name: `Fecha de entrega de «${exercise.trim()}»:` }),
+      ).toContainText('18 jun');
+    }
+
+    await switchUser(page, USERS.student);
+    await page.goto(`${APP_PATHS.student.catalog}?${STUDENT_PARAMS.group}=${GROUPS.web}`);
+    const cards = page.getByRole('listitem').filter({ hasText: 'Contraseña segura' });
+    await expect(cards).toContainText('Entrega:');
+    await expect(cards).toContainText('18 jun');
+  });
+
+  test('ocultar un bloque: el alumno deja de verlo', async ({ page }) => {
+    await startAs(page, USERS.teacher);
+    await openWebBlocks(page);
+    const title = WEB_BLOCKS[1];
+    await block(page, title).getByRole('switch', { name: 'Visible' }).click();
+    await expect(block(page, title)).toContainText('Oculto para los alumnos');
+
+    await switchUser(page, USERS.student);
+    await page.goto(`${APP_PATHS.student.catalog}?${STUDENT_PARAMS.group}=${GROUPS.web}`);
+    await expect(
+      page.getByRole('heading', { level: 2, name: new RegExp(WEB_BLOCKS[0]) }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: new RegExp(title) })).toHaveCount(0);
+  });
+
+  test('quitar un ejercicio y «Deshacer»; lo empezado no se borra', async ({ page }) => {
+    await startAs(page, USERS.teacher);
+    await openWebBlocks(page);
+    const title = WEB_BLOCKS[0];
+    const before = await exercisesOf(page, title).allTextContents();
+
+    let menu = await openMenu(page, 'Acciones de «Contraseña segura»');
+    await menu.getByRole('menuitem', { name: 'Quitar del bloque' }).click();
+    await expect(exercisesOf(page, title)).not.toContainText(['Contraseña segura']);
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    // Back in its place
+    await expect(exercisesOf(page, title)).toHaveText(before);
+
+    // «Validar un correo electrónico» has attempts: it is hidden, not removed, and so is the block
+    menu = await openMenu(page, 'Acciones de «Validar un correo electrónico»');
+    await expect(
+      menu.getByRole('menuitem', { name: 'Quitar (ya tiene intentos: ocúltalo)' }),
+    ).toBeDisabled();
+    await page.keyboard.press('Escape');
+    menu = await openMenu(page, `Acciones del bloque «${title}»`);
+    await expect(menu.getByRole('menuitem', { name: 'Borrar (ya tiene intentos)' })).toBeDisabled();
+  });
+});

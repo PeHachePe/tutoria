@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { ProcessEvent } from '../../src/app/data/process-event';
 
 import { APP_PATHS, TEACHER_ALL_BLOCKS, TEACHER_PARAMS } from '../../src/app/core/app-paths';
-import { DAW_WEB_FIRST_BLOCK } from '../../src/app/data/mock/fixtures/exercises';
+import { DAW_WEB_FIRST_BLOCK, exerciseId } from '../../src/app/data/mock/fixtures/exercises';
 import { fixtureId } from '../../src/app/data/mock/fixtures/fixture-id';
 import { DAW_GROUP_ID, DAW_WEB_GROUP_ID } from '../../src/app/data/mock/fixtures/users';
 import type { SeedVariant } from './session';
@@ -39,6 +39,49 @@ export const ATTEMPTS = {
   /** Elena, of 1.º DAM B (Javier's class): not Marta's. */
   foreign: fixtureId('attempt', 179),
 } as const;
+
+/** Exercises of the bank in the seed (ficha 08), each in the state its name says. */
+export const EXERCISES = {
+  /** «Contar números pares» (Programación básica): Marta's, and 30 students started it. */
+  started: exerciseId(1),
+  /** «Construir una cadena de consulta» (Desarrollo web): Marta's, in a block, nobody started it. */
+  unstarted: exerciseId(10),
+  /** «Quitar los repetidos» (Programación avanzada): written by another teacher. */
+  foreign: exerciseId(31),
+} as const;
+
+/** The bank of exercises with the given filters in its URL (`TEACHER_PARAMS`). */
+export function bankUrl(
+  filters: Partial<Record<keyof typeof TEACHER_PARAMS, string>> = {},
+): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    query.set(TEACHER_PARAMS[name as keyof typeof TEACHER_PARAMS], value);
+  }
+  const search = query.toString();
+  return search ? `${APP_PATHS.teacher.exercises}?${search}` : APP_PATHS.teacher.exercises;
+}
+
+/** The form of an exercise of the bank. */
+export function exerciseUrl(exerciseId: string): string {
+  return APP_PATHS.teacher.exercise(exerciseId);
+}
+
+/** The blocks of a group or, without it, of the one the screen opens with. */
+export function blocksUrl(group?: string): string {
+  return group
+    ? `${APP_PATHS.teacher.blocks}?${TEACHER_PARAMS.group}=${group}`
+    : APP_PATHS.teacher.blocks;
+}
+
+/** The history of a group and, optionally, a block. */
+export function historyUrl(group?: string, block?: string): string {
+  const query = new URLSearchParams();
+  if (group) query.set(TEACHER_PARAMS.group, group);
+  if (block) query.set(TEACHER_PARAMS.block, block);
+  const search = query.toString();
+  return search ? `${APP_PATHS.teacher.history}?${search}` : APP_PATHS.teacher.history;
+}
 
 /** The live panel of a group and, optionally, a block (or the whole group with `all`). */
 export function liveUrl(group?: string, block?: string | 'all'): string {
