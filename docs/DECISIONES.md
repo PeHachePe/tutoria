@@ -3052,3 +3052,25 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - `request()` sigue aceptando llamadas sin nombre: solo `history()` lleva el suyo.
 
 **Aprobación:** aprobada por el autor tal como se propuso. Que la felicitación espere también a la lectura en voz alta queda para valorar en el 7.2 (`PENDIENTES.md`).
+
+## D-103 · El panel en vivo lee su instantánea cuando Realtime ya escucha la base (30/11/2026, propuesta)
+
+**Contexto:** el e2e del 7.1b1 contra Supabase local, con un docente y un alumno en navegadores distintos, fallaba más o menos una vez de cada tres. La ejecución del alumno no llegaba nunca al panel. El registro del WebSocket dio la causa: el canal de Realtime se une enseguida, pero empieza a recibir los cambios de la base («Subscribed to PostgreSQL») hasta un segundo después. El store ya apuntaba los cambios que llegaban mientras leía la instantánea, pero leía la instantánea en cuanto pedía el canal, así que un cambio en ese segundo no estaba en la instantánea ni llegaba por Realtime. En una clase pasa: el docente abre el panel o cambia de bloque y la ejecución de un alumno en ese momento se pierde hasta que ese alumno vuelve a hacer algo.
+
+**Decisión:**
+
+- **`LiveService.watch()` devuelve `{ ready, stop }`** en lugar de la función de parar. `ready` se cumple cuando los cambios ya llegan a `onUpdate`.
+- **Con Supabase**, `ready` espera al mensaje de sistema de `postgres_changes`, no al `SUBSCRIBED` de la unión al canal. Si el canal falla (`CHANNEL_ERROR`, `TIMED_OUT` o `CLOSED`), al cabo de 3 s (`LIVE_READY_TIMEOUT_MS`) o si se deja de vigilar, `ready` se cumple igual: el panel carga como antes, sin cambios en directo.
+- **Con los datos simulados**, `ready` se cumple al momento, porque `MockDb` avisa de todo desde el principio.
+- **`LiveStore`** espera a `ready` antes de leer la instantánea. Lo que llega entre tanto se sigue aplicando como hasta ahora.
+
+**Alternativas:**
+
+- **Leer la instantánea en paralelo y volver a leerla al estar listo:** el panel aparece antes, pero hace dos lecturas cada vez y enseña por un momento datos que pueden estar incompletos.
+- **Releer solo lo cambiado desde la primera lectura:** necesita otra consulta por tabla y un reloj común con el servidor.
+
+**Consecuencias:**
+
+- El panel tarda en cargar lo que tarda Realtime en escuchar la base: alrededor de un segundo en local, y menos en la nube. El esqueleto de carga ya cubre ese tiempo.
+- El detalle del intento lee su intento por su cuenta. Lo que pase entre esa lectura y el momento en que el store escucha el grupo sigue pudiendo perderse (`PENDIENTES.md`, para el 7.2).
+- Los e2e contra Supabase local de la sesión en vivo pasan siempre (cuatro veces seguidas desde la semilla, y la suite local entera dos).

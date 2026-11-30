@@ -1189,7 +1189,7 @@ Cada paso indica una estimación orientativa de horas, lo que se hace, cuándo e
 
 ### Bloque A · Hasta la PEC3 (la aplicación completa)
 
-Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b, 7.1c, 7.1d y 7.2; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
+Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c, 7.1d y 7.2; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
 
 #### Fase 0 · Cimientos (≈12 h)
 
@@ -4498,7 +4498,9 @@ Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los 
   - **7.1a1 (≈2 h):** la base común de los e2e (anchos, desplazamiento, latencia, fallos de red y voz simulados), los tests intermitentes del CI, acceso, catálogo, ajustes (también los de la voz), datos registrados y muestrario.
   - **7.1a2 (≈2,5 h):** la pantalla de trabajo (editor, ejecutar y entregar, señales, intentos y 375 px) y los e2e contra Supabase local (2.2, 2.3 y la parte local del 2.5c), con su proyecto `local` de Playwright, que reutiliza el 7.1b.
   - **7.1a3 (≈2,5 h):** el tutor: chat, flotante, reacciones, voz, dictado, llamada, proactivo y bocadillo.
-- **7.1b · El docente (≈2,5 h):** e2e y axe de sesión en vivo, detalle del intento, ejercicios (banco, editor y bloques) e histórico.
+- **7.1b · El docente (≈2,5 h, en dos sesiones):** e2e y axe de sesión en vivo, detalle del intento, ejercicios (banco, editor y bloques) e histórico. Se parte porque sus 13 filas de `E2E-PENDIENTES.md` son de las más largas, y cada pantalla comprueba también que no se desplaza de lado a 375 px (1.8):
+  - **7.1b1 (≈1,25 h):** la sesión en vivo (4.1, 4.1b, 4.1d y 4.1e) y el detalle del intento (4.2 y 4.2b), con el simulador de la clase, y los e2e del docente contra Supabase local con dos contextos (docente y alumno).
+  - **7.1b2 (≈1,25 h):** el banco y el formulario de ejercicios con «Probar como alumno» (4.3, 4.3c y 4.3e), los bloques con el catálogo (4.3b) y el histórico (4.4).
 - **7.1c · La administración y las capturas (≈2 h):** e2e y axe de usuarios, grupos y sistema; la ayuda guiada en los tres perfiles; `npm run screenshots` falla si la página capturada enseña un error (`PENDIENTES.md`, 7.0d); y `npm run screenshots -- pec4`.
 - **7.1d · Teclado y lector de pantalla (≈2 h):** el recorrido con teclado y con NVDA lo hace el autor, y sus hallazgos se corrigen en el mismo subpaso.
 
