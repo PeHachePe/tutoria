@@ -5,15 +5,20 @@ import { SLOW_LATENCY, startAs, USERS } from '../support/session';
 import {
   ASSIGNMENTS,
   editor,
+  exercisePath,
   hideTab,
   openExercise,
   pasteIntoEditor,
   savedCode,
   storedEvents,
   SUM_CODE,
+  SUM_TITLE,
   windowFocus,
   writeCode,
 } from '../support/workspace';
+
+/** Room to wait with the slow latency, a few requests of up to 3 s each. */
+const SLOW_LOAD_MS = 15_000;
 
 /** An absence shorter than this is not recorded (MIN_AWAY_MS of browser-signals.ts). */
 const MIN_AWAY_MS = 2000;
@@ -117,11 +122,15 @@ test.describe('señales del navegador al cerrar sesión', () => {
     page,
   }) => {
     await startAs(page, STUDENT, { latency: SLOW_LATENCY });
-    await openExercise(page, ASSIGNMENTS.notStarted);
+    await page.goto(exercisePath(ASSIGNMENTS.notStarted));
+    // Several slow requests in a row before the exercise shows: more than the 5 s of expect
+    await expect(page.getByRole('heading', { level: 1, name: SUM_TITLE })).toBeVisible({
+      timeout: SLOW_LOAD_MS,
+    });
     await writeCode(page, SUM_CODE.partial);
     await page.getByRole('button', { name: 'Menú de usuario' }).click();
     await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
-    await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/login/, { timeout: SLOW_LOAD_MS });
     expect(await savedCode(page, STUDENT, ASSIGNMENTS.notStarted)).toBe(SUM_CODE.partial);
   });
 });

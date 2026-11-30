@@ -57,3 +57,47 @@ export async function setLatency(page: Page, latency: SimulatedLatency): Promise
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 }
+
+/** The buttons of «Simular la clase» in the dev toolbar (the class simulator, 4.1). */
+export type SimulatorAction =
+  | 'Simular la clase'
+  | 'Parar'
+  | 'Atascar a un alumno'
+  | 'Atascar en el chat'
+  | 'Provocar un patrón';
+
+/** Starting and stopping the simulator swap one button for the other. */
+const SWAPPED_ACTIONS: Partial<Record<SimulatorAction, SimulatorAction>> = {
+  'Simular la clase': 'Parar',
+  Parar: 'Simular la clase',
+};
+
+/** «Reparto de la clase»: how the simulated students spread over the blocks (4.1d). */
+export type SimulationSpread = 'Un bloque' | 'Dos bloques' | 'Cada uno en el suyo';
+
+/**
+ * Presses a button of «Simular la clase» in the dev toolbar, as a person trying the live panel
+ * would, on the group (and block) of the URL; with `spread`, chooses the spread first. The student
+ * is one at random: a test reads who from the screen, never from the seed.
+ */
+export async function simulate(
+  page: Page,
+  action: SimulatorAction,
+  spread?: SimulationSpread,
+): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo', exact: true });
+  await toggle.click();
+  if (spread) {
+    const option = page
+      .getByRole('radiogroup', { name: 'Reparto de la clase' })
+      .getByRole('radio', { name: spread, exact: true });
+    await option.click();
+    await expect(option).toBeChecked();
+  }
+  await page.getByRole('button', { name: action, exact: true }).click();
+  // The simulator is running (or not) before going on
+  const swapped = SWAPPED_ACTIONS[action];
+  if (swapped) await expect(page.getByRole('button', { name: swapped, exact: true })).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+}

@@ -9,16 +9,26 @@
 // sign in students who have not seen the notice on the data nor the welcome of the guided help.
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
 /** The Supabase CLI of devDependencies, as the npm scripts use it (CLAUDE.md). */
 const SUPABASE = path.join(ROOT, 'node_modules', '.bin', 'supabase');
-/** Auth of local Supabase (environment.local.ts), which `db reset` restarts. */
-const AUTH_HEALTH = 'http://127.0.0.1:55321/auth/v1/health';
-const AUTH_WAIT_MS = 60_000;
-const AUTH_POLL_MS = 500;
+/** The API of local Supabase (environment.local.ts): `db reset` restarts Auth and cuts PostgREST. */
+const API = 'http://127.0.0.1:55321';
+const AUTH_HEALTH = `${API}/auth/v1/health`;
+/** Any table: PostgREST answers 401 to the anonymous role once it has its schema, 503 before. */
+const REST_PROBE = `${API}/rest/v1/app_user?select=id&limit=1`;
+/** The publishable key of every local Supabase, read from where the app takes it. */
+const PUBLISHABLE_KEY = readFileSync(
+  path.join(ROOT, 'src', 'environments', 'environment.local.ts'),
+  'utf8',
+).match(/publishableKey: '([^']+)'/)?.[1];
+const SERVICES_WAIT_MS = 60_000;
+const SERVICES_POLL_MS = 500;
+const SERVICE_UNAVAILABLE = 503;
 
 /** Runs the Supabase CLI and returns whether it ended well; `quiet` hides its output. */
 function supabase(args, { quiet = false } = {}) {
@@ -36,27 +46,38 @@ if (!supabase(['status'], { quiet: true })) {
   process.exit(1);
 }
 
-/**
- * Waits until Auth answers again: `db reset` restarts it, and with the build in the cache the first
- * test could sign in before it is back (step 7.1a2).
- */
-async function waitForAuth() {
-  const deadline = Date.now() + AUTH_WAIT_MS;
+/** Waits until `answers` holds for a fresh response of `url`, or gives up after a minute. */
+async function waitFor(url, answers, headers = {}) {
+  const deadline = Date.now() + SERVICES_WAIT_MS;
   while (Date.now() < deadline) {
     try {
-      if ((await fetch(AUTH_HEALTH)).ok) return true;
+      if (answers(await fetch(url, { headers }))) return true;
     } catch {
       // Not listening yet
     }
-    await new Promise((resolve) => setTimeout(resolve, AUTH_POLL_MS));
+    await new Promise((resolve) => setTimeout(resolve, SERVICES_POLL_MS));
   }
   return false;
 }
 
+/**
+ * Waits until Auth answers again and PostgREST has its schema: `db reset` restarts Auth and cuts
+ * the connection of PostgREST, which retries for up to 8 s and answers 503 meanwhile. With the
+ * build in the cache the first test could sign in before (steps 7.1a2 and 7.1b1).
+ */
+async function waitForServices() {
+  return (
+    (await waitFor(AUTH_HEALTH, (response) => response.ok)) &&
+    (await waitFor(REST_PROBE, (response) => response.status !== SERVICE_UNAVAILABLE, {
+      apikey: PUBLISHABLE_KEY,
+    }))
+  );
+}
+
 console.log('Base de datos desde la semilla («supabase db reset»)…');
 if (!supabase(['db', 'reset'])) process.exit(1);
-if (!(await waitForAuth())) {
-  console.error('Auth de Supabase local no responde tras «db reset».');
+if (!(await waitForServices())) {
+  console.error('Auth o la API de Supabase local no responden tras «db reset».');
   process.exit(1);
 }
 

@@ -23,7 +23,13 @@ export const LOCAL_STUDENTS = {
   infiniteLoop: 'omar.elidrissi@tutoria.test',
   rateLimit: 'paula.romero@tutoria.test',
   submitted: 'marc.puig@tutoria.test',
+  /** Seen live by Marta (7.1b1): a run reaches the panel, a question the detail. */
+  seenLive: 'alba.rubio@tutoria.test',
+  askedLive: 'alex.ruiz@tutoria.test',
 } as const;
+
+/** Marta, the teacher of 1.º DAW A, who follows those students live. */
+export const LOCAL_TEACHER = 'marta.ibanez@tutoria.test';
 
 /** Fills in the login form: the seed accounts of local Supabase share the test password. */
 export async function fillSignIn(page: Page, email: string): Promise<void> {
@@ -41,6 +47,24 @@ export async function signInLocal(page: Page, email: string): Promise<void> {
   await fillSignIn(page, email);
   await acceptDataNotice(page);
   await skipWelcome(page);
+}
+
+/**
+ * Signs a seed teacher in from the login and skips the welcome of the guided help unless it was
+ * seen: teachers get no notice on the registered data (7.0b1). The tests share Marta and run in
+ * parallel, so what the app reads of her guide state decides, not what shows first.
+ */
+export async function signInTeacherLocal(page: Page, email = LOCAL_TEACHER): Promise<void> {
+  await page.goto('/login');
+  const guide = page.waitForResponse(
+    (response) =>
+      response.url().startsWith(`${LOCAL_API}/rest/v1/user_guide_state`) &&
+      response.request().method() === 'GET',
+  );
+  await fillSignIn(page, email);
+  const body: unknown = await (await guide).json();
+  const row = (Array.isArray(body) ? body[0] : body) as { state?: { welcome?: number } } | null;
+  if (row?.state?.welcome === undefined) await skipWelcome(page);
 }
 
 /** Whether a response is the write of a table of local Supabase, not a read. */

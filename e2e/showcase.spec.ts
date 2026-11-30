@@ -47,6 +47,14 @@ test.describe('muestrario', () => {
       'Reintentos: 1',
     );
   });
+
+  test('la franja de 12 ejercicios del panel en vivo nombra a quien va lejos de la clase', async ({
+    page,
+  }) => {
+    const live = page.getByRole('region', { name: 'Panel en vivo' });
+    await expect(live).toContainText('Hugo sigue en el 2');
+    await expect(live).toContainText('Lía va por el 12');
+  });
 });
 
 // The reactions (1.8) play with motion here; with reduced motion, the rest of the e2e's setting
