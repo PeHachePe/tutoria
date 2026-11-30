@@ -83,25 +83,33 @@ export function onlySubmittedVisible(userId: string): SeedVariant {
 /**
  * The mock database as MockDb saves it, with the notice seen by `userId` if `noticeSeen`: since
  * step 2.2 the notice lives in `app_user.privacy_notice_seen_at` (D-041), so it is part of the data,
- * not a key of its own. The welcome of the guided help (7.0a) is always seen, also in the tests of
- * the notice: it comes after the notice, and it would cover the screens under test and take the
- * focus.
+ * not a key of its own. The welcome of the guided help (7.0a) is seen, also in the tests of the
+ * notice: it comes after the notice, and it would cover the screens under test and take the focus.
+ * Only the tests of the welcome leave it unseen (`welcomeSeen`).
  */
-function databaseFor(userId: string, variant: SeedVariant, noticeSeen: boolean): string {
+function databaseFor(
+  userId: string,
+  variant: SeedVariant,
+  noticeSeen: boolean,
+  welcomeSeen: boolean,
+): string {
   const tables = variant(SEED);
   const users = noticeSeen
     ? tables.users.map((user) =>
         user.id === userId ? { ...user, privacyNoticeSeenAt: NOTICE_SEEN_AT } : user,
       )
     : tables.users;
-  const guideStates = { [userId]: { welcome: Math.max(...Object.values(WELCOME_VERSIONS)) } };
+  const guideStates = welcomeSeen
+    ? { [userId]: { welcome: Math.max(...Object.values(WELCOME_VERSIONS)) } }
+    : {};
   return JSON.stringify({ version: SEED_VERSION, tables: { ...tables, users, guideStates } });
 }
 
 /**
  * Starts every page of the test with the given session (or none) and without simulated latency, as
  * the dev toolbar would leave it, and with the notice on the registered data and the welcome of the
- * guided help already seen, unless a test about the notice says otherwise. `latency` slows the
+ * guided help already seen, unless a test about them says otherwise (`welcomeSeen`, step 7.1c2).
+ * `latency` slows the
  * simulated network down to see the loading states, and `seed` changes the data for one test. It
  * must run before the first `page.goto()`.
  */
@@ -110,10 +118,12 @@ export async function startAs(
   userId: string | null,
   {
     dataNoticeSeen = true,
+    welcomeSeen = true,
     latency = NO_LATENCY,
     seed = (tables) => tables,
   }: {
     dataNoticeSeen?: boolean;
+    welcomeSeen?: boolean;
     latency?: { min: number; max: number };
     seed?: SeedVariant;
   } = {},
@@ -133,7 +143,7 @@ export async function startAs(
       sessionKey: SESSION_KEY,
       latencyKey: LATENCY_KEY,
       userId,
-      database: userId ? databaseFor(userId, seed, dataNoticeSeen) : null,
+      database: userId ? databaseFor(userId, seed, dataNoticeSeen, welcomeSeen) : null,
       latency,
     },
   );

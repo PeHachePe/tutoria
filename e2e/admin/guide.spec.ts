@@ -1,0 +1,155 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { ADMIN_ANCHORS } from '../../src/app/core/guide/anchors/admin-anchors';
+import { actionFor } from '../manual/actions';
+import { startFromPanel } from '../manual/panel';
+import { followTour } from '../manual/tour';
+import { A11Y, expectNoAxeViolations } from '../support/axe';
+import {
+  beaconCutout,
+  beacons,
+  expectTourEnded,
+  followToLast,
+  followUntil,
+  globe,
+  globeButton,
+  globeProgress,
+  helpPanel,
+  openHelp,
+  overlap,
+  waitForGlobe,
+} from '../support/guide';
+import { VIEWPORTS } from '../support/layout';
+import { startAs, USERS } from '../support/session';
+
+const USERS_PATH = '/admin/usuarios';
+const SYSTEM_PATH = '/admin/sistema';
+const CREATE_CLASS = 'Crear una clase y matricular a su alumnado';
+
+function firstSteps(page: Page) {
+  return helpPanel(page).getByRole('region', { name: 'Primeros pasos' });
+}
+
+/** The Material dialog open now, apart from the globe (also a dialog). */
+function materialDialog(page: Page) {
+  return page.locator('mat-dialog-container');
+}
+
+// The guided help of the administration (ficha 13, step 7.0b2)
+test.describe('ayuda guiada de la administración', () => {
+  test('la bienvenida, en 16 pasos, acaba en «Dar de alta un usuario», que no avanza con el formulario vacío', async ({
+    page,
+  }) => {
+    test.slow();
+    await startAs(page, USERS.admin, { welcomeSeen: false });
+    await page.goto(USERS_PATH);
+
+    expect((await waitForGlobe(page)).title).toBe('¡Hola, Administración!');
+    await expect(globeProgress(page)).toHaveText('Paso 1 de 16');
+    expect(await followToLast(page)).toHaveLength(16);
+    await globeButton(page, 'Siguiente: Dar de alta un usuario').click();
+
+    const save = await followUntil(page, 'La cuenta');
+    // Empty, the dialog says what is missing and stays open: the task waits
+    await page.locator(`[data-guide="${ADMIN_ANCHORS.userDialogSave}"]`).click();
+    await expect(materialDialog(page).getByText('Escribe el nombre')).toBeVisible();
+    await expect(globe(page).locator('.driver-popover-title')).toHaveText('La cuenta');
+
+    await actionFor(ADMIN_ANCHORS.userDialogSave)(
+      page,
+      page.locator(`[data-guide="${ADMIN_ANCHORS.userDialogSave}"]`),
+    );
+    await expect(materialDialog(page)).toHaveCount(0);
+    expect((await waitForGlobe(page, save.at(-1)!)).title).toBe('Ya puede entrar');
+  });
+
+  for (const viewport of [VIEWPORTS[2], VIEWPORTS[0]]) {
+    test(`«${CREATE_CLASS}» sigue al cruzar a Grupos, a ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await startAs(page, USERS.admin);
+      await page.goto(USERS_PATH);
+      await openHelp(page);
+      await firstSteps(page).getByRole('button', { name: CREATE_CLASS }).click();
+
+      expect((await waitForGlobe(page)).title).toBe('Grupos');
+      await page
+        .getByRole('navigation', { name: 'Principal' })
+        .getByRole('link', { name: 'Grupos' })
+        .click();
+      await expect(page).toHaveURL(/docente\/grupos/);
+      expect((await waitForGlobe(page)).title).toBe('Añadir clase');
+    });
+  }
+
+  test('«Probar el proveedor de IA» acaba enseñando el resultado', async ({ page }) => {
+    await startAs(page, USERS.admin);
+    await page.goto(USERS_PATH);
+    await startFromPanel(page, 'test-provider');
+
+    await followUntil(page, 'El resultado');
+    await expect(page.locator(`[data-guide="${ADMIN_ANCHORS.systemResults}"]`)).not.toBeEmpty();
+  });
+
+  for (const [id, path, dialogName] of [
+    ['enroll-in-subject', '/docente/grupos', /^Matricular/],
+    ['reset-password', USERS_PATH, /contraseña/i],
+  ] as const) {
+    test(`una tarea de un menú (${id}) acaba con su diálogo abierto y el foco dentro`, async ({
+      page,
+    }) => {
+      await startAs(page, USERS.admin);
+      await page.goto(path);
+      await startFromPanel(page, id);
+      await followTour(page);
+      await expectTourEnded(page);
+
+      const dialog = page.getByRole('dialog', { name: dialogName });
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(
+        true,
+      );
+    });
+  }
+
+  test('una baliza resalta su pieza, con el globo a su lado', async ({ page }) => {
+    await startAs(page, USERS.admin);
+    await page.goto(USERS_PATH);
+    await (await openHelp(page)).getByRole('button', { name: /^Ayuda de esta pantalla/ }).click();
+
+    await beacons(page).first().click();
+    await expect(globe(page)).toBeVisible();
+    const cutout = await beaconCutout(page);
+    expect(cutout).not.toBeNull();
+    expect(overlap(cutout, await globe(page).boundingBox())).toBe(false);
+  });
+
+  test(
+    'accesibilidad: pasa axe con la bienvenida, el panel y las balizas',
+    A11Y,
+    async ({ page }) => {
+      test.slow();
+      await startAs(page, USERS.admin, { welcomeSeen: false });
+      await page.goto(USERS_PATH);
+      await waitForGlobe(page);
+      await expectNoAxeViolations(page, 'bienvenida');
+      await globeButton(page, 'Saltar la bienvenida').click();
+      await expectTourEnded(page);
+
+      for (const { name, width, height } of [VIEWPORTS[2], VIEWPORTS[0]]) {
+        await page.setViewportSize({ width, height });
+        for (const path of [USERS_PATH, SYSTEM_PATH]) {
+          await page.goto(path);
+          await openHelp(page);
+          await expectNoAxeViolations(page, `panel en ${path} a ${name}`);
+          await helpPanel(page)
+            .getByRole('button', { name: /^Ayuda de esta pantalla/ })
+            .click();
+          await expect(beacons(page).first()).toBeFocused();
+          await expectNoAxeViolations(page, `balizas en ${path} a ${name}`);
+          await page.keyboard.press('Escape');
+          await expect(beacons(page)).toHaveCount(0);
+        }
+      }
+    },
+  );
+});
