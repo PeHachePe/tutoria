@@ -3053,7 +3053,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** aprobada por el autor tal como se propuso. Que la felicitación espere también a la lectura en voz alta queda para valorar en el 7.2 (`PENDIENTES.md`).
 
-## D-103 · El panel en vivo lee su instantánea cuando Realtime ya escucha la base (30/11/2026, propuesta)
+## D-103 · El panel en vivo lee su instantánea cuando Realtime ya escucha la base (30/11/2026, aprobada)
 
 **Contexto:** el e2e del 7.1b1 contra Supabase local, con un docente y un alumno en navegadores distintos, fallaba más o menos una vez de cada tres. La ejecución del alumno no llegaba nunca al panel. El registro del WebSocket dio la causa: el canal de Realtime se une enseguida, pero empieza a recibir los cambios de la base («Subscribed to PostgreSQL») hasta un segundo después. El store ya apuntaba los cambios que llegaban mientras leía la instantánea, pero leía la instantánea en cuanto pedía el canal, así que un cambio en ese segundo no estaba en la instantánea ni llegaba por Realtime. En una clase pasa: el docente abre el panel o cambia de bloque y la ejecución de un alumno en ese momento se pierde hasta que ese alumno vuelve a hacer algo.
 
