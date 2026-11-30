@@ -3130,3 +3130,43 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Una tarea guiada que se rompa hace fallar el CI. Los e2e de la ayuda (`e2e/student/guide.spec.ts`, `e2e/teacher/guide.spec.ts` y `e2e/admin/guide.spec.ts`) cubren lo que el recorrido de tareas no mira: la bienvenida, el panel, el teclado, el móvil, Esc, las balizas y axe.
 - El salto de «Entregar» al cargar la pantalla de trabajo sigue ahí. `TourRunner` lo absorbe, y su causa queda en `PENDIENTES.md`.
+
+## D-106 · Teclado, lector de pantalla y colores forzados: lo que axe no ve (30/11/2026, propuesta)
+
+**Contexto:** el plan dejaba el recorrido con el teclado y NVDA al autor, pero no llegó a hacerse: hacerlo bien con un lector de pantalla pide práctica. Claude lo cubrió con scripts temporales de Playwright: recorrió con Tab todas las pantallas de los tres perfiles (en cada parada, el nombre, si el foco se veía y si algo lo tapaba), revisó el árbol de accesibilidad de cada una (lo que lee un lector), abrió y cerró con el teclado sus diálogos y menús (adónde vuelve el foco), grabó lo que anuncian las regiones vivas al ejecutar, pedir una pista y guardar, y simuló los colores forzados de Windows (`forcedColors: 'active'`). Salieron cosas que axe no comprueba:
+
+- **El foco quedaba debajo de la barra flotante** de «Guardar los cambios» en el formulario de ejercicios. Con Tab, la casilla «Oculta» de la primera prueba quedaba entera bajo la barra (WCAG 2.4.11).
+- **«24 sin empezar», sin más.** Los botones del resumen de cada ejercicio del panel en vivo se oían solos con Tab, sin decir de qué ejercicio eran. Los tres ejercicios de un bloque sin empezar sonaban igual.
+- **En colores forzados, los gráficos desaparecían.** Las barras del panel en vivo, los puntos de su leyenda, el ritmo, la evolución del intento y la gráfica del histórico se pintan con el color de fondo, y Windows lo sustituye por el suyo. Las tarjetas, que solo se distinguen por el fondo, se quedaban sin borde.
+- **El foco se perdía con la evaluación final.** En Grupos, «Evaluación final» desaparece al pulsarlo (la sustituye su barra), y la × de la barra hace lo mismo al revés: el foco caía a la página. También al usar un atajo de la barra, que desaparece cuando ya no queda nadie sin evaluar.
+- **«Visible» y «Añadir ejercicios», iguales en cada bloque.** Con Tab, en Bloques, cuatro interruptores sonaban «Visible» y cuatro botones «Añadir ejercicios», sin decir de qué bloque.
+- **Paradas que no hacían nada.** En Bloques, el asidero de arrastre de cada bloque y de cada ejercicio era un botón al que se llegaba con Tab, pero que con el teclado no hacía nada: unas 20 paradas, y NVDA las anunciaba como botones.
+- **Atajos sin documentar.** La app tiene atajos propios (el editor, el tutor, la llamada, los separadores, las balizas) que solo se descubrían por los avisos de cada botón.
+- Y las filas de `PENDIENTES.md` para este paso: el título del estado vacío no era un encabezado, «Añadir una clase» abría sus sugerencias al enfocar el campo y tapaba los botones, dos listas de texto que se desplazan no se podían enfocar, y en Ajustes, a 320 px, «Tema» y «Reacciones del tutor» no cabían.
+
+**Decisión:**
+
+- **Margen de desplazamiento en el contenido del docente y la administración** (`scroll-pt-20 scroll-pb-28` en `mat-sidenav-content`): lo que se desplaza a la vista con Tab queda fuera de las barras que flotan encima.
+- **Los botones del resumen dicen su ejercicio** con un texto solo para el lector de pantalla: «24 sin empezar en «Contraseña segura»».
+- **Los gráficos conservan su color en los colores forzados** (`forced-color-adjust-none`, solo en las barras y muestras, nunca en el texto, que sigue los colores del usuario). La columna elegida del histórico, que se marcaba solo con el fondo, lleva además un contorno. **Las superficies con fondo** (`bg-panel` y los contenedores de color) llevan en colores forzados un contorno de 1 px del color del texto, por dentro, para no mover nada (`styles/base.css`).
+- **El foco sigue a la evaluación final:** al abrir su barra va a su primer botón, al cerrarla vuelve a «Evaluación final», y tras un atajo espera en la × de la barra, que se queda, mientras el resumen de la barra anuncia la cifra nueva.
+- **«Visible» y «Añadir ejercicios» tienen como descripción el título de su bloque** (`aria-describedby`), que el lector añade tras el nombre. Sin texto nuevo que traducir.
+- **Los asideros de arrastre son solo para el ratón** (`tabindex="-1"` y `aria-hidden`). Con el teclado, con un lector de pantalla y en el móvil se reordena con «Subir» y «Bajar» del menú, como ya explicaba la tarea guiada «Cambiar el orden» (WCAG 2.1.1 y 2.5.7 se cumplen por el menú).
+- **«Atajos de teclado» en el panel de ayuda**, plegados al final y para los tres perfiles (el editor y el tutor también están en «Probar como alumno»). La lista sale de `shared/keyboard-shortcuts.ts`, con los nombres del Mac donde toca, y las teclas de la llamada (`CALL_KEYS`) pasan ahí desde la barra de la llamada. Al desplegarlos suben a la vista, porque debajo del botón ya no hay nada enfocable y con el teclado no se llegaría.
+- **El estado vacío tiene su título como encabezado** (nivel 2 bajo el título de la pantalla, 3 dentro de una sección). En el catálogo vacío no sale «Elige un ejercicio».
+- **Las sugerencias de «Añadir una clase» salen al escribir,** no al enfocar el campo.
+- **Las listas de texto que se desplazan se enfocan,** como decidió D-104.
+- **En Ajustes, por debajo de 360 px, «Tema» y «Reacciones del tutor» se apilan** (`vertical` de Material, que ya ajusta bordes y esquinas).
+
+**Alternativas:**
+
+- **Descripción del ejercicio con `aria-describedby`** en los botones del resumen: el aviso del botón (la lista de nombres) ya usa esa descripción, y el lector la leería tras una pausa.
+- **Ocultar los gráficos en los colores forzados:** los números siguen en el texto, pero el docente perdería la vista de un golpe que es el sentido del panel.
+- **Los atajos en un diálogo propio con una tecla («?»):** otra tecla que aprender y otra ventana. El panel de ayuda ya es el sitio donde se busca cómo se hace algo.
+- **Mover con las flechas desde el asidero:** NVDA, en modo exploración, se queda las flechas, así que solo serviría a quien usa el teclado sin lector. El menú ya sirve a todos.
+- **Margen de desplazamiento solo en el formulario de ejercicios:** el contenedor que se desplaza es del marco común, y otra barra flotante futura tendría el mismo problema.
+
+**Consecuencias:**
+
+- Lo que dicen de verdad NVDA o VoiceOver (la verbosidad, el orden en que leen, los modos) no se puede simular: el recorrido real queda en `PENDIENTES.md`, con el guion de la bitácora del 7.1d. Todo lo demás que se revisó (los nombres, el foco, los avisos) se comprueba con el árbol de accesibilidad que leen.
+- Una pieza gráfica nueva que se pinte con el fondo tiene que llevar `forced-color-adjust-none`. Una superficie nueva con otro token de fondo, entrar en la lista de `base.css`.
