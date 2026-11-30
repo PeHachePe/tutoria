@@ -75,15 +75,19 @@ export function onlySubmittedVisible(userId: string): SeedVariant {
 }
 
 /**
- * The mock database as MockDb saves it, with the notice seen by `userId`: since step 2.2 the notice
- * lives in `app_user.privacy_notice_seen_at` (D-041), so it is part of the data, not a key of its own.
- * The welcome of the guided help (7.0a), too: seen, so it does not cover the screens under test.
+ * The mock database as MockDb saves it, with the notice seen by `userId` if `noticeSeen`: since
+ * step 2.2 the notice lives in `app_user.privacy_notice_seen_at` (D-041), so it is part of the data,
+ * not a key of its own. The welcome of the guided help (7.0a) is always seen, also in the tests of
+ * the notice: it comes after the notice, and it would cover the screens under test and take the
+ * focus.
  */
-function databaseWithNoticeSeen(userId: string, variant: SeedVariant): string {
+function databaseFor(userId: string, variant: SeedVariant, noticeSeen: boolean): string {
   const tables = variant(SEED);
-  const users = tables.users.map((user) =>
-    user.id === userId ? { ...user, privacyNoticeSeenAt: NOTICE_SEEN_AT } : user,
-  );
+  const users = noticeSeen
+    ? tables.users.map((user) =>
+        user.id === userId ? { ...user, privacyNoticeSeenAt: NOTICE_SEEN_AT } : user,
+      )
+    : tables.users;
   const guideStates = { [userId]: { welcome: Math.max(...Object.values(WELCOME_VERSIONS)) } };
   return JSON.stringify({ version: SEED_VERSION, tables: { ...tables, users, guideStates } });
 }
@@ -123,7 +127,7 @@ export async function startAs(
       sessionKey: SESSION_KEY,
       latencyKey: LATENCY_KEY,
       userId,
-      database: userId && dataNoticeSeen ? databaseWithNoticeSeen(userId, seed) : null,
+      database: userId ? databaseFor(userId, seed, dataNoticeSeen) : null,
       latency,
     },
   );
