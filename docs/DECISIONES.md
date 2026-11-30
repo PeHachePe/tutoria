@@ -3074,3 +3074,30 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - El panel tarda en cargar lo que tarda Realtime en escuchar la base: alrededor de un segundo en local, y menos en la nube. El esqueleto de carga ya cubre ese tiempo.
 - El detalle del intento lee su intento por su cuenta. Lo que pase entre esa lectura y el momento en que el store escucha el grupo sigue pudiendo perderse (`PENDIENTES.md`, para el 7.2).
 - Los e2e contra Supabase local de la sesión en vivo pasan siempre (cuatro veces seguidas desde la semilla, y la suite local entera dos).
+
+## D-104 · Foco en el primer error, listas enfocables y la tabla de matrícula en el móvil (30/11/2026, propuesta)
+
+**Contexto:** los e2e y axe de la administración y los grupos (7.1c1) encontraron cuatro problemas que no se veían usando la app con el ratón y en escritorio:
+
+- Al enviar un diálogo con errores, el foco se quedaba en el botón. Solo el login, el formulario de ejercicio y el de sistema lo llevaban al primer campo con un error. Quien usa el teclado o un lector de pantalla tenía que buscar el error.
+- Las listas del alta de varios alumnos («No se crean», «Se crean» y «Cuentas creadas») se desplazan dentro de su caja, pero no se podían enfocar: con el teclado no había forma de desplazarlas (regla `scrollable-region-focusable` de axe, a 375 px).
+- En la tabla de matrícula, lo que se desplazaba hasta quedar a la vista (un botón enfocado con el tabulador) acababa debajo de la cabecera fija o de la columna de nombres (WCAG 2.2, 2.4.11).
+- En el móvil (375 × 667), la pantalla de Grupos tiene el alto de la ventana, pero el encabezado y los botones ya lo ocupan casi entero. La zona de la tabla se quedaba en 52 px, menos que su cabecera, y no se veía ningún alumno.
+
+**Decisión:**
+
+- **`focusFirstError()`** (`shared/`) es el `onInvalid` de todos los formularios con `submission`: once diálogos, el login y el muestrario. Lleva el foco al primer campo con un error, como ya hacía el login.
+- **Una lista que se desplaza dentro de su caja se puede enfocar** (`tabindex="0"`, con su nombre y el contorno de foco del resto de la app), como el enunciado o el histórico.
+- **La zona de la tabla de matrícula reserva el sitio de la cabecera y de los nombres** con `scroll-padding` (`scroll-pt-18`, `scroll-pl-40` y `sm:scroll-pl-56`): lo que se desplaza hasta quedar a la vista queda siempre fuera de ellas.
+- **Grupos en el móvil (por debajo de 600 px, el mismo corte que la barra de Material):** la página ya no tiene el alto de la ventana. La zona de la tabla mide casi una pantalla (`max(18rem, 100dvh − 7rem)`), con la cabecera y los nombres fijos. Al bajar por la página, la tabla llena la ventana y se desplaza por dentro. Desde 600 px no cambia nada.
+- **La barra de desarrollo puede fallar solo el alta de varios** («Solo en: El alta de varios alumnos»), como la conversación del tutor (D-102). Al abrirse, el diálogo pide las clases, y esa petición se llevaría el fallo que se quería en la creación de las cuentas.
+
+**Alternativas:**
+
+- **Grupos en el móvil con la tabla entera en la página, sin zona propia:** la cabecera de las asignaturas dejaría de verse al bajar, y con ella qué columna es cada asignatura.
+- **Un tamaño mínimo de la zona sin quitar el alto fijo de la página:** la tabla se saldría del panel y su fondo quedaría cortado.
+
+**Consecuencias:**
+
+- En el móvil, la página de Grupos se desplaza en vertical, como las demás pantallas largas. Los e2e lo admiten a 375 px y siguen exigiendo que no se desplace de lado.
+- Las demás listas con desplazamiento propio en diálogos se revisan con el teclado en el 7.1d (`PENDIENTES.md`).

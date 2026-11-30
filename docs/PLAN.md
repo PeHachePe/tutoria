@@ -1124,7 +1124,7 @@ Reglas:
     evolucion/<pantalla>/<paso>/iteracion-N/   (solo si el humano lo pide)
   ```
 
-  - **Memoria:** `npm run screenshots -- pec3` (o `pec4`) borra y regenera la carpeta de esa entrega con todas las pantallas terminadas. Se lanza al preparar cada entrega (pasos 3.2 y 7.1) y otra vez si algo cambia, así que nunca se acumulan versiones viejas.
+  - **Memoria:** `npm run screenshots -- pec3` (o `pec4`) borra y regenera la carpeta de esa entrega con todas las pantallas terminadas. Se lanza al preparar cada entrega (pasos 3.2 y 7.4) y otra vez si algo cambia, así que nunca se acumulan versiones viejas.
   - **Evolución:** al cerrar el paso de una pantalla, `npm run screenshots -- <paso> <pantalla>` guarda su versión en modo claro. Una pantalla que se construye en varios pasos (la de trabajo, del 1.3 al 1.8) muestra sus versiones en orden dentro de su carpeta. En la presentación sirven para enseñar cómo evolucionó.
   - **Iteraciones:** si el humano pide capturas de una iteración, `npm run screenshots -- <paso> <pantalla> iteracion-N`.
   - **Mientras se trabaja,** el agente mira la pantalla a los tres anchos y en los dos modos para comprobar la definición de terminado, pero esas capturas no se guardan.
@@ -1189,7 +1189,7 @@ Cada paso indica una estimación orientativa de horas, lo que se hace, cuándo e
 
 ### Bloque A · Hasta la PEC3 (la aplicación completa)
 
-Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c, 7.1d y 7.2; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
+Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d y 7.2; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
 
 #### Fase 0 · Cimientos (≈12 h)
 
@@ -4486,11 +4486,11 @@ Todo lo que se registra en `docs/` (el plan, el registro, las bitácoras, las de
 ✅ `npm run diary` genera la web sin errores, se lee bien en el móvil y en claro y oscuro, y no publica nada que no esté ya en el repositorio.
 Commit: `docs(diary): project diary as a static site and a PDF (step 7.0d)`.
 
-**7.1 · Accesibilidad y responsive (≈13,5 h, en cuatro subpasos)**
+**7.1 · Accesibilidad y responsive (≈14,5 h, en cuatro subpasos)**
 
 - e2e de todas las pantallas (D-026): los de comportamiento y un test de accesibilidad por pantalla con `@axe-core/playwright` que recorre sus estados (diálogos abiertos, errores, vacío, y la ayuda: panel, globo y balizas), completo en claro y solo contraste en oscuro (D-025), sin ninguna infracción.
 - Recorrido completo con teclado y con un lector de pantalla (NVDA en Windows), que encuentra lo que axe no puede comprobar solo.
-- `npm run screenshots -- pec4` como evidencia para la memoria.
+- `npm run screenshots -- pec4` como evidencia para la memoria, en el 7.4: lanzado en el 7.1 saldría viejo tras el 6.3, el 7.3 y el 7.4 (decidido al empezar el 7.1c).
 
 Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los e2e de cada uno salen de `docs/E2E-PENDIENTES.md`, y sus filas se borran al hacerlos:
 
@@ -4501,7 +4501,9 @@ Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los 
 - **7.1b · El docente (≈2,5 h, en dos sesiones):** e2e y axe de sesión en vivo, detalle del intento, ejercicios (banco, editor y bloques) e histórico. Se parte porque sus 13 filas de `E2E-PENDIENTES.md` son de las más largas, y cada pantalla comprueba también que no se desplaza de lado a 375 px (1.8):
   - **7.1b1 (≈1,25 h):** la sesión en vivo (4.1, 4.1b, 4.1d y 4.1e) y el detalle del intento (4.2 y 4.2b), con el simulador de la clase, y los e2e del docente contra Supabase local con dos contextos (docente y alumno).
   - **7.1b2 (≈1,25 h):** el banco y el formulario de ejercicios con «Probar como alumno» (4.3, 4.3c y 4.3e), los bloques con el catálogo (4.3b) y el histórico (4.4).
-- **7.1c · La administración y las capturas (≈2 h):** e2e y axe de usuarios, grupos y sistema; la ayuda guiada en los tres perfiles; `npm run screenshots` falla si la página capturada enseña un error (`PENDIENTES.md`, 7.0d); y `npm run screenshots -- pec4`.
+- **7.1c · La administración, los grupos y la ayuda (≈3 h, en dos sesiones):** se parte al empezarlo porque le tocan 11 filas de `E2E-PENDIENTES.md`, varias de las más largas:
+  - **7.1c1 (≈1,5 h):** e2e y axe de usuarios (con el alta de varios), grupos y matrícula (5.2b, 5.2c, 5.2d y 5.2g) y sistema, y la parte de la administración de la 1.8.
+  - **7.1c2 (≈1,5 h):** la ayuda guiada en los tres perfiles (7.0a, 7.0b1 y 7.0b2), con los ayudantes de `e2e/manual/`, y que `npm run screenshots` falle si la página capturada enseña un error (`PENDIENTES.md`, 7.0d), probado con `npm run screenshots -- pec3`.
 - **7.1d · Teclado y lector de pantalla (≈2 h):** el recorrido con teclado y con NVDA lo hace el autor, y sus hallazgos se corrigen en el mismo subpaso.
 
 **7.2 · Endurecimiento**
@@ -4521,7 +4523,7 @@ Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los 
 - e2e finales de los flujos de alumno, docente y administrador.
 - README con la instalación en local y el despliegue.
 - Despliegue final y cuenta de administración para el tribunal.
-- Vídeo de defensa: los 5 minutos de demostración repiten en directo el guion de la PEC3, con los cambios que haya pedido el consultor. Si algo ha cambiado desde el 7.1, se relanza `npm run screenshots -- pec4`.
+- Vídeo de defensa: los 5 minutos de demostración repiten en directo el guion de la PEC3, con los cambios que haya pedido el consultor. Se lanza `npm run screenshots -- pec4` con la versión final.
 
 Commit: `release: v1.0`.
 
