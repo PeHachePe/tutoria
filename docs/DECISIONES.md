@@ -3168,5 +3168,5 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:**
 
-- Lo que dicen de verdad NVDA o VoiceOver (la verbosidad, el orden en que leen, los modos) no se puede simular: el recorrido real queda en `PENDIENTES.md`, con el guion de la bitácora del 7.1d. Todo lo demás que se revisó (los nombres, el foco, los avisos) se comprueba con el árbol de accesibilidad que leen.
+- Lo que dicen de verdad NVDA o VoiceOver (la verbosidad, el orden en que leen, los modos) no se puede simular. Lo cubrió un recorrido corto del autor con VoiceOver, sin hallazgos, y el guion de la bitácora del 7.1d sirve para repetirlo. Todo lo demás que se revisó (los nombres, el foco, los avisos) se comprueba con el árbol de accesibilidad que leen.
 - Una pieza gráfica nueva que se pinte con el fondo tiene que llevar `forced-color-adjust-none`. Una superficie nueva con otro token de fondo, entrar en la lista de `base.css`.
