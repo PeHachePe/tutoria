@@ -40,6 +40,15 @@ function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 }
 
+/** What a screen reader adds after the name: the text of the elements in `aria-describedby`. */
+function description(element: HTMLElement): string {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+    .join(' ')
+    .trim();
+}
+
 describe('BlocksPage', () => {
   let db: MockDb;
   let snack: ReturnType<typeof vi.spyOn>;
@@ -443,6 +452,8 @@ describe('BlocksPage', () => {
     it('shows and hides a block at once, and goes back if the server says no', async () => {
       const harness = await renderBlocks(DAW);
       const toggle = () => within(block('Repaso final')).getByRole('switch', { name: 'Visible' });
+      // With Tab, a screen reader says which block it is (7.1d)
+      expect(description(toggle())).toBe('Repaso final');
 
       await userEvent.click(toggle());
       await settle(harness);
@@ -572,9 +583,9 @@ describe('BlocksPage', () => {
     it('adds exercises of the bank at the end of a block', async () => {
       const harness = await renderBlocks(DAW);
 
-      await userEvent.click(
-        within(block('Repaso final')).getByRole('button', { name: 'Añadir ejercicios' }),
-      );
+      const add = within(block('Repaso final')).getByRole('button', { name: 'Añadir ejercicios' });
+      expect(description(add)).toBe('Repaso final');
+      await userEvent.click(add);
       const dialog = await openDialog();
       await settle(harness);
       await userEvent.click(within(dialog).getByRole('option', { name: /Año bisiesto/ }));

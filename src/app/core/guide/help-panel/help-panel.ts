@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialogClose, MatDialogContent, MatDialogRef } from '@angular/material/dialog';
 import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
@@ -7,7 +7,9 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
 
+import { keyboardShortcuts } from '../../../shared/keyboard-shortcuts';
 import { Mascot } from '../../../shared/mascot/mascot';
+import { IS_MAC } from '../../is-mac';
 import { filterTasks, isTaskDone, orderTasks, taskAvailability } from '../guide-progress';
 import { GuideStore } from '../guide-store';
 import type { GuideTask } from '../guide-task';
@@ -25,8 +27,8 @@ interface TaskRow {
 
 /**
  * The help panel (2.12, ficha 13): the first steps with their progress, «¿Cómo se hace…?» with a
- * filter, the beacons of the screen and the welcome. Choosing anything closes it: the tour or the
- * beacons start once it has closed (TourRunner).
+ * filter, the beacons of the screen, the welcome and, folded, the keyboard shortcuts (7.1d).
+ * Choosing anything closes it: the tour or the beacons start once it has closed (TourRunner).
  */
 @Component({
   selector: 'app-help-panel',
@@ -52,6 +54,9 @@ export class HelpPanel {
 
   protected readonly titleId = HELP_PANEL_TITLE_ID;
   protected readonly query = signal('');
+  protected readonly shortcuts = keyboardShortcuts(inject(IS_MAC));
+  protected readonly shortcutsShown = signal(false);
+  private readonly injector = inject(Injector);
 
   protected readonly firstSteps = this.guide.firstSteps;
   protected readonly firstStepRows = computed(() =>
@@ -113,6 +118,16 @@ export class HelpPanel {
   protected showWelcome(): void {
     this.dialogRef.close();
     void this.guide.startWelcome();
+  }
+
+  /**
+   * Unfolded, the shortcuts come up into view: they open under the last row of the panel, and the
+   * keyboard has nothing further down to scroll to them.
+   */
+  protected toggleShortcuts(section: HTMLElement): void {
+    this.shortcutsShown.update((shown) => !shown);
+    if (!this.shortcutsShown()) return;
+    afterNextRender(() => section.scrollIntoView({ block: 'start' }), { injector: this.injector });
   }
 
   protected hideFirstSteps(): void {

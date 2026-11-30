@@ -5,7 +5,12 @@
       @if (firstName()) {
         <span i18n="@@catalog.greeting">Hola, {{ firstName() }}.</span>{{ ' ' }}
       }
-      <span i18n="@@catalog.intro">Elige un ejercicio. Tu progreso se guarda automáticamente.</span>
+      <!-- Nothing to choose in an empty catalog: its empty state says what comes (7.1d) -->
+      @if (!isEmpty()) {
+        <span i18n="@@catalog.intro"
+          >Elige un ejercicio. Tu progreso se guarda automáticamente.</span
+        >
+      }
     </p>
   </header>
 

@@ -1,10 +1,13 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatIcon } from '@angular/material/icon';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 
 import { APP_PATHS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
@@ -22,6 +25,12 @@ import { StudentVoice } from './student-voice';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
 /** Short labels for the toggle: the heading already says it is the theme. */
+/**
+ * Below it, the groups «Tema» and «Reacciones del tutor» do not fit across their card and stack
+ * up (WCAG 1.4.10, 7.1d): at 320 px, «Sistema» and «Desactivadas» were cut.
+ */
+export const NARROW_SETTINGS_QUERY = '(max-width: 359.98px)';
+
 const THEME_CHOICES: readonly {
   readonly mode: ThemeMode;
   readonly label: string;
@@ -121,6 +130,14 @@ export class SettingsPage {
   private readonly theme = inject(ThemeService);
   private readonly language = inject(LanguageService);
   protected readonly voice = inject(StudentVoice);
+
+  /** Too narrow for some choices side by side. BreakpointObserver is already an Observable (4.8). */
+  protected readonly narrow = toSignal(
+    inject(BreakpointObserver)
+      .observe(NARROW_SETTINGS_QUERY)
+      .pipe(map((state) => state.matches)),
+    { requireSync: true },
+  );
 
   protected readonly themeChoices = THEME_CHOICES;
   protected readonly themeMode = this.theme.mode;

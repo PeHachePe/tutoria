@@ -198,15 +198,19 @@
                     (change)="toggleSelected(row.id, $event.checked)"
                   />
                 } @else if (editable) {
-                  <!-- A wrapper, as Material sets the display of its buttons (4.8) -->
+                  <!-- A wrapper, as Material sets the display of its buttons (4.8). Only for the mouse:
+                       with the keyboard and a screen reader, «Subir» and «Bajar» of the menu move it,
+                       and a stop at every row that did nothing was in the way (7.1d) -->
                   <span class="contents max-sm:hidden">
                     <button
                       matIconButton
                       type="button"
                       cdkDragHandle
                       class="cursor-grab"
+                      tabindex="-1"
+                      aria-hidden="true"
+                      data-testid="drag-handle"
                       [appGuideAnchor]="firstRow ? anchors.blocksDrag : null"
-                      [attr.aria-label]="row.dragLabel"
                       matTooltip="Arrastra para cambiar el orden, o usa «Subir» y «Bajar» del menú"
                       i18n-matTooltip="@@blocks.drag.tooltip"
                     >
@@ -250,8 +254,10 @@
                   </p>
                 </div>
                 @if (editable) {
+                  <!-- Its block as the description, which a screen reader adds after «Visible» (7.1d) -->
                   <mat-slide-toggle
                     [appGuideAnchor]="firstRow ? anchors.blocksVisible : null"
+                    [aria-describedby]="row.headingId"
                     [checked]="!row.planned.block.isHidden"
                     (change)="setBlockHidden(row.planned, !$event.checked)"
                     i18n="@@blocks.visible"
@@ -345,12 +351,15 @@
                     @if (editable) {
                       <!-- A wrapper, as Material sets the display of its buttons (4.8) -->
                       <span class="contents max-sm:hidden">
+                        <!-- Only for the mouse, as the handle of the block -->
                         <button
                           matIconButton
                           type="button"
                           cdkDragHandle
                           class="cursor-grab"
-                          [attr.aria-label]="item.dragLabel"
+                          tabindex="-1"
+                          aria-hidden="true"
+                          data-testid="drag-handle"
                         >
                           <mat-icon aria-hidden="true">drag_indicator</mat-icon>
                         </button>
@@ -526,10 +535,12 @@
 
               @if (editable) {
                 <div class="border-t border-outline-variant px-4 py-2">
+                  <!-- Its block as the description, as «Visible» -->
                   <button
                     matButton
                     type="button"
                     [appGuideAnchor]="firstRow ? anchors.blocksAdd : null"
+                    [attr.aria-describedby]="row.headingId"
                     (click)="addExercises(group, row.planned)"
                   >
                     <mat-icon aria-hidden="true">add</mat-icon>

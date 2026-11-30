@@ -1,15 +1,17 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
+import { of } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth-store';
 import { LanguageService } from '../../core/i18n/language-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
 import { ThemeService } from '../../core/theme-service';
 import { MASCOT_ACCESSORIES } from '../../shared/mascot/mascot-accessories';
-import { sampleReaction, SettingsPage, voiceRegion } from './settings-page';
+import { NARROW_SETTINGS_QUERY, sampleReaction, SettingsPage, voiceRegion } from './settings-page';
 import { SettingsStore } from './settings-store';
 
 describe('SettingsPage', () => {
@@ -25,10 +27,17 @@ describe('SettingsPage', () => {
     ];
   });
 
-  async function renderPage() {
+  async function renderPage({ narrow = false } = {}) {
     const view = await render(SettingsPage, {
       providers: [
         provideRouter([]),
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: (query: string) =>
+              of({ matches: query === NARROW_SETTINGS_QUERY && narrow, breakpoints: {} }),
+          },
+        },
         provideFakeSpeech(fake),
         { provide: AuthStore, useValue: { userId: signal('u1') } },
         { provide: LanguageService, useValue: { locale: 'es', setLocale } },
@@ -53,6 +62,21 @@ describe('SettingsPage', () => {
   }
 
   const group = (name: string) => screen.getByRole('radiogroup', { name });
+
+  it('stacks the choices that do not fit across a narrow screen (7.1d)', async () => {
+    await renderPage({ narrow: true });
+
+    // Material draws a vertical group with this class: the only trace of it in the DOM
+    expect(group('Tema').classList).toContain('mat-button-toggle-vertical');
+    expect(group('Reacciones del tutor').classList).toContain('mat-button-toggle-vertical');
+    expect(group('Idioma').classList).not.toContain('mat-button-toggle-vertical');
+  });
+
+  it('keeps them side by side on a wider screen', async () => {
+    await renderPage();
+
+    expect(group('Tema').classList).not.toContain('mat-button-toggle-vertical');
+  });
   const option = (groupName: string, name: string) =>
     within(group(groupName)).getByRole('radio', { name: new RegExp(name) });
 

@@ -185,10 +185,11 @@ test.describe('bloques', () => {
       'Contraseña segura',
     ]);
 
-    // Dragging, by its handle, over the first block
+    // Dragging, by its handle, over the first block. The handle is only for the mouse, out of the
+    // accessibility tree (7.1d): the first one of the block is its own
     await drag(
       page,
-      page.getByRole('button', { name: 'Arrastrar el bloque «Repaso de la evaluación»' }),
+      block(page, 'Repaso de la evaluación').getByTestId('drag-handle').first(),
       block(page, WEB_BLOCKS[0]).getByRole('heading', { level: 2 }),
     );
     await expect(blockTitles(page)).toHaveText(['Repaso de la evaluación', ...WEB_BLOCKS]);

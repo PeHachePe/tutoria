@@ -354,6 +354,7 @@
       </app-loading-skeleton>
     } @else if (subjectRows().length === 0) {
       <app-empty-state
+        [level]="3"
         heading="Aún no hay asignaturas"
         i18n-heading="@@system.subjects.empty"
         text="Cada grupo es de una asignatura: crea la primera."

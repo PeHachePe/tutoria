@@ -273,7 +273,13 @@ interface PastedResult {
                   }
                 </p>
                 @if (result.unmatched.length > 0) {
-                  <ul class="max-h-24 overflow-y-auto text-body-small text-on-surface-variant">
+                  <!-- It may scroll, so it takes the focus, as the other lists that scroll (D-104) -->
+                  <ul
+                    class="max-h-24 overflow-y-auto rounded-sm text-body-small text-on-surface-variant outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+                    tabindex="0"
+                    aria-label="Sin una cuenta de alumno"
+                    i18n-aria-label="@@enrollDialog.paste.unmatched.list"
+                  >
                     @for (line of result.unmatched; track line) {
                       <li>{{ line }}</li>
                     }
@@ -464,7 +470,13 @@ interface PastedResult {
           <mat-icon class="size-5! text-[1.25rem]!" aria-hidden="true">warning</mat-icon>
           No se añaden:
         </p>
-        <ul class="max-h-24 overflow-y-auto text-body-small text-on-surface-variant">
+        <!-- It may scroll, so it takes the focus, as the other lists that scroll (D-104) -->
+        <ul
+          class="max-h-24 overflow-y-auto rounded-sm text-body-small text-on-surface-variant outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+          tabindex="0"
+          aria-label="No se añaden"
+          i18n-aria-label="@@enrollDialog.skipped.list"
+        >
           @for (line of skipped; track line) {
             <li>{{ line }}</li>
           }

@@ -4,7 +4,7 @@ import {
   afterNextRender,
   Component,
   computed,
-  type ElementRef,
+  ElementRef,
   inject,
   Injector,
   input,
@@ -158,11 +158,12 @@ const OUTCOME_OPTIONS = [...CLASS_OUTCOMES, null].map((value) => ({
           @if (!showOutcomes()) {
             <!-- Also in a closed class: the year often closes before the evaluation is done -->
             <button
+              #outcomesButton
               matButton="tonal"
               type="button"
               [appGuideAnchor]="anchors.groupsOutcomes"
               [disabled]="members() === 0"
-              (click)="outcomesShown.set(true)"
+              (click)="showOutcomesBar()"
             >
               <mat-icon aria-hidden="true">fact_check</mat-icon>
               <span i18n="@@classStudents.outcomes">Evaluación final</span>
@@ -233,6 +234,7 @@ const OUTCOME_OPTIONS = [...CLASS_OUTCOMES, null].map((value) => ({
         <!-- The final evaluation (5.2g): how far it went and the shortcuts for the rest. The summary and
              its × stay on one line; on a narrow screen the shortcuts go under them -->
         <div
+          #outcomesBar
           class="flex flex-wrap items-center gap-x-2 rounded-xl bg-surface-container-high py-1 pr-1 pl-4"
           role="toolbar"
           [appGuideAnchor]="anchors.groupsOutcomesBar"
@@ -268,12 +270,13 @@ const OUTCOME_OPTIONS = [...CLASS_OUTCOMES, null].map((value) => ({
             }
           </div>
           <button
+            #outcomesClose
             class="order-2 sm:order-3"
             matIconButton
             type="button"
             aria-label="Ocultar la evaluación final"
             i18n-aria-label="@@classStudents.outcomes.hide"
-            (click)="outcomesShown.set(false)"
+            (click)="hideOutcomesBar()"
           >
             <mat-icon aria-hidden="true">close</mat-icon>
           </button>
@@ -742,6 +745,30 @@ export class ClassStudents {
   });
 
   private readonly zone = viewChild.required<ElementRef<HTMLElement>>('zone');
+  private readonly outcomesButton = viewChild('outcomesButton', { read: ElementRef<HTMLElement> });
+  private readonly outcomesBar = viewChild<ElementRef<HTMLElement>>('outcomesBar');
+  private readonly outcomesClose = viewChild('outcomesClose', { read: ElementRef<HTMLElement> });
+
+  /**
+   * «Evaluación final» gives way to its bar, and the bar to the button: the focus goes with them,
+   * or it would fall to the page (7.1d).
+   */
+  protected showOutcomesBar(): void {
+    this.outcomesShown.set(true);
+    afterNextRender(() => this.focusInOutcomesBar(), { injector: this.injector });
+  }
+
+  protected hideOutcomesBar(): void {
+    this.outcomesShown.set(false);
+    afterNextRender(() => this.outcomesButton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** The first button of the bar that works: a shortcut, or its ×. */
+  private focusInOutcomesBar(): void {
+    this.outcomesBar()?.nativeElement.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+  }
 
   /** Reloads the list: a new group of the whole class took the students of the class. */
   reload(): void {
@@ -918,6 +945,9 @@ export class ClassStudents {
     const done = await this.act(set(outcome), 'evaluate');
     this.evaluating.set(false);
     if (!done) return;
+    // The shortcuts go away once the list comes back: the focus waits on the × of the bar, which
+    // stays, while the summary of the bar says the new count
+    this.outcomesClose()?.nativeElement.focus();
     const notice = this.snackBar.open(
       outcomeCount(outcome, ids.length),
       $localize`:@@classStudents.undo:Deshacer`,

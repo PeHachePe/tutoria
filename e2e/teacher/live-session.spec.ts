@@ -241,7 +241,7 @@ test.describe('sesión en vivo', () => {
     await chip.click();
     await expect(chip).toHaveCount(0);
 
-    const failing = page.getByRole('button', { name: /^\d+ con fallos$/ }).first();
+    const failing = page.getByRole('button', { name: /^\d+ con fallos en «/ }).first();
     const count = Number((await failing.textContent())?.match(/\d+/)?.[0]);
     await failing.click();
     await expect(chip).toBeVisible();

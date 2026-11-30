@@ -206,10 +206,14 @@ export class ClassDialog {
     return names.length > 0 ? names.join(', ') : null;
   });
 
-  /** The classes of the year whose name has what is typed. */
+  /**
+   * The classes of the year whose name has what is typed. None before typing: open on the focus,
+   * they covered the buttons of a low dialog until a click elsewhere (7.1d).
+   */
   protected readonly suggestions = computed(() => {
     const { name, schoolYear } = this.model();
     const text = name.trim().toLowerCase();
+    if (!text) return [];
     return this.data.classes
       .map(({ schoolClass }) => schoolClass)
       .filter(

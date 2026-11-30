@@ -230,7 +230,6 @@ export class BlocksPage {
         started: planned.assignments.some((entry) => entry.studentCount > 0),
         actionsLabel: $localize`:@@blocks.actions:Acciones del bloque «${title.title}:title:»`,
         selectLabel: $localize`:@@blocks.select.one:Marcar «${title.title}:title:» para borrarlo`,
-        dragLabel: $localize`:@@blocks.drag:Arrastrar el bloque «${title.title}:title:»`,
         assignments: planned.assignments.map((entry, position) =>
           this.assignmentRow(entry, position, planned.assignments.length),
         ),
@@ -775,7 +774,6 @@ export class BlocksPage {
       archived: entry.exercise.archivedAt !== null,
       moveLabel: $localize`:@@blocks.exercise.moveTo:Mover «${text.title}:title:» a otro bloque`,
       actionsLabel: $localize`:@@blocks.exercise.actions:Acciones de «${text.title}:title:»`,
-      dragLabel: $localize`:@@blocks.exercise.drag:Arrastrar «${text.title}:title:»`,
       dueLabel: $localize`:@@blocks.exercise.due:Fecha de entrega de «${text.title}:title:»`,
       visibilityLabel: entry.assignment.isHidden
         ? $localize`:@@blocks.exercise.show:Mostrar «${text.title}:title:» a los alumnos`

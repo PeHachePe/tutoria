@@ -182,6 +182,10 @@ export class CatalogPage {
   );
 
   protected readonly total = computed(() => this.entries.value().length);
+  /** Loaded, and nothing assigned: not while it loads or after a failure. */
+  protected readonly isEmpty = computed(
+    () => !this.entries.isLoading() && !this.entries.error() && this.total() === 0,
+  );
   /** What the summary counts: the group of the tab. */
   protected readonly shownTotal = computed(() => this.shown().length);
   protected readonly passed = computed(

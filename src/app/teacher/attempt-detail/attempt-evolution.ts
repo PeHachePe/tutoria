@@ -91,14 +91,14 @@ const TIME_FORMAT = 'HH:mm';
       aria-hidden="true"
     >
       <span class="flex items-center gap-1.5">
-        <span class="size-3 rounded-xs bg-primary"></span>
+        <span class="size-3 rounded-xs bg-primary forced-color-adjust-none"></span>
         <ng-container i18n="@@detail.evolution.legend.passed"
           >Pruebas superadas, de {{ total() }}</ng-container
         >
       </span>
       @if (somePassedAll()) {
         <span class="flex items-center gap-1.5">
-          <span class="size-3 rounded-xs bg-chart-pass"></span>
+          <span class="size-3 rounded-xs bg-chart-pass forced-color-adjust-none"></span>
           <ng-container i18n="@@detail.evolution.legend.allPassed">Todas superadas</ng-container>
         </span>
       }
@@ -144,6 +144,8 @@ export class AttemptEvolution {
         percent: (item.passed / Math.max(item.total, 1)) * 100,
         barClass: [
           item.passed === item.total ? 'bg-chart-pass' : 'bg-primary',
+          // Its colour is the data: kept in the forced colours of Windows (7.1d)
+          'forced-color-adjust-none',
           // A run that arrived live grows from the axis
           ...(item.at > this.liveSince()
             ? ['origin-bottom', 'animate-column-in', 'motion-reduce:animate-none']

@@ -6,3 +6,26 @@
     cursor: pointer;
   }
 }
+
+/* Windows' forced colours drop every background, and with it the edge of the cards and panels: a
+   thin outline in the text colour draws it again, inside, so nothing moves (7.1d). In the base
+   layer, so the focus outline of the utilities still wins. CSS: a list of surfaces and a system
+   colour, which Tailwind would spread over dozens of templates. */
+@layer base {
+  @media (forced-colors: active) {
+    .bg-panel,
+    .bg-surface-container-low,
+    .bg-surface-container,
+    .bg-surface-container-high,
+    .bg-primary-container,
+    .bg-secondary-container,
+    .bg-tertiary-container,
+    .bg-info-container,
+    .bg-success-container,
+    .bg-warning-container,
+    .bg-error-container {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+}

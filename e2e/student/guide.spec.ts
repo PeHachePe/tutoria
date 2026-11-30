@@ -290,7 +290,7 @@ test.describe('ayuda guiada del alumno', () => {
   });
 
   test(
-    'accesibilidad: pasa axe con el panel, un globo, el globo del diálogo de entrega y las balizas',
+    'accesibilidad: pasa axe con el panel y sus atajos, un globo, el globo del diálogo de entrega y las balizas',
     A11Y,
     async ({ page }) => {
       test.slow();
@@ -300,8 +300,14 @@ test.describe('ayuda guiada del alumno', () => {
 
       for (const { name, width, height } of VIEWPORTS) {
         await page.setViewportSize({ width, height });
-        await openHelp(page);
+        const panel = await openHelp(page);
         await expectNoAxeViolations(page, `panel a ${name}`);
+        // The shortcuts (7.1d), unfolded with the keyboard: they come up into view
+        await panel.getByRole('button', { name: 'Ver los atajos' }).press('Enter');
+        await expect(
+          panel.getByRole('heading', { name: 'En el editor de código' }),
+        ).toBeInViewport();
+        await expectNoAxeViolations(page, `panel con los atajos a ${name}`);
         await page.keyboard.press('Escape');
 
         await startFromPanel(page, 'submit');

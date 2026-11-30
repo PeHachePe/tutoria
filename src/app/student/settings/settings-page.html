@@ -20,6 +20,7 @@
         <div class="max-w-full overflow-x-auto">
           <mat-button-toggle-group
             aria-labelledby="settings-theme"
+            [vertical]="narrow()"
             hideSingleSelectionIndicator
             [value]="themeMode()"
             (change)="setTheme($event.value)"
@@ -118,6 +119,7 @@
         <div class="max-w-full overflow-x-auto">
           <mat-button-toggle-group
             aria-labelledby="settings-reactions"
+            [vertical]="narrow()"
             aria-describedby="settings-reactions-hint"
             hideSingleSelectionIndicator
             [value]="settings.reactions()"

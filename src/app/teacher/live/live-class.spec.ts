@@ -65,12 +65,12 @@ function itemOf(title: RegExp): HTMLElement {
   return screen.getByRole('heading', { level: 3, name: title }).closest('li') as HTMLElement;
 }
 
-/** The parts of the summary of an exercise, which are buttons. */
+/** The parts of the summary of an exercise, which are buttons, as seen: without their exercise. */
 function summary(item: HTMLElement): string[] {
   return within(item)
     .getAllByRole('button')
     .filter((button) => button.closest('app-common-failure') === null)
-    .map(text);
+    .map((button) => text(button).replace(/ en «.*»$/, ''));
 }
 
 const SIX = [...Array(6).keys()].map((index) => ({ id: `s${index}`, name: `Alumno ${index}` }));
@@ -106,7 +106,13 @@ describe('LiveClass', () => {
     expect(tooltips).toContain('Con fallos: Alumno, Alumno y 4 más');
     expect(tooltips).toContain('Superado: Ana');
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '6 con fallos' }));
+    // Heard alone with Tab, it says of which exercise (7.1d); jsdom joins the hidden text without
+    // the space Chrome puts before it
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole('button', { name: /^6 con fallos\s*en «1\. Contar números pares»$/ }),
+      );
     expect(filter).toHaveBeenCalledWith({
       assignmentId: 'as1',
       status: 'tests_failed',
