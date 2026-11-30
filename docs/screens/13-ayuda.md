@@ -40,10 +40,12 @@ Un diálogo lateral a la derecha, a toda la altura y de 26 rem de ancho; en el m
 - **Oscurecido:** la pantalla se oscurece con el velo del tema salvo la pieza, que conserva su forma con el radio de las esquinas.
 - **«Paso N de M»** cuenta solo los pasos que se ven a ese ancho: un paso opcional cuenta si su pieza está (7.0b1).
 - **Encima de todo:** el globo va en la capa superior del navegador, como los diálogos y menús de Material, para que ninguno lo tape; en un diálogo tan alto que no le deja sitio al lado, va a la esquina inferior izquierda y deja libres sus botones (7.0b1, D-095).
+- **En el móvil, en un diálogo** (por debajo de 40 rem): el diálogo baja al borde inferior y el globo sube al superior, sin flecha. En la esquina tapaba los botones de un diálogo tan ancho como la pantalla, y la tarea no podía seguir (7.1c2, D-105).
+- **Si la pieza se mueve** justo después de iluminarla, porque la página aún se está colocando, el oscurecido y el globo la siguen durante el primer segundo (7.1c2, D-105).
 
 ### Balizas
 
-- Un punto del color primario que late, con un aro claro para verse sobre cualquier fondo (la barra verde incluida), en la esquina donde empieza cada pieza, como se lee. Las piezas sin tamaño (el indicador de guardado sin cambios) no llevan.
+- Un punto del color primario que late, con un aro claro para verse sobre cualquier fondo (la barra verde incluida), en la esquina donde empieza cada pieza, como se lee. Las piezas sin tamaño (el indicador de guardado sin cambios) no llevan. Si dos piezas empiezan en el mismo sitio (una lista y su primer elemento), la segunda baliza se aparta a la derecha para no tapar la otra (7.1c2, D-105).
 - Al pulsarlo, su globo: el título de la pieza, qué hace, «Ocultar la ayuda» y «Entendido».
 - **Con la pieza resaltada** solo mientras su globo está abierto: la pantalla se oscurece salvo la pieza y el globo va a su lado, como en los recorridos. Junto al punto, tapaba la pieza que explica (7.0b2). Con los globos cerrados, la pantalla se ve entera, para saber dónde está cada punto, y se puede seguir usando.
 - Esc con un globo abierto lo cierra; sin ninguno, las apaga. También «Ocultar la ayuda» y cambiar de pantalla.
@@ -242,7 +244,8 @@ Hecha el 24/11/2026 en En vivo, con datos simulados, antes de construir: driver.
 - [x] Un docente nuevo prepara su primera clase guiado de principio a fin (crear la clase, sus asignaturas y matricular), también en el móvil con el menú lateral (7.0b1).
 - [x] Cada pieza de cada pantalla del docente tiene su baliza y su paso en «Recorrer esta pantalla» (7.0b1).
 - [x] Las pantallas vacías de un docente sin clases llevan a «Crear tu clase» (7.0b1).
-- [ ] La administración enseña al tribunal la aplicación en sus primeros pasos, también al cruzar a las pantallas del docente y en el móvil, y el personal tiene su «¿Cómo se hace…?» (7.0b2).
+- [x] La administración enseña al tribunal la aplicación en sus primeros pasos, también al cruzar a las pantallas del docente y en el móvil, y el personal tiene su «¿Cómo se hace…?» (7.0b2).
+- [x] Las tareas guiadas de los tres perfiles se recorren enteras en los e2e (`e2e/guide-tasks.spec.ts`), y la bienvenida, el panel, el teclado, el móvil, las balizas y axe tienen los suyos (7.1c2).
 
 ## Fuera de alcance
 

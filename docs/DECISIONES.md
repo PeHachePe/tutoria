@@ -3101,3 +3101,32 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - En el móvil, la página de Grupos se desplaza en vertical, como las demás pantallas largas. Los e2e lo admiten a 375 px y siguen exigiendo que no se desplace de lado.
 - Las demás listas con desplazamiento propio en diálogos se revisan con el teclado en el 7.1d (`PENDIENTES.md`).
+
+## D-105 · Las tareas guiadas en los e2e, el globo que sigue a su pieza, balizas que no se tapan y los diálogos en el móvil (30/11/2026, propuesta)
+
+**Contexto:** los e2e de la ayuda guiada (7.1c2) encontraron tres fallos de la app y un hueco en las pruebas:
+
+- **El globo señalaba un hueco.** Al cargar la pantalla de trabajo, «Entregar» se mueve durante un fotograma (a 1280 × 800, de 684 a 527 px y vuelta). driver.js mide la pieza una sola vez: si lo hace en ese momento, el oscurecido y el globo se quedan 160 px por encima del botón y el clic no le llega. Pasaba en una de cada cuatro tareas «Entregar».
+- **Dos balizas, una encima de otra.** En Bloques, la de «Los bloques del grupo» y la del primer bloque empiezan en la misma esquina, a 16 px. Ninguna se podía pulsar bien (axe, `target-size`, WCAG 2.5.8).
+- **En el móvil, el globo tapaba los botones del diálogo.** Desde D-095, en un paso dentro de un diálogo sin sitio al lado, el globo va a la esquina inferior izquierda. A 375 px el diálogo ocupa el ancho y sus botones están en esa esquina: en «Crear tu clase», «Crear y elegir asignaturas» quedaba debajo del globo y la tarea no podía seguir.
+- **Ninguna prueba del CI recorría las tareas.** `npm run manual` las hace todas, pero solo al generar el manual en cada entrega. Una tarea rota entre medias no se veía.
+
+**Decisión:**
+
+- **`TourRunner` vigila la pieza el primer segundo** tras iluminarla. En cada fotograma compara su posición y, si cambia, pide a driver.js que la vuelva a medir (`refresh()`). Después deja de vigilarla, y al acabar la tarea también.
+- **Las balizas que se pisan se apartan.** Si una cae a menos de 32 px de otra ya puesta, se corre a la derecha (`beacon.offsetX` de driver.js) lo que haga falta. Es general, así que vale también para las pantallas que vengan.
+- **En el móvil (por debajo de 40 rem), en un paso dentro de un diálogo,** el diálogo baja al borde inferior y el globo sube al superior, sin flecha (`guide.css`). Así no se encuentran nunca, y los botones del diálogo quedan libres. En un diálogo alto, el globo tapa su título y su principio (en «Añadir asignaturas», el filtro), pero la lista y los botones se ven. En escritorio no cambia nada.
+- **Las tareas guiadas, en los e2e.** `e2e/guide-tasks.spec.ts` hace en `npm run e2e`, y por tanto en el CI, todas las tareas del panel de los tres perfiles y su bienvenida, de principio a fin, sin capturas, en 11 tests en paralelo (unos 40 s). Comparte con el manual (`e2e/manual/tasks.ts`) cómo se leen las tareas del panel y cómo se hace cada una, así que una tarea nueva entra sola en los dos.
+- **`npm run screenshots` falla si la página enseña un error** (una alerta o un aviso de error) o la de «no encontrada», y espera a que no quede nada cargando. El fallo dice la pantalla, el ancho y el texto del error.
+
+**Alternativas:**
+
+- **Esperar un tiempo fijo antes de iluminar cada pieza:** haría más lentas todas las tareas y no garantiza nada si la página tarda más.
+- **Quitar las balizas que se pisan:** la pieza se quedaría sin su explicación.
+- **En el móvil, el globo arriba sin mover el diálogo:** taparía el título y el primer campo, que es donde se escribe.
+- **Que el manual sea el test:** tarda varios minutos, necesita el Chromium completo y escribe ficheros. Mejor que siga siendo documentación.
+
+**Consecuencias:**
+
+- Una tarea guiada que se rompa hace fallar el CI. Los e2e de la ayuda (`e2e/student/guide.spec.ts`, `e2e/teacher/guide.spec.ts` y `e2e/admin/guide.spec.ts`) cubren lo que el recorrido de tareas no mira: la bienvenida, el panel, el teclado, el móvil, Esc, las balizas y axe.
+- El salto de «Entregar» al cargar la pantalla de trabajo sigue ahí. `TourRunner` lo absorbe, y su causa queda en `PENDIENTES.md`.
