@@ -46,6 +46,9 @@ async function startCall(
   });
   await openExercise(page, ASSIGNMENTS.notStarted);
   const call = page.getByRole('button', { name: 'Llamar al tutor' });
+  // Docked, the tutor has its call button and no toggle; folded, only the toggle: wait for either,
+  // as isVisible() does not wait and the tutor may not have rendered yet
+  await expect(call.or(tutorToggle(page)).first()).toBeVisible();
   if (!(await call.isVisible())) await tutorToggle(page).click();
   await call.click();
   // It greets first («Te escucho.»), and then listens
