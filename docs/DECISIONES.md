@@ -3170,3 +3170,31 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Lo que dicen de verdad NVDA o VoiceOver (la verbosidad, el orden en que leen, los modos) no se puede simular. Lo cubrió un recorrido corto del autor con VoiceOver, sin hallazgos, y el guion de la bitácora del 7.1d sirve para repetirlo. Todo lo demás que se revisó (los nombres, el foco, los avisos) se comprueba con el árbol de accesibilidad que leen.
 - Una pieza gráfica nueva que se pinte con el fondo tiene que llevar `forced-color-adjust-none`. Una superficie nueva con otro token de fondo, entrar en la lista de `base.css`.
+
+## D-107 · Un `ErrorHandler` que avisa: lo que nadie captura llega al usuario, una vez y sin ruido (30/11/2026, propuesta)
+
+**Contexto:** cada pantalla enseña sus errores junto a la acción que falla (D-041): un mensaje con «Reintentar» o «Volver a entrar», un aviso del formulario, el resultado del tutor. Pero un error que nadie captura (un fallo del código, una promesa rechazada sin `catch`) solo llegaba a la consola: el usuario pulsaba un botón y no pasaba nada, sin saber si esperar, repetir o recargar. `provideBrowserGlobalErrorListeners()` ya llevaba al `ErrorHandler` de Angular también los errores del navegador (los de los temporizadores y las promesas rechazadas), que se limitaba a escribirlos en la consola.
+
+**Decisión:**
+
+- **`AppErrorHandler`** (`core/app-error-handler.ts`) sustituye al de Angular (`provideAppErrorHandler()` en `app.config.ts`). Sigue escribiendo cada error en la consola, como antes, y además avisa con un aviso de Material (snack bar) abajo, que dura 10 s (`LONG_SNACK_BAR_DURATION_MS`), se anuncia al lector de pantalla y no tapa los botones de la pantalla de trabajo en el móvil.
+- **Tres avisos**, según lo que diga el error (`errorNotice()`, una función pura):
+  - **Sesión caducada** (`DataError` `unauthorized`): «Tu sesión ha caducado.» con «Volver a entrar», que hace lo mismo que el botón de las pantallas (`AuthStore.signInAgain()`: abre el acceso y vuelve a la misma página).
+  - **Sin conexión** (`DataError` `network`): «No hay conexión con el servidor. Comprueba la red.», sin botón, porque no hay nada que hacer desde ahí.
+  - **Cualquier otro:** «Algo no ha ido bien. Si vuelve a pasar, recarga la página.» con «Recargar».
+- **No avisa de lo que no es un fallo,** aunque lo escribe en la consola: una petición cancelada al salir de una pantalla (`AbortError`), el aviso de un `ResizeObserver` que el navegador resuelve en el siguiente fotograma, y el «Script error.» de un script de otro origen (una extensión del navegador), del que no se sabe nada.
+- **Un aviso a la vez y sin repetirse:** un error dentro de una plantilla se repite en cada pintado. Mientras hay un aviso a la vista no sale otro, y el mismo aviso no vuelve antes de 30 s (`ERROR_NOTICE_PAUSE_MS`). Uno distinto sí sale en cuanto se cierra el anterior: tras un error cualquiera, que caduque la sesión se sigue avisando.
+- **El aviso se abre cuando ha terminado el código que falló** (una microtarea después): puede haber fallado a mitad de un pintado.
+- **El muestrario** (`/dev/ui`, «Progreso, avisos y diálogos») tiene «Provocar un error», que lo enseña.
+
+**Alternativas:**
+
+- **Enviar los errores a un servicio externo** (Sentry o una tabla propia): da visibilidad al autor, pero es otro proveedor con datos del alumnado, o una tabla más con su RLS y su límite, en un proyecto con plan gratuito. Queda como trabajo futuro si la prueba con alumnos lo pide.
+- **Un diálogo o una página de error:** interrumpe por algo que muchas veces no impide seguir; el aviso deja trabajar y ofrece la salida.
+- **Avisar con el texto del error:** no dice nada al alumno y puede enseñar detalles internos.
+- **Repetir el aviso en cada error:** con un fallo en una plantilla, cientos de avisos seguidos.
+
+**Consecuencias:**
+
+- Lo que las pantallas ya capturan no cambia: el aviso global solo sale para lo que se escapa.
+- Un error que una pieza manda al `ErrorHandler` a propósito también avisa: hoy solo lo hace el registro de las herramientas de WebMCP (`core/tools/app-tool.ts`), que solo falla en un navegador con WebMCP y por un fallo nuestro.

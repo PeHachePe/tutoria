@@ -1189,7 +1189,7 @@ Cada paso indica una estimación orientativa de horas, lo que se hace, cuándo e
 
 ### Bloque A · Hasta la PEC3 (la aplicación completa)
 
-Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d y 7.2; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
+Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d, 7.2a, 7.2b, 7.2c, 7.2d y 7.2e; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
 
 #### Fase 0 · Cimientos (≈12 h)
 
@@ -4506,12 +4506,20 @@ Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los 
   - **7.1c2 (≈1,5 h):** la ayuda guiada en los tres perfiles (7.0a, 7.0b1 y 7.0b2), con los ayudantes de `e2e/manual/`, y que `npm run screenshots` falle si la página capturada enseña un error (`PENDIENTES.md`, 7.0d), probado con `npm run screenshots -- pec3`.
 - **7.1d · Teclado y lector de pantalla (≈2 h):** el recorrido con teclado y con NVDA lo hace el autor, y sus hallazgos se corrigen en el mismo subpaso.
 
-**7.2 · Endurecimiento**
+**7.2 · Endurecimiento (≈5 h, en cinco subpasos)**
 
 - `ErrorHandler` global con avisos.
 - Revisión de los límites de las funciones.
 - Tests de RLS completos: anónimo, alumno ajeno, docente ajeno y administrador.
 - Seed de demostración reproducible.
+
+Se parte al empezarlo, como el 7.1, para que cada subpaso quepa en una sesión. El 7.2d va después del b y del c para publicar en la nube una sola vez y dejarla lista para el vídeo del 3.2; el 7.2e es lo único recortable (pasaría al 7.4 con su fila en `PENDIENTES.md`):
+
+- **7.2a · Avisos de error (≈45 min):** `ErrorHandler` propio que, además de escribir en la consola, avisa al usuario de un error que nadie captura (genérico con «Recargar», sesión caducada con «Volver a entrar» y sin conexión), sin avisar de lo que no es un fallo, uno a la vez y sin repetirse en bucle; un botón en el muestrario para provocarlo.
+- **7.2b · Límites (≈1 h):** todos los límites en una tabla de §2.10 con su motivo y su test; los inicios de sesión de Auth por IP (una clase sale por la misma IP del centro), en local y en el panel de la nube; tope diario de `execute`; el aviso de los 50 000 caracteres junto al editor; el ejecutor simulado con el límite por prueba de `execute`; el 403 de un bloque cerrado con su mensaje; `import_map` fuera de `config.toml`.
+- **7.2c · RLS (≈1 h):** una matriz por tabla y operación con el anónimo, el alumno ajeno, el docente ajeno y la administración, y tests generales: toda tabla de `public` con RLS, el anónimo sin privilegios y cada tabla dentro de la matriz.
+- **7.2d · Seed de demostración (≈1 h):** el seed de la nube con las fechas desplazadas por semanas enteras hasta el día de la demo, y un reinicio de la nube que vuelve a la semilla conservando las contraseñas y borra lo creado durante la demo; se publica en la nube lo del 7.2b y el 7.2c.
+- **7.2e · Lo que el 7.1 dejó para el 7.2 (≈1,5 h):** `e2e/` con su `tsconfig` y su lint dentro de `npm run check`; el detalle del intento espera a `ready` de su grupo; Bloques abierto en dos pestañas; el salto de «Entregar» al cargar; `src/theme.scss` en parciales; la felicitación que espera también a la voz.
 
 **7.3 · Paletas de color adicionales (si hay tiempo)**
 
