@@ -3198,3 +3198,34 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Lo que las pantallas ya capturan no cambia: el aviso global solo sale para lo que se escapa.
 - Un error que una pieza manda al `ErrorHandler` a propósito también avisa: hoy solo lo hace el registro de las herramientas de WebMCP (`core/tools/app-tool.ts`), que solo falla en un navegador con WebMCP y por un fallo nuestro.
+
+## D-108 · Los límites, en una tabla y con su test: tope diario de ejecuciones, el código largo avisado y el simulado igual que `execute` (01/12/2026, propuesta)
+
+**Contexto:** los límites del proyecto estaban repartidos por las funciones, la base, la app y la configuración de Auth, cada uno con su motivo en un comentario o en una decisión distinta. Una revisión encontró huecos. `execute` solo limitaba por minuto: un alumno a 10 por minuto haría 14 400 ejecuciones al día, y las invocaciones de las funciones son del proyecto entero (unas 500 000 al mes en el plan gratuito). Supabase Auth admite por defecto 30 inicios de sesión cada 5 minutos por IP, y todo un centro sale por la misma IP. La pantalla de trabajo no decía nada del código de más de 50 000 caracteres (solo «No se ha guardado»), y un 403 de un bloque cerrado salía como un fallo genérico con «Reintentar». El ejecutor simulado cortaba todo a los 2 s, así que un bucle infinito en una prueba dejaba sin resultado a las siguientes. En el servidor no pasa: allí cada prueba tiene su tiempo.
+
+**Decisión:**
+
+- **Una tabla en §2.10** con cada límite, su valor, dónde se aplica, su motivo y su test. Cambiar un valor es cambiarlo allí y en su constante, y su test lo detecta.
+- **`execute`, también por día:** 500 ejecuciones del alumno y 500 comprobaciones de «Probar mi solución» del docente en 24 horas (`RUNS_PER_DAY`, `CHECKS_PER_DAY`). Usa el `per_day` que `claim_student_request` y `claim_staff_request` ya admitían, sin migración. Pasado el tope, la pantalla dice «Has llegado al límite de ejecuciones de hoy: podrás volver a ejecutar más tarde» con «Reintentar a las 14:32», como el tutor (D-053).
+- **Los límites del código en un solo sitio** (`src/app/data/code-runner/run-limits.ts`): `MAX_CODE_LENGTH` (50 000), `TEST_TIME_LIMIT_MS` (250 ms) y `RUN_TIME_LIMIT_MS` (1 s). Los leen `execute`, `tutor`, QuickJS, el ejecutor simulado y la pantalla de trabajo, así que ya no pueden desalinearse. Sustituye a `supabase/functions/_shared/limits.ts`.
+- **El código demasiado largo, avisado junto al editor:** «Tu código tiene 50.050 caracteres y el máximo es 50.000: acórtalo para poder guardarlo y ejecutarlo». El indicador dice «Sin guardar», sin «Reintentar», y «Ejecutar pruebas» se deshabilita. No se envía nada, porque el servidor lo rechazaría. El código sigue en el editor y en el borrador local, y en cuanto baja del máximo se guarda solo.
+- **Un ejercicio que ya no está abierto** (el 403 de `execute` y `tutor` cuando se oculta su bloque o el alumno sale del grupo): «Este ejercicio ya no está abierto: pregunta a tu docente», sin «Reintentar», que no lo arreglaría. Es `isRetryable()` de `shared/load-error`, que ya usaban las pantallas.
+- **El ejecutor simulado, con los límites de `execute`:** el Worker avisa cuando ha cargado el código (`loaded`) y la página da a cada prueba su tiempo. Si una se agota, cierra el Worker y sigue con las siguientes en otro nuevo, sin reiniciar el tiempo de toda la ejecución. La única diferencia con QuickJS: el Worker nuevo vuelve a cargar el código, así que no conserva lo que el código guardó fuera de la función en las pruebas anteriores.
+- **Auth: 150 inicios de sesión cada 5 minutos por IP** (`sign_in_sign_ups`). Dos clases que entran a las 9:00, con algún fallo de contraseña, pasan de 30. `token_refresh` (150) no se toca: cada sesión se renueva una vez por hora. En la nube se sube con `config push` o se pone en el panel (`DESPLIEGUE.md`, paso 4).
+- **`import_map` fuera de `config.toml`:** la CLI dejó de admitirlo, y las funciones encuentran solas `supabase/functions/deno.json`. Se comprobó en local con las cinco funciones.
+- **Un test para lo que vive en `config.toml`** (`scripts/supabase/config.test.mjs`, dentro de `npm run check`): el límite de Auth, el registro cerrado, la contraseña de 8 y que no vuelva `import_map`.
+- **«Límite de hoy» en la barra de desarrollo:** el siguiente fallo simulado es un `rate_limited` que pide esperar dos horas, para ver el mensaje sin Supabase.
+
+**Hallazgo:** el Auth local no limita los inicios de sesión por IP. Se comprobó lanzando 45 inicios fallidos con `token_refresh` en 40 y, aparte, 25 con `sign_in_sign_ups` en 20: ninguno recibió 429. GoTrue solo limita por IP si sabe de qué cabecera leerla (`GOTRUE_RATE_LIMIT_HEADER`), y la CLI no se la da. El valor de `config.toml` solo cuenta en la nube, y el comentario lo dice.
+
+**Alternativas:**
+
+- **Un tope diario más bajo** (100 o 200): protege más la cuota, pero un alumno que practica en casa la tarde antes de la entrega podría quedarse sin ejecuciones. 500 no lo nota nadie que trabaje de verdad.
+- **Cortar el editor en 50 000 caracteres:** el alumno perdería lo que pega sin saber por qué. Avisar y no enviar no pierde nada.
+- **Un solo tiempo para toda la ejecución en el simulado** (lo de antes): más sencillo, pero el simulado decía otra cosa que el servidor justo en el caso que más enseña, el bucle infinito.
+- **El test de `config.toml` en Deno:** las funciones se prueban sin permiso de lectura, y dárselo a todas solo para esto abre más de lo necesario.
+
+**Consecuencias:**
+
+- Antes de la demo (7.2d), poner los 150 inicios de sesión en la nube y desplegar las funciones (`execute` con su tope diario, sin `import_map`).
+- Lo que no se puede probar en local sigue para el 7.2d (`PENDIENTES.md`): el tope de 1 MB del cuerpo y la CPU por petición en la nube.

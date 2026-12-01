@@ -97,6 +97,8 @@ Lo que en local es cómodo para desarrollar se queda en la nube con los valores 
 
 Desde el 5.1a, `minimum_password_length` es 8 en `config.toml` (D-072): `npx supabase config push` lo sube (tras revisar el `config diff`); si no, en el panel, Authentication → Sign In / Providers → Email, _Minimum password length_ a 8.
 
+Desde el 7.2b, `sign_in_sign_ups` es 150 cada 5 minutos por IP (§2.10, «Límites»): todo un centro entra por la misma IP, y los 30 por defecto no dan para dos clases que empiezan a la vez. El `config diff` lo enseña y `config push` lo sube; si no, en el panel, Authentication → Rate Limits, _Sign-ups and sign-ins_ a 150. Solo se nota en la nube: el Auth local no limita por IP.
+
 ## 5 · Secretos de las Edge Functions · tú
 
 ```bash
@@ -117,7 +119,7 @@ npx supabase functions deploy --remote
 
 Despliega `execute`, `tutor`, `translate` (4.3c), `admin-users` (5.1a; en el 5.2g gana la acción `disable` y en el 5.2h `create_students`, así que hay que volver a desplegarla) y `ai-check` (5.3a). Todas importan ficheros de `src/app/data/` (los contratos compartidos con la app); si la CLI no los empaqueta, el despliegue falla con un error de módulo no encontrado: pásaselo a Claude.
 
-La CLI las empaqueta bien (1,2 MB `execute` y 1,9 MB `tutor`, con QuickJS). Avisa de que `import_map` en `config.toml` ya no se admite como opción; no afecta, porque Deno encuentra solo el `deno.json` de `supabase/functions/`.
+La CLI las empaqueta bien (1,2 MB `execute` y 1,9 MB `tutor`, con QuickJS). Desde el 7.2b, `config.toml` ya no les da `import_map`, que la CLI dejó de admitir: Deno encuentra solo el `deno.json` de `supabase/functions/` (comprobado en local).
 
 ✅ `npx supabase functions list --remote` muestra las dos como _ACTIVE_ y con `verify_jwt`: una petición sin sesión a `/functions/v1/execute` responde 401.
 
