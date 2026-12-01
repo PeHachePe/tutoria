@@ -29,10 +29,18 @@ async function dueDateParts(page: Page, exercise: string): Promise<string[]> {
   return parts!.slice(1);
 }
 
-/** Waits until Blocks shows its blocks. */
+/** Waits until Blocks shows its blocks, or its empty state when there are none. */
 async function expectBlocks(page: Page, count: number): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Bloques' })).toBeVisible();
-  await expect(page.locator('main').getByRole('heading', { level: 2 })).toHaveCount(count);
+  if (count === 0) {
+    // The title of the empty state is a heading too (7.1d): not counted as a block
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Este grupo todavía no tiene bloques' }),
+    ).toBeVisible();
+  }
+  await expect(
+    page.getByRole('list', { name: 'Bloques del grupo' }).getByRole('heading', { level: 2 }),
+  ).toHaveCount(count);
 }
 
 /** «Copiar de otro grupo» in Blocks, with the group to copy from. */
