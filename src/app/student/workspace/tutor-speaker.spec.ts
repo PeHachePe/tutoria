@@ -591,6 +591,68 @@ describe('TutorSpeaker', () => {
     });
   });
 
+  describe('quiet() (7.2e)', () => {
+    /** Whether the promise has resolved by now. */
+    async function resolved(promise: Promise<void>): Promise<boolean> {
+      let done = false;
+      void promise.then(() => (done = true));
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      return done;
+    }
+
+    it('resolves at once when it says nothing', async () => {
+      expect(await resolved(speaker.quiet())).toBe(true);
+    });
+
+    it('resolves once the answer it reads aloud is said whole', async () => {
+      const answer = await ask();
+      answer.say('Mira el bucle. Empieza en cero.');
+      answer.end();
+      await settle();
+      const quiet = speaker.quiet();
+
+      fake.finish();
+      await settle();
+      expect(await resolved(quiet)).toBe(false);
+      fake.finish();
+      await settle();
+      expect(await resolved(quiet)).toBe(true);
+    });
+
+    it('counts an answer that has just arrived, before its effect sees it', async () => {
+      const answer = await ask();
+      answer.say('Mira el bucle.');
+      answer.end();
+      // Only microtasks: no change detection yet, so the effect has not seen the answer; quiet() does
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      expect(tutor.turns().at(-1)?.status).toBe('done');
+      expect(fake.spoken).toEqual([]);
+      const quiet = speaker.quiet();
+
+      expect(await resolved(quiet)).toBe(false);
+      expect(fake.sentences).toEqual(['Mira el bucle.']);
+      fake.finish();
+      await settle();
+      expect(await resolved(quiet)).toBe(true);
+    });
+
+    it('resolves when the answer is silenced, and after a fixed sentence', async () => {
+      speaker.listen(tutor.turns()[0].id);
+      await settle();
+      const silenced = speaker.quiet();
+      speaker.stop();
+      expect(await resolved(silenced)).toBe(true);
+
+      const said = speaker.say('Te escucho.');
+      await vi.waitFor(() => expect(fake.spoken).toHaveLength(2));
+      const quiet = speaker.quiet();
+      expect(await resolved(quiet)).toBe(false);
+      fake.finish();
+      await said;
+      expect(await resolved(quiet)).toBe(true);
+    });
+  });
+
   describe('say()', () => {
     it('says a fixed sentence after silencing what sounded, and tells how it ended', async () => {
       speaker.listen(tutor.turns()[0].id);

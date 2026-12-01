@@ -103,6 +103,8 @@ export class TutorSpeaker {
   /** Whether the conversation was closed, and took questions, the last time it was looked at. */
   private closed = false;
   private couldAsk = false;
+  /** Who waits in quiet() for the silence. */
+  private readonly silenceWaiters = new Set<() => void>();
 
   constructor() {
     // Boundary with Web Speech (4.8): the answer grows in a signal, and the synthesis is imperative.
@@ -138,6 +140,19 @@ export class TutorSpeaker {
     this.reset();
     this.voice.stop();
     if (followed) this.follower?.ended('silenced');
+    this.fellSilent();
+  }
+
+  /**
+   * Resolves once the tutor says nothing: at once in silence, or when the answer it says ends, said
+   * whole or silenced. The proactive tutor waits for it to celebrate (7.2e). An answer that has just
+   * arrived counts, though the effect has not seen it yet: quiet() looks at the turns first, as the
+   * effect will.
+   */
+  quiet(): Promise<void> {
+    untracked(() => this.track(this.tutor.turns()));
+    if (this.isSilent()) return Promise.resolve();
+    return new Promise((resolve) => this.silenceWaiters.add(resolve));
   }
 
   /**
@@ -160,6 +175,7 @@ export class TutorSpeaker {
       return 'cancelled';
     } finally {
       if (generation === this.generation) this.sayingState.set(null);
+      this.fellSilent();
     }
   }
 
@@ -175,6 +191,17 @@ export class TutorSpeaker {
     this.sayingState.set(null);
     this.saidState.set([]);
     this.closing = undefined;
+  }
+
+  private isSilent(): boolean {
+    return this.speakingState() === null && this.sayingState() === null;
+  }
+
+  /** Whoever waits in quiet() goes on, if nothing sounds by now. */
+  private fellSilent(): void {
+    if (!this.isSilent()) return;
+    for (const resolve of this.silenceWaiters) resolve();
+    this.silenceWaiters.clear();
   }
 
   private track(turns: readonly TutorTurn[]): void {
@@ -194,6 +221,7 @@ export class TutorSpeaker {
       this.reset();
       this.voice.stop();
       this.follower?.ended('failed', turn);
+      this.fellSilent();
     } else if (!turn) {
       this.stop();
     } else {
@@ -277,6 +305,7 @@ export class TutorSpeaker {
       if (this.whole) {
         this.reset();
         this.follower?.ended('said');
+        this.fellSilent();
       }
       return;
     }
