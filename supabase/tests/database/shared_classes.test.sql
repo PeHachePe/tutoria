@@ -35,8 +35,8 @@ update app_user set status = 'disabled' where id = '10000000-0000-4000-8000-0000
 
 -- Nora has an account but no class yet, as a new student in September.
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('10000000-0000-4000-8000-000000000060', 'nora.nueva@tutoria.test', '{"name":"Nora Nueva Díaz"}');
-update app_user set role = 'student' where id = '10000000-0000-4000-8000-000000000060';
+  ('10000000-0000-4000-8000-000000000088', 'nora.nueva@tutoria.test', '{"name":"Nora Nueva Díaz"}');
+update app_user set role = 'student' where id = '10000000-0000-4000-8000-000000000088';
 
 -- Every class of the seed, this year's and those of the history, to compare with what Marta reads.
 create temp table seed_classes as select id from school_class;
