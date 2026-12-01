@@ -71,6 +71,17 @@ export async function fakeSpeech(
       let place = recognition;
       let current: FakeUtterance | null = null;
       let microphone: FakeRecognitionInstance | null = null;
+      /** The recognition service of the browser: one microphone open at a time. */
+      const microphones = {
+        open(instance: FakeRecognitionInstance) {
+          microphone = instance;
+        },
+        close(instance: FakeRecognitionInstance): boolean {
+          if (microphone !== instance) return false;
+          microphone = null;
+          return true;
+        },
+      };
 
       class FakeUtterance {
         voice: unknown = null;
@@ -136,12 +147,11 @@ export async function fakeSpeech(
 
         start(): void {
           listens.push(this.lang);
-          microphone = this;
+          microphones.open(this);
         }
 
         abort(): void {
-          if (microphone !== this) return;
-          microphone = null;
+          if (!microphones.close(this)) return;
           this.onerror?.({ error: 'aborted' });
           this.onend?.();
         }

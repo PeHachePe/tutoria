@@ -15,6 +15,18 @@ const POPUP_REGIONS = 'dialog, [role=dialog], [role=alertdialog], svg, [role=men
  */
 const EXTRA_RULES = { 'target-size': { enabled: true } } as const;
 
+/**
+ * The run options of every pass. `checks` sets the options of one check for the whole run: axe
+ * reads it (`getCheckOption()` in axe-core), but its `RunOptions` type leaves it out, so the object
+ * is typed by hand and passed as it is (step 7.2e).
+ */
+const RUN_OPTIONS: Parameters<AxeBuilder['options']>[0] & {
+  checks: Record<string, { options: unknown }>;
+} = {
+  checks: { region: { options: { regionMatcher: POPUP_REGIONS } } },
+  rules: EXTRA_RULES,
+};
+
 /** Tag of every accessibility test, to run them alone with `npm run e2e:a11y` (step 7.1a1). */
 export const A11Y = { tag: '@a11y' } as const;
 
@@ -42,10 +54,7 @@ export async function expectNoAxeViolations(page: Page, state: string): Promise<
     // Legacy mode runs axe inside the page. By default it opens a blank page on every call to put
     // the results together, which took 3 to 6 s per pass even on a page of 41 elements; this way it
     // takes about 1 s. It only gives up cross-origin iframes, which the app does not have (D-025).
-    let axe = new AxeBuilder({ page }).setLegacyMode(true).options({
-      checks: { region: { options: { regionMatcher: POPUP_REGIONS } } },
-      rules: EXTRA_RULES,
-    });
+    let axe = new AxeBuilder({ page }).setLegacyMode(true).options(RUN_OPTIONS);
     if (rules) axe = axe.withRules([...rules]);
     const { violations } = await axe.analyze();
     const report = violations.map(

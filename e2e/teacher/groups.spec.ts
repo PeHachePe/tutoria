@@ -391,7 +391,7 @@ test.describe('grupos y matrícula', () => {
       const download = await downloading;
       expect(download.suggestedFilename()).toBe('1.º DAW A 2026-27.csv');
       const lines = (await readFile(await download.path(), 'utf8')).trim().split(/\r?\n/);
-      expect(lines[0]).toMatch(/^﻿?Nombre;Correo;En la clase;/);
+      expect(lines[0]).toMatch(/^\uFEFF?Nombre;Correo;En la clase;/);
       expect(lines).toHaveLength(DAW_STUDENTS + 1);
       expect(
         lines.some((line) => line.startsWith('Lucía Martín Gómez;lucia.martin@tutoria.test;Sí')),

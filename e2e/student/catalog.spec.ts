@@ -56,26 +56,31 @@ test.describe('catálogo', () => {
     },
   );
 
-  for (const { state, user, options } of [
-    { state: 'cargando', user: USERS.student, options: { latency: SLOW_LATENCY } },
-    { state: 'vacío', user: USERS.studentWithoutClass, options: {} },
+  for (const { state, user, options, shown } of [
+    {
+      state: 'cargando',
+      user: USERS.student,
+      options: { latency: SLOW_LATENCY },
+      shown: (page: Page) => page.getByText('Cargando los ejercicios…'),
+    },
+    {
+      state: 'vacío',
+      user: USERS.studentWithoutClass,
+      options: {},
+      shown: (page: Page) => page.getByText('Aún no tienes ejercicios asignados'),
+    },
     {
       state: 'con la enhorabuena',
       user: USERS.studentDone,
       options: { seed: onlySubmittedVisible(USERS.studentDone) },
+      shown: (page: Page) => page.getByRole('heading', { name: /^¡Enhorabuena/ }),
     },
   ]) {
     test(`accesibilidad: pasa axe ${state}`, A11Y, async ({ page }) => {
       await startAs(page, user, options);
       await page.goto('/alumno');
       await expect(page.getByRole('heading', HEADING)).toBeVisible();
-      await expect(
-        {
-          cargando: page.getByText('Cargando los ejercicios…'),
-          vacío: page.getByText('Aún no tienes ejercicios asignados'),
-          'con la enhorabuena': page.getByRole('heading', { name: /^¡Enhorabuena/ }),
-        }[state],
-      ).toBeAttached();
+      await expect(shown(page)).toBeAttached();
       await expectNoAxeViolations(page, state);
     });
   }

@@ -78,8 +78,8 @@ test.describe('pestañas y sesión contra Supabase local', () => {
     signInAgain: (page, scenario) => fillSignIn(page, LOCAL_STUDENTS[scenario]),
     cutNetwork: (page) => cutLocalApi(page),
     // What Supabase answers to an expired token: 401, which the app reads as an ended session
-    expireSessionOnRun: (page) =>
-      page.route(
+    expireSessionOnRun: async (page) => {
+      await page.route(
         '**/functions/v1/execute',
         (route) =>
           route.fulfill({
@@ -88,6 +88,7 @@ test.describe('pestañas y sesión contra Supabase local', () => {
             body: JSON.stringify({ msg: 'JWT expired' }),
           }),
         { times: 1 },
-      ),
+      );
+    },
   });
 });

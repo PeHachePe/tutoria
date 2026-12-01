@@ -188,7 +188,9 @@ export async function pasteIntoEditor(page: Page, text: string): Promise<void> {
 
 /** The window loses the focus (another app) or gets it back, as the browser tells the page. */
 export function windowFocus(page: Page, event: 'blur' | 'focus'): Promise<void> {
-  return page.evaluate((type) => window.dispatchEvent(new Event(type)), event);
+  return page.evaluate((type) => {
+    window.dispatchEvent(new Event(type));
+  }, event);
 }
 
 /** The tab is hidden (another tab, the phone locked): the browser fires `visibilitychange`. */

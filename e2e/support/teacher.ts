@@ -117,7 +117,7 @@ export function studentTabs(page: Page): Locator {
 
 /** One of those tabs, by its label without the count. */
 export function studentTab(page: Page, label: string): Locator {
-  return studentTabs(page).getByRole('tab', { name: new RegExp(`^\s*${label}`) });
+  return studentTabs(page).getByRole('tab', { name: new RegExp(`^\\s*${label}`) });
 }
 
 /** The name of the only student in the queue, once there is one. */

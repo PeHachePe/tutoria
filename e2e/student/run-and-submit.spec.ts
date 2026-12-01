@@ -13,7 +13,6 @@ import {
   results,
   runButton,
   runCode,
-  solveAndSubmit,
   submitButton,
   SUM_CODE,
   SUM_TITLE,
