@@ -84,50 +84,78 @@ const EMPTY_AUTH_TOKENS = [
 ];
 
 /** A disabled user is banned until a date no school year reaches (2.10). */
-const BANNED_UNTIL = '2999-12-31T00:00:00Z';
+export const BANNED_UNTIL = '2999-12-31T00:00:00Z';
+
+/** The columns of `seed_user`, the accounts of the seed with their password in clear. */
+export const SEED_USER_COLUMNS = ['id', 'email', 'name', 'status', 'created_at', 'password'];
+
+/** The `ban` of an account by the status of `seed_user`. */
+export const SEED_USER_BAN = `case when status = 'disabled' then ${sqlLiteral(BANNED_UNTIL)}::timestamptz end`;
+
+/**
+ * The rows of `seed_user`. The password is the test one of every account, or one for each account
+ * when it is a function (the project in the cloud, step 3.1).
+ */
+export function seedUserRows(users, password) {
+  const passwordOf = typeof password === 'function' ? password : () => password;
+  return users
+    .map((user) => {
+      const { id, email, name, status, createdAt } = user;
+      const row = [id, email, name, status, createdAt, passwordOf(user)];
+      return `  (${row.map((value) => sqlLiteral(value)).join(', ')})`;
+    })
+    .join(',\n');
+}
+
+/**
+ * The Supabase Auth accounts of `seed_user`, with their email already confirmed. Only the name goes
+ * in the metadata: the user can edit it, so the role never does (step 2.1).
+ */
+export const ACCOUNT_INSERT = [
+  '  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,',
+  '    email_confirmed_at, banned_until, raw_app_meta_data, raw_user_meta_data, created_at,',
+  `    updated_at, ${EMPTY_AUTH_TOKENS.join(', ')})`,
+  "  select '00000000-0000-0000-0000-000000000000', id::uuid, 'authenticated', 'authenticated',",
+  "    email, extensions.crypt(password, extensions.gen_salt('bf')),",
+  `    created_at::timestamptz, ${SEED_USER_BAN},`,
+  `    '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('name', name),`,
+  `    created_at::timestamptz, created_at::timestamptz, ${EMPTY_AUTH_TOKENS.map(() => "''").join(', ')}`,
+  '  from seed_user',
+].join('\n');
+
+/** The identity that email sign-in needs, for each new account of the `account` CTE. */
+export const IDENTITY_INSERT = [
+  'insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at,',
+  '  updated_at)',
+  "select id, id, id::text, 'email',",
+  "  jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), created_at,",
+  '  created_at',
+  'from account',
+].join('\n');
 
 /**
  * The Supabase Auth accounts of the seed users, with their email already confirmed and the identity
- * that email sign-in needs. The password is the test one of every account, or one for each account
- * when it is a function (the project in the cloud, step 3.1). Only the name goes in the metadata:
- * the user can edit it, so the role never does (step 2.1).
+ * that email sign-in needs, and the passwords of seedUserRows.
  */
 export function authUsersStatement(users, password) {
-  const passwordOf = typeof password === 'function' ? password : () => password;
-  const values = users.map((user) => {
-    const { id, email, name, status, createdAt } = user;
-    const row = [id, email, name, status, createdAt, passwordOf(user)];
-    return `  (${row.map((value) => sqlLiteral(value)).join(', ')})`;
-  });
   return [
-    'with seed_user (id, email, name, status, created_at, password) as (values',
-    `${values.join(',\n')}\n),`,
+    `with seed_user (${SEED_USER_COLUMNS.join(', ')}) as (values`,
+    `${seedUserRows(users, password)}\n),`,
     'account as (',
-    '  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,',
-    '    email_confirmed_at, banned_until, raw_app_meta_data, raw_user_meta_data, created_at,',
-    `    updated_at, ${EMPTY_AUTH_TOKENS.join(', ')})`,
-    "  select '00000000-0000-0000-0000-000000000000', id::uuid, 'authenticated', 'authenticated',",
-    "    email, extensions.crypt(password, extensions.gen_salt('bf')),",
-    `    created_at::timestamptz, case when status = 'disabled' then ${sqlLiteral(BANNED_UNTIL)}::timestamptz end,`,
-    `    '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('name', name),`,
-    `    created_at::timestamptz, created_at::timestamptz, ${EMPTY_AUTH_TOKENS.map(() => "''").join(', ')}`,
-    '  from seed_user',
+    ACCOUNT_INSERT,
     '  returning id, email, created_at',
     ')',
-    'insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at,',
-    '  updated_at)',
-    "select id, id, id::text, 'email',",
-    "  jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), created_at,",
-    '  created_at',
-    'from account;',
+    `${IDENTITY_INSERT};`,
     '',
   ].join('\n');
 }
 
-/** The whole seed.sql for a `MockTables` object, with the passwords of authUsersStatement. */
-export function buildSeedSql(seed, password) {
-  // Everyone starts active, as in a school: only an active student is enrolled (the trigger
-  // check_enrolled_student), and those who finished are disabled once their history is in
+/**
+ * The inserts of every table of the seed, in foreign key order. Everyone starts active, as in a
+ * school: only an active student is enrolled (the trigger check_enrolled_student), and those who
+ * finished are disabled once their history is in.
+ */
+export function seedDataStatements(seed) {
   const active = {
     ...seed,
     users: seed.users.map((user) => (user.status ? { ...user, status: 'active' } : user)),
@@ -140,6 +168,11 @@ export function buildSeedSql(seed, password) {
     disabled.length > 0
       ? `update public.app_user set status = 'disabled' where id in (${disabled.map((id) => sqlLiteral(id)).join(', ')});\n`
       : '';
+  return [...statements, disabling];
+}
+
+/** The whole seed.sql for a `MockTables` object, with the passwords of authUsersStatement. */
+export function buildSeedSql(seed, password) {
   const setting = insertStatement(
     'app_setting',
     [{ key: 'ai_provider', value: seed.aiProvider }],
@@ -150,8 +183,7 @@ export function buildSeedSql(seed, password) {
     '-- The accounts of auth.users come first: their trigger creates each app_user, which its insert completes (D-018).',
     '',
     authUsersStatement(seed.users, password),
-    ...statements,
-    disabling,
+    ...seedDataStatements(seed),
     setting,
   ].join('\n');
 }
