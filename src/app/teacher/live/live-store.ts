@@ -18,6 +18,18 @@ import { rhythmReading } from './rhythm-reading';
 /** How often the clock of the panel moves: the same as the check of the proactive tutor (2.7). */
 export const LIVE_CLOCK_MS = 15_000;
 
+/**
+ * How long `listening()` waits at most: the groups may fail or never arrive, and the detail of an
+ * attempt then loads as it did before (D-103), rather than waiting forever.
+ */
+export const LIVE_LISTEN_TIMEOUT_MS = 5_000;
+
+/** Someone waiting for the store to hear a group, with what ends the wait. */
+interface GroupListener {
+  readonly groupId: string;
+  readonly heard: () => void;
+}
+
 /** A row of the queue: always with the reason that brought the student there. */
 export type QueuedRow = LiveRow & { readonly reason: AttentionReason };
 
@@ -62,6 +74,9 @@ export class LiveStore {
   private stopWatching: () => void = () => undefined;
   /** Each load of a snapshot; a change for an older one is ignored. */
   private generation = 0;
+  /** The group whose changes already arrive (its watch is ready); null while none does. */
+  private listeningTo: string | null = null;
+  private readonly groupListeners = new Set<GroupListener>();
 
   /** The query parameters, from the root route: the store lives outside the components. */
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -108,8 +123,10 @@ export class LiveStore {
         }
       });
       this.stopWatching = watch.stop;
+      this.listeningTo = null;
       // Read before Realtime listens, a change in between would never arrive (D-103)
       await watch.ready;
+      if (generation === this.generation) this.heard(group.id);
       let snapshot = await this.live.snapshot(group.id, blockId ?? null);
       let shown = blockId ?? null;
       if (blockId === undefined) {
@@ -259,9 +276,45 @@ export class LiveStore {
     });
   }
 
+  /**
+   * Resolves once the changes of the group arrive (D-103), so what is read after it misses none:
+   * the detail of an attempt waits for it (7.2e). At once if the store already hears it or will
+   * never watch it, as a group of another year; at most after `LIVE_LISTEN_TIMEOUT_MS`.
+   */
+  listening(groupId: string): Promise<void> {
+    if (this.listeningTo === groupId || this.neverWatches(groupId)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const listener: GroupListener = {
+        groupId,
+        heard: () => {
+          clearTimeout(timeout);
+          this.groupListeners.delete(listener);
+          resolve();
+        },
+      };
+      const timeout = setTimeout(listener.heard, LIVE_LISTEN_TIMEOUT_MS);
+      this.groupListeners.add(listener);
+    });
+  }
+
   /** The teacher went to the student: out of the queue until a new reason appears. */
   attend(studentId: string): void {
     this.attendedState.update((attended) => new Map(attended).set(studentId, Date.now()));
+  }
+
+  /** The changes of the group arrive: whoever waited for it, or for a group never watched, goes on. */
+  private heard(groupId: string): void {
+    this.listeningTo = groupId;
+    for (const listener of this.groupListeners) {
+      if (listener.groupId === groupId || this.neverWatches(listener.groupId)) listener.heard();
+    }
+  }
+
+  /** The groups arrived and that one is not among them: no URL makes the store watch it. */
+  private neverWatches(groupId: string): boolean {
+    return (
+      this.groupsResource.status() === 'resolved' && !this.groups().some(({ id }) => id === groupId)
+    );
   }
 
   /** Loads again what failed: the groups or the snapshot. */

@@ -153,6 +153,44 @@ describe('AttemptDetailPage', () => {
     );
   });
 
+  it('reads the attempt once the panel hears its group, so no change falls in between', async () => {
+    let ready!: () => void;
+    service.ready = () => new Promise((resolve) => (ready = resolve));
+    const { fixture } = await renderPage('/?grupo=g1', 'a1', false);
+    await vi.waitFor(() => expect(service.listener).not.toBeNull());
+    expect(service.attemptDetail).not.toHaveBeenCalled();
+
+    ready();
+    await fixture.whenStable();
+
+    expect(service.attemptDetail).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Ana' })).toBeTruthy();
+  });
+
+  it('reads the attempt again by a direct link, once the panel hears the group it learned', async () => {
+    let ready!: () => void;
+    service.ready = () => new Promise((resolve) => (ready = resolve));
+    // A paste between the first read and the moment the panel hears the group
+    const reads = [
+      testDetail({ attempt: ATTEMPT, events: EVENTS }),
+      testDetail({ attempt: ATTEMPT, events: [...EVENTS, e.paste('a1', ago(3), 120)] }),
+    ];
+    service.details = () => Promise.resolve(reads[service.attemptDetail.mock.calls.length - 1]);
+    const { fixture } = await renderPage('/', 'a1', false);
+    await vi.waitFor(() => {
+      expect(service.listener).not.toBeNull();
+      expect(service.attemptDetail).toHaveBeenCalledTimes(1);
+    });
+
+    ready();
+    await fixture.whenStable();
+
+    expect(service.attemptDetail).toHaveBeenCalledTimes(2);
+    expect(text(screen.getByRole('list', { name: 'Línea temporal del intento' }))).toContain(
+      'Pegó 120 caracteres',
+    );
+  });
+
   it('takes out the block of another group when it corrects the group', async () => {
     const { router } = await renderPage('/?grupo=g2&bloque=x9');
 
