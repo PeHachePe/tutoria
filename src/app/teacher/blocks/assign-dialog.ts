@@ -20,6 +20,7 @@ import { groupTitle } from '../../data/group-name';
 import { LoadError } from '../../shared/load-error/load-error';
 import { LoadingSkeleton } from '../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../shared/skeleton/skeleton';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** The exercise of the bank to assign, with the subjects it is meant for. */
 export interface AssignDialogData {
@@ -198,6 +199,7 @@ export class AssignDialog {
     },
     {
       submission: {
+        onInvalid: focusFirstError,
         action: async (field) => {
           this.failed.set(false);
           const { groupId, blockId } = field().value();

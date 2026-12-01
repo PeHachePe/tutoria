@@ -295,6 +295,10 @@ describe('EnrollDialog', () => {
       expect(result.textContent).toContain('1 elegido');
       expect(result.textContent).toContain('Sin una cuenta de alumno (o con más de una):');
       expect(within(dialog).getByRole('listitem').textContent).toBe('Nadie Nunca');
+      // It may scroll: the keyboard reaches it (7.1d)
+      expect(within(dialog).getByRole('list', { name: 'Sin una cuenta de alumno' }).tabIndex).toBe(
+        0,
+      );
       expect(chosen(dialog)).toEqual(['Ana Ruiz']);
 
       // A new list leaves the result of the last one
@@ -468,6 +472,7 @@ describe('EnrollDialog', () => {
       expect((await within(dialog).findByRole('status')).textContent).toContain('1 elegido');
       expect(chosen(dialog)).toEqual(['Dani Gil']);
       expect(within(dialog).getByText(/No se añaden/)).toBeTruthy();
+      expect(within(dialog).getByRole('list', { name: 'No se añaden' }).tabIndex).toBe(0);
       expect(
         within(dialog)
           .getAllByRole('listitem')

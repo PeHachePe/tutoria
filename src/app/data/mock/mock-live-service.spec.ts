@@ -299,6 +299,12 @@ describe('MockLiveService', () => {
       ]);
     });
 
+    it('is ready at once: MockDb tells every change from the start', async () => {
+      db.setSession(TEACHER_ID);
+
+      await expect(service.watch(DAW_GROUP_ID, () => undefined).ready).resolves.toBeUndefined();
+    });
+
     it('ignores the attempts of other groups and the attempts without assignment', () => {
       db.setSession(TEACHER_ID);
       const updates = watch(DAW_WEB_GROUP_ID);
@@ -311,7 +317,7 @@ describe('MockLiveService', () => {
     it('stops when asked', () => {
       db.setSession(TEACHER_ID);
       const updates: LiveUpdate[] = [];
-      const stop = service.watch(DAW_GROUP_ID, (update) => updates.push(update));
+      const { stop } = service.watch(DAW_GROUP_ID, (update) => updates.push(update));
 
       stop();
       db.update('attempts', (rows) => [...rows, attempt()]);
@@ -330,7 +336,7 @@ describe('MockLiveService', () => {
       db.update('attempts', (rows) => [...rows, attempt()]);
 
       expect(updates).toEqual([]);
-      expect(service.watch(groupId, () => undefined)()).toBeUndefined();
+      expect(service.watch(groupId, () => undefined).stop()).toBeUndefined();
     });
   });
 });

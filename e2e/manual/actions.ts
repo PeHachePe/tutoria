@@ -4,6 +4,7 @@ import { ADMIN_ANCHORS } from '../../src/app/core/guide/anchors/admin-anchors';
 import { STUDENT_ANCHORS } from '../../src/app/core/guide/anchors/student-anchors';
 import { TEACHER_ANCHORS } from '../../src/app/core/guide/anchors/teacher-anchors';
 import { SAMPLE_CODE } from '../../src/app/data/mock/fixtures/activity';
+import { EXERCISES } from '../../src/app/data/mock/fixtures/exercises';
 
 /** What the manual does on the piece of a step with an action, as the user would. */
 type Action = (page: Page, piece: Locator) => Promise<void>;
@@ -74,13 +75,21 @@ export function actionFor(anchor: string): Action {
 
 /**
  * What makes possible an action that is not yet, for a task that stopped on it: «Entregar» needs
- * code that passes every test, so the sample solution of the seed is written and run.
+ * code that passes every test, so the sample solution of the seed is written and run (also by the
+ * e2e of the guided help, step 7.1c2).
  */
 const PREPARATIONS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   [STUDENT_ANCHORS.submit]: async (page) => {
+    // On a phone the editor is in the tab «Código»
+    const codeTab = page.getByRole('tab', { name: 'Código' });
+    if (await codeTab.isVisible()) await codeTab.click();
     const editor = page.locator(`[data-guide="${STUDENT_ANCHORS.editor}"]`).getByRole('textbox');
+    // The function of the code or, with the editor still empty, that of the exercise on screen
     const code = (await editor.textContent()) ?? '';
-    const name = /function\s+(\w+)/.exec(code)?.[1];
+    const title = (await page.getByRole('heading', { level: 1 }).textContent())?.trim();
+    const name =
+      /function\s+(\w+)/.exec(code)?.[1] ??
+      EXERCISES.find((exercise) => exercise.title === title)?.functionName;
     const solution = Object.values(SAMPLE_CODE).find(({ solved }) =>
       solved.includes(`function ${name}(`),
     )?.solved;

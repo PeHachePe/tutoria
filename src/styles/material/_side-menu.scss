@@ -1,0 +1,28 @@
+// The side menu of the staff shell (step 7.2e, D-112). Its colours and width are tokens of the
+// theme (`sidenav-overrides` in `theme.scss`).
+@use '@angular/material' as mat;
+
+// The items of the side menu keep a margin from its edges, as in Material's navigation drawer (a
+// `px-*` utility would lose against the padding of the list). Folded to its icons on wide screens
+// (step 1.1d), it is a rail: 80px wide, with each 56px item and its icon centred.
+.app-side-menu .mat-mdc-nav-list {
+  padding-inline: 12px;
+}
+
+.app-side-menu-rail {
+  @include mat.sidenav-overrides(
+    (
+      container-width: 5rem,
+    )
+  );
+}
+
+// The side menu moves the focus to the current page when it opens (staff-layout). Its focus shade
+// only helps keyboard users: after a tap or a click it would just darken the highlighted item.
+.mat-mdc-nav-list .mdc-list-item:focus:not(:focus-visible) {
+  @include mat.list-overrides(
+    (
+      list-item-focus-state-layer-opacity: 0,
+    )
+  );
+}

@@ -152,6 +152,20 @@ describe('LoginPage', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No hay conexión');
   });
 
+  it('lets the user send the same data again after a failure, as after losing the network', async () => {
+    const user = await renderLogin();
+    service.signIn.mockRejectedValueOnce(new DataError('network'));
+    await fillIn(user, 'lucia.martin@tutoria.test', 'tutoria');
+    await user.click(submitButton());
+    await screen.findByRole('alert');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(service.signIn).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+  });
+
   it('shows and hides the password without losing it', async () => {
     const user = await renderLogin();
     const toggle = screen.getByRole('button', { name: 'Mostrar contraseña' });

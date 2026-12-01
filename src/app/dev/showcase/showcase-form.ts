@@ -9,6 +9,7 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { PasswordField } from '../../admin/users/password-field';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** Signal Forms with Material fields: validation, errors under each field and submission. */
 @Component({
@@ -62,7 +63,7 @@ export class ShowcaseForm {
           this.snackBar.open('Ejercicio guardado', 'Cerrar', { duration: 4000 });
         },
         // Focus management: move the focus to the first invalid field
-        onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
+        onInvalid: focusFirstError,
       },
     },
   );

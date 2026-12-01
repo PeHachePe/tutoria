@@ -20,10 +20,10 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
 /**
  * The detail of an attempt (/docente/en-vivo/:attemptId, ficha 07): how the student got here
- * (RF-12, CU-04 3a). It loads the attempt on its own, so a direct link works, and joins what the
- * `LiveStore` of the parent route hears while the student keeps working. The URL follows the group
- * of the attempt, so the store watches it and «Volver a la sesión» returns there; the block shown
- * stays, as the panel follows the whole group (D-068).
+ * (RF-12, CU-04 3a). It loads the attempt on its own, so a direct link works, once the `LiveStore`
+ * of the parent route hears its group, and joins what the store hears while the student keeps
+ * working. The URL follows the group of the attempt, so the store watches it and «Volver a la
+ * sesión» returns there; the block shown stays, as the panel follows the whole group (D-068).
  */
 @Component({
   selector: 'app-attempt-detail-page',
@@ -57,8 +57,7 @@ export class AttemptDetailPage {
   private readonly detail = resource({
     params: () => this.attemptId(),
     loader: async ({ params, abortSignal }) => {
-      const detail = await this.live.attemptDetail(params);
-      await this.followGroup(detail);
+      const detail = await this.read(params, abortSignal);
       // The tab says whose attempt it is, not just «Detalle del intento» (WCAG 2.4.2): a teacher
       // may open several. After correcting the URL, whose navigation sets the title of the route
       // again, and not if the teacher already left for another attempt.
@@ -117,6 +116,22 @@ export class AttemptDetailPage {
 
   protected reload(): void {
     this.detail.reload();
+  }
+
+  /**
+   * Reads the attempt once the store hears its group (D-103), so a change in between is not lost:
+   * from the panel, the group of the URL is already the one of the attempt and one read is enough;
+   * by a direct link, the attempt says its group, the URL follows it and, once the store hears it,
+   * the attempt is read again (7.2e).
+   */
+  private async read(attemptId: string, abortSignal: AbortSignal): Promise<LiveAttemptDetail> {
+    const group = this.route.snapshot.queryParamMap.get(TEACHER_PARAMS.group);
+    if (group) await this.store.listening(group);
+    const detail = await this.live.attemptDetail(attemptId);
+    if (detail.groupId === group) return detail;
+    await this.followGroup(detail);
+    await this.store.listening(detail.groupId);
+    return abortSignal.aborted ? detail : this.live.attemptDetail(attemptId);
   }
 
   /**

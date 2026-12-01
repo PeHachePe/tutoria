@@ -1,6 +1,7 @@
 # Runs the same checks as `npm run check` on every push to master and every pull request:
 # formatting, lint, app unit tests with 100 % coverage (D-010) and the scripts' tests; and, in
-# parallel, the end-to-end tests with axe against the simulated data (D-011, step 0.6).
+# parallel, the end-to-end tests with axe against the simulated data (D-011, step 0.6) and against
+# local Supabase (step 7.1a2, D-101).
 name: check
 
 on:
@@ -63,5 +64,28 @@ jobs:
         if: failure()
         with:
           name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # The e2e tests against local Supabase (e2e/local/): the only ones that see the app and Supabase
+  # together. On the runner itself, not in Playwright's image: Supabase starts its own containers,
+  # which needs the Docker of the runner (D-101).
+  e2e-local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Migrations, seed and Edge Functions, as on a developer's machine (CLAUDE.md)
+      - run: npm run db:start
+      - run: npm run e2e:local
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-report-local
           path: playwright-report/
           retention-days: 7

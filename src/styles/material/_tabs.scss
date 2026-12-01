@@ -1,0 +1,25 @@
+// Tabs (step 7.2e, D-112): how they fit where they sit.
+@use '@angular/material' as mat;
+
+// Tabs that filter a table and share their row with its search (4.1e): tighter, so they fit,
+// and without their own divider: the row has one under the tabs and the search together. Under
+// `html`, as it was inside the theme: a step more specific than Material's own rules.
+html .compact-tabs {
+  @include mat.tabs-overrides(
+    (
+      divider-height: 0,
+    )
+  );
+
+  .mat-mdc-tab-link {
+    min-width: 0;
+    padding-inline: 16px;
+  }
+}
+
+// Tabs that fill the height of their group (the workspace on phones, step 1.3): the body takes the
+// room left under the tab bar, and each tab scrolls inside it instead of the whole page.
+.app-fill-tabs .mat-mdc-tab-body-wrapper {
+  flex: 1;
+  min-height: 0;
+}

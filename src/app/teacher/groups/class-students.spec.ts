@@ -601,6 +601,12 @@ describe('ClassStudents', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Evaluación final' }));
       expect(text(bar())).toContain('Evaluación final: 0 de 24');
+      // The button went away: the focus goes on into the bar, not to the page (7.1d)
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(bar()!).getByRole('button', { name: 'Promocionan los 24 sin evaluar' }),
+        ),
+      );
       expect(chip(LUCIA).getAttribute('aria-label')).toBe(
         `Evaluación final de ${LUCIA}: Sin evaluar`,
       );
@@ -621,7 +627,12 @@ describe('ClassStudents', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Ocultar la evaluación final' }));
       expect(bar()).toBeNull();
-      expect(screen.getByRole('button', { name: 'Evaluación final' })).toBeTruthy();
+      // And back to the button that opened it
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Evaluación final' }),
+        ),
+      );
     });
 
     it('evaluates those without an evaluation at once, never over the others, and undoes it', async () => {
@@ -638,8 +649,13 @@ describe('ClassStudents', () => {
       await settle();
       expect(await screen.findByText('23 promocionan')).toBeTruthy();
       expect(text(bar())).toContain('Evaluación final: 24 de 24 · 23 promocionan · 1 baja');
-      // All evaluated: no shortcut left
+      // All evaluated: no shortcut left, and the focus stays in the bar
       expect(within(bar()!).queryByRole('button', { name: /sin evaluar/ })).toBeNull();
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(bar()!).getByRole('button', { name: 'Ocultar la evaluación final' }),
+        ),
+      );
 
       await undo();
       // Once the notice has gone

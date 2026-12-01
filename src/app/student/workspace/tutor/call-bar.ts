@@ -3,6 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 
+import { CALL_KEYS } from '../../../shared/keyboard-shortcuts';
 import { Mascot, type MascotMood } from '../../../shared/mascot/mascot';
 import type { CallState } from '../voice-call';
 
@@ -32,15 +33,6 @@ export function callMood(state: CallState): MascotMood {
 export function callShown(state: CallState): { readonly icon: string; readonly label: string } {
   return STATES[state];
 }
-
-/**
- * The keys of a call (2.11): how the tooltips name them, and `aria-keyshortcuts`. Control alone
- * interrupts; Ctrl + . pauses or resumes.
- */
-export const CALL_KEYS = {
-  interrupt: { label: 'Ctrl', aria: 'Control' },
-  hold: { label: 'Ctrl + .', aria: 'Control+.' },
-} as const;
 
 /** The name of a button with its key, for its tooltip (ficha 04). */
 function withKey(action: string, key: string): string {

@@ -6,7 +6,7 @@
     </p>
   </header>
 
-  <div class="grid gap-6 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
     <!-- Appearance: also in the bar, as a shortcut (step 1.1d) -->
     <section
       aria-labelledby="settings-appearance"
@@ -20,6 +20,7 @@
         <div class="max-w-full overflow-x-auto">
           <mat-button-toggle-group
             aria-labelledby="settings-theme"
+            [vertical]="narrow()"
             hideSingleSelectionIndicator
             [value]="themeMode()"
             (change)="setTheme($event.value)"
@@ -118,6 +119,7 @@
         <div class="max-w-full overflow-x-auto">
           <mat-button-toggle-group
             aria-labelledby="settings-reactions"
+            [vertical]="narrow()"
             aria-describedby="settings-reactions-hint"
             hideSingleSelectionIndicator
             [value]="settings.reactions()"

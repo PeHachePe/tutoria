@@ -34,6 +34,7 @@ import { HINT_LEVELS, HintLevelMeter } from './hint-level-meter';
 import { TutorComposer } from './tutor-composer';
 import { TutorActions } from './tutor-actions';
 import { TutorMessage } from '../../../shared/tutor-message/tutor-message';
+import { isRetryable } from '../../../shared/load-error/load-error-message';
 import { RetryButton } from '../../../shared/retry-button/retry-button';
 import { isSessionExpired, SignInAgain } from '../../../shared/sign-in-again/sign-in-again';
 import { listenErrorMessage } from './listen-error-message';
@@ -110,6 +111,8 @@ export class TutorPanel {
   private readonly language = inject(LanguageService).locale;
   private readonly injector = inject(Injector);
   protected readonly isSessionExpired = isSessionExpired;
+  /** «Reintentar» cannot help once the exercise is no longer open to the student (403). */
+  protected readonly isRetryable = isRetryable;
   private readonly attempt = inject(AttemptStore);
   private readonly user = inject(AuthStore).user;
   private readonly locale = inject(LOCALE_ID);

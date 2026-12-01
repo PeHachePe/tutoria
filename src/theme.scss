@@ -1,9 +1,22 @@
-// Material theme: the only place that styles Angular Material components.
+// Material theme: the only place that styles Angular Material components, with its partials.
 // Light and dark come from `color-scheme` (`theme-type: color-scheme` emits `light-dark()`),
 // so ThemeService only has to change `color-scheme` on <html>.
+//
+// Here, what applies to the whole app: the theme, the colours of the app and the tokens of the
+// components that look the same everywhere. Each piece that changes Material somewhere in
+// particular has its own partial in `styles/material/` (step 7.2e, D-112), which only adds rules:
+// none of them depends on the order of the others.
 @use 'sass:map';
 @use '@angular/material' as mat;
 @use './styles/theme-colors' as brand;
+@use './styles/material/buttons';
+@use './styles/material/dialogs';
+@use './styles/material/fields';
+@use './styles/material/lists';
+@use './styles/material/menus';
+@use './styles/material/side-menu';
+@use './styles/material/tabs';
+@use './styles/material/toolbar';
 
 $font-family: 'Roboto Variable', Roboto, system-ui, sans-serif;
 
@@ -67,21 +80,6 @@ html {
       primary: light-dark(#03473a, #98d2c0),
     )
   );
-
-  // Tabs that filter a table and share their row with its search (4.1e): tighter, so they fit,
-  // and without their own divider: the row has one under the tabs and the search together.
-  .compact-tabs {
-    @include mat.tabs-overrides(
-      (
-        divider-height: 0,
-      )
-    );
-
-    .mat-mdc-tab-link {
-      min-width: 0;
-      padding-inline: 16px;
-    }
-  }
 
   // App surfaces: grey-green page with white panels in light mode; in dark mode panels are
   // lighter than the page so that elevation still reads.
@@ -185,13 +183,6 @@ html {
   }
 }
 
-// Outlined fields have no container colour token: filled with the panel colour, like the rest of
-// what sits on the page, so a field over the canvas does not look greyed out (step 4.1).
-.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
-  background-color: var(--app-panel);
-  border-radius: var(--mat-form-field-outlined-container-shape, var(--mat-sys-corner-extra-small));
-}
-
 body {
   margin: 0;
   min-height: 100dvh;
@@ -199,152 +190,4 @@ body {
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   letter-spacing: var(--mat-sys-body-medium-tracking);
-}
-
-// Menus of choices (theme and language): the current option stands out by its colour and weight,
-// besides its check, so it is seen at a glance (step 1.1d).
-.mat-mdc-menu-item[aria-checked='true'] {
-  background-color: var(--mat-sys-secondary-container);
-  @include mat.menu-overrides(
-    (
-      item-label-text-color: var(--mat-sys-on-secondary-container),
-      item-icon-color: var(--mat-sys-on-secondary-container),
-      item-label-text-weight: 700,
-    )
-  );
-}
-
-// Staff shell: the items of the side menu keep a margin from its edges, as in Material's navigation
-// drawer (a `px-*` utility would lose against the padding of the list). Folded to its icons on wide
-// screens (step 1.1d), it is a rail: 80px wide, with each 56px item and its icon centred.
-.app-side-menu .mat-mdc-nav-list {
-  padding-inline: 12px;
-}
-
-.app-side-menu-rail {
-  @include mat.sidenav-overrides(
-    (
-      container-width: 5rem,
-    )
-  );
-}
-
-// The side menu moves the focus to the current page when it opens (staff-layout). Its focus shade
-// only helps keyboard users: after a tap or a click it would just darken the highlighted item.
-.mat-mdc-nav-list .mdc-list-item:focus:not(:focus-visible) {
-  @include mat.list-overrides(
-    (
-      list-item-focus-state-layer-opacity: 0,
-    )
-  );
-}
-
-// «Colgar» (step 6.1c): red, as in any call, so the way out of it is found at a glance.
-.app-hang-up-button {
-  @include mat.button-overrides(
-    (
-      filled-container-color: var(--mat-sys-error),
-      filled-label-text-color: var(--mat-sys-on-error),
-      filled-state-layer-color: var(--mat-sys-on-error),
-      filled-ripple-color: color-mix(in srgb, var(--mat-sys-on-error) 12%, transparent),
-    )
-  );
-  @include mat.icon-button-overrides(
-    (
-      icon-color: var(--mat-sys-error),
-    )
-  );
-}
-
-// Icon buttons inside the app bar take the bar's text colour.
-.mat-toolbar {
-  @include mat.icon-button-overrides(
-    (
-      icon-color: currentColor,
-    )
-  );
-}
-
-// Tabs that fill the height of their group (the workspace on phones, step 1.3): the body takes the
-// room left under the tab bar, and each tab scrolls inside it instead of the whole page.
-.app-fill-tabs .mat-mdc-tab-body-wrapper {
-  flex: 1;
-  min-height: 0;
-}
-
-// A dialog of a fixed height (step 5.2d), as enrolling: it does not jump from one tab to another.
-// Its content takes the room between the title and the actions, and its long lists scroll inside.
-.app-fixed-dialog .mat-mdc-dialog-content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  max-height: none;
-  min-height: 0;
-}
-
-// A dialog with a form (step 5.2h): always as wide as a dialog can be. Sized to its content, a hint
-// that turns into a shorter error when the field is left (or the other way) changed its width
-// under the pointer. Its content says so with `app-form-dialog`, as the pane is made by Material.
-.cdk-overlay-pane.mat-mdc-dialog-panel:has(.app-form-dialog) {
-  @include mat.dialog-overrides(
-    (
-      container-min-width: min(560px, calc(100vw - 32px)),
-    )
-  );
-}
-
-// A small field beside other controls, as the filter of a list in a dialog (step 5.2d).
-.app-dense-field {
-  @include mat.form-field-density(-4);
-
-  // As wide as its place, not the 180px Material gives a field by default
-  .mat-mdc-form-field-infix {
-    width: auto;
-    min-width: 0;
-  }
-}
-
-// The help panel (step 7.0a): a side sheet on the right at full height, as Material 3's modal side
-// sheet, with the corners rounded only on the side of the content; the whole screen on phones. Its
-// content takes the room under the header and scrolls inside.
-.app-side-panel {
-  @include mat.dialog-overrides(
-    (
-      container-shape: 0,
-      container-max-width: 100vw,
-      container-small-max-width: 100vw,
-      container-min-width: 0,
-    )
-  );
-
-  .mat-mdc-dialog-surface {
-    border-start-start-radius: var(--mat-sys-corner-large);
-    border-end-start-radius: var(--mat-sys-corner-large);
-  }
-
-  .mat-mdc-dialog-content {
-    flex: 1;
-    max-height: none;
-    min-height: 0;
-  }
-}
-
-// A small segmented choice inside a row of a list, as «Toda la clase / Desdoble» (step 5.2d).
-.app-dense-toggle {
-  @include mat.button-toggle-density(-3);
-}
-
-// A dialog over the whole screen (step 4.3e): the teacher's try of an exercise as a student is the
-// workspace itself, so it takes the screen as the workspace does, without corners or a width limit,
-// on the background of the pages.
-.app-fullscreen-dialog {
-  @include mat.dialog-overrides(
-    (
-      container-shape: 0,
-      container-color: var(--mat-sys-surface),
-      container-max-width: 100vw,
-      container-small-max-width: 100vw,
-      container-min-width: 0,
-    )
-  );
 }

@@ -23,17 +23,26 @@ const PERCENT = 100;
     <!-- What the colours and the highlighted column mean: nothing in the chart goes unexplained -->
     <ul class="flex flex-wrap gap-x-4 gap-y-1 text-label-medium text-on-surface-variant">
       <li class="flex items-center gap-1.5">
-        <span class="size-3 rounded-sm bg-primary" aria-hidden="true"></span>
+        <span
+          class="size-3 rounded-sm bg-primary forced-color-adjust-none"
+          aria-hidden="true"
+        ></span>
         <span i18n="@@history.legend.trend">Cuenta para la tendencia</span>
       </li>
       @if (hasFew()) {
         <li class="flex items-center gap-1.5">
-          <span class="size-3 rounded-sm bg-outline-variant" aria-hidden="true"></span>
+          <span
+            class="size-3 rounded-sm bg-outline-variant forced-color-adjust-none"
+            aria-hidden="true"
+          ></span>
           <span i18n="@@history.legend.few">Menos de media clase: no cuenta</span>
         </li>
       }
       <li class="flex items-center gap-1.5">
-        <span class="size-3 rounded-sm bg-secondary-container" aria-hidden="true"></span>
+        <span
+          class="size-3 rounded-sm bg-secondary-container forced-color-adjust-none"
+          aria-hidden="true"
+        ></span>
         <span i18n="@@history.legend.selected">Bloque elegido: su detalle, abajo</span>
       </li>
     </ul>
@@ -41,7 +50,7 @@ const PERCENT = 100;
       @for (bar of bars(); track bar.id) {
         <li
           class="flex min-w-16 max-w-40 flex-1 flex-col items-center gap-0.5 rounded-lg pb-1"
-          [class.bg-secondary-container]="bar.selected"
+          [class]="bar.selected ? selectedColumn : ''"
         >
           <!-- The title goes first, as the name says it (WCAG 2.5.3), though it is drawn under the bar -->
           <a
@@ -64,12 +73,13 @@ const PERCENT = 100;
             <span class="flex h-46 w-full items-end pt-6">
               <span
                 data-testid="hint-bar"
-                class="relative min-h-0.5 w-full rounded-t-md"
+                class="relative min-h-0.5 w-full rounded-t-md forced-color-adjust-none"
                 [class]="bar.tone"
                 [style.height.%]="bar.height"
               >
+                <!-- Text in the colours the user forces, unlike its bar -->
                 <span
-                  class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-label-large text-on-surface"
+                  class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-label-large text-on-surface forced-color-adjust-auto"
                   >{{ bar.value }}</span
                 >
               </span>
@@ -92,6 +102,13 @@ const PERCENT = 100;
 })
 export class HintChart {
   private readonly locale = inject(LanguageService).locale;
+
+  /**
+   * The column of the block shown: its background, and an outline where Windows forces its own
+   * colours and the background is gone (7.1d).
+   */
+  protected readonly selectedColumn =
+    'bg-secondary-container forced-colors:outline-2 forced-colors:outline-solid';
 
   /** The started blocks, in order. */
   readonly blocks = input.required<readonly BlockStats[]>();

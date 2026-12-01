@@ -48,7 +48,8 @@ select throws_ok(
 select lives_ok(
   $$ select reorder_blocks('20000000-0000-4000-8000-000000000001', array(
        select id from class_block where group_id = '20000000-0000-4000-8000-000000000001'
-       order by position desc)) $$,
+       order by position desc), array(
+       select id from class_block where group_id = '20000000-0000-4000-8000-000000000001' order by position)) $$,
   'a teacher reorders the blocks of their group'
 );
 select is(
@@ -58,14 +59,17 @@ select is(
 );
 select throws_ok(
   $$ select reorder_blocks('20000000-0000-4000-8000-000000000001',
-       array['a0000000-0000-4000-8000-000000000001']::uuid[]) $$,
+       array['a0000000-0000-4000-8000-000000000001']::uuid[], array(
+       select id from class_block where group_id = '20000000-0000-4000-8000-000000000001' order by position)) $$,
   '22023', null,
   'the new order has every block of the group'
 );
 select lives_ok(
   $$ select reorder_assignments('a0000000-0000-4000-8000-000000000004', array[
        '60000000-0000-4000-8000-000000000008', '60000000-0000-4000-8000-000000000006',
-       '60000000-0000-4000-8000-000000000007']::uuid[]) $$,
+       '60000000-0000-4000-8000-000000000007']::uuid[], array(
+       select id from exercise_assignment where block_id = 'a0000000-0000-4000-8000-000000000004'
+       order by position)) $$,
   'a teacher reorders the exercises of a block'
 );
 select is(
@@ -78,7 +82,9 @@ select is(
 select throws_ok(
   $$ select reorder_assignments('a0000000-0000-4000-8000-000000000004', array[
        '60000000-0000-4000-8000-000000000006', '60000000-0000-4000-8000-000000000006',
-       '60000000-0000-4000-8000-000000000007']::uuid[]) $$,
+       '60000000-0000-4000-8000-000000000007']::uuid[], array(
+       select id from exercise_assignment where block_id = 'a0000000-0000-4000-8000-000000000004'
+       order by position)) $$,
   '22023', null,
   'nor an assignment twice'
 );
@@ -145,7 +151,7 @@ select throws_ok(
 select throws_ok(
   $$ select reorder_assignments('a0000000-0000-4000-8000-000000000013', array[
        '60000000-0000-4000-8000-000000000012', '60000000-0000-4000-8000-000000000014',
-       '60000000-0000-4000-8000-000000000017']::uuid[]) $$,
+       '60000000-0000-4000-8000-000000000017']::uuid[], array[]::uuid[]) $$,
   '22023', null,
   'nor reorder them: the blocks of another are not theirs to count'
 );

@@ -1,4 +1,4 @@
-import { ApplicationInitStatus, DOCUMENT } from '@angular/core';
+import { ApplicationInitStatus, DOCUMENT, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { Router } from '@angular/router';
@@ -9,6 +9,7 @@ import { environment } from '../environments/environment';
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
 import { AuthStore } from './auth/auth-store';
+import { AppErrorHandler } from './core/app-error-handler';
 import { ADMIN_ID, DAW_STUDENT_IDS } from './data/mock/fixtures/users';
 import { MOCK_SESSION_STORAGE_KEY } from './data/mock/mock-db';
 import { MOCK_NETWORK_STORAGE_KEY } from './data/mock/mock-network';
@@ -61,6 +62,10 @@ describe('appConfig', () => {
     await TestBed.inject(ApplicationInitStatus).donePromise;
 
     expect(TestBed.inject(DOCUMENT).documentElement.style.colorScheme).toBe('light dark');
+  });
+
+  it('tells the user about the errors nobody caught', () => {
+    expect(TestBed.inject(ErrorHandler)).toBeInstanceOf(AppErrorHandler);
   });
 
   it('uses the self-hosted Material Symbols font for icons', () => {

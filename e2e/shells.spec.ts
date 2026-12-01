@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { A11Y, expectNoAxeViolations } from './support/axe';
+import { expectNoPageScroll, REFLOW_WIDTH } from './support/layout';
 import { startAs, USERS } from './support/session';
 
 test.describe('sin sesión', () => {
@@ -84,15 +85,12 @@ test.describe('alumno', () => {
     await expect(themeButton).toContainText('dark_mode');
   });
 
-  test('en el móvil, la barra cabe sin desbordar', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
+  test('a 320 px (WCAG 1.4.10), la barra cabe sin desbordar', async ({ page }) => {
+    await page.setViewportSize({ width: REFLOW_WIDTH, height: 640 });
     await page.goto('/alumno');
     await expect(page.getByRole('button', { name: 'Menú de usuario' })).toBeInViewport();
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    await expectNoPageScroll(page, `${REFLOW_WIDTH} px`, { vertical: false });
   });
 
   test('no puede entrar en el panel docente ni en la administración', async ({ page }) => {

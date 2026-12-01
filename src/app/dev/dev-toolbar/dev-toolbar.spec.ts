@@ -214,8 +214,33 @@ describe('DevToolbar', () => {
       await failure.clickOptions({ text: 'No encontrado' });
       expect(network.failNext()).toBe('not_found');
 
+      await failure.clickOptions({ text: 'Límite de hoy' });
+      expect(network.failNext()).toBe('daily_limit');
+
       await failure.clickOptions({ text: 'No' });
       expect(network.failNext()).toBeNull();
+    });
+
+    it('makes it fail only in the conversation of the tutor, chosen before or after the kind', async () => {
+      const network = TestBed.inject(MockNetwork);
+      await openPanel();
+      const failure = await select('Fallar la siguiente petición');
+      const scope = await select('Solo en');
+      expect(await scope.getValueText()).toBe('Cualquier petición');
+
+      await failure.clickOptions({ text: 'Servicio no disponible' });
+      expect(network.failNextOperation()).toBeNull();
+      await scope.clickOptions({ text: 'La conversación del tutor' });
+      expect(network.failNext()).toBe('unavailable');
+      expect(network.failNextOperation()).toBe('conversation');
+
+      await failure.clickOptions({ text: 'No' });
+      await scope.clickOptions({ text: 'Cualquier petición' });
+      expect(network.failNext()).toBeNull();
+      await scope.clickOptions({ text: 'La conversación del tutor' });
+      await failure.clickOptions({ text: 'Sin conexión' });
+      expect(network.failNext()).toBe('network');
+      expect(network.failNextOperation()).toBe('conversation');
     });
   });
 

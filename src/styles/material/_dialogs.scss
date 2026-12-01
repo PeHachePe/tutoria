@@ -1,0 +1,64 @@
+// Dialogs (step 7.2e, D-112): the shapes a dialog of the app takes, each named by a class that its
+// `panelClass` or its content gives.
+@use '@angular/material' as mat;
+
+// A dialog of a fixed height (step 5.2d), as enrolling: it does not jump from one tab to another.
+// Its content takes the room between the title and the actions, and its long lists scroll inside.
+.app-fixed-dialog .mat-mdc-dialog-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-height: none;
+  min-height: 0;
+}
+
+// A dialog with a form (step 5.2h): always as wide as a dialog can be. Sized to its content, a hint
+// that turns into a shorter error when the field is left (or the other way) changed its width
+// under the pointer. Its content says so with `app-form-dialog`, as the pane is made by Material.
+.cdk-overlay-pane.mat-mdc-dialog-panel:has(.app-form-dialog) {
+  @include mat.dialog-overrides(
+    (
+      container-min-width: min(560px, calc(100vw - 32px)),
+    )
+  );
+}
+
+// The help panel (step 7.0a): a side sheet on the right at full height, as Material 3's modal side
+// sheet, with the corners rounded only on the side of the content; the whole screen on phones. Its
+// content takes the room under the header and scrolls inside.
+.app-side-panel {
+  @include mat.dialog-overrides(
+    (
+      container-shape: 0,
+      container-max-width: 100vw,
+      container-small-max-width: 100vw,
+      container-min-width: 0,
+    )
+  );
+
+  .mat-mdc-dialog-surface {
+    border-start-start-radius: var(--mat-sys-corner-large);
+    border-end-start-radius: var(--mat-sys-corner-large);
+  }
+
+  .mat-mdc-dialog-content {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+  }
+}
+
+// A dialog over the whole screen (step 4.3e): the teacher's try of an exercise as a student is the
+// workspace itself, so it takes the screen as the workspace does, without corners or a width limit,
+// on the background of the pages.
+.app-fullscreen-dialog {
+  @include mat.dialog-overrides(
+    (
+      container-shape: 0,
+      container-color: var(--mat-sys-surface),
+      container-max-width: 100vw,
+      container-small-max-width: 100vw,
+      container-min-width: 0,
+    )
+  );
+}

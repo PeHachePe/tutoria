@@ -137,6 +137,9 @@ export class TutorStore {
   /** A question half written: the tutor does not step in (2.7). Only text counts, not the focus. */
   readonly drafting = computed(() => this.draftState().trim() !== '');
 
+  /** The answers on their way, with their actions: what `settled()` waits for. */
+  private readonly inFlight = new Set<Promise<boolean>>();
+
   /** An intervention is on its way: unseen until its first words arrive. */
   private readonly interveningState = signal(false);
   readonly intervening = this.interveningState.asReadonly();
@@ -265,9 +268,23 @@ export class TutorStore {
    * started writing, say), nothing is left, neither turn nor notice nor reaction. True if the
    * tutor spoke.
    */
-  async intervene(
+  intervene(reason: ProactiveReason, stillWanted: () => boolean = () => true): Promise<boolean> {
+    return this.track(this.interveneNow(reason, stillWanted));
+  }
+
+  /**
+   * Resolves once no answer is on its way, a question, a hint or an intervention, with the actions
+   * that run by themselves: the proactive tutor waits for it to celebrate (7.1a3).
+   */
+  async settled(): Promise<void> {
+    while (this.inFlight.size > 0) {
+      await Promise.allSettled(this.inFlight);
+    }
+  }
+
+  private async interveneNow(
     reason: ProactiveReason,
-    stillWanted: () => boolean = () => true,
+    stillWanted: () => boolean,
   ): Promise<boolean> {
     const attempt = this.attemptStore.attempt();
     if (!attempt || !this.canAsk() || this.interveningState()) return false;
@@ -394,7 +411,11 @@ export class TutorStore {
    * longer exists, so its late events change nothing. The id of the turn is the id of the request.
    * True once the answer is whole in the conversation.
    */
-  private async send(
+  private send(kind: TutorTrigger, message?: string, id?: string): Promise<boolean> {
+    return this.track(this.sendNow(kind, message, id));
+  }
+
+  private async sendNow(
     kind: TutorTrigger,
     message?: string,
     id: string = crypto.randomUUID(),
@@ -449,6 +470,14 @@ export class TutorStore {
       return false;
     }
     return this.finish(id);
+  }
+
+  /** Keeps `work` among the answers on their way until it ends, for `settled()`. */
+  private track(work: Promise<boolean>): Promise<boolean> {
+    this.inFlight.add(work);
+    const done = () => this.inFlight.delete(work);
+    void work.then(done, done);
+    return work;
   }
 
   /** Changes a turn, if it is still in the conversation: another exercise has its own. */

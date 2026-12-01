@@ -67,7 +67,8 @@ export interface BarSegment {
     }
   `,
   host: {
-    class: 'flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-container-high',
+    class:
+      'flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-container-high forced-color-adjust-none',
     'aria-hidden': 'true',
   },
 })

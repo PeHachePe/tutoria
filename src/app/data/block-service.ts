@@ -70,8 +70,15 @@ export abstract class BlockService {
    */
   abstract removeBlocks(blockIds: readonly string[]): Promise<number>;
 
-  /** `blockIds` are every block of the group in the new order. */
-  abstract reorderBlocks(groupId: string, blockIds: readonly string[]): Promise<void>;
+  /**
+   * `blockIds` are every block of the group in the new order, and `previousIds` the order it starts
+   * from: `conflict` if that is no longer the saved one, as with Blocks open in two tabs (D-111).
+   */
+  abstract reorderBlocks(
+    groupId: string,
+    blockIds: readonly string[],
+    previousIds: readonly string[],
+  ): Promise<void>;
 
   /** Assigns the exercises after those of the block, in the order given, visible and without date. */
   abstract assign(blockId: string, exerciseIds: readonly string[]): Promise<ExerciseAssignment[]>;
@@ -84,8 +91,12 @@ export abstract class BlockService {
   /** `invalid` if a student started it: their attempts keep it. */
   abstract unassign(assignmentId: string): Promise<void>;
 
-  /** `assignmentIds` are every assignment of the block in the new order. */
-  abstract reorderAssignments(blockId: string, assignmentIds: readonly string[]): Promise<void>;
+  /** As `reorderBlocks()`, with every assignment of the block. */
+  abstract reorderAssignments(
+    blockId: string,
+    assignmentIds: readonly string[],
+    previousIds: readonly string[],
+  ): Promise<void>;
 
   /**
    * Moves the assignment to `position` (1-based, up to one after the last) of another block of its

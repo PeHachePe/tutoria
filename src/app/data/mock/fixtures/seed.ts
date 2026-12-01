@@ -19,6 +19,14 @@ import { CLASS_MEMBERS, CLASSES, ENROLLMENTS, GROUPS, USERS } from './users';
  */
 export const SEED_VERSION = 20;
 
+/**
+ * The day the data describes: a Wednesday, with the deadline of topic 4 last Friday, the last class
+ * work on Thursday, the next deadlines next week and the exam still ahead. The seed of the cloud
+ * moves every date whole weeks so that this day falls just before a demo (`npm run seed -- --cloud`,
+ * 7.2d).
+ */
+export const SEED_DAY = '2026-11-11';
+
 /** The data both worlds share: the mock data starts from it and `npm run seed` turns it into SQL. */
 export const SEED: MockTables = {
   // This year, then the five before it (history.ts)

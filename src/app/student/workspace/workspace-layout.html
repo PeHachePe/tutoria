@@ -29,17 +29,14 @@
         (askTutor)="askFromResults($event)"
       />
     </mat-tab>
-    <mat-tab>
+    <mat-tab [aria-label]="tutorTabName()">
       <ng-template mat-tab-label>
-        <!-- With an answer not seen yet, a dot, and its name says so; in a call, it says so too,
-             as the microphone may be open in another tab (2.11) -->
+        <!-- With an answer not seen yet, a dot; in a call, an icon, as the microphone may be open in
+             another tab (2.11). The tab's name says both in one text (tutorTabName) -->
         <span class="flex items-center gap-1.5" [appGuideAnchor]="anchors.workspaceTabTutor">
+          <span i18n="@@workspace.tab.tutor">Tutor</span>
           @if (tutorUnread()) {
-            <span aria-hidden="true" i18n="@@workspace.tab.tutor">Tutor</span>
             <span class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
-            <span class="sr-only" i18n="@@workspace.tab.tutorUnread">Tutor, respuesta nueva</span>
-          } @else {
-            <span i18n="@@workspace.tab.tutor">Tutor</span>
           }
           @if (call?.active()) {
             <!-- Important: the colour of the tab label would win over it -->
@@ -49,7 +46,6 @@
               aria-hidden="true"
               >{{ call?.microphoneOpen() ? 'mic' : 'call' }}</mat-icon
             >
-            <span class="sr-only" i18n="@@workspace.tab.tutorInCall">, en llamada</span>
           }
         </span>
       </ng-template>
@@ -177,7 +173,7 @@
         class="relative grid size-16 place-items-center rounded-full bg-primary-container shadow-lg outline-offset-2 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
         aria-controls="floating-tutor"
         [attr.aria-expanded]="tutorOpen()"
-        [attr.aria-label]="tutorOpen() ? closeTutorLabel : openTutorLabel"
+        [attr.aria-label]="toggleName()"
         [matTooltip]="tutorOpen() ? closeTutorLabel : openTutorLabel"
         matTooltipPosition="before"
         (click)="toggleTutor()"

@@ -2,6 +2,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
+import { IS_MAC } from '../../is-mac';
 import { GuideStore } from '../guide-store';
 import { FakeGuideStore, guideTask } from '../guide-testing';
 import type { GuideTask } from '../guide-task';
@@ -28,6 +29,7 @@ describe('HelpPanel', () => {
   async function renderPanel(
     tasks: readonly GuideTask[] = [START, RUN, THEME, PRACTISE],
     firstStepIds: readonly string[] = [START.id, RUN.id],
+    mac = false,
   ) {
     guide.tasks.set(tasks);
     guide.firstStepIds.set(firstStepIds);
@@ -36,6 +38,7 @@ describe('HelpPanel', () => {
       providers: [
         { provide: GuideStore, useValue: guide },
         { provide: MatDialogRef, useValue: { close } },
+        { provide: IS_MAC, useValue: mac },
       ],
     });
   }
@@ -210,6 +213,52 @@ describe('HelpPanel', () => {
 
       expect(close).toHaveBeenCalled();
       expect(guide.startWelcome).toHaveBeenCalled();
+    });
+  });
+
+  describe('keyboard shortcuts', () => {
+    let scrollIntoView: ReturnType<typeof vi.fn<Element['scrollIntoView']>>;
+
+    beforeEach(() => {
+      // jsdom has no layout
+      scrollIntoView = vi.fn<Element['scrollIntoView']>();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('are folded, and unfold grouped by where they work, in view', async () => {
+      await renderPanel();
+      const toggle = screen.getByRole('button', { name: 'Ver los atajos' });
+
+      expect(region('Atajos de teclado')).toBeTruthy();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByRole('term')).toBeNull();
+
+      await userEvent.click(toggle);
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(
+        screen.getByRole('heading', { level: 4, name: 'En el editor de código' }),
+      ).toBeTruthy();
+      expect(screen.getAllByRole('term')[0].textContent?.trim()).toBe('Ctrl + Intro');
+      expect(screen.getAllByRole('definition')[0].textContent?.trim()).toBe('Ejecutar las pruebas');
+      expect(close).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }));
+      expect(scrollIntoView.mock.contexts[0]).toBe(region('Atajos de teclado'));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ocultar los atajos' }));
+      expect(screen.queryByRole('term')).toBeNull();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('name the keys of a Mac on a Mac', async () => {
+      await renderPanel(undefined, undefined, true);
+      await userEvent.click(screen.getByRole('button', { name: 'Ver los atajos' }));
+
+      expect(screen.getAllByRole('term')[0].textContent?.trim()).toBe('⌘ + Intro');
     });
   });
 });

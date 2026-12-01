@@ -138,10 +138,15 @@ export class MockBlockService extends BlockService {
     });
   }
 
-  reorderBlocks(groupId: string, blockIds: readonly string[]): Promise<void> {
+  reorderBlocks(
+    groupId: string,
+    blockIds: readonly string[],
+    previousIds: readonly string[],
+  ): Promise<void> {
     return this.network.request(() => {
       const group = this.findGroup(groupId);
       const blocks = this.db.tables().classBlocks.filter((block) => block.groupId === groupId);
+      checkSavedOrder(blocks, previousIds);
       const positions = newPositions(blocks, blockIds);
       // `reorder_blocks` counts them first, then updates none
       this.checkOpen(group, 'forbidden');
@@ -197,10 +202,15 @@ export class MockBlockService extends BlockService {
     });
   }
 
-  reorderAssignments(blockId: string, assignmentIds: readonly string[]): Promise<void> {
+  reorderAssignments(
+    blockId: string,
+    assignmentIds: readonly string[],
+    previousIds: readonly string[],
+  ): Promise<void> {
     return this.network.request(() => {
       const block = this.findBlock(blockId);
       const assignments = this.db.tables().assignments.filter((row) => row.blockId === blockId);
+      checkSavedOrder(assignments, previousIds);
       const positions = newPositions(assignments, assignmentIds);
       this.checkOpen(this.groupOf(block), 'forbidden');
       this.db.update('assignments', (rows) => rows.map((row) => withPosition(row, positions)));
@@ -340,6 +350,17 @@ function checkTitles(draft: BlockDraft): void {
 }
 
 /** The position of each row in `ids`, which must be every row once, as the reorder functions ask. */
+/** As `reorder_blocks` and `reorder_assignments`: the new order starts from the saved one (D-111). */
+function checkSavedOrder(
+  rows: readonly { readonly id: string; readonly position: number }[],
+  previousIds: readonly string[],
+): void {
+  const saved = [...rows].sort((a, b) => a.position - b.position).map((row) => row.id);
+  if (saved.length !== previousIds.length || saved.some((id, index) => id !== previousIds[index])) {
+    throw new DataError('conflict', 'The order changed since it was read');
+  }
+}
+
 function newPositions(
   rows: readonly { readonly id: string }[],
   ids: readonly string[],

@@ -24,6 +24,7 @@ import {
   toSubjectDraft,
   toSubjectFormModel,
 } from './subject-form';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** The subject to edit, or null for a new one, and the language of the interface. */
 export interface SubjectDialogData {
@@ -138,6 +139,7 @@ export class SubjectDialog {
     subjectSchema(() => this.taken),
     {
       submission: {
+        onInvalid: focusFirstError,
         action: async (field) => {
           this.failed.set(false);
           try {

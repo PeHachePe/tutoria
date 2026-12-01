@@ -67,7 +67,9 @@ select is(
 );
 select throws_ok(
   $$ select reorder_blocks('20000000-0000-4000-8000-0000000000f1',
-       array['a0000000-0000-4000-8000-0000000000f2', 'a0000000-0000-4000-8000-0000000000f1']::uuid[]) $$,
+       array['a0000000-0000-4000-8000-0000000000f2', 'a0000000-0000-4000-8000-0000000000f1']::uuid[],
+       array(select id from class_block
+         where group_id = '20000000-0000-4000-8000-0000000000f1' order by position)) $$,
   '42501', null,
   'nor reorders them'
 );
@@ -91,7 +93,9 @@ select is(
 );
 select throws_ok(
   $$ select reorder_assignments('a0000000-0000-4000-8000-0000000000f1',
-       array['60000000-0000-4000-8000-0000000000f2', '60000000-0000-4000-8000-0000000000f1']::uuid[]) $$,
+       array['60000000-0000-4000-8000-0000000000f2', '60000000-0000-4000-8000-0000000000f1']::uuid[],
+       array(select id from exercise_assignment
+         where block_id = 'a0000000-0000-4000-8000-0000000000f1' order by position)) $$,
   '42501', null,
   'nor reorders them'
 );

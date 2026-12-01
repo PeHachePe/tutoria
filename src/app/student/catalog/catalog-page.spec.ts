@@ -260,8 +260,12 @@ describe('CatalogPage', () => {
   it('says so when the student has no exercises', async () => {
     await renderLoaded(() => Promise.resolve([]));
 
-    expect(screen.getByText('Aún no tienes ejercicios asignados')).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Aún no tienes ejercicios asignados' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('progressbar')).toBeNull();
+    // Nothing to choose: the intro does not ask for it (7.1d)
+    expect(screen.queryByText(/Elige un ejercicio/)).toBeNull();
   });
 
   it('shows the error and loads again on retry', async () => {

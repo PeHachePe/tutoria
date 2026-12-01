@@ -40,6 +40,15 @@ function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 }
 
+/** What a screen reader adds after the name: the text of the elements in `aria-describedby`. */
+function description(element: HTMLElement): string {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+    .join(' ')
+    .trim();
+}
+
 describe('BlocksPage', () => {
   let db: MockDb;
   let snack: ReturnType<typeof vi.spyOn>;
@@ -443,6 +452,8 @@ describe('BlocksPage', () => {
     it('shows and hides a block at once, and goes back if the server says no', async () => {
       const harness = await renderBlocks(DAW);
       const toggle = () => within(block('Repaso final')).getByRole('switch', { name: 'Visible' });
+      // With Tab, a screen reader says which block it is (7.1d)
+      expect(description(toggle())).toBe('Repaso final');
 
       await userEvent.click(toggle());
       await settle(harness);
@@ -499,6 +510,92 @@ describe('BlocksPage', () => {
 
       expect(text(blockHeadings()[0])).toBe('Tema 1: Bucles y condicionales');
       expect(snack).toHaveBeenCalledWith('No se ha podido guardar. Inténtalo de nuevo.');
+    });
+
+    describe('with Blocks open somewhere else too (7.2e, D-111)', () => {
+      const CONFLICT =
+        'El orden ya había cambiado en otra pestaña o en otro equipo. Aquí tienes el actual.';
+
+      /** Another tab swaps the first two blocks of 1.º DAW A, or the first two exercises of one. */
+      function swapElsewhere(table: 'classBlocks' | 'assignments', inside: string): void {
+        db.update(table, (rows) => {
+          const mine = rows
+            .filter((row) => ('blockId' in row ? row.blockId : row.groupId) === inside)
+            .sort((a, b) => a.position - b.position);
+          const [first, second] = mine;
+          return rows.map((row) =>
+            row === first
+              ? { ...row, position: second.position }
+              : row === second
+                ? { ...row, position: first.position }
+                : row,
+          ) as typeof rows;
+        });
+      }
+
+      it('does not overwrite the order of blocks saved there: it shows it and says so', async () => {
+        const harness = await renderBlocks(DAW);
+        swapElsewhere('classBlocks', DAW_GROUP_ID);
+
+        await blockMenu('Tema 3: Recorridos de vectores', 'Subir');
+        await settle(harness);
+
+        expect(snack).toHaveBeenCalledWith(CONFLICT);
+        expect(
+          blockHeadings()
+            .map((heading) => text(heading))
+            .slice(0, 3),
+        ).toEqual([
+          'Tema 2: Vectores',
+          'Tema 1: Bucles y condicionales',
+          'Tema 3: Recorridos de vectores',
+        ]);
+      });
+
+      it('does not overwrite the order of exercises saved there either', async () => {
+        const harness = await renderBlocks(DAW);
+        const page = pageOf(harness);
+        const planned = plannedBlock(page, 'Tema 4: Cadenas y formato');
+        const before = exercisesOf('Tema 4: Cadenas y formato');
+        swapElsewhere('assignments', planned.block.id);
+
+        const container = { data: planned };
+        page.dropAssignment({
+          previousContainer: container,
+          container,
+          previousIndex: 0,
+          currentIndex: 2,
+        });
+        await settle(harness);
+
+        expect(snack).toHaveBeenCalledWith(CONFLICT);
+        expect(exercisesOf('Tema 4: Cadenas y formato')).toEqual([
+          before[1],
+          before[0],
+          ...before.slice(2),
+        ]);
+      });
+
+      it('reads the blocks again when the tab is shown again', async () => {
+        const harness = await renderBlocks(DAW);
+        swapElsewhere('classBlocks', DAW_GROUP_ID);
+
+        // Hidden, nothing to read: the teacher is not looking
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        await settle(harness);
+        expect(text(blockHeadings()[0])).toBe('Tema 1: Bucles y condicionales');
+
+        Object.defineProperty(document, 'visibilityState', {
+          value: 'visible',
+          configurable: true,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+        await settle(harness);
+        delete (document as Partial<Document> & { visibilityState?: unknown }).visibilityState;
+
+        expect(text(blockHeadings()[0])).toBe('Tema 2: Vectores');
+      });
     });
 
     it('deletes a block nobody started after asking, with its exercises', async () => {
@@ -572,9 +669,9 @@ describe('BlocksPage', () => {
     it('adds exercises of the bank at the end of a block', async () => {
       const harness = await renderBlocks(DAW);
 
-      await userEvent.click(
-        within(block('Repaso final')).getByRole('button', { name: 'Añadir ejercicios' }),
-      );
+      const add = within(block('Repaso final')).getByRole('button', { name: 'Añadir ejercicios' });
+      expect(description(add)).toBe('Repaso final');
+      await userEvent.click(add);
       const dialog = await openDialog();
       await settle(harness);
       await userEvent.click(within(dialog).getByRole('option', { name: /Año bisiesto/ }));

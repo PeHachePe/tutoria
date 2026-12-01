@@ -3,7 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import type { LiveUpdate } from '../live-service';
 import { SUPABASE_CLIENT } from './supabase-client';
-import { SupabaseLiveService } from './supabase-live-service';
+import { LIVE_READY_TIMEOUT_MS, SupabaseLiveService } from './supabase-live-service';
 import {
   attemptRow,
   blockRow,
@@ -303,17 +303,24 @@ describe('SupabaseLiveService', () => {
 
   describe('watch', () => {
     type Handler = (change: { eventType: string; new: unknown }) => void;
+    type SystemHandler = (message: { extension: string; status: string }) => void;
     let handlers: Map<string, Handler>;
+    let system: SystemHandler;
+    let subscribed: (status: string) => void;
     let channel: RealtimeChannel;
 
     beforeEach(() => {
       handlers = new Map();
       channel = {
-        on: (_type: string, filter: { table: string }, handler: Handler) => {
-          handlers.set(filter.table, handler);
+        on: (type: string, filter: { table?: string }, handler: Handler & SystemHandler) => {
+          if (type === 'system') system = handler;
+          else handlers.set(filter.table as string, handler);
           return channel;
         },
-        subscribe: () => channel,
+        subscribe: (callback: (status: string) => void) => {
+          subscribed = callback;
+          return channel;
+        },
       } as unknown as RealtimeChannel;
       const client = TestBed.inject(SUPABASE_CLIENT);
       vi.spyOn(client, 'channel').mockReturnValue(channel);
@@ -322,7 +329,7 @@ describe('SupabaseLiveService', () => {
 
     it('tells the attempts that change and the new events and interactions, until it stops', () => {
       const updates: LiveUpdate[] = [];
-      const stop = service.watch('daw', (update) => updates.push(update));
+      const { stop } = service.watch('daw', (update) => updates.push(update));
 
       handlers.get('attempt')?.({ eventType: 'UPDATE', new: attemptRow({ status: 'passed' }) });
       handlers.get('attempt')?.({ eventType: 'DELETE', new: {} });
@@ -334,6 +341,52 @@ describe('SupabaseLiveService', () => {
       expect(updates[0]).toMatchObject({ attempt: { status: 'passed' } });
       expect(TestBed.inject(SUPABASE_CLIENT).channel).toHaveBeenCalledWith('live:daw');
       expect(TestBed.inject(SUPABASE_CLIENT).removeChannel).toHaveBeenCalledWith(channel);
+    });
+
+    /** Whether `ready` has settled, once the promises of the moment have run. */
+    async function settled(ready: Promise<void>): Promise<boolean> {
+      let done = false;
+      void ready.then(() => (done = true));
+      for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+      return done;
+    }
+
+    it('is ready once Realtime listens to the database, not when the channel joins', async () => {
+      const { ready } = service.watch('daw', () => undefined);
+
+      subscribed('SUBSCRIBED');
+      system({ extension: 'broadcast', status: 'ok' });
+      expect(await settled(ready)).toBe(false);
+
+      system({ extension: 'postgres_changes', status: 'ok' });
+      expect(await settled(ready)).toBe(true);
+    });
+
+    it.each(['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'])(
+      'is ready at once if the channel fails (%s): the panel loads without live changes',
+      async (status) => {
+        const { ready } = service.watch('daw', () => undefined);
+
+        subscribed(status);
+
+        expect(await settled(ready)).toBe(true);
+      },
+    );
+
+    it('stops waiting after a while, or when it stops', async () => {
+      vi.useFakeTimers();
+      try {
+        const late = service.watch('daw', () => undefined);
+        const stopped = service.watch('dam', () => undefined);
+
+        stopped.stop();
+        expect(await settled(stopped.ready)).toBe(true);
+        expect(await settled(late.ready)).toBe(false);
+        vi.advanceTimersByTime(LIVE_READY_TIMEOUT_MS);
+        expect(await settled(late.ready)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

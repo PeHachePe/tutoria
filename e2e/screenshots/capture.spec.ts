@@ -25,6 +25,15 @@ const VIEWPORTS = [
 
 const OUTPUT = join(process.cwd(), 'docs', 'capturas');
 
+/** A zone still loading: its skeleton, or the zone itself while it says so. */
+const LOADING = 'app-loading-skeleton, app-skeleton, [aria-busy="true"]';
+/**
+ * What a screen shows when it went wrong: an error is announced as an alert (LoadError, the errors
+ * of a form or of the tutor) or in a snack bar.
+ */
+const ERRORS = '[role="alert"], mat-snack-bar-container';
+const NOT_FOUND = { level: 1, name: 'Página no encontrada' } as const;
+
 const target = readTarget();
 const screens = selectScreens(target);
 
@@ -60,12 +69,30 @@ async function capture(
   await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
   await page.goto(screen.path);
   await expect(page.locator('main h1')).toBeVisible();
+  await expectReady(page, `${screen.code} (${viewport.file}, ${colorScheme})`);
   await page.evaluate(() => document.fonts.ready);
   // The dev toolbar and the dev-only parts of a screen (the demo accounts of the login) are not part of the app
   await page.addStyleTag({
     content: 'app-dev-toolbar, [data-dev-only] { display: none !important; }',
   });
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
+}
+
+/**
+ * The screen loaded and showing no error: the screenshots of the workspace of 2.5c, 2.5e and 2.5f
+ * came out with the error of access, and nobody saw it until the diary (7.0d). Now the capture
+ * fails instead, saying what it showed (step 7.1c2).
+ */
+async function expectReady(page: Page, where: string): Promise<void> {
+  await expect(
+    page.locator(LOADING).filter({ visible: true }),
+    `${where}: sigue cargando`,
+  ).toHaveCount(0);
+  await expect(page.getByRole('heading', NOT_FOUND), `${where}: página no encontrada`).toHaveCount(
+    0,
+  );
+  const errors = await page.locator(ERRORS).filter({ visible: true }).allInnerTexts();
+  expect(errors, `${where} enseña un error`).toEqual([]);
 }
 
 function readTarget(): Target {

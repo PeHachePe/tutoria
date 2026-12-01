@@ -6,6 +6,28 @@ const PORT = 4300;
 /** The published app, for the smoke test of `npm run smoke` (step 3.1): no local server then. */
 const SMOKE_URL = process.env['SMOKE_URL'];
 
+/**
+ * `npm run e2e:local` (scripts/e2e-local.mjs) sets it: the `local` project runs against local
+ * Supabase, with the `local` build on a port of its own (step 7.1a2).
+ */
+const LOCAL = process.env['E2E_TARGET'] === 'local';
+const LOCAL_PORT = 4301;
+
+/** The static server of a build, demo (simulated data) or local (local Supabase). */
+function serverOf(build: 'demo' | 'local', port: number) {
+  return {
+    // Built on every run (a few seconds with the cache), and never an already running server, so
+    // the tests never see an old build
+    command:
+      build === 'demo'
+        ? `npm run build:demo && npm run serve:demo -- ${port}`
+        : `npm run ng -- build --configuration local && npm run serve:demo -- ${port} local`,
+    url: `http://localhost:${port}`,
+    reuseExistingServer: false,
+    timeout: 180_000,
+  };
+}
+
 /** The time zone of the school whatever the clock of the machine, as in the unit tests (D-074). */
 const TEST_TIME_ZONE = 'Europe/Madrid';
 
@@ -21,7 +43,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: SMOKE_URL ?? `http://localhost:${PORT}`,
+    baseURL: SMOKE_URL ?? `http://localhost:${LOCAL ? LOCAL_PORT : PORT}`,
     locale: 'es-ES',
     timezoneId: TEST_TIME_ZONE,
     // Without animations: a click on a Material panel that is still opening (a mat-select scrolling
@@ -32,7 +54,7 @@ export default defineConfig({
   projects: [
     {
       name: 'e2e',
-      testIgnore: ['screenshots/**', 'smoke/**', 'manual/**'],
+      testIgnore: ['screenshots/**', 'smoke/**', 'manual/**', 'local/**'],
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -51,6 +73,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], channel: 'chromium', trace: 'off' },
     },
     {
+      // Against local Supabase, only through `npm run e2e:local`, which resets the database first.
+      // Each test signs in a student of its own, so the tests never share data while in parallel.
+      name: 'local',
+      testMatch: 'local/**/*.spec.ts',
+      // The real code runner and the `local` build, not optimized: more room to wait
+      expect: { timeout: 10_000 },
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'smoke',
       testMatch: 'smoke/**',
       // The free cloud starts cold and is farther than the local demo: more room to wait
@@ -58,14 +89,5 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: SMOKE_URL
-    ? undefined
-    : {
-        // Built on every run (a few seconds with the cache), and never an already running server, so
-        // the tests never see an old build
-        command: `npm run build:demo && npm run serve:demo -- ${PORT}`,
-        url: `http://localhost:${PORT}`,
-        reuseExistingServer: false,
-        timeout: 180_000,
-      },
+  webServer: SMOKE_URL ? undefined : LOCAL ? serverOf('local', LOCAL_PORT) : serverOf('demo', PORT),
 });

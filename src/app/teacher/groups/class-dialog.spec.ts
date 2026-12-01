@@ -120,6 +120,13 @@ describe('ClassDialog', () => {
     ).toBeTruthy();
   });
 
+  it('suggests nothing until something is typed, so its buttons stay in view', async () => {
+    open({});
+    const dialog = await opened('Añadir una clase');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Nombre' }));
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+
   it('suggests nothing of another year', async () => {
     open({});
     const dialog = await opened('Añadir una clase');

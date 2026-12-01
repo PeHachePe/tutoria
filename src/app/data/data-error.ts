@@ -8,6 +8,8 @@ export type DataErrorKind =
   /** The service is down or not there yet, such as the runner and the tutor before steps 2.3 and 2.4. */
   | 'unavailable'
   | 'invalid'
+  /** What the write started from is no longer what is saved: another tab or person changed it. */
+  | 'conflict'
   | 'unknown';
 
 export interface DataErrorOptions extends ErrorOptions {

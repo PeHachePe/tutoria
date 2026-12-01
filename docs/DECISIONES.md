@@ -2988,3 +2988,373 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Consecuencias:** se ejecuta al cerrar la PEC3 y la PEC4, y su resultado se publica y se enlaza desde el README entonces (`PENDIENTES.md`). El manual de usuario se cuenta en las cifras; sus PDF siguen en `docs/manual/`.
 
 **Aprobación:** el autor eligió el tablero y la presentación entre los prototipos, pidió la revisión del tono y aprobó el guion de las láminas. Lo técnico, por delegación del autor.
+
+## D-100 · El error del servidor de un formulario va a su propia señal, no de vuelta al formulario (28/11/2026, propuesta)
+
+**Contexto:** los e2e del acceso del 7.1a1 destaparon que, tras «No hay conexión» o «Demasiados intentos», pulsar «Entrar» otra vez con los mismos datos no hacía nada. En Signal Forms, un error devuelto por la acción de `submission` es un error del formulario hasta que cambia un campo, y `submit()` no ejecuta la acción con el formulario inválido. Con una contraseña incorrecta se nota poco, porque se corrige; con un fallo pasajero, lo natural es reintentar sin tocar nada. Los diálogos de la aplicación ya hacían otra cosa: guardan el fallo en una señal `failure` y la acción devuelve `undefined`.
+
+**Decisión:** el acceso sigue a los diálogos. El fallo va a `failure`, un `linkedSignal` del modelo que vuelve a `null` en cuanto cambia un campo (como hacía el error devuelto), y la acción lo borra al empezar. La alerta lo lee de ahí. El §4.6 del plan cambia su ejemplo.
+
+**Alternativas:**
+
+- **`ignoreValidators: 'all'`:** dejaría enviar también con los campos vacíos.
+- **Devolver el error solo cuando no es pasajero:** dos caminos para lo mismo, y el alumno tampoco entiende por qué a veces el botón no responde.
+
+**Consecuencias:** ningún formulario de la aplicación devuelve ya errores desde la acción. Si uno nuevo necesita poner un error del servidor bajo un campo concreto (un correo repetido que solo sabe el servidor), puede devolverlo con `fieldTree`, porque ese sí se corrige editando el campo.
+
+**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
+
+## D-101 · Los e2e contra Supabase local, con su propio script, la base desde la semilla y un alumno por test (28/11/2026, propuesta)
+
+**Contexto:** el 7.1a2 escribe los primeros e2e contra Supabase local (filas 2.2 y 2.3 de `E2E-PENDIENTES.md`), los únicos que ven juntas la aplicación y la base: RLS, disparadores, las Edge Functions y la ejecución real del código. Los e2e de siempre van contra la versión `demo`, con los datos simulados, y cada uno empieza de cero con su propio `localStorage`. Contra Supabase, todos comparten una sola base, y lo que escribe uno (una entrega, el aviso aceptado, las ejecuciones que cuenta el límite) lo ve el siguiente. El 7.1b reutilizará esto para el docente.
+
+**Decisión:**
+
+- Un proyecto `local` de Playwright (`e2e/local/`) que solo se lanza con `npm run e2e:local` (`scripts/e2e-local.mjs`, en Node, igual en macOS y Windows). El script comprueba que Supabase está arrancado, hace `supabase db reset`, espera a que Auth responda (el reinicio lo para, y con la compilación en la caché el primer test llegaba antes) y lanza Playwright con `E2E_TARGET=local`.
+- Con esa variable, la configuración compila `--configuration local` en `dist/local` y la sirve en el puerto 4301 con `serve:demo`, que ahora acepta la carpeta. `npm run e2e` no cambia y sigue sin depender de Docker.
+- Cada test entra con un alumno distinto de 1.º DAW A (`LOCAL_STUDENTS`), para que en paralelo no se pisen.
+- Los escenarios que tienen que funcionar con las dos versiones de los datos (dos pestañas, la sesión cerrada en otra pestaña o caducada y el borrador sin red) se escriben una vez (`e2e/support/tab-and-session-tests.ts`) y cada versión pone cómo los provoca: la barra de desarrollo con los datos simulados, y la red del navegador (`page.route`) contra Supabase.
+- Un trabajo `e2e-local` en el CI que arranca Supabase en el propio runner, porque Supabase necesita el Docker de la máquina y no cabe en la imagen de Playwright (D-048).
+
+**Alternativas:**
+
+- **Un servidor web para cada versión en la configuración de siempre:** compilaría las dos versiones en cada `npm run e2e`, aunque solo se use una.
+- **Sin `db reset`, con datos que se limpian al acabar:** depende de que cada test deshaga lo suyo, y un test que falla a medias deja la base sucia para el siguiente.
+- **Un solo alumno para todos los tests:** obligaría a ejecutarlos en serie, y el límite de diez ejecuciones por minuto los mezclaría.
+
+**Consecuencias:**
+
+- `npm run e2e:local` borra lo que haya en la base local. Lo avisan su cabecera y el `CLAUDE.md`.
+- El CI tarda unos minutos más en ese trabajo, en paralelo con los otros.
+- Un test local que necesite un alumno sin tocar coge uno nuevo de `LOCAL_STUDENTS`: quedan una docena sin usar en la clase.
+- Dos ejecuciones de Playwright a la vez en la misma carpeta se pisan, porque cada una vacía `test-results/` al empezar. No es nuevo, pero ahora hay dos comandos: uno cada vez.
+
+**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
+
+## D-102 · La felicitación espera a la respuesta en curso, y la barra puede fallar una operación concreta (29/11/2026, aprobada)
+
+**Contexto:** en el 7.1a3 salieron dos huecos. El primero, en el tutor proactivo. Si el alumno arregla la prueba que se le resistía mientras el tutor aún escribe una respuesta, la felicitación se perdía: el logro no espera (2.7), y en ese momento el tutor no puede intervenir. El segundo, en la barra de desarrollo. «Fallar la siguiente petición» hace fallar la primera petición que salga, y la conversación del tutor se carga justo después del intento, así que su estado de error no se podía alcanzar.
+
+**Decisión:**
+
+- **El logro espera a la respuesta que ya está llegando**, sea una pregunta, una pista u otra intervención, con sus acciones. `TutorStore.settled()` se resuelve cuando no queda ninguna en camino. Después, `ProactivityMonitor` hace la comprobación de esa ejecución como siempre, si no ha llegado otra ejecución entretanto. Esa comprobación vuelve a mirar los silencios y que el código no haya cambiado desde la ejecución. Las demás esperas no cambian: si la conversación se está cargando o el tutor está hablando en voz alta, el logro se pierde.
+- **«Solo en»** junto a «Fallar la siguiente petición», con «Cualquier petición» (lo de siempre) y «La conversación del tutor». `MockNetwork.request()` recibe un nombre de operación opcional (`FailableOperation`), y un fallo dirigido a una operación deja pasar a las demás. La elección se mantiene mientras la barra está abierta. El 7.1b puede añadir las operaciones del docente que lo necesiten.
+
+**Alternativas:**
+
+- **Que el logro espere a la siguiente comprobación del temporizador:** llegaría hasta 15 s tarde y, en ese tiempo, el alumno ya está en otra cosa.
+- **Esperar con un `effect()` sobre `answering`:** la espera es de una petición concreta, y una promesa la expresa sin otro efecto (D-087).
+- **Fallar «la petición número N»:** depende del orden de las peticiones, que cambia con la latencia y con cada pantalla.
+
+**Consecuencias:**
+
+- Una felicitación puede llegar unos segundos después de la ejecución, justo tras la respuesta que la tapaba. Nunca más tarde.
+- `request()` sigue aceptando llamadas sin nombre: solo `history()` lleva el suyo.
+
+**Aprobación:** aprobada por el autor tal como se propuso. Que la felicitación espere también a la lectura en voz alta queda para valorar en el 7.2 (`PENDIENTES.md`).
+
+## D-103 · El panel en vivo lee su instantánea cuando Realtime ya escucha la base (30/11/2026, aprobada)
+
+**Contexto:** el e2e del 7.1b1 contra Supabase local, con un docente y un alumno en navegadores distintos, fallaba más o menos una vez de cada tres. La ejecución del alumno no llegaba nunca al panel. El registro del WebSocket dio la causa: el canal de Realtime se une enseguida, pero empieza a recibir los cambios de la base («Subscribed to PostgreSQL») hasta un segundo después. El store ya apuntaba los cambios que llegaban mientras leía la instantánea, pero leía la instantánea en cuanto pedía el canal, así que un cambio en ese segundo no estaba en la instantánea ni llegaba por Realtime. En una clase pasa: el docente abre el panel o cambia de bloque y la ejecución de un alumno en ese momento se pierde hasta que ese alumno vuelve a hacer algo.
+
+**Decisión:**
+
+- **`LiveService.watch()` devuelve `{ ready, stop }`** en lugar de la función de parar. `ready` se cumple cuando los cambios ya llegan a `onUpdate`.
+- **Con Supabase**, `ready` espera al mensaje de sistema de `postgres_changes`, no al `SUBSCRIBED` de la unión al canal. Si el canal falla (`CHANNEL_ERROR`, `TIMED_OUT` o `CLOSED`), al cabo de 3 s (`LIVE_READY_TIMEOUT_MS`) o si se deja de vigilar, `ready` se cumple igual: el panel carga como antes, sin cambios en directo.
+- **Con los datos simulados**, `ready` se cumple al momento, porque `MockDb` avisa de todo desde el principio.
+- **`LiveStore`** espera a `ready` antes de leer la instantánea. Lo que llega entre tanto se sigue aplicando como hasta ahora.
+
+**Alternativas:**
+
+- **Leer la instantánea en paralelo y volver a leerla al estar listo:** el panel aparece antes, pero hace dos lecturas cada vez y enseña por un momento datos que pueden estar incompletos.
+- **Releer solo lo cambiado desde la primera lectura:** necesita otra consulta por tabla y un reloj común con el servidor.
+
+**Consecuencias:**
+
+- El panel tarda en cargar lo que tarda Realtime en escuchar la base: alrededor de un segundo en local, y menos en la nube. El esqueleto de carga ya cubre ese tiempo.
+- El detalle del intento lee su intento por su cuenta. Lo que pase entre esa lectura y el momento en que el store escucha el grupo sigue pudiendo perderse (`PENDIENTES.md`, para el 7.2).
+- Los e2e contra Supabase local de la sesión en vivo pasan siempre (cuatro veces seguidas desde la semilla, y la suite local entera dos).
+
+## D-104 · Foco en el primer error, listas enfocables y la tabla de matrícula en el móvil (30/11/2026, propuesta)
+
+**Contexto:** los e2e y axe de la administración y los grupos (7.1c1) encontraron cuatro problemas que no se veían usando la app con el ratón y en escritorio:
+
+- Al enviar un diálogo con errores, el foco se quedaba en el botón. Solo el login, el formulario de ejercicio y el de sistema lo llevaban al primer campo con un error. Quien usa el teclado o un lector de pantalla tenía que buscar el error.
+- Las listas del alta de varios alumnos («No se crean», «Se crean» y «Cuentas creadas») se desplazan dentro de su caja, pero no se podían enfocar: con el teclado no había forma de desplazarlas (regla `scrollable-region-focusable` de axe, a 375 px).
+- En la tabla de matrícula, lo que se desplazaba hasta quedar a la vista (un botón enfocado con el tabulador) acababa debajo de la cabecera fija o de la columna de nombres (WCAG 2.2, 2.4.11).
+- En el móvil (375 × 667), la pantalla de Grupos tiene el alto de la ventana, pero el encabezado y los botones ya lo ocupan casi entero. La zona de la tabla se quedaba en 52 px, menos que su cabecera, y no se veía ningún alumno.
+
+**Decisión:**
+
+- **`focusFirstError()`** (`shared/`) es el `onInvalid` de todos los formularios con `submission`: once diálogos, el login y el muestrario. Lleva el foco al primer campo con un error, como ya hacía el login.
+- **Una lista que se desplaza dentro de su caja se puede enfocar** (`tabindex="0"`, con su nombre y el contorno de foco del resto de la app), como el enunciado o el histórico.
+- **La zona de la tabla de matrícula reserva el sitio de la cabecera y de los nombres** con `scroll-padding` (`scroll-pt-18`, `scroll-pl-40` y `sm:scroll-pl-56`): lo que se desplaza hasta quedar a la vista queda siempre fuera de ellas.
+- **Grupos en el móvil (por debajo de 600 px, el mismo corte que la barra de Material):** la página ya no tiene el alto de la ventana. La zona de la tabla mide casi una pantalla (`max(18rem, 100dvh − 7rem)`), con la cabecera y los nombres fijos. Al bajar por la página, la tabla llena la ventana y se desplaza por dentro. Desde 600 px no cambia nada.
+- **La barra de desarrollo puede fallar solo el alta de varios** («Solo en: El alta de varios alumnos»), como la conversación del tutor (D-102). Al abrirse, el diálogo pide las clases, y esa petición se llevaría el fallo que se quería en la creación de las cuentas.
+
+**Alternativas:**
+
+- **Grupos en el móvil con la tabla entera en la página, sin zona propia:** la cabecera de las asignaturas dejaría de verse al bajar, y con ella qué columna es cada asignatura.
+- **Un tamaño mínimo de la zona sin quitar el alto fijo de la página:** la tabla se saldría del panel y su fondo quedaría cortado.
+
+**Consecuencias:**
+
+- En el móvil, la página de Grupos se desplaza en vertical, como las demás pantallas largas. Los e2e lo admiten a 375 px y siguen exigiendo que no se desplace de lado.
+- Las demás listas con desplazamiento propio en diálogos se revisan con el teclado en el 7.1d (`PENDIENTES.md`).
+
+## D-105 · Las tareas guiadas en los e2e, el globo que sigue a su pieza, balizas que no se tapan y los diálogos en el móvil (30/11/2026, propuesta)
+
+**Contexto:** los e2e de la ayuda guiada (7.1c2) encontraron tres fallos de la app y un hueco en las pruebas:
+
+- **El globo señalaba un hueco.** Al cargar la pantalla de trabajo, «Entregar» se mueve durante un fotograma (a 1280 × 800, de 684 a 527 px y vuelta). driver.js mide la pieza una sola vez: si lo hace en ese momento, el oscurecido y el globo se quedan 160 px por encima del botón y el clic no le llega. Pasaba en una de cada cuatro tareas «Entregar».
+- **Dos balizas, una encima de otra.** En Bloques, la de «Los bloques del grupo» y la del primer bloque empiezan en la misma esquina, a 16 px. Ninguna se podía pulsar bien (axe, `target-size`, WCAG 2.5.8).
+- **En el móvil, el globo tapaba los botones del diálogo.** Desde D-095, en un paso dentro de un diálogo sin sitio al lado, el globo va a la esquina inferior izquierda. A 375 px el diálogo ocupa el ancho y sus botones están en esa esquina: en «Crear tu clase», «Crear y elegir asignaturas» quedaba debajo del globo y la tarea no podía seguir.
+- **Ninguna prueba del CI recorría las tareas.** `npm run manual` las hace todas, pero solo al generar el manual en cada entrega. Una tarea rota entre medias no se veía.
+
+**Decisión:**
+
+- **`TourRunner` vigila la pieza el primer segundo** tras iluminarla. En cada fotograma compara su posición y, si cambia, pide a driver.js que la vuelva a medir (`refresh()`). Después deja de vigilarla, y al acabar la tarea también.
+- **Las balizas que se pisan se apartan.** Si una cae a menos de 32 px de otra ya puesta, se corre a la derecha (`beacon.offsetX` de driver.js) lo que haga falta. Es general, así que vale también para las pantallas que vengan.
+- **En el móvil (por debajo de 40 rem), en un paso dentro de un diálogo,** el diálogo baja al borde inferior y el globo sube al superior, sin flecha (`guide.css`). Así no se encuentran nunca, y los botones del diálogo quedan libres. En un diálogo alto, el globo tapa su título y su principio (en «Añadir asignaturas», el filtro), pero la lista y los botones se ven. En escritorio no cambia nada.
+- **Las tareas guiadas, en los e2e.** `e2e/guide-tasks.spec.ts` hace en `npm run e2e`, y por tanto en el CI, todas las tareas del panel de los tres perfiles y su bienvenida, de principio a fin, sin capturas, en 11 tests en paralelo (unos 40 s). Comparte con el manual (`e2e/manual/tasks.ts`) cómo se leen las tareas del panel y cómo se hace cada una, así que una tarea nueva entra sola en los dos.
+- **`npm run screenshots` falla si la página enseña un error** (una alerta o un aviso de error) o la de «no encontrada», y espera a que no quede nada cargando. El fallo dice la pantalla, el ancho y el texto del error.
+
+**Alternativas:**
+
+- **Esperar un tiempo fijo antes de iluminar cada pieza:** haría más lentas todas las tareas y no garantiza nada si la página tarda más.
+- **Quitar las balizas que se pisan:** la pieza se quedaría sin su explicación.
+- **En el móvil, el globo arriba sin mover el diálogo:** taparía el título y el primer campo, que es donde se escribe.
+- **Que el manual sea el test:** tarda varios minutos, necesita el Chromium completo y escribe ficheros. Mejor que siga siendo documentación.
+
+**Consecuencias:**
+
+- Una tarea guiada que se rompa hace fallar el CI. Los e2e de la ayuda (`e2e/student/guide.spec.ts`, `e2e/teacher/guide.spec.ts` y `e2e/admin/guide.spec.ts`) cubren lo que el recorrido de tareas no mira: la bienvenida, el panel, el teclado, el móvil, Esc, las balizas y axe.
+- El salto de «Entregar» al cargar la pantalla de trabajo sigue ahí. `TourRunner` lo absorbe, y su causa queda en `PENDIENTES.md`.
+
+## D-106 · Teclado, lector de pantalla y colores forzados: lo que axe no ve (30/11/2026, propuesta)
+
+**Contexto:** el plan dejaba el recorrido con el teclado y NVDA al autor, pero no llegó a hacerse: hacerlo bien con un lector de pantalla pide práctica. Claude lo cubrió con scripts temporales de Playwright: recorrió con Tab todas las pantallas de los tres perfiles (en cada parada, el nombre, si el foco se veía y si algo lo tapaba), revisó el árbol de accesibilidad de cada una (lo que lee un lector), abrió y cerró con el teclado sus diálogos y menús (adónde vuelve el foco), grabó lo que anuncian las regiones vivas al ejecutar, pedir una pista y guardar, y simuló los colores forzados de Windows (`forcedColors: 'active'`). Salieron cosas que axe no comprueba:
+
+- **El foco quedaba debajo de la barra flotante** de «Guardar los cambios» en el formulario de ejercicios. Con Tab, la casilla «Oculta» de la primera prueba quedaba entera bajo la barra (WCAG 2.4.11).
+- **«24 sin empezar», sin más.** Los botones del resumen de cada ejercicio del panel en vivo se oían solos con Tab, sin decir de qué ejercicio eran. Los tres ejercicios de un bloque sin empezar sonaban igual.
+- **En colores forzados, los gráficos desaparecían.** Las barras del panel en vivo, los puntos de su leyenda, el ritmo, la evolución del intento y la gráfica del histórico se pintan con el color de fondo, y Windows lo sustituye por el suyo. Las tarjetas, que solo se distinguen por el fondo, se quedaban sin borde.
+- **El foco se perdía con la evaluación final.** En Grupos, «Evaluación final» desaparece al pulsarlo (la sustituye su barra), y la × de la barra hace lo mismo al revés: el foco caía a la página. También al usar un atajo de la barra, que desaparece cuando ya no queda nadie sin evaluar.
+- **«Visible» y «Añadir ejercicios», iguales en cada bloque.** Con Tab, en Bloques, cuatro interruptores sonaban «Visible» y cuatro botones «Añadir ejercicios», sin decir de qué bloque.
+- **Paradas que no hacían nada.** En Bloques, el asidero de arrastre de cada bloque y de cada ejercicio era un botón al que se llegaba con Tab, pero que con el teclado no hacía nada: unas 20 paradas, y NVDA las anunciaba como botones.
+- **Atajos sin documentar.** La app tiene atajos propios (el editor, el tutor, la llamada, los separadores, las balizas) que solo se descubrían por los avisos de cada botón.
+- Y las filas de `PENDIENTES.md` para este paso: el título del estado vacío no era un encabezado, «Añadir una clase» abría sus sugerencias al enfocar el campo y tapaba los botones, dos listas de texto que se desplazan no se podían enfocar, y en Ajustes, a 320 px, «Tema» y «Reacciones del tutor» no cabían.
+
+**Decisión:**
+
+- **Margen de desplazamiento en el contenido del docente y la administración** (`scroll-pt-20 scroll-pb-28` en `mat-sidenav-content`): lo que se desplaza a la vista con Tab queda fuera de las barras que flotan encima.
+- **Los botones del resumen dicen su ejercicio** con un texto solo para el lector de pantalla: «24 sin empezar en «Contraseña segura»».
+- **Los gráficos conservan su color en los colores forzados** (`forced-color-adjust-none`, solo en las barras y muestras, nunca en el texto, que sigue los colores del usuario). La columna elegida del histórico, que se marcaba solo con el fondo, lleva además un contorno. **Las superficies con fondo** (`bg-panel` y los contenedores de color) llevan en colores forzados un contorno de 1 px del color del texto, por dentro, para no mover nada (`styles/base.css`).
+- **El foco sigue a la evaluación final:** al abrir su barra va a su primer botón, al cerrarla vuelve a «Evaluación final», y tras un atajo espera en la × de la barra, que se queda, mientras el resumen de la barra anuncia la cifra nueva.
+- **«Visible» y «Añadir ejercicios» tienen como descripción el título de su bloque** (`aria-describedby`), que el lector añade tras el nombre. Sin texto nuevo que traducir.
+- **Los asideros de arrastre son solo para el ratón** (`tabindex="-1"` y `aria-hidden`). Con el teclado, con un lector de pantalla y en el móvil se reordena con «Subir» y «Bajar» del menú, como ya explicaba la tarea guiada «Cambiar el orden» (WCAG 2.1.1 y 2.5.7 se cumplen por el menú).
+- **«Atajos de teclado» en el panel de ayuda**, plegados al final y para los tres perfiles (el editor y el tutor también están en «Probar como alumno»). La lista sale de `shared/keyboard-shortcuts.ts`, con los nombres del Mac donde toca, y las teclas de la llamada (`CALL_KEYS`) pasan ahí desde la barra de la llamada. Al desplegarlos suben a la vista, porque debajo del botón ya no hay nada enfocable y con el teclado no se llegaría.
+- **El estado vacío tiene su título como encabezado** (nivel 2 bajo el título de la pantalla, 3 dentro de una sección). En el catálogo vacío no sale «Elige un ejercicio».
+- **Las sugerencias de «Añadir una clase» salen al escribir,** no al enfocar el campo.
+- **Las listas de texto que se desplazan se enfocan,** como decidió D-104.
+- **En Ajustes, por debajo de 360 px, «Tema» y «Reacciones del tutor» se apilan** (`vertical` de Material, que ya ajusta bordes y esquinas).
+
+**Alternativas:**
+
+- **Descripción del ejercicio con `aria-describedby`** en los botones del resumen: el aviso del botón (la lista de nombres) ya usa esa descripción, y el lector la leería tras una pausa.
+- **Ocultar los gráficos en los colores forzados:** los números siguen en el texto, pero el docente perdería la vista de un golpe que es el sentido del panel.
+- **Los atajos en un diálogo propio con una tecla («?»):** otra tecla que aprender y otra ventana. El panel de ayuda ya es el sitio donde se busca cómo se hace algo.
+- **Mover con las flechas desde el asidero:** NVDA, en modo exploración, se queda las flechas, así que solo serviría a quien usa el teclado sin lector. El menú ya sirve a todos.
+- **Margen de desplazamiento solo en el formulario de ejercicios:** el contenedor que se desplaza es del marco común, y otra barra flotante futura tendría el mismo problema.
+
+**Consecuencias:**
+
+- Lo que dicen de verdad NVDA o VoiceOver (la verbosidad, el orden en que leen, los modos) no se puede simular. Lo cubrió un recorrido corto del autor con VoiceOver, sin hallazgos, y el guion de la bitácora del 7.1d sirve para repetirlo. Todo lo demás que se revisó (los nombres, el foco, los avisos) se comprueba con el árbol de accesibilidad que leen.
+- Una pieza gráfica nueva que se pinte con el fondo tiene que llevar `forced-color-adjust-none`. Una superficie nueva con otro token de fondo, entrar en la lista de `base.css`.
+
+## D-107 · Un `ErrorHandler` que avisa: lo que nadie captura llega al usuario, una vez y sin ruido (30/11/2026, propuesta)
+
+**Contexto:** cada pantalla enseña sus errores junto a la acción que falla (D-041): un mensaje con «Reintentar» o «Volver a entrar», un aviso del formulario, el resultado del tutor. Pero un error que nadie captura (un fallo del código, una promesa rechazada sin `catch`) solo llegaba a la consola: el usuario pulsaba un botón y no pasaba nada, sin saber si esperar, repetir o recargar. `provideBrowserGlobalErrorListeners()` ya llevaba al `ErrorHandler` de Angular también los errores del navegador (los de los temporizadores y las promesas rechazadas), que se limitaba a escribirlos en la consola.
+
+**Decisión:**
+
+- **`AppErrorHandler`** (`core/app-error-handler.ts`) sustituye al de Angular (`provideAppErrorHandler()` en `app.config.ts`). Sigue escribiendo cada error en la consola, como antes, y además avisa con un aviso de Material (snack bar) abajo, que dura 10 s (`LONG_SNACK_BAR_DURATION_MS`), se anuncia al lector de pantalla y no tapa los botones de la pantalla de trabajo en el móvil.
+- **Tres avisos**, según lo que diga el error (`errorNotice()`, una función pura):
+  - **Sesión caducada** (`DataError` `unauthorized`): «Tu sesión ha caducado.» con «Volver a entrar», que hace lo mismo que el botón de las pantallas (`AuthStore.signInAgain()`: abre el acceso y vuelve a la misma página).
+  - **Sin conexión** (`DataError` `network`): «No hay conexión con el servidor. Comprueba la red.», sin botón, porque no hay nada que hacer desde ahí.
+  - **Cualquier otro:** «Algo no ha ido bien. Si vuelve a pasar, recarga la página.» con «Recargar».
+- **No avisa de lo que no es un fallo,** aunque lo escribe en la consola: una petición cancelada al salir de una pantalla (`AbortError`), el aviso de un `ResizeObserver` que el navegador resuelve en el siguiente fotograma, y el «Script error.» de un script de otro origen (una extensión del navegador), del que no se sabe nada.
+- **Un aviso a la vez y sin repetirse:** un error dentro de una plantilla se repite en cada pintado. Mientras hay un aviso a la vista no sale otro, y el mismo aviso no vuelve antes de 30 s (`ERROR_NOTICE_PAUSE_MS`). Uno distinto sí sale en cuanto se cierra el anterior: tras un error cualquiera, que caduque la sesión se sigue avisando.
+- **El aviso se abre cuando ha terminado el código que falló** (una microtarea después): puede haber fallado a mitad de un pintado.
+- **El muestrario** (`/dev/ui`, «Progreso, avisos y diálogos») tiene «Provocar un error», que lo enseña.
+
+**Alternativas:**
+
+- **Enviar los errores a un servicio externo** (Sentry o una tabla propia): da visibilidad al autor, pero es otro proveedor con datos del alumnado, o una tabla más con su RLS y su límite, en un proyecto con plan gratuito. Queda como trabajo futuro si la prueba con alumnos lo pide.
+- **Un diálogo o una página de error:** interrumpe por algo que muchas veces no impide seguir; el aviso deja trabajar y ofrece la salida.
+- **Avisar con el texto del error:** no dice nada al alumno y puede enseñar detalles internos.
+- **Repetir el aviso en cada error:** con un fallo en una plantilla, cientos de avisos seguidos.
+
+**Consecuencias:**
+
+- Lo que las pantallas ya capturan no cambia: el aviso global solo sale para lo que se escapa.
+- Un error que una pieza manda al `ErrorHandler` a propósito también avisa: hoy solo lo hace el registro de las herramientas de WebMCP (`core/tools/app-tool.ts`), que solo falla en un navegador con WebMCP y por un fallo nuestro.
+
+## D-108 · Los límites, en una tabla y con su test: tope diario de ejecuciones, el código largo avisado y el simulado igual que `execute` (01/12/2026, propuesta)
+
+**Contexto:** los límites del proyecto estaban repartidos por las funciones, la base, la app y la configuración de Auth, cada uno con su motivo en un comentario o en una decisión distinta. Una revisión encontró huecos. `execute` solo limitaba por minuto: un alumno a 10 por minuto haría 14 400 ejecuciones al día, y las invocaciones de las funciones son del proyecto entero (unas 500 000 al mes en el plan gratuito). Supabase Auth admite por defecto 30 inicios de sesión cada 5 minutos por IP, y todo un centro sale por la misma IP. La pantalla de trabajo no decía nada del código de más de 50 000 caracteres (solo «No se ha guardado»), y un 403 de un bloque cerrado salía como un fallo genérico con «Reintentar». El ejecutor simulado cortaba todo a los 2 s, así que un bucle infinito en una prueba dejaba sin resultado a las siguientes. En el servidor no pasa: allí cada prueba tiene su tiempo.
+
+**Decisión:**
+
+- **Una tabla en §2.10** con cada límite, su valor, dónde se aplica, su motivo y su test. Cambiar un valor es cambiarlo allí y en su constante, y su test lo detecta.
+- **`execute`, también por día:** 500 ejecuciones del alumno y 500 comprobaciones de «Probar mi solución» del docente en 24 horas (`RUNS_PER_DAY`, `CHECKS_PER_DAY`). Usa el `per_day` que `claim_student_request` y `claim_staff_request` ya admitían, sin migración. Pasado el tope, la pantalla dice «Has llegado al límite de ejecuciones de hoy: podrás volver a ejecutar más tarde» con «Reintentar a las 14:32», como el tutor (D-053).
+- **Los límites del código en un solo sitio** (`src/app/data/code-runner/run-limits.ts`): `MAX_CODE_LENGTH` (50 000), `TEST_TIME_LIMIT_MS` (250 ms) y `RUN_TIME_LIMIT_MS` (1 s). Los leen `execute`, `tutor`, QuickJS, el ejecutor simulado y la pantalla de trabajo, así que ya no pueden desalinearse. Sustituye a `supabase/functions/_shared/limits.ts`.
+- **El código demasiado largo, avisado junto al editor:** «Tu código tiene 50.050 caracteres y el máximo es 50.000: acórtalo para poder guardarlo y ejecutarlo». El indicador dice «Sin guardar», sin «Reintentar», y «Ejecutar pruebas» se deshabilita. No se envía nada, porque el servidor lo rechazaría. El código sigue en el editor y en el borrador local, y en cuanto baja del máximo se guarda solo.
+- **Un ejercicio que ya no está abierto** (el 403 de `execute` y `tutor` cuando se oculta su bloque o el alumno sale del grupo): «Este ejercicio ya no está abierto: pregunta a tu docente», sin «Reintentar», que no lo arreglaría. Es `isRetryable()` de `shared/load-error`, que ya usaban las pantallas.
+- **El ejecutor simulado, con los límites de `execute`:** el Worker avisa cuando ha cargado el código (`loaded`) y la página da a cada prueba su tiempo. Si una se agota, cierra el Worker y sigue con las siguientes en otro nuevo, sin reiniciar el tiempo de toda la ejecución. La única diferencia con QuickJS: el Worker nuevo vuelve a cargar el código, así que no conserva lo que el código guardó fuera de la función en las pruebas anteriores.
+- **Auth: 150 inicios de sesión cada 5 minutos por IP** (`sign_in_sign_ups`). Dos clases que entran a las 9:00, con algún fallo de contraseña, pasan de 30. `token_refresh` (150) no se toca: cada sesión se renueva una vez por hora. En la nube se sube con `config push` o se pone en el panel (`DESPLIEGUE.md`, paso 4).
+- **`import_map` fuera de `config.toml`:** la CLI dejó de admitirlo, y las funciones encuentran solas `supabase/functions/deno.json`. Se comprobó en local con las cinco funciones.
+- **Un test para lo que vive en `config.toml`** (`scripts/supabase/config.test.mjs`, dentro de `npm run check`): el límite de Auth, el registro cerrado, la contraseña de 8 y que no vuelva `import_map`.
+- **«Límite de hoy» en la barra de desarrollo:** el siguiente fallo simulado es un `rate_limited` que pide esperar dos horas, para ver el mensaje sin Supabase.
+
+**Hallazgo:** el Auth local no limita los inicios de sesión por IP. Se comprobó lanzando 45 inicios fallidos con `token_refresh` en 40 y, aparte, 25 con `sign_in_sign_ups` en 20: ninguno recibió 429. GoTrue solo limita por IP si sabe de qué cabecera leerla (`GOTRUE_RATE_LIMIT_HEADER`), y la CLI no se la da. El valor de `config.toml` solo cuenta en la nube, y el comentario lo dice.
+
+**Alternativas:**
+
+- **Un tope diario más bajo** (100 o 200): protege más la cuota, pero un alumno que practica en casa la tarde antes de la entrega podría quedarse sin ejecuciones. 500 no lo nota nadie que trabaje de verdad.
+- **Cortar el editor en 50 000 caracteres:** el alumno perdería lo que pega sin saber por qué. Avisar y no enviar no pierde nada.
+- **Un solo tiempo para toda la ejecución en el simulado** (lo de antes): más sencillo, pero el simulado decía otra cosa que el servidor justo en el caso que más enseña, el bucle infinito.
+- **El test de `config.toml` en Deno:** las funciones se prueban sin permiso de lectura, y dárselo a todas solo para esto abre más de lo necesario.
+
+**Consecuencias:**
+
+- Antes de la demo (7.2d), poner los 150 inicios de sesión en la nube y desplegar las funciones (`execute` con su tope diario, sin `import_map`).
+- Lo que no se puede probar en local sigue para el 7.2d (`PENDIENTES.md`): el tope de 1 MB del cuerpo y la CPU por petición en la nube.
+
+## D-109 · La matriz de la RLS: cinco actores, una medida igual en cada tabla y las secuencias sin permisos (01/12/2026, propuesta)
+
+**Contexto:** los 26 ficheros de pgTAP iban por temas (lo del alumno, lo del docente, cada migración), y cada uno probaba lo que su paso cambiaba. Nada fallaba si una tabla nueva llegaba sin RLS o sin test, ni si una operación de una tabla vieja quedaba sin probar para algún perfil. El 7.2 pedía tests de RLS completos con el anónimo, el alumno ajeno, el docente ajeno y la administración.
+
+**Decisión:**
+
+- **Un fichero, `supabase/tests/database/rls_matrix.test.sql`, con una matriz declarada:** una línea por tabla y operación (`select`, `insert`, `update` y `delete`) y, en cada una, lo esperado para cada actor. Las 19 tablas de `public` dan 76 aserciones. Si falla una, el mensaje dice qué tabla, qué operación y qué esperaba y obtuvo cada actor.
+- **La víctima es Lucía,** alumna de Marta en 1.º DAW A, y por cada tabla se declara cuáles son sus filas: sus intentos, eventos y mensajes al tutor, su matrícula, su estado de la guía, el grupo con sus bloques y asignaciones, un ejercicio de Marta que solo está en DAW A, la asignatura, el ajuste del proveedor de IA… La base las busca por su cuenta y se las pasa al actor por su clave primaria, para que el actor no necesite leer otras tablas para encontrarlas. Las tablas que el seed deja vacías se rellenan dentro del test, y un test general comprueba que ninguna víctima está vacía.
+- **Cinco actores:** el anónimo, sin sesión, y cuatro con ella. El alumno ajeno se parte en dos, porque sus riesgos son distintos. Hugo, un compañero del mismo grupo, comparte los ejercicios y los bloques: es el caso duro de los datos personales. Elena, de 1.º DAM B, es el caso duro de los datos del grupo. El docente ajeno es Javier, que tiene un grupo en la misma clase (D-081) pero no le da clase a Lucía en los suyos. El quinto es la administración.
+- **Cada celda se mide igual en todas las tablas,** como el actor y siempre deshecha:
+  - `select`, `update` y `delete` dicen cuántas filas de la víctima lee o toca: `no`, `some` o `all`. El `update` pone cada columna que el cliente puede cambiar a su propio valor, así que nada cambia.
+  - `insert` copia una fila de la víctima con las columnas que el cliente puede insertar. Postgres comprueba las políticas antes que las claves y las restricciones, así que una clave duplicada también es `yes`: la fila pasó la RLS.
+  - Un borrado que las políticas permiten pero que una referencia impide es `in use`, como el de un ejercicio ya empezado.
+  - Un privilegio que el rol no tiene cuenta como `no`, igual que una fila que las políticas esconden.
+- **Seis tests generales:**
+  - Toda relación de `public` es una tabla con RLS, así que una vista, que se saltaría las políticas, también falla.
+  - El anónimo no tiene ningún privilegio de tabla, de columna ni de secuencia.
+  - Nadie con sesión usa una secuencia.
+  - Cada tabla tiene su víctima, y ninguna está vacía.
+  - Cada tabla está en la matriz con sus cuatro operaciones.
+- **Antes de fiarse del test, se comprobó que detecta lo permitido:** con la dueña y su docente como actores, las mismas celdas dan `all` o `yes` donde deben. Lucía lee y guarda su código y su guía, y Marta crea, cambia y borra los bloques y las asignaciones de su grupo.
+
+**Hallazgo:** las secuencias de `staff_request` y `student_request` las podían usar `anon` y `authenticated` (`usage`, `select` y `update`). Supabase da todo a esos roles por defecto. La migración de las políticas (2.1) lo quitó para las tablas y las funciones, pero no para las secuencias, que entonces no existían. No exponía datos, pero cualquiera, también sin sesión, podía avanzarlas con `nextval` o leer cuántas peticiones llevaba el proyecto. La migración `20261201100000_sequence_privileges` las revoca y quita el privilegio por defecto de las secuencias futuras. Las dos tablas solo las escriben las Edge Functions, con `service_role`.
+
+**Alternativas:**
+
+- **Un test a mano por celda** (`throws_ok`, `is_empty`…): 76 a 95 bloques de SQL parecidos, en los que es fácil probar otra cosa sin darse cuenta. La medida común se escribe una vez y se ve entera.
+- **Sumar las celdas a los ficheros por temas:** seguiría sin haber un sitio que diga qué pasa con cada tabla, y una tabla nueva podría quedarse fuera.
+- **Un solo alumno ajeno:** con Elena sola, la matriz no vería que un compañero lee los intentos de otro. Con Hugo solo, no vería que un alumno de otro grupo lee los bloques.
+- **Desactivar los disparadores para que un borrado no choque con las referencias:** también apagaría los que protegen los datos, y la matriz diría algo que la app no hace.
+
+**Consecuencias:**
+
+- Una tabla nueva necesita su víctima y sus cuatro líneas en la matriz, o `db:test` falla. Es lo que se buscaba.
+- La migración se publica en la nube con lo del 7.2b en el 7.2d.
+- Al pasar toda la batería salieron dos tests rotos desde hacía una semana, ajenos a la RLS. `subjects_blocks` contaba los bloques como si el examen del seed (que se abrió el 23/11) siguiera cerrado: ahora lo cierra dentro del test. `shared_classes` creaba a «Nora» con un id que el seed del 7.0b1 dio a Tomás: ahora usa otro. `check` no lanza `db:test`, porque necesita Docker, así que `CLAUDE.md` lo pide al cerrar todo paso que toque `supabase/`.
+
+## D-110 · El seed de la nube, en la semana de la demo y reiniciable sin perder las contraseñas (01/12/2026, propuesta)
+
+**Contexto:** el seed de la nube del 3.1 tenía las fechas fijas de las fixtures, y en diciembre lo que debía ir por delante ya había pasado: el examen, abierto y vencido, y todas las entregas en rojo. Además, solo servía para una base vacía. Después de una demo, o de una toma del vídeo, no había forma de volver a los datos de partida sin borrar las cuentas y repartir contraseñas nuevas. Y con la CLI 3, `db query -f` no admite en local un fichero de varias sentencias, así que no había forma de probar antes el seed de la nube.
+
+**Decisión:**
+
+- **Un día del seed:** `SEED_DAY` (miércoles 11/11/2026, en `fixtures/seed.ts`) es el día que describen los datos. `npm run seed -- --cloud --demo-day <día>` mueve todas las fechas las semanas enteras que hagan falta para que ese día caiga en el último miércoles que no pase de la demo. Al ser semanas enteras, cada fecha conserva su día de la semana, y como nunca se pasa de la demo, nada de lo que el seed tiene por delante aparece ya vencido. Se calcula en la hora de Madrid, así que las 10:00 de octubre siguen siendo las 10:00 en noviembre, y se niega si la demo cae en otro curso. Solo cambian los campos que son una fecha completa; los textos y los `jsonb` quedan igual.
+- **Un solo SQL para cargar y para reiniciar,** en un único bloque `do`: vale igual en local que en la nube, y se aplica entero o no se aplica. En cada pasada:
+  - vacía todas las tablas de `public` menos `app_setting`, buscándolas en `pg_tables`, así que también cubre las tablas futuras;
+  - borra las cuentas que no son del seed;
+  - crea las del seed que falten, con la contraseña de `accounts.csv`;
+  - devuelve a las demás su nombre, su bloqueo y su contraseña;
+  - vuelve a cargar los datos con las mismas sentencias que el seed local (`seedDataStatements`).
+- **Las contraseñas, en una copia fuera de la API:** `demo.seed_password` guarda el hash de cada cuenta del seed la primera vez que la ve (las del 3.1, las que ya estaban) y lo restaura en cada reinicio. Si en la demo se cambia una contraseña, vuelve a valer la del gestor. El esquema no tiene privilegios para `anon` ni `authenticated`.
+- **Las cuentas creadas se marcan** con la hora de generación (`created_batch`), y el script deja escrita la consulta de solo lectura que las lista: son las únicas filas de `accounts.csv` que valen. El CSV solo trae las cuentas que pueden entrar, y el script no genera otro mientras exista uno sin borrar.
+- **`ai_provider` se conserva:** el reinicio no pisa el ajuste, para no deshacer el modelo de pago del día de la demo.
+
+**Alternativas:**
+
+- **Fechas relativas a hoy en las fixtures:** arreglaría también los datos simulados (pendiente del 7.0a), pero los tests, los e2e y las capturas cuentan con fechas fijas. El desplazamiento solo se aplica en la nube; la misma función serviría en el 7.4.
+- **Mover las fechas hasta el día exacto de la demo:** cambiaría el día de la semana de cada clase y de cada entrega.
+- **Un reinicio que deja las contraseñas que haya:** no recuperaría una contraseña cambiada durante la demo, y la cuenta dejaría de valer con la del gestor.
+- **Contraseñas nuevas en cada reinicio:** habría que guardar treinta y tantas en el gestor antes de cada toma.
+- **La copia de las contraseñas en una migración:** sería un objeto del esquema de la app que la app no usa, solo para la nube. Va con el seed que lo necesita.
+
+**Consecuencias:**
+
+- La primera carga y cada reinicio son el mismo paso 7 de `DESPLIEGUE.md`, que va después de las migraciones.
+- La ayuda guiada vuelve a dar la bienvenida a todas las cuentas tras cada reinicio, porque es lo que tiene la semilla.
+- La nube tiene un esquema, `demo`, que no está en las migraciones: `db diff` contra la nube lo enseñaría.
+
+## D-111 · Un orden nuevo dice de qué orden parte, y Bloques se vuelve a leer al volver a la pestaña (01/12/2026, propuesta)
+
+**Contexto:** con Bloques abierto en dos pestañas, o por dos docentes de la misma clase, cada una ordenaba sobre lo que tenía al abrir y ganaba la última que guardaba. La otra pestaña no recibía ningún aviso y seguía enseñando su orden hasta recargar (7.1b2, `PENDIENTES.md`). Las posiciones nunca se repetían, pero un orden decidido en una pestaña podía deshacerse sin que nadie lo viera. Si entretanto se había añadido o borrado un bloque, la otra pestaña solo decía «No se ha podido guardar».
+
+**Decisión:**
+
+- **En el servidor:** `reorder_blocks` y `reorder_assignments` reciben también `previous_ids`, el orden que tenía la pantalla. Si el orden guardado ya no es ese, se niegan con `40001`, que el cliente traduce como `conflict`, un tipo nuevo de `DataError`. La comprobación solo se hace si el usuario ve las filas. Así, quien no las ve sigue recibiendo `22023` y una clase cerrada `42501`, como hasta ahora (pgTAP).
+- **En la pantalla:** el orden que no se guarda por eso vuelve como estaba, la página relee los bloques del servidor y avisa: «El orden ya había cambiado en otra pestaña o en otro equipo. Aquí tienes el actual.». Cualquier otro fallo sigue diciendo «No se ha podido guardar. Inténtalo de nuevo.».
+- **Al volver a la pestaña:** cuando la pestaña vuelve a estar visible (`visibilitychange` en `host`, sin `effect()`), la página relee los bloques. Debajo de la cabecera aparece la barra fina de siempre, no el esqueleto. Con dos pestañas solo se usa una cada vez, así que casi nunca se llega a ordenar sobre un orden viejo.
+- **El servicio simulado hace lo mismo,** así que el conflicto se puede ver sin Supabase cambiando el orden en la base simulada.
+
+**Alternativas:**
+
+- **Escuchar con Realtime los cambios de `class_block` y `exercise_assignment`,** como el panel en vivo: la otra pestaña se pondría al día sola. Pero hace falta un canal, una publicación más y fusionar lo que llega con los cambios optimistas de la página. Es mucho más trabajo para un caso poco frecuente.
+- **Comprobar el orden desde el cliente antes de guardarlo:** son dos peticiones, y entre una y otra el orden puede cambiar.
+- **Bloquear las filas (`for update`) para dos guardados en el mismo instante:** con la RLS, las filas de una clase cerrada desaparecerían de la lectura y el error dejaría de ser `42501`. Dos arrastres en el mismo milisegundo no son un caso real, y la restricción única de las posiciones ya impide que se repitan.
+
+**Consecuencias:**
+
+- La firma de las dos funciones cambia (migración `reorder_from_order`). La nube la recibió en el mismo 7.2e, antes de publicar el front nuevo. Entre una cosa y otra, el front publicado no puede guardar un orden, porque envía la firma anterior.
+- «Deshacer» al quitar un ejercicio también envía el orden del que parte, el del servidor tras volver a añadirlo.
+
+## D-112 · El tema de Material, repartido en parciales por pieza (01/12/2026, propuesta)
+
+**Contexto:** `src/theme.scss` había crecido hasta 375 líneas con todo lo que toca Material: el tema y las piezas concretas (diálogos, campos, menús, menú lateral, listas, botones, barra y pestañas), una detrás de otra en el orden en que se fueron añadiendo (7.0a, `PENDIENTES.md`).
+
+**Decisión:**
+
+- **`theme.scss` se queda con lo de toda la app:** el tema y su verde de marca, los colores propios (superficies, estados, gráficos y reacciones), los tokens de los componentes que se ven igual en todas partes (tarjetas, tablas, paginador, menú lateral y barra), el alto contraste y `body`.
+- **Cada pieza que cambia Material en un sitio concreto,** en su parcial de `src/styles/material/`: `_buttons`, `_dialogs`, `_fields`, `_lists`, `_menus`, `_side-menu`, `_tabs` y `_toolbar`. `theme.scss` los carga con `@use`. La regla «solo el tema toca Material» se mantiene: los parciales son parte del tema, y ningún componente tiene estilos propios.
+- **El CSS no cambia:** el tema compilado antes y después tiene las mismas reglas con las mismas declaraciones. La única diferencia es que el bloque `html` ya no está partido en dos por la regla anidada de las pestañas, que pasa a su parcial como `html .compact-tabs` para conservar su especificidad. Ninguna regla de un parcial depende del orden de las demás.
+
+**Alternativas:**
+
+- **`meta.load-css()` en el sitio exacto de cada pieza,** para conservar también el orden del CSS: el orden no importa, y `@use` es la forma normal de cargar un parcial.
+- **Un parcial por componente de Material,** incluidos los tokens globales: el tema quedaría repartido en muchos ficheros diminutos, y lo que se aplica a toda la app dejaría de verse de un vistazo.
+
+**Consecuencias:**
+
+- Una pieza nueva que toque Material va al parcial de su componente, o a uno nuevo que se añade a los `@use` de `theme.scss`.
+
+## D-113 · La felicitación espera también a que el tutor acabe de leer en voz alta (01/12/2026, propuesta)
+
+**Contexto:** desde D-102, el logro espera a la respuesta que está llegando, pero no a la voz. Con «Leer las respuestas en voz alta», o en una llamada, el alumno podía superar la prueba que se le resistía mientras el tutor leía su última respuesta. La comprobación de esa ejecución veía al tutor hablando y la felicitación se perdía. Esperar a que la respuesta llegue tampoco bastaba: la voz empieza a leerla justo después, cuando su efecto ve el turno nuevo.
+
+**Decisión:**
+
+- **`TutorSpeaker.quiet()`** se cumple cuando el tutor no dice nada: al momento si calla, y si no, cuando acaba lo que dice, entero o cortado. Antes se pone al día con los turnos, como hará su efecto. Así, una respuesta que acaba de llegar cuenta, aunque la detección de cambios aún no haya pasado.
+- **`ProactivityMonitor`**, tras una ejecución con el tutor ocupado (respondiendo, interviniendo o hablando), espera a `settled()` y después a `quiet()`. Esa espera dura como mucho hasta la siguiente comprobación del temporizador (`checkMs`, 15 s). Pasado ese tiempo, la comprobación encuentra al tutor hablando y calla, como antes: una felicitación más tardía llega cuando el alumno ya está en otra cosa.
+- **Las demás condiciones de D-102 no cambian:** si entretanto llega otra ejecución o cambia el código, no hay felicitación.
+
+**Alternativas:**
+
+- **Cortar la lectura para felicitar:** el alumno perdería el final de una respuesta que estaba escuchando.
+- **Esperar sin tope:** una respuesta larga leída despacio retrasaría la felicitación más de medio minuto.
+- **Esperar con un `effect()` sobre `saying`:** la espera es de un momento concreto, y una promesa lo expresa sin otro efecto (D-087).
+
+**Consecuencias:**
+
+- Con voz, la felicitación puede llegar hasta 15 s después de la ejecución, justo al acabar la lectura.

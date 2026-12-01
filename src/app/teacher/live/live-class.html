@@ -14,12 +14,12 @@
     <ul class="flex flex-wrap gap-x-3 gap-y-1" aria-hidden="true">
       @for (segment of legend; track segment.status) {
         <li class="flex items-center gap-1.5 text-body-small text-on-surface-variant">
-          <span class="size-2.5 rounded-xs" [class]="segment.tone"></span>
+          <span class="size-2.5 rounded-xs forced-color-adjust-none" [class]="segment.tone"></span>
           {{ segment.label }}
         </li>
       }
       <li class="flex items-center gap-1.5 text-body-small text-on-surface-variant">
-        <span class="size-2.5 rounded-xs" [class]="notStarted.tone"></span>
+        <span class="size-2.5 rounded-xs forced-color-adjust-none" [class]="notStarted.tone"></span>
         {{ notStarted.label }}
       </li>
     </ul>
@@ -60,7 +60,7 @@
               >
                 @for (segment of column.segments; track segment.status) {
                   <span
-                    class="block rounded-t-xs transition-[height] duration-500 ease-out motion-reduce:transition-none"
+                    class="block rounded-t-xs transition-[height] duration-500 ease-out motion-reduce:transition-none forced-color-adjust-none"
                     [class]="segment.tone"
                     [style.height.%]="segment.percent"
                   ></span>
@@ -148,7 +148,11 @@
                       filter.emit({ assignmentId: item.id, status: part.status, testId: null })
                     "
                   >
-                    <span class="size-2 rounded-full" [class]="part.tone" aria-hidden="true"></span>
+                    <span
+                      class="size-2 rounded-full forced-color-adjust-none"
+                      [class]="part.tone"
+                      aria-hidden="true"
+                    ></span>
                     @switch (part.status) {
                       @case ('tests_failed') {
                         <ng-container i18n="@@live.class.count.testsFailed"
@@ -178,6 +182,10 @@
                         >
                       }
                     }
+                    <!-- Heard alone with Tab, «24 sin empezar» did not say of which exercise (7.1d) -->
+                    <span class="sr-only" i18n="@@live.class.count.exercise">
+                      en «{{ item.title }}»</span
+                    >
                   </button>
                 </li>
               }

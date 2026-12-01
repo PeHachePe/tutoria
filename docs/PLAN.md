@@ -175,6 +175,7 @@ En **negrita**, lo que cambia respecto al modelo de la memoria.
 - `tutor_interaction` solo la escribe el servidor. De `process_event`, el cliente solo inserta los tipos que nacen en el navegador (ver 2.8), con un detalle pequeño, la hora acotada entre la apertura del intento y la llegada, y un tope por intento (300 por minuto y 3000 en total, D-062).
 - `app_setting`: solo el administrador.
 - El registro público está desactivado: las cuentas las crea el administrador.
+- **La matriz de la RLS** (`supabase/tests/database/rls_matrix.test.sql`, 7.2c, D-109) es la referencia de quién llega a las filas de otro: por cada tabla y operación, lo que pueden el anónimo, un compañero del mismo grupo, un alumno de otro grupo, un docente de la misma clase que no le da clase y la administración. Falla si una tabla de `public` no tiene RLS o no está en la matriz, y si el anónimo tiene algún privilegio de tabla, de columna o de secuencia. Las secuencias, como las tablas y las funciones, no son de nadie con sesión: solo numeran filas que escribe el servidor.
 
 ### 2.4 Estados del intento
 
@@ -369,7 +370,7 @@ El tutor se acerca sin que se lo pidan cuando hay una señal clara, y siempre en
   - el tutor está respondiendo o hablando en voz alta, el alumno habla en una llamada, hay una ejecución o una entrega en curso, el alumno tiene una pregunta a medio escribir o dictada en el campo, o está escribiendo código: en la comprobación de cada 15 s, hasta que el código lleva 15 s quieto; tras una ejecución, si lo cambió mientras corría (D-088);
   - en la comprobación de cada 15 s, los fallos de otra visita: solo saca los que esperaban en esta.
   - Al llegar las primeras palabras de la intervención se vuelven a mirar estos silencios; si alguno se cumple, se descarta.
-  - Lo que queda esperando se vuelve a mirar en la siguiente comprobación. El logro no espera: si no puede salir al momento, se pierde, porque una felicitación tardía no se entiende.
+  - Lo que queda esperando se vuelve a mirar en la siguiente comprobación. El logro no espera: si no puede salir al momento, se pierde, porque una felicitación tardía no se entiende. La única excepción es una respuesta del tutor que ya está llegando al terminar la ejecución: el logro espera a que acabe (unos segundos) y sale si el código no ha cambiado ni ha llegado otra ejecución (7.1a3).
 - **El servidor comprueba el motivo** (D-065 y D-090): `kind: 'proactive'` lo elige el navegador, así que `tutor` vuelve a calcular `proactiveReason()` con sus eventos y la última actividad del intento, con holgura por los relojes (cooldown de 2 minutos y 30 segundos menos de inactividad). Si no sale el mismo motivo, responde `silent` sin llamar al modelo. La petición cuenta su turno como cualquier otra (D-063), usa el nivel actual y no lo sube. Los eventos del servidor se leen aparte de los del navegador, para que estos no tapen las intervenciones, y el evento de una intervención toma la hora en que llegó la petición.
 - **Prompt** (v7, en `docs/prompt-history.md` desde el paso 6.2c): el servidor dice al modelo el motivo y sus hechos, y qué se espera en cada uno:
   - `failures`: qué prueba y cuántas ejecuciones lleva fallando. Una o dos frases en el nivel actual sobre esa prueba, que acaban ofreciendo seguir. Si la última ejecución no cargó por un despiste de escritura, lo dice y propone el arreglo (2.5f, D-052), la única herramienta de una intervención;
@@ -423,6 +424,31 @@ Y tres más del paso 2.5 (D-044): pedir los valores de las comprobaciones oculta
 - **Datos:** solo los necesarios para la finalidad formativa (minimización).
 - **Fuentes e iconos:** autoalojados, sin peticiones a Google Fonts.
 - **Proveedor de IA en desarrollo:** en el plan gratuito de Gemini, Google puede usar el contenido para mejorar sus productos, así que solo se usa con datos de prueba. Con alumnos reales, plan de pago u otro proveedor.
+
+**Límites** (7.2b): todos, con su motivo y el test que los vigila. Los de las funciones se cuentan antes de hacer el trabajo, de uno en uno y contando también lo que falla (`claim_student_request` y `claim_staff_request`, D-063); el cliente nunca decide uno. Si se toca un valor, se cambia aquí y en su constante, y su test lo detecta.
+
+| Límite                             | Valor                                                                                                                    | Dónde                                                                                                                                            | Motivo                                                                                                                                                                                   | Test                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Ejecuciones de un alumno           | 10 por minuto y 500 al día                                                                                               | `execute` (`RUNS_PER_MINUTE`, `RUNS_PER_DAY`)                                                                                                    | Las invocaciones de las funciones son del proyecto entero (500 000 al mes en el plan gratuito), y un alumno a 10 por minuto gastaría 14 400 al día. Una clase hace entre 30 y 80         | `execute.test.ts`                                                                                 |
+| «Probar mi solución» del docente   | 10 por minuto y 500 al día                                                                                               | `execute` (`CHECKS_PER_MINUTE`, `CHECKS_PER_DAY`)                                                                                                | Lo mismo que un alumno: la misma ejecución                                                                                                                                               | `execute.test.ts`                                                                                 |
+| Longitud del código                | 50 000 caracteres                                                                                                        | `run-limits.ts` (`MAX_CODE_LENGTH`): `execute`, `tutor`, la tabla `attempt` y la pantalla de trabajo, que lo avisa junto al editor y no lo envía | Muy por encima de cualquier solución de un principiante                                                                                                                                  | `execute.test.ts`, `attempt_workflow.test.sql`, `attempt-store.spec.ts`, `workspace-page.spec.ts` |
+| Tiempo de cada prueba              | 250 ms                                                                                                                   | `run-limits.ts` (`TEST_TIME_LIMIT_MS`): QuickJS y el ejecutor simulado                                                                           | Un bucle infinito agota su prueba y las siguientes siguen                                                                                                                                | `quickjs-sandbox.test.ts`, `mock-code-runner-service.spec.ts`                                     |
+| Tiempo de toda la ejecución        | 1 s, con la carga del código                                                                                             | `run-limits.ts` (`RUN_TIME_LIMIT_MS`)                                                                                                            | Muy por debajo de los 2 s de CPU que Supabase da a una petición: la plataforma nunca corta la función                                                                                    | `quickjs-sandbox.test.ts`, `mock-code-runner-service.spec.ts`                                     |
+| Memoria, pila y valor devuelto     | 32 MB, 256 KB y 100 000 caracteres                                                                                       | `quickjs-sandbox.ts` (`DEFAULT_LIMITS`)                                                                                                          | Una bomba de memoria o una recursión sin fin fallan su prueba sin tumbar la función                                                                                                      | `quickjs-sandbox.test.ts`                                                                         |
+| Cuerpo de una petición             | 1 MB (10 KB en «Probar la conexión», 40 KB en las cuentas)                                                               | `http.ts` (`MAX_BODY_BYTES`), `MAX_CHECK_BODY_BYTES`, `MAX_ADMIN_BODY_BYTES`                                                                     | Varias veces el código más largo con sus resultados; nada más grande se lee                                                                                                              | Los `*.test.ts` de cada función                                                                   |
+| Turnos del tutor                   | 6 por minuto y 60 al día                                                                                                 | `tutor` (`TUTOR_CALLS_PER_MINUTE`, `TUTOR_CALLS_PER_DAY`, D-053)                                                                                 | La cuota diaria del proveedor es del proyecto: ningún alumno gasta la del resto                                                                                                          | `tutor.test.ts`                                                                                   |
+| Mensaje al tutor                   | 2000 caracteres en el servidor, 500 en el cuadro                                                                         | `tutor` (`MAX_MESSAGE_LENGTH`), `question-limit.ts` (`MAX_QUESTION_LENGTH`)                                                                      | Una pregunta, no un texto que llene el contexto del modelo                                                                                                                               | `tutor.test.ts`, `tutor-composer.spec.ts`                                                         |
+| Intervenciones del tutor proactivo | 5 por intento, con 3 minutos entre una y otra (2 en el servidor, por el reloj del navegador)                             | `proactive-reason.ts` (`PROACTIVE_LIMITS`), `proactive.ts`                                                                                       | Acompañar sin agobiar (2.7, D-065)                                                                                                                                                       | `proactive-reason.spec.ts`, `proactive.test.ts`                                                   |
+| Llamadas del personal al modelo    | Traducir: 5 por minuto y 200 al día; vista previa del tutor: 200 al día; «Probar la conexión»: 5 por minuto y 100 al día | `translate`, `tutor`, `ai-check`                                                                                                                 | La misma cuota del proveedor que el tutor del alumnado                                                                                                                                   | `translate.test.ts`, `tutor.test.ts`, `ai-check.test.ts`                                          |
+| Tiempo del modelo                  | 15 s por modelo, 30 s con los respaldos, 5 respaldos                                                                     | `llm-provider.ts`, `provider-setting.ts`                                                                                                         | Una respuesta que no llega no deja al alumno esperando                                                                                                                                   | `llm-provider.test.ts`, `provider-setting.test.ts`                                                |
+| Eventos del navegador              | 300 por minuto y 3000 por intento; el detalle, 100 bytes                                                                 | `process_event_browser_limits`, `process_event_browser_detail_size`                                                                              | El panel en vivo recibe cada uno por Realtime                                                                                                                                            | `process_events.test.sql`                                                                         |
+| Matrícula y búsqueda de alumnos    | 50 por petición; la búsqueda, con 2 letras y 20 resultados                                                               | `enroll_students` (`MAX_ENROLLMENT_BATCH`), `search_students`                                                                                    | Una petición acotada y no listar el centro de una vez                                                                                                                                    | `groups_and_enrollment.test.sql`                                                                  |
+| Altas y bajas de cuentas           | 25 altas y 100 bajas por petición                                                                                        | `admin-users` (`MAX_CREATE_BATCH`, `MAX_DISABLE_BATCH`)                                                                                          | La API de Auth crea las cuentas de una en una                                                                                                                                            | `admin-users.test.ts`                                                                             |
+| Estado de la ayuda guiada          | 8 KB                                                                                                                     | `user_guide_state_size`                                                                                                                          | Solo marcas de lo visto                                                                                                                                                                  | `guided_help.test.sql`                                                                            |
+| Inicios de sesión por IP           | 150 cada 5 minutos                                                                                                       | Auth: `config.toml` (`sign_in_sign_ups`) y el panel de la nube                                                                                   | Todo un centro sale por una misma IP: dos clases que entran a la vez a las 9:00, con algún fallo, pasan de los 30 por defecto. Solo se aplica en la nube: el Auth local no limita por IP | `scripts/supabase/config.test.mjs`                                                                |
+| Renovaciones de sesión por IP      | 150 cada 5 minutos                                                                                                       | Auth (`token_refresh`, el valor por defecto)                                                                                                     | Cada sesión se renueva una vez por hora: da para unas 1800 a la vez                                                                                                                      | — (valor por defecto)                                                                             |
+| Registro y contraseñas             | Registro cerrado, sin anónimos, contraseña de 8 como mínimo                                                              | Auth (`config.toml`), `user-rules.ts`                                                                                                            | Solo entran las cuentas que da de alta la administración                                                                                                                                 | `scripts/supabase/config.test.mjs`, `admin-users.test.ts`                                         |
+| Filas por consulta                 | 1000                                                                                                                     | PostgREST (`max_rows`)                                                                                                                           | El tope de la API: las listas que puedan pasar de ahí se paginan en el servidor (`PENDIENTES.md`)                                                                                        | — (configuración)                                                                                 |
 
 ### 2.11 Voz
 
@@ -904,6 +930,11 @@ export class LoginPage {
   private readonly auth = inject(AuthStore);
 
   protected readonly model = signal({ email: '', password: '' });
+  /** Why the last sign-in failed; gone as soon as a field changes. */
+  protected readonly failure = linkedSignal<unknown, string | null>({
+    source: this.model,
+    computation: () => null,
+  });
   protected readonly loginForm = form(
     this.model,
     (path) => {
@@ -914,9 +945,9 @@ export class LoginPage {
     {
       submission: {
         action: async (field) => {
+          this.failure.set(null);
           const result = await this.auth.signIn(field().value());
-          if (result.ok) return;
-          return { kind: 'serverError', message: 'Correo o contraseña incorrectos' };
+          if (!result.ok) this.failure.set('Correo o contraseña incorrectos');
         },
         // Focus management: move the focus to the first invalid field
         onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
@@ -938,8 +969,8 @@ En la plantilla:
     }
   </mat-form-field>
 
-  @if (loginForm().errors()[0]; as error) {
-    <p role="alert">{{ error.message }}</p>
+  @if (failure(); as message) {
+    <p role="alert">{{ message }}</p>
   }
 
   <button matButton="filled" type="submit" [disabled]="loginForm().submitting()">
@@ -948,7 +979,7 @@ En la plantilla:
 </form>
 ```
 
-Los campos de Material se integran con Signal Forms y deciden cuándo mostrar `<mat-error>` según el estado del campo. El error del servidor queda en el formulario y se anuncia con `role="alert"`. Las clases de Tailwind solo colocan (`w-full`); el aspecto del campo y del botón lo da el tema. Las listas, como las pruebas de un ejercicio, se validan con `applyEach`. `submit()` solo se llama a mano cuando no hay un `<form>` que enviar, como en un asistente de varios pasos.
+Los campos de Material se integran con Signal Forms y deciden cuándo mostrar `<mat-error>` según el estado del campo. El error del servidor va a su propia señal (`failure`) y se anuncia con `role="alert"`; no se devuelve desde la acción, porque un error devuelto deja el formulario inválido hasta que cambia un campo y el botón ya no reenvía los mismos datos, lo que impide reintentar tras perder la red (D-100). Las clases de Tailwind solo colocan (`w-full`); el aspecto del campo y del botón lo da el tema. Las listas, como las pruebas de un ejercicio, se validan con `applyEach`. `submit()` solo se llama a mano cuando no hay un `<form>` que enviar, como en un asistente de varios pasos.
 
 Los bloques de plantilla de este documento van marcados como `angular`, no como `html`: así Prettier los formatea con el parser de Angular y respeta `@if` y `@for`.
 
@@ -1119,7 +1150,7 @@ Reglas:
     evolucion/<pantalla>/<paso>/iteracion-N/   (solo si el humano lo pide)
   ```
 
-  - **Memoria:** `npm run screenshots -- pec3` (o `pec4`) borra y regenera la carpeta de esa entrega con todas las pantallas terminadas. Se lanza al preparar cada entrega (pasos 3.2 y 7.1) y otra vez si algo cambia, así que nunca se acumulan versiones viejas.
+  - **Memoria:** `npm run screenshots -- pec3` (o `pec4`) borra y regenera la carpeta de esa entrega con todas las pantallas terminadas. Se lanza al preparar cada entrega (pasos 3.2 y 7.4) y otra vez si algo cambia, así que nunca se acumulan versiones viejas.
   - **Evolución:** al cerrar el paso de una pantalla, `npm run screenshots -- <paso> <pantalla>` guarda su versión en modo claro. Una pantalla que se construye en varios pasos (la de trabajo, del 1.3 al 1.8) muestra sus versiones en orden dentro de su carpeta. En la presentación sirven para enseñar cómo evolucionó.
   - **Iteraciones:** si el humano pide capturas de una iteración, `npm run screenshots -- <paso> <pantalla> iteracion-N`.
   - **Mientras se trabaja,** el agente mira la pantalla a los tres anchos y en los dos modos para comprobar la definición de terminado, pero esas capturas no se guardan.
@@ -1184,7 +1215,7 @@ Cada paso indica una estimación orientativa de horas, lo que se hace, cuándo e
 
 ### Bloque A · Hasta la PEC3 (la aplicación completa)
 
-Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b, 7.1c, 7.1d y 7.2; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
+Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d, 7.2a, 7.2b, 7.2c, 7.2d y 7.2e; y, al final, 3.2 (entrega de la PEC3). El bloque B, hasta la PEC4, son el 6.3, el 7.3 y el 7.4, más lo que se recorte del bloque A (D-032). La numeración no cambia para no romper las referencias de la bitácora.
 
 #### Fase 0 · Cimientos (≈12 h)
 
@@ -4481,11 +4512,11 @@ Todo lo que se registra en `docs/` (el plan, el registro, las bitácoras, las de
 ✅ `npm run diary` genera la web sin errores, se lee bien en el móvil y en claro y oscuro, y no publica nada que no esté ya en el repositorio.
 Commit: `docs(diary): project diary as a static site and a PDF (step 7.0d)`.
 
-**7.1 · Accesibilidad y responsive (≈13,5 h, en cuatro subpasos)**
+**7.1 · Accesibilidad y responsive (≈14,5 h, en cuatro subpasos)**
 
 - e2e de todas las pantallas (D-026): los de comportamiento y un test de accesibilidad por pantalla con `@axe-core/playwright` que recorre sus estados (diálogos abiertos, errores, vacío, y la ayuda: panel, globo y balizas), completo en claro y solo contraste en oscuro (D-025), sin ninguna infracción.
 - Recorrido completo con teclado y con un lector de pantalla (NVDA en Windows), que encuentra lo que axe no puede comprobar solo.
-- `npm run screenshots -- pec4` como evidencia para la memoria.
+- `npm run screenshots -- pec4` como evidencia para la memoria, en el 7.4: lanzado en el 7.1 saldría viejo tras el 6.3, el 7.3 y el 7.4 (decidido al empezar el 7.1c).
 
 Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los e2e de cada uno salen de `docs/E2E-PENDIENTES.md`, y sus filas se borran al hacerlos:
 
@@ -4493,16 +4524,37 @@ Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los 
   - **7.1a1 (≈2 h):** la base común de los e2e (anchos, desplazamiento, latencia, fallos de red y voz simulados), los tests intermitentes del CI, acceso, catálogo, ajustes (también los de la voz), datos registrados y muestrario.
   - **7.1a2 (≈2,5 h):** la pantalla de trabajo (editor, ejecutar y entregar, señales, intentos y 375 px) y los e2e contra Supabase local (2.2, 2.3 y la parte local del 2.5c), con su proyecto `local` de Playwright, que reutiliza el 7.1b.
   - **7.1a3 (≈2,5 h):** el tutor: chat, flotante, reacciones, voz, dictado, llamada, proactivo y bocadillo.
-- **7.1b · El docente (≈2,5 h):** e2e y axe de sesión en vivo, detalle del intento, ejercicios (banco, editor y bloques) e histórico.
-- **7.1c · La administración y las capturas (≈2 h):** e2e y axe de usuarios, grupos y sistema; la ayuda guiada en los tres perfiles; `npm run screenshots` falla si la página capturada enseña un error (`PENDIENTES.md`, 7.0d); y `npm run screenshots -- pec4`.
+- **7.1b · El docente (≈2,5 h, en dos sesiones):** e2e y axe de sesión en vivo, detalle del intento, ejercicios (banco, editor y bloques) e histórico. Se parte porque sus 13 filas de `E2E-PENDIENTES.md` son de las más largas, y cada pantalla comprueba también que no se desplaza de lado a 375 px (1.8):
+  - **7.1b1 (≈1,25 h):** la sesión en vivo (4.1, 4.1b, 4.1d y 4.1e) y el detalle del intento (4.2 y 4.2b), con el simulador de la clase, y los e2e del docente contra Supabase local con dos contextos (docente y alumno).
+  - **7.1b2 (≈1,25 h):** el banco y el formulario de ejercicios con «Probar como alumno» (4.3, 4.3c y 4.3e), los bloques con el catálogo (4.3b) y el histórico (4.4).
+- **7.1c · La administración, los grupos y la ayuda (≈3 h, en dos sesiones):** se parte al empezarlo porque le tocan 11 filas de `E2E-PENDIENTES.md`, varias de las más largas:
+  - **7.1c1 (≈1,5 h):** e2e y axe de usuarios (con el alta de varios), grupos y matrícula (5.2b, 5.2c, 5.2d y 5.2g) y sistema, y la parte de la administración de la 1.8.
+  - **7.1c2 (≈1,5 h):** la ayuda guiada en los tres perfiles (7.0a, 7.0b1 y 7.0b2), con los ayudantes de `e2e/manual/`, y que `npm run screenshots` falle si la página capturada enseña un error (`PENDIENTES.md`, 7.0d), probado con `npm run screenshots -- pec3`.
 - **7.1d · Teclado y lector de pantalla (≈2 h):** el recorrido con teclado y con NVDA lo hace el autor, y sus hallazgos se corrigen en el mismo subpaso.
 
-**7.2 · Endurecimiento**
+**7.2 · Endurecimiento (≈5 h, en cinco subpasos)**
 
 - `ErrorHandler` global con avisos.
 - Revisión de los límites de las funciones.
 - Tests de RLS completos: anónimo, alumno ajeno, docente ajeno y administrador.
 - Seed de demostración reproducible.
+
+Se parte al empezarlo, como el 7.1, para que cada subpaso quepa en una sesión. El 7.2d va después del b y del c para publicar en la nube una sola vez y dejarla lista para el vídeo del 3.2; el 7.2e es lo único recortable (pasaría al 7.4 con su fila en `PENDIENTES.md`):
+
+- **7.2a · Avisos de error (≈45 min):** `ErrorHandler` propio que, además de escribir en la consola, avisa al usuario de un error que nadie captura (genérico con «Recargar», sesión caducada con «Volver a entrar» y sin conexión), sin avisar de lo que no es un fallo, uno a la vez y sin repetirse en bucle; un botón en el muestrario para provocarlo.
+- **7.2b · Límites (≈1 h):** todos los límites en una tabla de §2.10 con su motivo y su test; los inicios de sesión de Auth por IP (una clase sale por la misma IP del centro), en local y en el panel de la nube; tope diario de `execute`; el aviso de los 50 000 caracteres junto al editor; el ejecutor simulado con el límite por prueba de `execute`; el 403 de un bloque cerrado con su mensaje; `import_map` fuera de `config.toml`.
+- **7.2c · RLS (≈1 h):** una matriz por tabla y operación con el anónimo, el alumno ajeno, el docente ajeno y la administración, y tests generales: toda tabla de `public` con RLS, el anónimo sin privilegios y cada tabla dentro de la matriz.
+  - **Hecho así (D-109):** el alumno ajeno se parte en dos actores, un compañero del mismo grupo (el caso duro de los datos personales) y un alumno de otro grupo (el de los datos del grupo), y el docente ajeno es uno con un grupo en la misma clase. Cada celda se mide igual en las 19 tablas, como el actor y sin dejar rastro, y la matriz suma 76 aserciones más 6 generales. Encontró un hueco: las secuencias de `staff_request` y `student_request` las podía usar cualquiera, también sin sesión. Lo cierra la migración `sequence_privileges`. Al pasar toda la batería salieron dos tests rotos desde el 23 y el 24 de noviembre, que se arreglaron: el examen del seed ya se había abierto, y un id del seed coincidía con uno de un test.
+- **7.2d · Seed de demostración (≈1 h):** el seed de la nube con las fechas desplazadas por semanas enteras hasta el día de la demo, y un reinicio de la nube que vuelve a la semilla conservando las contraseñas y borra lo creado durante la demo; se publica en la nube lo del 7.2b y el 7.2c.
+  - **Hecho así (D-110):** los datos describen el miércoles 11/11/2026 (`SEED_DAY`). `npm run seed -- --cloud --demo-day <día>` los mueve al último miércoles que no pasa de la demo, en hora de Madrid. Escribe un único bloque `do` que sirve para la primera carga y para cada reinicio: vacía `public` menos `app_setting`, borra las cuentas creadas en la demo, crea las del seed que falten y les devuelve su contraseña desde una copia en el esquema `demo`, fuera de la API. Se probó en local con dos pasadas y, entre ellas, una contraseña cambiada, una cuenta bloqueada, otra borrada, una nueva con sus peticiones y el modelo de IA cambiado. Al publicar se vio que a la nube también le faltaba la migración de la ayuda guiada (23/11).
+- **7.2e · Lo que el 7.1 dejó para el 7.2 (≈1,5 h):** `e2e/` con su `tsconfig` y su lint dentro de `npm run check`; el detalle del intento espera a `ready` de su grupo; Bloques abierto en dos pestañas; el salto de «Entregar» al cargar; `src/theme.scss` en parciales; la felicitación que espera también a la voz.
+  - **Hecho así (D-111, D-112 y D-113):**
+    - `tsconfig.e2e.json` con `@types/node`: `npm run check` compila `e2e/` y `playwright.config.ts` y les pasa el lint. Salieron 6 errores de tipos y 4 del lint. Uno era un fallo real: una expresión regular de `e2e/support/teacher.ts` buscaba una `s` en lugar de espacios.
+    - El detalle del intento lee el intento cuando el store ya escucha su grupo (`LiveStore.listening()`). Desde el panel basta una lectura; por un enlace directo, lee dos veces.
+    - En Bloques, cada orden nuevo envía también el orden del que parte, y el servidor rechaza con `40001` el que ya no es el guardado. Entonces la página relee los bloques y lo dice. También los relee al volver a la pestaña.
+    - El salto de «Entregar» venía del `@defer` del editor, que pinta su contenido una detección de cambios después de quitar el marcador. Ahora un contenedor guarda siempre el sitio del editor.
+    - `src/theme.scss` se reparte en ocho parciales de `src/styles/material/`, y el CSS compilado tiene las mismas reglas.
+    - La felicitación espera también a que el tutor acabe de leer en voz alta (`TutorSpeaker.quiet()`), hasta la siguiente comprobación como mucho.
 
 **7.3 · Paletas de color adicionales (si hay tiempo)**
 
@@ -4514,7 +4566,7 @@ Se parte en subpasos, como el 7.0b, para que cada uno quepa en una sesión. Los 
 - e2e finales de los flujos de alumno, docente y administrador.
 - README con la instalación en local y el despliegue.
 - Despliegue final y cuenta de administración para el tribunal.
-- Vídeo de defensa: los 5 minutos de demostración repiten en directo el guion de la PEC3, con los cambios que haya pedido el consultor. Si algo ha cambiado desde el 7.1, se relanza `npm run screenshots -- pec4`.
+- Vídeo de defensa: los 5 minutos de demostración repiten en directo el guion de la PEC3, con los cambios que haya pedido el consultor. Se lanza `npm run screenshots -- pec4` con la versión final.
 
 Commit: `release: v1.0`.
 

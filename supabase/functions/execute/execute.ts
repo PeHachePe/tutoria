@@ -17,7 +17,7 @@ import {
   readJson,
   tooLarge,
 } from '../_shared/http.ts';
-import { MAX_CODE_LENGTH } from '../_shared/limits.ts';
+import { MAX_CODE_LENGTH } from '../../../src/app/data/code-runner/run-limits.ts';
 import type { CodeSandbox } from '../_shared/code-sandbox.ts';
 import type { StaffRequests } from '../_shared/staff-requests.ts';
 import type { StudentRequests } from '../_shared/student-requests.ts';
@@ -26,8 +26,18 @@ import type { RunStore } from './run-store.ts';
 /** Runs a user may start in a minute (2.3). */
 export const RUNS_PER_MINUTE = 10;
 
+/**
+ * Runs a student may start in 24 hours (7.2b): a class makes 30 to 80, and the plan of the project
+ * gives the invocations of every function to the whole project (500 000 a month on the free plan),
+ * which one student at 10 a minute, 14 400 a day, would spend.
+ */
+export const RUNS_PER_DAY = 500;
+
 /** Checks of a solution a teacher may make in a minute (4.3c): as many as runs of a student. */
 export const CHECKS_PER_MINUTE = 10;
+
+/** Checks of a solution a teacher may make in 24 hours (7.2b): as many as runs of a student. */
+export const CHECKS_PER_DAY = RUNS_PER_DAY;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,7 +88,7 @@ export function createExecuteHandler({
       if (!attempt.open) return failure(403, 'The exercise is not open');
 
       // Counted before it runs: runs at once wait their turn, and one that kills the function counts
-      const wait = await students.claim(userId, 'run', RUNS_PER_MINUTE);
+      const wait = await students.claim(userId, 'run', RUNS_PER_MINUTE, RUNS_PER_DAY);
       if (wait > 0) return failure(429, 'Too many runs', { 'Retry-After': String(wait) });
 
       const result = await runTests(sandbox, body.code, attempt.functionName, attempt.tests);
@@ -100,7 +110,7 @@ export function createExecuteHandler({
   /** Runs the teacher's solution against the tests they sent, without keeping anything. */
   async function checkSolution(userId: string, check: SolutionCheck): Promise<Response> {
     if (check.code.length > MAX_CODE_LENGTH) return failure(400, 'The code is too long');
-    const wait = await staff.claim(userId, 'check', CHECKS_PER_MINUTE);
+    const wait = await staff.claim(userId, 'check', CHECKS_PER_MINUTE, CHECKS_PER_DAY);
     if (wait === null) return failure(403, 'Only a teacher checks a solution');
     if (wait > 0) return failure(429, 'Too many checks', { 'Retry-After': String(wait) });
     const tests = checkRunTests(check);

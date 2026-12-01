@@ -34,6 +34,9 @@ export type WatchedExercise = Pick<Exercise, 'id' | 'maxRepeatedFailures' | 'max
  * or offline, or is busy: the tutor answering or speaking, the tests running, a submission, a
  * question half written, the student speaking in a call or writing code. What waits is looked at
  * again in the next check; an achievement does not wait, as late congratulations make no sense.
+ * Only an answer on its way when the run ends is waited for, a few seconds, and then the voice that
+ * says it aloud, until the next check at most: the check of that run comes once they end, if the
+ * code has not changed nor another run come meanwhile (7.1a3, 7.2e).
  * When the first words arrive, the same silences are looked at again (D-088).
  *
  * Opening the exercise and typing count as activity, and only the absences of this visit count:
@@ -111,6 +114,16 @@ export class ProactivityMonitor {
    * achievement, which would come late there and must not hide the others.
    */
   private async check(after: 'run' | 'timer'): Promise<void> {
+    if (
+      after === 'run' &&
+      (this.tutor.answering() || this.tutor.intervening() || this.speaker.saying() !== null)
+    ) {
+      const run = this.attempts.lastRun();
+      await this.tutor.settled();
+      // Then the voice, if it says an answer aloud: it is not cut, nor the achievement lost (7.2e)
+      await this.speakerQuiet();
+      if (this.attempts.lastRun() !== run) return;
+    }
     const attempt = this.attempts.attempt();
     const exercise = this.exercise();
     if (!attempt || exercise?.id !== attempt.exerciseId) return;
@@ -155,6 +168,20 @@ export class ProactivityMonitor {
       type: 'proactive_intervention',
       timestamp: new Date(now).toISOString(),
       detail: { silent: !spoke, reason },
+    });
+  }
+
+  /**
+   * Resolves once the voice is quiet, at most until the next check of the timer: a congratulation
+   * later than that comes late, and then the check finds the voice still speaking and keeps quiet.
+   */
+  private speakerQuiet(): Promise<void> {
+    return new Promise((resolve) => {
+      const timeout = setTimeout(resolve, this.timing().checkMs);
+      void this.speaker.quiet().then(() => {
+        clearTimeout(timeout);
+        resolve();
+      });
     });
   }
 

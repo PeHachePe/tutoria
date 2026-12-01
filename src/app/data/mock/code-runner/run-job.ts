@@ -16,6 +16,7 @@ export function runJob(request: RunRequest, post: (message: RunMessage) => void)
     post({ type: 'load_error', error: loaded.error });
     return;
   }
+  post({ type: 'loaded' });
   request.inputs.forEach((input, index) => {
     post({ type: 'result', index, outcome: callFunction(loaded.fn, input) });
   });
@@ -26,7 +27,7 @@ function loadFunction(code: string, functionName: string): Loaded {
   let found: unknown;
   try {
     // Mock data only: the student's own code, in their own browser and in a Worker the page ends
-    // after 2 s. The line break keeps a final line comment from swallowing the lookup. The real
+    // when it runs out of time. The line break keeps a final line comment from swallowing the lookup. The real
     // runner sends it to an isolated sandbox (2.3).
     found = new Function(
       `${code}\n;return typeof ${functionName} === 'function' ? ${functionName} : undefined;`,

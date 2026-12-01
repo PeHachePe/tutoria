@@ -21,6 +21,7 @@ import type { AssignedExercise, ExerciseDetail } from '../../data/exercise';
 import type { TutorEvent } from '../../data/tutor';
 import { TutorService } from '../../data/tutor-service';
 import { ExerciseService } from '../../data/exercise-service';
+import { MAX_CODE_LENGTH } from '../../data/code-runner/run-limits';
 import { buildRunResult } from '../../data/code-runner/run-result';
 import { SEED } from '../../data/mock/fixtures/seed';
 import { AttemptStore } from './attempt-store';
@@ -761,6 +762,35 @@ describe('WorkspacePage', () => {
       expect(within(alert).queryByRole('button', { name: 'Reintentar' })).toBeNull();
     });
 
+    it('says the exercise is no longer open, without offering to retry (403 of execute)', async () => {
+      const { fixture } = await renderPage({
+        run: () => Promise.reject(new DataError('forbidden', 'The exercise is not open')),
+      });
+
+      await userEvent.setup().click(runButton());
+      await fixture.whenStable();
+      const alert = screen.getByRole('alert');
+
+      expect(text(alert)).toContain('Este ejercicio ya no está abierto: pregunta a tu docente.');
+      expect(within(alert).queryByRole('button')).toBeNull();
+    });
+
+    it('says code too long cannot be saved nor run, next to the editor', async () => {
+      const { fixture } = await renderPage({
+        openOrCreate: () =>
+          Promise.resolve({
+            ...attemptOf(SUM.exercise.id),
+            currentCode: 'x'.repeat(MAX_CODE_LENGTH + 1),
+          }),
+      });
+      await fixture.whenStable();
+
+      expect(text(screen.getByRole('alert'))).toContain(
+        'Tu código tiene 50.001 caracteres y el máximo es 50.000: acórtalo para poder guardarlo y ejecutarlo.',
+      );
+      expect(runButton().getAttribute('aria-disabled')).toBe('true');
+    });
+
     it('submits a passed attempt after confirming, and moves the focus to the note', async () => {
       const { fixture, submitAttempt } = await renderPage({
         run: () => Promise.resolve(ALL_PASSED),
@@ -996,13 +1026,13 @@ describe('WorkspacePage', () => {
 
       await TestBed.inject(TutorStore).requestHint();
       await fixture.whenStable();
-      expect(tutorTab().textContent).toContain('Tutor, respuesta nueva');
       expect(screen.getByRole('tab', { name: 'Tutor, respuesta nueva' })).toBe(tutorTab());
+      expect(text(tutorTab())).toBe('Tutor');
 
       await user.click(tutorTab());
-      expect(text(tutorTab())).toBe('Tutor');
+      expect(screen.getByRole('tab', { name: 'Tutor' })).toBe(tutorTab());
       await user.click(screen.getByRole('tab', { name: 'Ejercicio' }));
-      expect(text(tutorTab())).toBe('Tutor');
+      expect(screen.getByRole('tab', { name: 'Tutor' })).toBe(tutorTab());
     });
 
     it('marks the answers of the next exercise too, as the screen stays when it opens (6.2d)', async () => {
@@ -1044,7 +1074,10 @@ describe('WorkspacePage', () => {
   describe('floating tutor', () => {
     afterEach(() => localStorage.clear());
 
-    const mascot = () => screen.getByRole('button', { name: /^(Abrir|Cerrar) el tutor$/ });
+    const mascot = () =>
+      screen.getByRole('button', {
+        name: /^(Abrir el tutor(, respuesta nueva)?|Cerrar el tutor)$/,
+      });
     const question = () => screen.getByRole('textbox', { name: 'Pregunta al tutor' });
 
     async function expand(): Promise<void> {
@@ -1336,6 +1369,8 @@ describe('WorkspacePage', () => {
         expect(announced()).not.toContain('Mira el bucle.');
         expect(dot()).toBeTruthy();
         expect(document.activeElement).toBe(mascot());
+        // The dot is only drawn: the name of the mascot says it too
+        expect(mascot().getAttribute('aria-label')).toBe('Abrir el tutor, respuesta nueva');
 
         await tutor.requestHint();
         await fixture.whenStable();
@@ -1846,7 +1881,10 @@ describe('WorkspacePage', () => {
   describe('call with the tutor (6.1c)', () => {
     afterEach(() => localStorage.clear());
 
-    const mascot = () => screen.getByRole('button', { name: /^(Abrir|Cerrar) el tutor$/ });
+    const mascot = () =>
+      screen.getByRole('button', {
+        name: /^(Abrir el tutor(, respuesta nueva)?|Cerrar el tutor)$/,
+      });
 
     /** Turns the voice on, calls and lets «Te escucho» end: the microphone is open. */
     async function renderCalling(setup: Setup = {}) {
@@ -2019,7 +2057,16 @@ describe('WorkspacePage', () => {
       const { fixture } = await renderCalling({ compact: true });
       await userEvent.setup().click(screen.getByRole('tab', { name: 'Código' }));
       await fixture.whenStable();
-      expect(screen.getByRole('tab', { name: 'Tutor , en llamada' })).toBeTruthy();
+      // One hidden name, never a space before the comma (7.1a3)
+      expect(screen.getByRole('tab', { name: 'Tutor, en llamada' })).toBeTruthy();
+    });
+
+    it('says both on a phone: an answer not seen yet and the call', async () => {
+      const { fixture } = await renderCalling({ compact: true });
+      await userEvent.setup().click(screen.getByRole('tab', { name: 'Código' }));
+      await TestBed.inject(TutorStore).requestHint();
+      await fixture.whenStable();
+      expect(screen.getByRole('tab', { name: 'Tutor, respuesta nueva, en llamada' })).toBeTruthy();
     });
   });
 });

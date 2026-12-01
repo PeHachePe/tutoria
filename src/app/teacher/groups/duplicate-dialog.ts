@@ -22,6 +22,7 @@ import { subjectLine } from './class-list';
 import { type DuplicateFormModel, duplicateSchema, toDuplicateFormModel } from './duplicate-form';
 import { groupActionMessage } from './group-action-message';
 import { schoolYearChoices } from '../../data/school-year';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 export interface DuplicateDialogData {
   readonly source: SchoolClass;
@@ -180,6 +181,7 @@ export class DuplicateDialog {
 
   protected readonly duplicateForm = form(this.model, duplicateSchema, {
     submission: {
+      onInvalid: focusFirstError,
       action: async (field) => {
         this.failure.set(null);
         try {

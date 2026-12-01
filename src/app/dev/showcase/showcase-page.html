@@ -337,6 +337,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <mat-progress-spinner mode="indeterminate" diameter="32" aria-label="Cargando" />
         <button matButton="outlined" (click)="showSnackBar()">Mostrar aviso</button>
+        <button matButton="outlined" (click)="raiseError()">Provocar un error</button>
         <button matButton="filled" (click)="openDialog()">Entregar…</button>
         <button matButton="tonal" (click)="openConfirm()">Borrar…</button>
         <p role="status" class="text-body-medium text-on-surface-variant">{{ dialogResult() }}</p>
@@ -591,6 +592,7 @@
         }
       </div>
       <app-empty-state
+        [level]="3"
         heading="Aún no tienes ejercicios asignados"
         text="Cuando tu docente te asigne alguno, aparecerá aquí."
       >
@@ -598,6 +600,7 @@
       </app-empty-state>
       <!-- A teacher without classes (7.0b1): its way out starts the guided task, or leads to Grupos -->
       <app-empty-state
+        [level]="3"
         heading="Todavía no tienes grupos"
         text="Crea tu clase en Grupos, o únete a la de otro docente, y aquí organizarás los bloques de cada asignatura."
       >

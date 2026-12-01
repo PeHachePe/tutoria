@@ -14,9 +14,14 @@ import {
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { provideFormFieldDefaults } from '../../core/form-field-defaults';
-import type { DataErrorKind } from '../../data/data-error';
 import { MockDb } from '../../data/mock/mock-db';
-import { DEFAULT_LATENCY, LatencyRange, MockNetwork } from '../../data/mock/mock-network';
+import {
+  DEFAULT_LATENCY,
+  type FailableOperation,
+  LatencyRange,
+  MockNetwork,
+  type SimulatedFailure,
+} from '../../data/mock/mock-network';
 import type { AppUser } from '../../data/user';
 import { ClassSimulator, type SimulationSpread } from '../class-simulator';
 import { DevProactivity } from '../dev-proactivity';
@@ -36,15 +41,25 @@ const LATENCY_OPTIONS: readonly LatencyOption[] = [
   { label: 'Lenta', range: { min: 1500, max: 3000 } },
 ];
 
-const FAILURE_OPTIONS: readonly { readonly kind: DataErrorKind; readonly label: string }[] = [
+const FAILURE_OPTIONS: readonly { readonly kind: SimulatedFailure; readonly label: string }[] = [
   { kind: 'network', label: 'Sin conexión' },
   { kind: 'unauthorized', label: 'Sesión caducada' },
   { kind: 'forbidden', label: 'Sin permiso' },
   { kind: 'not_found', label: 'No encontrado' },
   { kind: 'rate_limited', label: 'Demasiadas peticiones' },
+  { kind: 'daily_limit', label: 'Límite de hoy' },
   { kind: 'unavailable', label: 'Servicio no disponible' },
   { kind: 'invalid', label: 'Datos no válidos' },
   { kind: 'unknown', label: 'Error desconocido' },
+];
+
+/** Where the failure lands: any request, or only one that another would get to first (7.1a3). */
+const FAILURE_SCOPE_OPTIONS: readonly {
+  readonly operation: FailableOperation;
+  readonly label: string;
+}[] = [
+  { operation: 'conversation', label: 'La conversación del tutor' },
+  { operation: 'createStudents', label: 'El alta de varios alumnos' },
 ];
 
 /** How the simulated class spreads over the blocks (D-068). */
@@ -106,6 +121,9 @@ export class DevToolbar {
   protected readonly pages = DEV_PAGES;
   protected readonly latencyOptions = LATENCY_OPTIONS;
   protected readonly failureOptions = FAILURE_OPTIONS;
+  protected readonly failureScopeOptions = FAILURE_SCOPE_OPTIONS;
+  /** Kept while the toolbar lives, so several failures can go to the same operation. */
+  protected readonly failScope = signal<FailableOperation | typeof NONE>(NONE);
   protected readonly spreadOptions = SPREAD_OPTIONS;
   protected readonly spread = signal<SimulationSpread>('one_block');
   protected readonly open = signal(false);
@@ -198,8 +216,15 @@ export class DevToolbar {
     this.network.setLatency(option.range);
   }
 
-  protected failNextRequest(kind: DataErrorKind | typeof NONE): void {
-    this.network.failNextRequest(kind === NONE ? null : kind);
+  protected failNextRequest(kind: SimulatedFailure | typeof NONE): void {
+    const scope = this.failScope();
+    this.network.failNextRequest(kind === NONE ? null : kind, scope === NONE ? null : scope);
+  }
+
+  /** A failure already chosen moves to the new scope. */
+  protected setFailScope(scope: FailableOperation | typeof NONE): void {
+    this.failScope.set(scope);
+    this.failNextRequest(this.failNext());
   }
 
   /** Another spread of the class; a class running goes on with it. */

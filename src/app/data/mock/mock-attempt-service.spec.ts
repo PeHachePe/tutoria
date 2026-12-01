@@ -296,6 +296,14 @@ describe('MockAttemptService', () => {
       expect(history.interactions.map((i) => i.id)).toEqual(['i1', 'i2']);
     });
 
+    it('is the operation the dev toolbar can fail on its own: the conversation (7.1a3)', async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+      TestBed.inject(MockNetwork).failNextRequest('unavailable', 'conversation');
+
+      await expect(service.list(assignmentAt(3))).resolves.toHaveLength(1);
+      await expect(service.history(attempt.id)).rejects.toMatchObject({ kind: 'unavailable' });
+    });
+
     it('is visible to the teacher of the group and to the administrator', async () => {
       const attempt = await service.openOrCreate(assignmentAt(3));
 

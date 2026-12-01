@@ -3,10 +3,16 @@ import { assertEquals } from '@std/assert';
 import type { RunOutcome, RunResult } from '../../../src/app/data/code-runner/run-result.ts';
 import type { CodeSandbox } from '../_shared/code-sandbox.ts';
 import { MAX_BODY_BYTES } from '../_shared/http.ts';
-import { MAX_CODE_LENGTH } from '../_shared/limits.ts';
+import { MAX_CODE_LENGTH } from '../../../src/app/data/code-runner/run-limits.ts';
 import type { StaffRequestKind, StaffRequests } from '../_shared/staff-requests.ts';
 import type { StudentRequestKind, StudentRequests } from '../_shared/student-requests.ts';
-import { CHECKS_PER_MINUTE, createExecuteHandler, RUNS_PER_MINUTE } from './execute.ts';
+import {
+  CHECKS_PER_DAY,
+  CHECKS_PER_MINUTE,
+  createExecuteHandler,
+  RUNS_PER_DAY,
+  RUNS_PER_MINUTE,
+} from './execute.ts';
 import type { RecordOutcome, RunAttempt, RunStore } from './run-store.ts';
 
 const ATTEMPT_ID = '70000000-0000-4000-8000-000000000012';
@@ -57,10 +63,10 @@ class FakeStudents implements StudentRequests {
 class FakeStaff implements StaffRequests {
   teacher = true;
   wait = 0;
-  readonly claims: [string, StaffRequestKind, number][] = [];
+  readonly claims: [string, StaffRequestKind, number, number | undefined][] = [];
 
-  claim(userId: string, kind: StaffRequestKind, perMinute: number) {
-    this.claims.push([userId, kind, perMinute]);
+  claim(userId: string, kind: StaffRequestKind, perMinute: number, perDay?: number) {
+    this.claims.push([userId, kind, perMinute, perDay]);
     return Promise.resolve(this.teacher ? this.wait : null);
   }
 }
@@ -207,19 +213,22 @@ Deno.test('a submitted attempt cannot run again, also if it was submitted meanwh
   assertEquals((await handle(post({ attemptId: ATTEMPT_ID, code: CODE }))).status, 404);
 });
 
-Deno.test('a run is counted before it runs, and past the limit it waits', async () => {
-  const { students, sandbox, handle } = setup();
+Deno.test(
+  'a run is counted before it runs, per minute and per day, and past the limit it waits',
+  async () => {
+    const { students, sandbox, handle } = setup();
 
-  assertEquals((await handle(post({ attemptId: ATTEMPT_ID, code: CODE }))).status, 200);
-  assertEquals(students.claims, [['hugo', 'run', RUNS_PER_MINUTE, undefined]]);
+    assertEquals((await handle(post({ attemptId: ATTEMPT_ID, code: CODE }))).status, 200);
+    assertEquals(students.claims, [['hugo', 'run', RUNS_PER_MINUTE, RUNS_PER_DAY]]);
 
-  students.wait = 10;
-  const response = await handle(post({ attemptId: ATTEMPT_ID, code: CODE }));
+    students.wait = 10;
+    const response = await handle(post({ attemptId: ATTEMPT_ID, code: CODE }));
 
-  assertEquals(response.status, 429);
-  assertEquals(response.headers.get('Retry-After'), '10');
-  assertEquals(sandbox.requests.length, 1);
-});
+    assertEquals(response.status, 429);
+    assertEquals(response.headers.get('Retry-After'), '10');
+    assertEquals(sandbox.requests.length, 1);
+  },
+);
 
 Deno.test('an attempt its student no longer sees does not run, nor counts', async () => {
   const { store, students, sandbox, handle } = setup();
@@ -346,7 +355,7 @@ Deno.test(
       { code: CODE, functionName: 'sum', inputs: [[[1, 2, 3]], [[7, -3, 1]]] },
     ]);
     assertEquals(store.recorded, []);
-    assertEquals(staff.claims, [['hugo', 'check', CHECKS_PER_MINUTE]]);
+    assertEquals(staff.claims, [['hugo', 'check', CHECKS_PER_MINUTE, CHECKS_PER_DAY]]);
   },
 );
 

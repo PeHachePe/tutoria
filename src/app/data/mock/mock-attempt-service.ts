@@ -114,7 +114,7 @@ export class MockAttemptService extends AttemptService {
           .filter((interaction) => interaction.attemptId === attemptId)
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
       };
-    });
+    }, 'conversation');
   }
 
   /** The signed-in user's attempts at the assignment, by number. */

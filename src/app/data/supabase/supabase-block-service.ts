@@ -131,11 +131,16 @@ export class SupabaseBlockService extends BlockService {
     return deleted.length;
   }
 
-  async reorderBlocks(groupId: string, blockIds: readonly string[]): Promise<void> {
+  async reorderBlocks(
+    groupId: string,
+    blockIds: readonly string[],
+    previousIds: readonly string[],
+  ): Promise<void> {
     check(
       await this.supabase.rpc('reorder_blocks', {
         target_group_id: groupId,
         block_ids: [...blockIds],
+        previous_ids: [...previousIds],
       }),
     );
   }
@@ -173,11 +178,16 @@ export class SupabaseBlockService extends BlockService {
     if (deleted.length === 0) throw new DataError('invalid', 'The assignment cannot be deleted');
   }
 
-  async reorderAssignments(blockId: string, assignmentIds: readonly string[]): Promise<void> {
+  async reorderAssignments(
+    blockId: string,
+    assignmentIds: readonly string[],
+    previousIds: readonly string[],
+  ): Promise<void> {
     check(
       await this.supabase.rpc('reorder_assignments', {
         target_block_id: blockId,
         assignment_ids: [...assignmentIds],
+        previous_ids: [...previousIds],
       }),
     );
   }

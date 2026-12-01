@@ -16,6 +16,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 
 import type { PlannedGroup } from '../../data/block-service';
 import { datesNote } from '../../shared/dates-note';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** A group whose blocks can be copied, as the selector names it. */
 export interface CopySource {
@@ -165,6 +166,7 @@ export class CopyBlocksDialog {
     },
     {
       submission: {
+        onInvalid: focusFirstError,
         action: async (field) => {
           this.failure.set(false);
           const { sourceId, withDates } = field().value();

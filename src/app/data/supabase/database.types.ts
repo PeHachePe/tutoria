@@ -1157,11 +1157,11 @@ export type Database = {
       };
       reopen_class: { Args: { reopen: boolean; target_class_id: string }; Returns: undefined };
       reorder_assignments: {
-        Args: { assignment_ids: string[]; target_block_id: string };
+        Args: { assignment_ids: string[]; previous_ids: string[]; target_block_id: string };
         Returns: undefined;
       };
       reorder_blocks: {
-        Args: { block_ids: string[]; target_group_id: string };
+        Args: { block_ids: string[]; previous_ids: string[]; target_group_id: string };
         Returns: undefined;
       };
       retry_attempt: {

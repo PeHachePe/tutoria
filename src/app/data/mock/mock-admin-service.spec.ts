@@ -171,6 +171,17 @@ describe('MockAdminService', () => {
       expect(db.tables().users).toHaveLength(before);
     });
 
+    it('is an operation the dev toolbar can fail on its own: a part of the list (7.1c1)', async () => {
+      const before = db.tables().users.length;
+      TestBed.inject(MockNetwork).failNextRequest('network', 'createStudents');
+
+      await expect(service.listUsers()).resolves.toHaveLength(before);
+      await expect(service.createStudents([student('Ana', 'ana@x.es')])).rejects.toMatchObject({
+        kind: 'network',
+      });
+      expect(db.tables().users).toHaveLength(before);
+    });
+
     it('is only for the administration', async () => {
       db.setSession(TEACHER_ID);
       await expect(service.createStudents([student('Ana', 'ana@x.es')])).rejects.toMatchObject({

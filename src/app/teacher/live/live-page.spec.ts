@@ -196,7 +196,7 @@ describe('LivePage', () => {
   it('filters by a part of a summary, which a tab takes away', async () => {
     const { fixture, user } = await renderPage();
 
-    await user.click(screen.getByRole('button', { name: '1 con fallos' }));
+    await user.click(screen.getByRole('button', { name: /^1 con fallos\s*en «/ }));
     await fixture.whenStable();
     expect(names()).toEqual(['Bea']);
     expect(screen.getByText(/^Con fallos en 1\. /)).toBeTruthy();

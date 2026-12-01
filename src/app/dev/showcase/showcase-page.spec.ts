@@ -1,6 +1,6 @@
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { DOCUMENT } from '@angular/core';
+import { DOCUMENT, ErrorHandler } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatButtonToggleHarness } from '@angular/material/button-toggle/testing';
@@ -337,5 +337,15 @@ describe('ShowcasePage', () => {
 
     expect(await snackBar.getMessage()).toBe('Código guardado');
     expect(await snackBar.getActionDescription()).toBe('Cerrar');
+  });
+
+  it('raises an error nobody catches, to see the notice of the app', async () => {
+    const handleError = vi
+      .spyOn(TestBed.inject(ErrorHandler), 'handleError')
+      .mockImplementation(() => undefined);
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Provocar un error' }))).click();
+
+    expect(handleError).toHaveBeenCalledWith(new Error('Error provocado desde el muestrario'));
   });
 });

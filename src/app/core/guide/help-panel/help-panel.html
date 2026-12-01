@@ -161,6 +161,49 @@
         </p>
       }
     </section>
+
+    <!-- The shortcuts of the app (7.1d): folded, as they are looked up now and then -->
+    <section #shortcutsSection class="flex flex-col gap-2" aria-labelledby="help-shortcuts">
+      <h3 id="help-shortcuts" class="eyebrow" i18n="@@helpPanel.shortcuts">Atajos de teclado</h3>
+      <button
+        matButton
+        type="button"
+        class="self-start"
+        aria-controls="help-shortcuts-list"
+        [attr.aria-expanded]="shortcutsShown()"
+        (click)="toggleShortcuts(shortcutsSection)"
+      >
+        <mat-icon>{{ shortcutsShown() ? 'expand_less' : 'keyboard' }}</mat-icon>
+        @if (shortcutsShown()) {
+          <span i18n="@@helpPanel.shortcuts.hide">Ocultar los atajos</span>
+        } @else {
+          <span i18n="@@helpPanel.shortcuts.show">Ver los atajos</span>
+        }
+      </button>
+      <!-- One grid for every group, so the keys of all of them take one column -->
+      <div
+        id="help-shortcuts-list"
+        class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-4 px-3"
+        [hidden]="!shortcutsShown()"
+      >
+        @for (group of shortcuts; track group.title) {
+          <div class="col-span-2 grid grid-cols-subgrid gap-y-1">
+            <h4 class="col-span-2 text-title-small">{{ group.title }}</h4>
+            <dl class="col-span-2 grid grid-cols-subgrid items-baseline gap-y-1.5">
+              @for (shortcut of group.shortcuts; track shortcut.action) {
+                <dt>
+                  <kbd
+                    class="rounded-md border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-label-medium whitespace-nowrap"
+                    >{{ shortcut.keys }}</kbd
+                  >
+                </dt>
+                <dd class="text-body-medium">{{ shortcut.action }}</dd>
+              }
+            </dl>
+          </div>
+        }
+      </div>
+    </section>
   </div>
 </mat-dialog-content>
 

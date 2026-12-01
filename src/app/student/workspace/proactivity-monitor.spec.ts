@@ -92,10 +92,13 @@ describe('ProactivityMonitor', () => {
   let turns: ReturnType<typeof signal<readonly TutorTurn[]>>;
   let canAsk: ReturnType<typeof signal<boolean>>;
   let intervening: ReturnType<typeof signal<boolean>>;
+  let answering: ReturnType<typeof signal<boolean>>;
+  let settled: ReturnType<typeof vi.fn<TutorStore['settled']>>;
   let drafting: ReturnType<typeof signal<boolean>>;
   let intervene: ReturnType<typeof vi.fn<TutorStore['intervene']>>;
   let browserEvents: NewProcessEvent[];
   let saying: ReturnType<typeof signal<string | null>>;
+  let quiet: ReturnType<typeof vi.fn<TutorSpeaker['quiet']>>;
   let callState: ReturnType<typeof signal<CallState | null>>;
   let onLine: ReturnType<typeof vi.spyOn>;
 
@@ -122,7 +125,16 @@ describe('ProactivityMonitor', () => {
         { provide: SettingsStore, useValue: { proactive } },
         {
           provide: TutorStore,
-          useValue: { loadedEvents, turns, canAsk, intervening, drafting, intervene },
+          useValue: {
+            loadedEvents,
+            turns,
+            canAsk,
+            intervening,
+            answering,
+            drafting,
+            intervene,
+            settled,
+          },
         },
         {
           provide: BrowserSignals,
@@ -130,7 +142,7 @@ describe('ProactivityMonitor', () => {
             events: (attemptId: string) => browserEvents.filter((e) => e.attemptId === attemptId),
           },
         },
-        { provide: TutorSpeaker, useValue: { saying } },
+        { provide: TutorSpeaker, useValue: { saying, quiet } },
         call ? [{ provide: VoiceCall, useValue: { state: callState } }] : [],
         { provide: PROACTIVE_TIMING, useValue: timing },
       ],
@@ -157,10 +169,13 @@ describe('ProactivityMonitor', () => {
     turns = signal<readonly TutorTurn[]>([]);
     canAsk = signal(true);
     intervening = signal(false);
+    answering = signal(false);
+    settled = vi.fn<TutorStore['settled']>(() => Promise.resolve());
     drafting = signal(false);
     intervene = vi.fn<TutorStore['intervene']>(() => Promise.resolve(true));
     browserEvents = [];
     saying = signal<string | null>(null);
+    quiet = vi.fn<TutorSpeaker['quiet']>(() => Promise.resolve());
     callState = signal<CallState | null>(null);
     onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
   });
@@ -241,6 +256,7 @@ describe('ProactivityMonitor', () => {
       // Asked a minute ago: the help waits, the achievement does not
       turns.set([questionAt(1.5)]);
       await runTests('t1');
+      // Not for an answer on its way: the conversation is loading again, say
       canAsk.set(false);
       await runTests();
       expect(intervene).not.toHaveBeenCalled();
@@ -248,7 +264,129 @@ describe('ProactivityMonitor', () => {
       canAsk.set(true);
       await wait(4 * MINUTE);
 
+      expect(settled).not.toHaveBeenCalled();
       expect(reasons()).not.toContain('achievement');
+    });
+
+    describe('with an answer on its way (7.1a3)', () => {
+      let finish: () => void;
+
+      /** Three failures and, while the tutor answers (`busy`), the run that passes. */
+      async function passWhileBusy(busy: WritableSignal<boolean>): Promise<void> {
+        const ended = new Promise<void>((resolve) => {
+          finish = () => {
+            busy.set(false);
+            canAsk.set(true);
+            resolve();
+          };
+        });
+        settled.mockReturnValue(ended);
+        setUp();
+        await runTests('t1');
+        await runTests('t1');
+        turns.set([questionAt(1.5)]);
+        await runTests('t1');
+        busy.set(true);
+        canAsk.set(false);
+        await runTests();
+      }
+
+      it('celebrates once the answer to a question ends', async () => {
+        await passWhileBusy(answering);
+        expect(intervene).not.toHaveBeenCalled();
+
+        finish();
+        await wait(0);
+
+        expect(reasons()).toEqual<ProactiveReason[]>(['achievement']);
+      });
+
+      it('celebrates once an intervention on its way ends', async () => {
+        await passWhileBusy(intervening);
+        expect(intervene).not.toHaveBeenCalled();
+
+        finish();
+        await wait(0);
+
+        expect(reasons()).toEqual<ProactiveReason[]>(['achievement']);
+      });
+
+      it('says nothing if the code changed while it waited', async () => {
+        await passWhileBusy(answering);
+
+        runOutdated.set(true);
+        finish();
+        await wait(0);
+
+        expect(intervene).not.toHaveBeenCalled();
+      });
+
+      it('leaves it to the check of a run that came meanwhile', async () => {
+        await passWhileBusy(answering);
+
+        // It fails again: nothing to celebrate any more
+        await runTests('t1');
+        finish();
+        await wait(0);
+
+        expect(reasons()).not.toContain('achievement');
+      });
+    });
+  });
+
+  describe('with the tutor reading an answer aloud (7.2e)', () => {
+    let finish: () => void;
+
+    /** Three failures and, while the voice says the answer to a question, the run that passes. */
+    async function passWhileSpeaking(): Promise<void> {
+      quiet.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finish = () => {
+            saying.set(null);
+            resolve();
+          };
+        }),
+      );
+      setUp();
+      await runTests('t1');
+      await runTests('t1');
+      turns.set([questionAt(1.5)]);
+      await runTests('t1');
+      saying.set('Mira el bucle.');
+      await runTests();
+    }
+
+    it('celebrates once the voice ends, without cutting it', async () => {
+      await passWhileSpeaking();
+      expect(intervene).not.toHaveBeenCalled();
+
+      finish();
+      await wait(0);
+
+      expect(reasons()).toEqual<ProactiveReason[]>(['achievement']);
+    });
+
+    it('waits for the voice after the answer on its way', async () => {
+      let answered!: () => void;
+      settled.mockReturnValue(new Promise((resolve) => (answered = resolve)));
+      await passWhileSpeaking();
+      expect(quiet).not.toHaveBeenCalled();
+
+      answered();
+      await wait(0);
+      expect(quiet).toHaveBeenCalled();
+      finish();
+      await wait(0);
+
+      expect(reasons()).toEqual<ProactiveReason[]>(['achievement']);
+    });
+
+    it('loses the achievement if the voice goes on past the next check of the timer', async () => {
+      await passWhileSpeaking();
+
+      await wait(PROACTIVE_CHECK_MS);
+
+      expect(intervene).not.toHaveBeenCalled();
     });
   });
 

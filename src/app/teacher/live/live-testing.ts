@@ -8,6 +8,7 @@ import {
   type LiveSnapshot,
   type LiveStudent,
   type LiveUpdate,
+  type LiveWatch,
 } from '../../data/live-service';
 import { SUBJECTS } from '../../data/mock/fixtures/subjects';
 import { EXERCISES } from '../../data/mock/fixtures/exercises';
@@ -233,9 +234,12 @@ export class FakeLiveService extends LiveService {
     return this.snapshots(groupId, blockId);
   }
 
-  watch(groupId: string, onUpdate: (update: LiveUpdate) => void): () => void {
+  /** When each watch is ready: at once unless a test decides otherwise. */
+  ready: () => Promise<void> = () => Promise.resolve();
+
+  watch(groupId: string, onUpdate: (update: LiveUpdate) => void): LiveWatch {
     this.listener = onUpdate;
-    return () => this.stopped.push(groupId);
+    return { ready: this.ready(), stop: () => this.stopped.push(groupId) };
   }
 
   send(update: LiveUpdate): void {

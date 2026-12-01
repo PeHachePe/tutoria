@@ -9,6 +9,7 @@ import {
   LiveService,
   type LiveSnapshot,
   type LiveUpdate,
+  type LiveWatch,
 } from '../live-service';
 import { canManageGroup, classOfGroup, findRow } from './mock-access';
 import { MockDb } from './mock-db';
@@ -118,13 +119,14 @@ export class MockLiveService extends LiveService {
     });
   }
 
-  watch(groupId: string, onUpdate: (update: LiveUpdate) => void): () => void {
+  watch(groupId: string, onUpdate: (update: LiveUpdate) => void): LiveWatch {
     const user = this.db.currentUser();
     const group = this.db.tables().groups.find((candidate) => candidate.id === groupId);
     if (!user || !group || !canManageGroup(user, group)) {
-      return () => undefined; // as the row level security, it sees nothing of the group
+      // As the row level security, it sees nothing of the group
+      return { ready: Promise.resolve(), stop: () => undefined };
     }
-    return this.db.onChange((tables, previous) => {
+    const stop = this.db.onChange((tables, previous) => {
       const assignmentIds = new Set(
         tables.assignments.filter((a) => a.groupId === groupId).map((a) => a.id),
       );
@@ -149,6 +151,8 @@ export class MockLiveService extends LiveService {
         }
       }
     });
+    // MockDb tells every change from the start: nothing to wait for
+    return { ready: Promise.resolve(), stop };
   }
 }
 

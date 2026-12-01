@@ -89,56 +89,61 @@
     >
   </p>
 }
-<!-- CodeMirror comes in a chunk of its own, downloaded when the zone shows (4.7) -->
-@defer (on viewport; prefetch on idle) {
-  <!-- A new editor for each attempt and when it becomes read only: it starts with its code and
-       a clean undo history, so it needs no effect to follow outside changes (D-029) -->
-  @if (editor(); as current) {
-    @if (!store.editable()) {
-      <app-code-editor
-        class="min-h-24 flex-1"
-        [appGuideAnchor]="anchors.editor"
-        [initialCode]="current.code"
-        [label]="editorLabel"
-        [language]="current.language"
-        [readonly]="true"
-      />
+<!-- The room of the editor, whatever the @defer holds at each moment: when it swaps the placeholder
+     for the editor, it renders its @if one change detection later, and for that moment the zone had
+     nothing to grow and «Entregar» jumped up (7.2e) -->
+<div class="flex min-h-24 flex-1 flex-col">
+  <!-- CodeMirror comes in a chunk of its own, downloaded when the zone shows (4.7) -->
+  @defer (on viewport; prefetch on idle) {
+    <!-- A new editor for each attempt and when it becomes read only: it starts with its code and
+         a clean undo history, so it needs no effect to follow outside changes (D-029) -->
+    @if (editor(); as current) {
+      @if (!store.editable()) {
+        <app-code-editor
+          class="min-h-24 flex-1"
+          [appGuideAnchor]="anchors.editor"
+          [initialCode]="current.code"
+          [label]="editorLabel"
+          [language]="current.language"
+          [readonly]="true"
+        />
+      } @else {
+        <app-code-editor
+          #editableEditor
+          class="min-h-24 flex-1"
+          [appGuideAnchor]="anchors.editor"
+          [initialCode]="current.code"
+          [label]="editorLabel"
+          [language]="current.language"
+          [placeholder]="current.placeholder"
+          [marks]="tutor.marks()"
+          (codeChange)="updateCode($event)"
+          (pasted)="signals.pasted($event)"
+          (runShortcut)="store.run()"
+        />
+      }
     } @else {
-      <app-code-editor
-        #editableEditor
-        class="min-h-24 flex-1"
-        [appGuideAnchor]="anchors.editor"
-        [initialCode]="current.code"
-        [label]="editorLabel"
-        [language]="current.language"
-        [placeholder]="current.placeholder"
-        [marks]="tutor.marks()"
-        (codeChange)="updateCode($event)"
-        (pasted)="signals.pasted($event)"
-        (runShortcut)="store.run()"
-      />
+      <ng-container [ngTemplateOutlet]="editorSkeleton" />
     }
-  } @else {
+  } @placeholder {
+    <!-- Same room as the editor, so nothing jumps when it arrives -->
+    <div class="min-h-0 flex-1 rounded-lg border border-outline-variant"></div>
+  } @loading (after 300ms; minimum 500ms) {
     <ng-container [ngTemplateOutlet]="editorSkeleton" />
+  } @error {
+    <div
+      role="alert"
+      class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-outline-variant p-6 text-center"
+    >
+      <p class="text-body-medium" i18n="@@workspace.editorError">
+        No se ha podido cargar el editor. Comprueba la conexión y recarga la página.
+      </p>
+      <button matButton="tonal" type="button" (click)="reloadPage()" i18n="@@workspace.reload">
+        Recargar
+      </button>
+    </div>
   }
-} @placeholder {
-  <!-- Same room as the editor, so nothing jumps when it arrives -->
-  <div class="min-h-0 flex-1 rounded-lg border border-outline-variant"></div>
-} @loading (after 300ms; minimum 500ms) {
-  <ng-container [ngTemplateOutlet]="editorSkeleton" />
-} @error {
-  <div
-    role="alert"
-    class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-outline-variant p-6 text-center"
-  >
-    <p class="text-body-medium" i18n="@@workspace.editorError">
-      No se ha podido cargar el editor. Comprueba la conexión y recarga la página.
-    </p>
-    <button matButton="tonal" type="button" (click)="reloadPage()" i18n="@@workspace.reload">
-      Recargar
-    </button>
-  </div>
-}
+</div>
 @if (store.attempt(); as attempt) {
   @if (store.readonly()) {
     <!-- Takes the focus once submitted, as the buttons that had it are gone -->
@@ -181,6 +186,19 @@
       </div>
     </div>
   } @else {
+    @if (store.editable() && store.codeTooLong()) {
+      <!-- The server takes no more (2.10): nothing is sent until it is shorter, nothing is lost -->
+      <p
+        role="alert"
+        class="flex items-center gap-2 rounded-lg bg-error-container px-3 py-2 text-body-small text-on-error-container"
+      >
+        <mat-icon class="shrink-0">error</mat-icon>
+        <span i18n="@@workspace.codeTooLong"
+          >Tu código tiene {{ attempt.currentCode.length | number }} caracteres y el máximo es
+          {{ maxCodeLength | number }}: acórtalo para poder guardarlo y ejecutarlo.</span
+        >
+      </p>
+    }
     <!-- disabledInteractive: a button that gets disabled keeps the focus and says why -->
     <div class="flex flex-wrap items-center gap-2">
       <button
@@ -230,7 +248,7 @@
     <p class="min-w-48 flex-1 text-body-medium">{{ message }}</p>
     @if (actionSessionExpired()) {
       <app-sign-in-again />
-    } @else {
+    } @else if (actionRetryable()) {
       <app-retry-button [error]="store.actionError()?.error" (retry)="retryAction()" />
     }
   </div>

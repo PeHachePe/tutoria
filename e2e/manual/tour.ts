@@ -25,8 +25,8 @@ export class NotPossibleYet extends Error {
 }
 
 /** The globe of driver.js, and the attribute with the piece of its step (GUIDE_STEP_ATTRIBUTE). */
-const GLOBE = '.driver-popover';
-const STEP_ATTRIBUTE = 'data-guide-step';
+export const GLOBE = '.driver-popover';
+export const STEP_ATTRIBUTE = 'data-guide-step';
 /** A tour never has as many steps: past them, it is going round in circles. */
 const MAX_STEPS = 40;
 /** A piece of the next page has 8 s to show (TourRunner): a little more, before giving up. */
@@ -36,24 +36,27 @@ const PADDING = 32;
 const MIN_WIDTH = 880;
 const MIN_HEIGHT = 520;
 
+/** The texts of a globe, as the user reads them. */
+export type GlobeTexts = Omit<ManualStep, 'image'>;
+
 /**
- * Follows the tour that has just started until it ends: on each globe it reads its texts, takes a
- * screenshot and does what the user would, «Siguiente» or the action of the step on its piece.
+ * Follows the tour that has just started until it ends: on each globe it reads its texts, lets
+ * `onGlobe` look at it (the manual takes its screenshot) and does what the user would, «Siguiente»
+ * or the action of the step on its piece.
  */
 export async function followTour(
   page: Page,
-  screenshot: (index: number) => string,
-): Promise<ManualStep[]> {
-  const steps: ManualStep[] = [];
+  onGlobe?: (texts: GlobeTexts, index: number) => Promise<void>,
+): Promise<GlobeTexts[]> {
+  const steps: GlobeTexts[] = [];
   let last: string | null = null;
   for (let index = 1; index <= MAX_STEPS; index++) {
     const shown = await nextGlobe(page, last);
     if (shown === null) return steps;
     const globe = page.locator(GLOBE);
-    const step = await readGlobe(globe);
-    const image = screenshot(index);
-    await capture(page, image);
-    steps.push({ ...step, image });
+    const texts = await readGlobe(globe);
+    await onGlobe?.(texts, index);
+    steps.push(texts);
     last = shown;
     await act(page, globe);
   }
@@ -64,7 +67,7 @@ export async function followTour(
  * Waits for a globe other than the last one, drawn and in place; null once the tour is over. The
  * first one comes once the panel closes and driver.js is downloaded.
  */
-async function nextGlobe(page: Page, last: string | null): Promise<string | null> {
+export async function nextGlobe(page: Page, last: string | null): Promise<string | null> {
   const handle = await page.waitForFunction(
     ({ globeSelector, last }) => {
       const globe = document.querySelector<HTMLElement>(globeSelector);
@@ -87,7 +90,7 @@ async function nextGlobe(page: Page, last: string | null): Promise<string | null
   return shown === 'ended' ? null : shown;
 }
 
-async function readGlobe(globe: Locator): Promise<Omit<ManualStep, 'image'>> {
+export async function readGlobe(globe: Locator): Promise<GlobeTexts> {
   return globe.evaluate((element) => {
     const text = (selector: string) => {
       const part = element.querySelector(selector)?.cloneNode(true) as Element | undefined;
@@ -110,7 +113,7 @@ async function readGlobe(globe: Locator): Promise<Omit<ManualStep, 'image'>> {
  * What the user does on a globe: turn on a switch it offers, «Siguiente» (or «Terminar»), or the
  * action of its step on the piece; a globe that only says why the action is not possible yet ends.
  */
-async function act(page: Page, globe: Locator): Promise<void> {
+export async function act(page: Page, globe: Locator): Promise<void> {
   const next = globe.locator('.driver-popover-next-btn');
   if (await next.isVisible()) {
     // The switch of the voice: on, the next steps show its choices
@@ -134,7 +137,7 @@ async function act(page: Page, globe: Locator): Promise<void> {
  * A screenshot of the piece and its globe, with some of the screen around: the dark layer says
  * what is lit. As big as the viewport at most.
  */
-async function capture(page: Page, path: string): Promise<void> {
+export async function captureGlobe(page: Page, path: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   // Laid out first: the globe is placed once the piece is in view
   await page.evaluate(

@@ -2,7 +2,7 @@
 
 <div class="flex h-dvh flex-col">
   <header>
-    <mat-toolbar class="gap-2">
+    <mat-toolbar class="gap-1 sm:gap-2">
       <button
         matIconButton
         type="button"
@@ -81,7 +81,10 @@
       </mat-nav-list>
     </mat-sidenav>
 
-    <mat-sidenav-content>
+    <!-- What scrolls into view with Tab stays clear of the bars that float over the content: the
+         one of «Guardar los cambios» at the foot of the exercise form, and the one of choosing
+         blocks at the top (WCAG 2.4.11, 7.1d) -->
+    <mat-sidenav-content class="scroll-pt-20 scroll-pb-28">
       <main
         id="contenido"
         tabindex="-1"

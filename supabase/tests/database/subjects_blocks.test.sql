@@ -14,6 +14,10 @@ begin
 end;
 $$;
 
+-- The exam of the seed opens on a fixed day (...022, 23/11/2026): it stays closed whatever the date
+update class_block set opens_at = now() + interval '1 week'
+where id = 'a0000000-0000-4000-8000-000000000022';
+
 -- Every subject of the seed, to compare with what a student reads
 create temp table seed_subjects as select id from subject;
 grant select on seed_subjects to authenticated;

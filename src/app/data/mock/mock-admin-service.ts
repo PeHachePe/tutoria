@@ -112,7 +112,7 @@ export class MockAdminService extends AdminService {
         else created.push(this.addAccount(name, address, 'student', password));
       });
       return { created, existing, failed: [] };
-    });
+    }, 'createStudents');
   }
 
   private hasAccount(address: string): boolean {

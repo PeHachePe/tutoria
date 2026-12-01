@@ -18,6 +18,7 @@ import type { ClassSubject, ManagedGroup, UserRef } from '../../data/group-servi
 import { subjectName } from '../../data/localized-text';
 import { groupActionMessage } from './group-action-message';
 import { type GroupFormModel, groupSchema, teacherChoices, toGroupFormModel } from './group-form';
+import { focusFirstError } from '../../shared/focus-first-error';
 
 /** The group to edit and what the dialog needs. */
 export interface GroupDialogData {
@@ -132,6 +133,7 @@ export class GroupDialog {
     groupSchema(this.data.classSubjects, this.data.managed.group.subjectId),
     {
       submission: {
+        onInvalid: focusFirstError,
         action: async (field) => {
           this.failure.set(null);
           try {

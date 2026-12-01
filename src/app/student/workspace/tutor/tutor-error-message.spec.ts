@@ -17,6 +17,9 @@ describe('tutorErrorMessage', () => {
     expect(tutorErrorMessage(new DataError('unavailable'))).toBe(
       'El tutor no ha podido responder. Ahora mismo no está disponible: inténtalo más tarde.',
     );
+    expect(tutorErrorMessage(new DataError('forbidden'))).toBe(
+      'El tutor no ha podido responder. Este ejercicio ya no está abierto: pregunta a tu docente.',
+    );
     expect(tutorErrorMessage(new Error('boom'))).toBe(
       'El tutor no ha podido responder. Inténtalo de nuevo.',
     );

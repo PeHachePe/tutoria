@@ -9,7 +9,7 @@ import { testEvents as e } from '../../data/process-event-testing';
 import type { LiveSnapshot } from '../../data/live-service';
 import { LIVE_ACTIVITY_MINUTES } from './activity-by-minute';
 import { testInteraction } from './live-testing';
-import { LIVE_CLOCK_MS, LiveStore, pickSelection } from './live-store';
+import { LIVE_CLOCK_MS, LIVE_LISTEN_TIMEOUT_MS, LiveStore, pickSelection } from './live-store';
 import {
   ago,
   BLOCK_EXERCISES,
@@ -143,6 +143,112 @@ describe('LiveStore', () => {
     const store = await create();
 
     expect(store.rows()[1].attempt?.id).toBe('a1');
+  });
+
+  it('reads the snapshot only once the watch is ready, so no change falls in between', async () => {
+    let ready!: () => void;
+    service.ready = () => new Promise((resolve) => (ready = resolve));
+
+    const store = TestBed.inject(LiveStore);
+    // Not settle(): the app is not stable while the store waits
+    await vi.waitFor(() => expect(service.listener).not.toBeNull());
+    expect(service.snapshotCalls).toEqual([]);
+
+    ready();
+    await settle();
+    expect(service.snapshotCalls).toEqual(['g1/todos', 'g1/b2']);
+    expect(store.selection()?.blockId).toBe('b2');
+  });
+
+  describe('listening()', () => {
+    it('resolves once the watch of the group is ready, before the snapshot', async () => {
+      let ready!: () => void;
+      service.ready = () => new Promise((resolve) => (ready = resolve));
+      const store = TestBed.inject(LiveStore);
+      await vi.waitFor(() => expect(service.listener).not.toBeNull());
+      const heard = vi.fn();
+
+      void store.listening('g1').then(heard);
+      await Promise.resolve();
+      expect(heard).not.toHaveBeenCalled();
+
+      ready();
+      await vi.waitFor(() => expect(heard).toHaveBeenCalled());
+    });
+
+    it('resolves at once when it already listens to the group', async () => {
+      const store = await create();
+
+      await expect(store.listening('g1')).resolves.toBeUndefined();
+    });
+
+    it('waits for the group the URL is about to follow, not the one it hears now', async () => {
+      const readies: (() => void)[] = [];
+      service.ready = () => new Promise((resolve) => readies.push(resolve));
+      const store = TestBed.inject(LiveStore);
+      await vi.waitFor(() => expect(readies).toHaveLength(1));
+      const heard = vi.fn();
+      void store.listening('g2').then(heard);
+
+      readies[0]();
+      await vi.waitFor(() => expect(service.snapshotCalls).not.toEqual([]));
+      expect(heard).not.toHaveBeenCalled();
+
+      await open({ [TEACHER_PARAMS.group]: 'g2' });
+      await vi.waitFor(() => expect(readies).toHaveLength(2));
+      readies[1]();
+      await vi.waitFor(() => expect(heard).toHaveBeenCalled());
+    });
+
+    it('does not take a watch left behind for the one of the URL', async () => {
+      const readies: (() => void)[] = [];
+      service.ready = () => new Promise((resolve) => readies.push(resolve));
+      const store = TestBed.inject(LiveStore);
+      await vi.waitFor(() => expect(readies).toHaveLength(1));
+      await open({ [TEACHER_PARAMS.group]: 'g2' });
+      await vi.waitFor(() => expect(readies).toHaveLength(2));
+      const heard = vi.fn();
+      void store.listening('g1').then(heard);
+
+      // The watch of g1 gets ready once the store already follows g2: it hears nothing of g1
+      readies[0]();
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(heard).not.toHaveBeenCalled();
+    });
+
+    it('does not wait for a group it will never watch, as one of another year', async () => {
+      const store = await create();
+
+      await expect(store.listening('past')).resolves.toBeUndefined();
+    });
+
+    it('stops waiting for a group it will never watch once its groups arrive', async () => {
+      let groups!: (value: typeof GROUPS) => void;
+      service.groups = () => new Promise((resolve) => (groups = resolve));
+      const store = TestBed.inject(LiveStore);
+      const heard = vi.fn();
+      void store.listening('past').then(heard);
+      await vi.waitFor(() => expect(service.listGroups).toHaveBeenCalled());
+
+      groups(GROUPS);
+      await settle();
+
+      expect(heard).toHaveBeenCalled();
+    });
+
+    it('stops waiting after a while if the group is never heard, as when the groups fail', async () => {
+      service.groups = () => Promise.reject(new DataError('network'));
+      const store = await create();
+      // Only now: Angular's scheduler, which settle() waits for, uses setTimeout too
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout'] });
+      const heard = vi.fn();
+
+      void store.listening('g1').then(heard);
+      await vi.advanceTimersByTimeAsync(LIVE_LISTEN_TIMEOUT_MS - 1);
+      expect(heard).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(heard).toHaveBeenCalled();
+    });
   });
 
   it('ignores the changes of a previous selection and stops watching it', async () => {
