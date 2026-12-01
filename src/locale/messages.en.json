@@ -845,6 +845,7 @@
     "blocks.exercise.show": "Show «{$title}» to the students",
     "blocks.exercise.hide": "Hide «{$title}» from the students",
     "blocks.failed": "It could not be saved. Try again.",
+    "blocks.orderChanged": "The order had already changed in another tab or on another computer. Here is the current one.",
     "dueDate.title": "Due date",
     "dueDate.day": "Day",
     "dueDate.time": "Time",

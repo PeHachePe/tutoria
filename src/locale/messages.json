@@ -1595,6 +1595,7 @@
     "blocks.exercise.show": "Mostrar «{$title}» a los alumnos",
     "blocks.exercise.hide": "Ocultar «{$title}» a los alumnos",
     "blocks.failed": "No se ha podido guardar. Inténtalo de nuevo.",
+    "blocks.orderChanged": "El orden ya había cambiado en otra pestaña o en otro equipo. Aquí tienes el actual.",
     "copyBlocks.title": "Copiar bloques en {$INTERPOLATION}",
     "copyBlocks.intro": "{VAR_PLURAL, plural, =0 {Con sus ejercicios, su orden y su visibilidad, como los primeros de este grupo.} =1 {Con sus ejercicios, su orden y su visibilidad, después del bloque que ya tiene.} other {Con sus ejercicios, su orden y su visibilidad, después de los {INTERPOLATION}\n                bloques que ya tiene.\n              }}",
     "copyBlocks.source": "Copiar de",

@@ -845,6 +845,7 @@
     "blocks.exercise.show": "Mostrar «{$title}» als alumnes",
     "blocks.exercise.hide": "Amagar «{$title}» als alumnes",
     "blocks.failed": "No s’ha pogut desar. Torna-ho a provar.",
+    "blocks.orderChanged": "L’ordre ja havia canviat en una altra pestanya o en un altre equip. Aquí tens l’actual.",
     "dueDate.title": "Data de lliurament",
     "dueDate.day": "Dia",
     "dueDate.time": "Hora",

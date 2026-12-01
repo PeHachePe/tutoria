@@ -26,6 +26,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth-store';
 import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
+import { DataError } from '../../data/data-error';
 import { LONG_SNACK_BAR_DURATION_MS } from '../../core/snack-bar-defaults';
 import { prefersReducedMotion } from '../../shared/reduced-motion';
 import { LanguageService } from '../../core/i18n/language-service';
@@ -72,7 +73,8 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
  * even once started (4.3d). Only what nobody started can be deleted: their attempts keep it, and
  * hiding is the way to take it out of sight. The blocks of a closed class are read only (5.2f): what
  * its students had that year, to look at and to copy into another group. «Seleccionar» deletes
- * several blocks nobody started at once, and a copy is undone (5.2f).
+ * several blocks nobody started at once, and a copy is undone (5.2f). A new order says which one it
+ * starts from, so another tab or teacher never overwrites one without knowing (D-111).
  */
 @Component({
   selector: 'app-blocks-page',
@@ -104,6 +106,11 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
     GroupPicker,
   ],
   templateUrl: './blocks-page.html',
+  host: {
+    // Back to a tab that was hidden: the blocks may have changed in another tab or another computer
+    // meanwhile, and its order would start from an old one (D-111)
+    '(document:visibilitychange)': 'readAgainIfShown()',
+  },
 })
 export class BlocksPage {
   protected readonly anchors = GUIDE_ANCHORS;
@@ -468,10 +475,11 @@ export class BlocksPage {
       await this.service.reorderBlocks(
         group.id,
         moved.map((entry) => entry.block.id),
+        blocks.map((entry) => entry.block.id),
       );
-    } catch {
+    } catch (error) {
       this.blocks.set(blocks);
-      this.failed();
+      this.orderFailed(error);
     }
   }
 
@@ -565,10 +573,11 @@ export class BlocksPage {
       await this.service.reorderAssignments(
         planned.block.id,
         moved.map((entry) => entry.assignment.id),
+        entries.map((entry) => entry.assignment.id),
       );
-    } catch {
+    } catch (error) {
       this.updateAssignments(planned.block.id, () => entries);
-      this.failed();
+      this.orderFailed(error);
     }
   }
 
@@ -728,7 +737,10 @@ export class BlocksPage {
           : created;
       const ids = order.map((id) => (id === entry.assignment.id ? assignment.id : id));
       let restored: readonly PlannedAssignment[] = [];
+      // As the server has them now: the exercise back, after the others
+      let saved: readonly string[] = [];
       this.updateAssignments(blockId, (entries) => {
+        saved = [...entries.map((other) => other.assignment.id), assignment.id];
         restored = [...entries, { ...entry, assignment }].sort(
           (a, b) => ids.indexOf(a.assignment.id) - ids.indexOf(b.assignment.id),
         );
@@ -737,10 +749,11 @@ export class BlocksPage {
       await this.service.reorderAssignments(
         blockId,
         restored.map((other) => other.assignment.id),
+        saved,
       );
-    } catch {
-      this.failed();
-      this.blocks.reload();
+    } catch (error) {
+      // Whatever was saved of it, the page shows what the server has
+      this.orderFailed(error, true);
     }
   }
 
@@ -862,6 +875,28 @@ export class BlocksPage {
 
   private failed(): void {
     this.snackBar.open($localize`:@@blocks.failed:No se ha podido guardar. Inténtalo de nuevo.`);
+  }
+
+  /**
+   * A new order that could not be saved. If it started from an old one, another tab or teacher
+   * changed it meanwhile (D-111): the page shows the saved one and says so; otherwise, as any write,
+   * reloading only if asked.
+   */
+  private orderFailed(error: unknown, reload = false): void {
+    const conflict = error instanceof DataError && error.kind === 'conflict';
+    if (conflict) {
+      this.snackBar.open(
+        $localize`:@@blocks.orderChanged:El orden ya había cambiado en otra pestaña o en otro equipo. Aquí tienes el actual.`,
+      );
+    } else {
+      this.failed();
+    }
+    if (conflict || reload) this.blocks.reload();
+  }
+
+  /** The tab is shown again: what it shows may be old (D-111). */
+  protected readAgainIfShown(): void {
+    if (this.document.visibilityState === 'visible') this.blocks.reload();
   }
 }
 

@@ -44,6 +44,13 @@ function blockIdsOf(groupId: string): string[] {
     .map((block) => block.id);
 }
 
+function assignmentIdsOf(blockId: string): string[] {
+  return SEED.assignments
+    .filter((assignment) => assignment.blockId === blockId)
+    .sort((a, b) => a.position - b.position)
+    .map((assignment) => assignment.id);
+}
+
 describe('MockBlockService', () => {
   let service: MockBlockService;
   let db: MockDb;
@@ -174,7 +181,7 @@ describe('MockBlockService', () => {
     it('reorders the blocks of the group', async () => {
       const reversed = blockIdsOf(DAW_GROUP_ID).reverse();
 
-      await service.reorderBlocks(DAW_GROUP_ID, reversed);
+      await service.reorderBlocks(DAW_GROUP_ID, reversed, blockIdsOf(DAW_GROUP_ID));
 
       const blocks = await service.listBlocks(DAW_GROUP_ID);
       expect(blocks.map((entry) => entry.block.id)).toEqual(reversed);
@@ -184,12 +191,25 @@ describe('MockBlockService', () => {
     it('rejects an order without every block of the group once', async () => {
       const ids = blockIdsOf(DAW_GROUP_ID);
 
-      await expect(service.reorderBlocks(DAW_GROUP_ID, ids.slice(1))).rejects.toMatchObject({
+      await expect(service.reorderBlocks(DAW_GROUP_ID, ids.slice(1), ids)).rejects.toMatchObject({
         kind: 'invalid',
       });
       await expect(
-        service.reorderBlocks(DAW_GROUP_ID, [ids[0], ...ids.slice(0, -1)]),
+        service.reorderBlocks(DAW_GROUP_ID, [ids[0], ...ids.slice(0, -1)], ids),
       ).rejects.toMatchObject({ kind: 'invalid' });
+    });
+
+    it('refuses an order made from one that is no longer the saved one (7.2e)', async () => {
+      const opened = blockIdsOf(DAW_GROUP_ID);
+      const reversed = [...opened].reverse();
+      await service.reorderBlocks(DAW_GROUP_ID, reversed, opened);
+
+      // Another tab, opened before, with the order it read
+      await expect(
+        service.reorderBlocks(DAW_GROUP_ID, [opened[1], opened[0], ...opened.slice(2)], opened),
+      ).rejects.toMatchObject({ kind: 'conflict' });
+      const blocks = await service.listBlocks(DAW_GROUP_ID);
+      expect(blocks.map((entry) => entry.block.id)).toEqual(reversed);
     });
 
     it("does not touch the blocks of another teacher's group", async () => {
@@ -203,7 +223,7 @@ describe('MockBlockService', () => {
       });
       await expect(service.removeBlock(FREE_BLOCK)).rejects.toMatchObject({ kind: 'not_found' });
       await expect(
-        service.reorderBlocks(DAW_GROUP_ID, blockIdsOf(DAW_GROUP_ID)),
+        service.reorderBlocks(DAW_GROUP_ID, blockIdsOf(DAW_GROUP_ID), blockIdsOf(DAW_GROUP_ID)),
       ).rejects.toMatchObject({ kind: 'not_found' });
     });
   });
@@ -270,14 +290,24 @@ describe('MockBlockService', () => {
     it('reorders the exercises of a block', async () => {
       const ids = [blockAssignmentId(DAW_HIDDEN_BLOCK, 8), blockAssignmentId(DAW_HIDDEN_BLOCK, 5)];
 
-      await service.reorderAssignments(FREE_BLOCK, ids);
+      await service.reorderAssignments(FREE_BLOCK, ids, assignmentIdsOf(FREE_BLOCK));
 
       const blocks = await service.listBlocks(DAW_GROUP_ID);
       const block = blocks.find((entry) => entry.block.id === FREE_BLOCK);
       expect(block?.assignments.map((entry) => entry.assignment.id)).toEqual(ids);
       expect(block?.assignments.map((entry) => entry.assignment.position)).toEqual([1, 2]);
-      await expect(service.reorderAssignments(FREE_BLOCK, [ids[0]])).rejects.toMatchObject({
+      await expect(service.reorderAssignments(FREE_BLOCK, [ids[0]], ids)).rejects.toMatchObject({
         kind: 'invalid',
+      });
+    });
+
+    it('refuses an order of exercises made from one that is no longer the saved one', async () => {
+      const opened = assignmentIdsOf(FREE_BLOCK);
+      const reversed = [...opened].reverse();
+      await service.reorderAssignments(FREE_BLOCK, reversed, opened);
+
+      await expect(service.reorderAssignments(FREE_BLOCK, opened, opened)).rejects.toMatchObject({
+        kind: 'conflict',
       });
     });
 
@@ -341,7 +371,7 @@ describe('MockBlockService', () => {
         kind: 'not_found',
       });
       await expect(service.unassign(id)).rejects.toMatchObject({ kind: 'not_found' });
-      await expect(service.reorderAssignments(FREE_BLOCK, [id])).rejects.toMatchObject({
+      await expect(service.reorderAssignments(FREE_BLOCK, [id], [id])).rejects.toMatchObject({
         kind: 'not_found',
       });
       await expect(service.moveAssignment(id, STARTED_BLOCK, 1)).rejects.toMatchObject({
@@ -384,7 +414,11 @@ describe('MockBlockService', () => {
       await expect(service.removeBlock(FREE_BLOCK)).rejects.toMatchObject({ kind: 'invalid' });
       await expect(service.removeBlocks([FREE_BLOCK])).resolves.toBe(0);
       await expect(
-        service.reorderBlocks(DAW_GROUP_ID, blockIdsOf(DAW_GROUP_ID).reverse()),
+        service.reorderBlocks(
+          DAW_GROUP_ID,
+          blockIdsOf(DAW_GROUP_ID).reverse(),
+          blockIdsOf(DAW_GROUP_ID),
+        ),
       ).rejects.toMatchObject({ kind: 'forbidden' });
       await expect(service.assign(FREE_BLOCK, [exerciseId(1)])).rejects.toMatchObject({
         kind: 'forbidden',
@@ -394,7 +428,11 @@ describe('MockBlockService', () => {
       });
       await expect(service.unassign(free)).rejects.toMatchObject({ kind: 'invalid' });
       await expect(
-        service.reorderAssignments(FREE_BLOCK, [free, blockAssignmentId(DAW_HIDDEN_BLOCK, 8)]),
+        service.reorderAssignments(
+          FREE_BLOCK,
+          [free, blockAssignmentId(DAW_HIDDEN_BLOCK, 8)],
+          assignmentIdsOf(FREE_BLOCK),
+        ),
       ).rejects.toMatchObject({ kind: 'forbidden' });
       await expect(service.moveAssignment(assignment, second, 1)).rejects.toMatchObject({
         kind: 'forbidden',

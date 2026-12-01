@@ -214,15 +214,27 @@ describe('SupabaseBlockService', () => {
     expect(server.requests[0].params.get('id')).toBe('in.(block-1,block-2)');
   });
 
-  it('reorders the blocks of a group', async () => {
+  it('reorders the blocks of a group, from the order it read', async () => {
     server.on('POST', '/rest/v1/rpc/reorder_blocks', { status: 204 });
 
-    await service.reorderBlocks('daw', ['block-2', 'block-1']);
+    await service.reorderBlocks('daw', ['block-2', 'block-1'], ['block-1', 'block-2']);
 
     expect(server.requests[0].body).toEqual({
       target_group_id: 'daw',
       block_ids: ['block-2', 'block-1'],
+      previous_ids: ['block-1', 'block-2'],
     });
+  });
+
+  it('says so when the order read is no longer the saved one (7.2e)', async () => {
+    server.on('POST', '/rest/v1/rpc/reorder_blocks', {
+      status: 500,
+      body: { code: '40001', message: 'The order of the blocks changed since it was read' },
+    });
+
+    await expect(
+      service.reorderBlocks('daw', ['block-2', 'block-1'], ['block-1', 'block-2']),
+    ).rejects.toMatchObject({ kind: 'conflict' });
   });
 
   it('rejects an order without every block', async () => {
@@ -231,7 +243,7 @@ describe('SupabaseBlockService', () => {
       body: { code: '22023', message: 'The new order must have every block of the group once' },
     });
 
-    await expect(service.reorderBlocks('daw', ['block-1'])).rejects.toMatchObject({
+    await expect(service.reorderBlocks('daw', ['block-1'], ['block-1'])).rejects.toMatchObject({
       kind: 'invalid',
     });
   });
@@ -273,11 +285,12 @@ describe('SupabaseBlockService', () => {
   it('reorders the exercises of a block', async () => {
     server.on('POST', '/rest/v1/rpc/reorder_assignments', { status: 204 });
 
-    await service.reorderAssignments('block-1', ['a-2', 'a-1']);
+    await service.reorderAssignments('block-1', ['a-2', 'a-1'], ['a-1', 'a-2']);
 
     expect(server.requests[0].body).toEqual({
       target_block_id: 'block-1',
       assignment_ids: ['a-2', 'a-1'],
+      previous_ids: ['a-1', 'a-2'],
     });
   });
 
