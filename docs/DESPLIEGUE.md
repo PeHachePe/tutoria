@@ -127,22 +127,33 @@ Cada cambio en las funciones necesita otro `functions deploy --remote`: el push 
 
 ## 7 · Datos y cuentas · tú
 
+Desde el 7.2d (D-110), el mismo paso carga el seed la primera vez y, cada vez que se repite, devuelve la nube a la semilla antes de una demo. Va después de las migraciones (3), porque vacía todas las tablas que haya en `public`.
+
 ```bash
-npm run seed -- --cloud
+npm run seed -- --cloud --demo-day 2026-12-03
 ```
 
 ```bash
 npx supabase db query --remote -f tmp/cloud/seed.sql
 ```
 
-El primero escribe en `tmp/cloud/` (ignorado por git) el mismo contenido e historial que el seed local, con una contraseña aleatoria de 24 caracteres para cada cuenta, y `accounts.csv` con todas. El segundo lo carga en la nube.
+El primero escribe en `tmp/cloud/` (ignorado por git) el `seed.sql` y `accounts.csv`. El segundo lo carga en la nube, y la CLI pide confirmación.
 
-1. Guarda en tu gestor las cuentas que vas a usar: la administración (`admin@tutoria.test`), la docente Marta (`marta.ibanez@tutoria.test`), cuatro estudiantes con historial (Lucía, Hugo, Aya y Daniel) y Lucas (`lucas.ortiz@tutoria.test`), sin historial, para el smoke del paso 9.
-2. Borra la carpeta: `rm -rf tmp/cloud` en macOS o `Remove-Item -Recurse tmp/cloud` en Windows.
+- **Las fechas**, desplazadas por semanas enteras hasta el día de la demo (`--demo-day`; sin él, hoy). Los datos describen el miércoles 11/11/2026 (`SEED_DAY`, en `fixtures/seed.ts`): el tema 4 venció el viernes anterior, las siguientes entregas caen la semana siguiente y el examen aún no ha llegado. El script mueve ese día al último miércoles que no pase de la demo y dice cuántas semanas ha desplazado. Usa la hora de Madrid, así que las 23:59 siguen siendo las 23:59 aunque cambie la hora, y se niega si la demo cae en otro curso.
+- **Lo que se borra:** todas las tablas de `public` menos `app_setting`, y las cuentas que no son del seed, que son las creadas durante la demo. El ajuste `ai_provider` se conserva, para que el modelo de pago del día de la demo no se pierda al reiniciar.
+- **Las contraseñas se conservan.** La primera vez que ve cada cuenta, guarda una copia de su contraseña cifrada en `demo.seed_password`, un esquema al que no llega la API. En cada reinicio la restaura, así que si en la demo se cambia la contraseña de alguien, vuelve a valer la de tu gestor.
+- **Las cuentas que faltan** se crean con una contraseña aleatoria de 24 caracteres. `accounts.csv` trae una para cada cuenta que puede entrar, pero solo valen las de las cuentas que el SQL ha creado. El script deja escrita la consulta que las lista, que es de solo lectura y no pide confirmación:
 
-Las contraseñas solo están en `accounts.csv`, no salen en la terminal. Si se borra la carpeta antes de cargar el seed o de guardar las contraseñas, no pasa nada mientras la base siga vacía: se genera de nuevo, con contraseñas nuevas (las anteriores ya no valen). La CLI pide confirmación para cualquier SQL contra la nube, también para una consulta que solo lee.
+  ```bash
+  npx supabase db query --remote --read-only "select users.email from demo.seed_password copy join auth.users on users.id = copy.user_id where copy.created_batch = '…' and users.banned_until is null order by users.email"
+  ```
 
-✅ 34 cuentas en `auth.users` y en `app_user`, todas con contraseña; 42 ejercicios, 209 intentos del historial y el ajuste `ai_provider`. Y dos comprobaciones de seguridad contra la API de autenticación: la contraseña de prueba del repositorio (`tutoria`) da `invalid_credentials`, y un registro nuevo, `signup_disabled`.
+1. Guarda en tu gestor las contraseñas de esas cuentas. Las que ya tenías siguen valiendo. Para la demo hacen falta la administración (`admin@tutoria.test`), la docente Marta (`marta.ibanez@tutoria.test`), cuatro estudiantes con historial (Lucía, Hugo, Aya y Daniel) y Lucas (`lucas.ortiz@tutoria.test`), sin historial, para el smoke del paso 9.
+2. Borra la carpeta: `rm -rf tmp/cloud` en macOS o `Remove-Item -Recurse tmp/cloud` en Windows. El script no genera otra mientras exista `accounts.csv`, para no pisar contraseñas sin guardar.
+
+Todo va en un solo bloque `do`. En local, la CLI 3 no admite un fichero de varias sentencias (falla con `cannot insert multiple commands into a prepared statement`); con una sola, el mismo fichero vale en local y en la nube, y el cambio se hace entero o no se hace. La ayuda guiada vuelve a dar la bienvenida a todas las cuentas, porque la semilla la tiene sin ver: antes de grabar, entra una vez con cada cuenta que vayas a usar.
+
+✅ 135 cuentas en `auth.users` y en `app_user` (59 que pueden entrar: las de este curso, también el alumnado de segundo que viene del curso pasado; el resto, de los cursos anteriores y desactivadas), 42 ejercicios, 209 intentos y el ajuste `ai_provider`. Y dos comprobaciones de seguridad contra la API de autenticación: la contraseña de prueba del repositorio (`tutoria`) da `invalid_credentials`, y un registro nuevo, `signup_disabled`.
 
 ## 8 · Vercel · tú
 
@@ -178,4 +189,5 @@ Igual en macOS y en Windows. Va contra `https://tutoria-rosy.vercel.app` con la 
 
 - **Cada fase:** `db push --remote` si hay migraciones nuevas, `functions deploy --remote` si cambian las funciones y push a `master` para el front.
 - **Pausa del plan gratuito:** Supabase pausa un proyecto gratuito tras una semana sin actividad. Se reactiva desde el panel (Restore), sin perder datos; antes de una demo, entra un rato el día anterior.
-- **El día de la demo:** cambiar a un modelo de pago es solo el ajuste `ai_provider` desde la administración, sin desplegar nada.
+- **Antes de cada demo:** el paso 7 con el día de la demo (`--demo-day`). Borra lo creado desde la última vez, deja los datos en la semana de la demo y conserva las contraseñas. Se puede repetir entre dos tomas del vídeo.
+- **El día de la demo:** cambiar a un modelo de pago es solo el ajuste `ai_provider` desde la administración, sin desplegar nada. El reinicio del paso 7 lo conserva.

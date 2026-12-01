@@ -3266,3 +3266,34 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Una tabla nueva necesita su víctima y sus cuatro líneas en la matriz, o `db:test` falla. Es lo que se buscaba.
 - La migración se publica en la nube con lo del 7.2b en el 7.2d.
 - Al pasar toda la batería salieron dos tests rotos desde hacía una semana, ajenos a la RLS. `subjects_blocks` contaba los bloques como si el examen del seed (que se abrió el 23/11) siguiera cerrado: ahora lo cierra dentro del test. `shared_classes` creaba a «Nora» con un id que el seed del 7.0b1 dio a Tomás: ahora usa otro. `check` no lanza `db:test`, porque necesita Docker, así que `CLAUDE.md` lo pide al cerrar todo paso que toque `supabase/`.
+
+## D-110 · El seed de la nube, en la semana de la demo y reiniciable sin perder las contraseñas (01/12/2026, propuesta)
+
+**Contexto:** el seed de la nube del 3.1 tenía las fechas fijas de las fixtures, y en diciembre lo que debía ir por delante ya había pasado: el examen, abierto y vencido, y todas las entregas en rojo. Además, solo servía para una base vacía. Después de una demo, o de una toma del vídeo, no había forma de volver a los datos de partida sin borrar las cuentas y repartir contraseñas nuevas. Y con la CLI 3, `db query -f` no admite en local un fichero de varias sentencias, así que no había forma de probar antes el seed de la nube.
+
+**Decisión:**
+
+- **Un día del seed:** `SEED_DAY` (miércoles 11/11/2026, en `fixtures/seed.ts`) es el día que describen los datos. `npm run seed -- --cloud --demo-day <día>` mueve todas las fechas las semanas enteras que hagan falta para que ese día caiga en el último miércoles que no pase de la demo. Al ser semanas enteras, cada fecha conserva su día de la semana, y como nunca se pasa de la demo, nada de lo que el seed tiene por delante aparece ya vencido. Se calcula en la hora de Madrid, así que las 10:00 de octubre siguen siendo las 10:00 en noviembre, y se niega si la demo cae en otro curso. Solo cambian los campos que son una fecha completa; los textos y los `jsonb` quedan igual.
+- **Un solo SQL para cargar y para reiniciar,** en un único bloque `do`: vale igual en local que en la nube, y se aplica entero o no se aplica. En cada pasada:
+  - vacía todas las tablas de `public` menos `app_setting`, buscándolas en `pg_tables`, así que también cubre las tablas futuras;
+  - borra las cuentas que no son del seed;
+  - crea las del seed que falten, con la contraseña de `accounts.csv`;
+  - devuelve a las demás su nombre, su bloqueo y su contraseña;
+  - vuelve a cargar los datos con las mismas sentencias que el seed local (`seedDataStatements`).
+- **Las contraseñas, en una copia fuera de la API:** `demo.seed_password` guarda el hash de cada cuenta del seed la primera vez que la ve (las del 3.1, las que ya estaban) y lo restaura en cada reinicio. Si en la demo se cambia una contraseña, vuelve a valer la del gestor. El esquema no tiene privilegios para `anon` ni `authenticated`.
+- **Las cuentas creadas se marcan** con la hora de generación (`created_batch`), y el script deja escrita la consulta de solo lectura que las lista: son las únicas filas de `accounts.csv` que valen. El CSV solo trae las cuentas que pueden entrar, y el script no genera otro mientras exista uno sin borrar.
+- **`ai_provider` se conserva:** el reinicio no pisa el ajuste, para no deshacer el modelo de pago del día de la demo.
+
+**Alternativas:**
+
+- **Fechas relativas a hoy en las fixtures:** arreglaría también los datos simulados (pendiente del 7.0a), pero los tests, los e2e y las capturas cuentan con fechas fijas. El desplazamiento solo se aplica en la nube; la misma función serviría en el 7.4.
+- **Mover las fechas hasta el día exacto de la demo:** cambiaría el día de la semana de cada clase y de cada entrega.
+- **Un reinicio que deja las contraseñas que haya:** no recuperaría una contraseña cambiada durante la demo, y la cuenta dejaría de valer con la del gestor.
+- **Contraseñas nuevas en cada reinicio:** habría que guardar treinta y tantas en el gestor antes de cada toma.
+- **La copia de las contraseñas en una migración:** sería un objeto del esquema de la app que la app no usa, solo para la nube. Va con el seed que lo necesita.
+
+**Consecuencias:**
+
+- La primera carga y cada reinicio son el mismo paso 7 de `DESPLIEGUE.md`, que va después de las migraciones.
+- La ayuda guiada vuelve a dar la bienvenida a todas las cuentas tras cada reinicio, porque es lo que tiene la semilla.
+- La nube tiene un esquema, `demo`, que no está en las migraciones: `db diff` contra la nube lo enseñaría.
