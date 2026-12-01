@@ -4548,6 +4548,13 @@ Se parte al empezarlo, como el 7.1, para que cada subpaso quepa en una sesión. 
 - **7.2d · Seed de demostración (≈1 h):** el seed de la nube con las fechas desplazadas por semanas enteras hasta el día de la demo, y un reinicio de la nube que vuelve a la semilla conservando las contraseñas y borra lo creado durante la demo; se publica en la nube lo del 7.2b y el 7.2c.
   - **Hecho así (D-110):** los datos describen el miércoles 11/11/2026 (`SEED_DAY`). `npm run seed -- --cloud --demo-day <día>` los mueve al último miércoles que no pasa de la demo, en hora de Madrid. Escribe un único bloque `do` que sirve para la primera carga y para cada reinicio: vacía `public` menos `app_setting`, borra las cuentas creadas en la demo, crea las del seed que falten y les devuelve su contraseña desde una copia en el esquema `demo`, fuera de la API. Se probó en local con dos pasadas y, entre ellas, una contraseña cambiada, una cuenta bloqueada, otra borrada, una nueva con sus peticiones y el modelo de IA cambiado. Al publicar se vio que a la nube también le faltaba la migración de la ayuda guiada (23/11).
 - **7.2e · Lo que el 7.1 dejó para el 7.2 (≈1,5 h):** `e2e/` con su `tsconfig` y su lint dentro de `npm run check`; el detalle del intento espera a `ready` de su grupo; Bloques abierto en dos pestañas; el salto de «Entregar» al cargar; `src/theme.scss` en parciales; la felicitación que espera también a la voz.
+  - **Hecho así (D-111, D-112 y D-113):**
+    - `tsconfig.e2e.json` con `@types/node`: `npm run check` compila `e2e/` y `playwright.config.ts` y les pasa el lint. Salieron 6 errores de tipos y 4 del lint. Uno era un fallo real: una expresión regular de `e2e/support/teacher.ts` buscaba una `s` en lugar de espacios.
+    - El detalle del intento lee el intento cuando el store ya escucha su grupo (`LiveStore.listening()`). Desde el panel basta una lectura; por un enlace directo, lee dos veces.
+    - En Bloques, cada orden nuevo envía también el orden del que parte, y el servidor rechaza con `40001` el que ya no es el guardado. Entonces la página relee los bloques y lo dice. También los relee al volver a la pestaña.
+    - El salto de «Entregar» venía del `@defer` del editor, que pinta su contenido una detección de cambios después de quitar el marcador. Ahora un contenedor guarda siempre el sitio del editor.
+    - `src/theme.scss` se reparte en ocho parciales de `src/styles/material/`, y el CSS compilado tiene las mismas reglas.
+    - La felicitación espera también a que el tutor acabe de leer en voz alta (`TutorSpeaker.quiet()`), hasta la siguiente comprobación como mucho.
 
 **7.3 · Paletas de color adicionales (si hay tiempo)**
 

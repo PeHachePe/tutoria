@@ -3297,3 +3297,64 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La primera carga y cada reinicio son el mismo paso 7 de `DESPLIEGUE.md`, que va después de las migraciones.
 - La ayuda guiada vuelve a dar la bienvenida a todas las cuentas tras cada reinicio, porque es lo que tiene la semilla.
 - La nube tiene un esquema, `demo`, que no está en las migraciones: `db diff` contra la nube lo enseñaría.
+
+## D-111 · Un orden nuevo dice de qué orden parte, y Bloques se vuelve a leer al volver a la pestaña (01/12/2026, propuesta)
+
+**Contexto:** con Bloques abierto en dos pestañas, o por dos docentes de la misma clase, cada una ordenaba sobre lo que tenía al abrir y ganaba la última que guardaba. La otra pestaña no recibía ningún aviso y seguía enseñando su orden hasta recargar (7.1b2, `PENDIENTES.md`). Las posiciones nunca se repetían, pero un orden decidido en una pestaña podía deshacerse sin que nadie lo viera. Si entretanto se había añadido o borrado un bloque, la otra pestaña solo decía «No se ha podido guardar».
+
+**Decisión:**
+
+- **En el servidor:** `reorder_blocks` y `reorder_assignments` reciben también `previous_ids`, el orden que tenía la pantalla. Si el orden guardado ya no es ese, se niegan con `40001`, que el cliente traduce como `conflict`, un tipo nuevo de `DataError`. La comprobación solo se hace si el usuario ve las filas. Así, quien no las ve sigue recibiendo `22023` y una clase cerrada `42501`, como hasta ahora (pgTAP).
+- **En la pantalla:** el orden que no se guarda por eso vuelve como estaba, la página relee los bloques del servidor y avisa: «El orden ya había cambiado en otra pestaña o en otro equipo. Aquí tienes el actual.». Cualquier otro fallo sigue diciendo «No se ha podido guardar. Inténtalo de nuevo.».
+- **Al volver a la pestaña:** cuando la pestaña vuelve a estar visible (`visibilitychange` en `host`, sin `effect()`), la página relee los bloques. Debajo de la cabecera aparece la barra fina de siempre, no el esqueleto. Con dos pestañas solo se usa una cada vez, así que casi nunca se llega a ordenar sobre un orden viejo.
+- **El servicio simulado hace lo mismo,** así que el conflicto se puede ver sin Supabase cambiando el orden en la base simulada.
+
+**Alternativas:**
+
+- **Escuchar con Realtime los cambios de `class_block` y `exercise_assignment`,** como el panel en vivo: la otra pestaña se pondría al día sola. Pero hace falta un canal, una publicación más y fusionar lo que llega con los cambios optimistas de la página. Es mucho más trabajo para un caso poco frecuente.
+- **Comprobar el orden desde el cliente antes de guardarlo:** son dos peticiones, y entre una y otra el orden puede cambiar.
+- **Bloquear las filas (`for update`) para dos guardados en el mismo instante:** con la RLS, las filas de una clase cerrada desaparecerían de la lectura y el error dejaría de ser `42501`. Dos arrastres en el mismo milisegundo no son un caso real, y la restricción única de las posiciones ya impide que se repitan.
+
+**Consecuencias:**
+
+- La firma de las dos funciones cambia (migración `reorder_from_order`). La nube la recibió en el mismo 7.2e, antes de publicar el front nuevo. Entre una cosa y otra, el front publicado no puede guardar un orden, porque envía la firma anterior.
+- «Deshacer» al quitar un ejercicio también envía el orden del que parte, el del servidor tras volver a añadirlo.
+
+## D-112 · El tema de Material, repartido en parciales por pieza (01/12/2026, propuesta)
+
+**Contexto:** `src/theme.scss` había crecido hasta 375 líneas con todo lo que toca Material: el tema y las piezas concretas (diálogos, campos, menús, menú lateral, listas, botones, barra y pestañas), una detrás de otra en el orden en que se fueron añadiendo (7.0a, `PENDIENTES.md`).
+
+**Decisión:**
+
+- **`theme.scss` se queda con lo de toda la app:** el tema y su verde de marca, los colores propios (superficies, estados, gráficos y reacciones), los tokens de los componentes que se ven igual en todas partes (tarjetas, tablas, paginador, menú lateral y barra), el alto contraste y `body`.
+- **Cada pieza que cambia Material en un sitio concreto,** en su parcial de `src/styles/material/`: `_buttons`, `_dialogs`, `_fields`, `_lists`, `_menus`, `_side-menu`, `_tabs` y `_toolbar`. `theme.scss` los carga con `@use`. La regla «solo el tema toca Material» se mantiene: los parciales son parte del tema, y ningún componente tiene estilos propios.
+- **El CSS no cambia:** el tema compilado antes y después tiene las mismas reglas con las mismas declaraciones. La única diferencia es que el bloque `html` ya no está partido en dos por la regla anidada de las pestañas, que pasa a su parcial como `html .compact-tabs` para conservar su especificidad. Ninguna regla de un parcial depende del orden de las demás.
+
+**Alternativas:**
+
+- **`meta.load-css()` en el sitio exacto de cada pieza,** para conservar también el orden del CSS: el orden no importa, y `@use` es la forma normal de cargar un parcial.
+- **Un parcial por componente de Material,** incluidos los tokens globales: el tema quedaría repartido en muchos ficheros diminutos, y lo que se aplica a toda la app dejaría de verse de un vistazo.
+
+**Consecuencias:**
+
+- Una pieza nueva que toque Material va al parcial de su componente, o a uno nuevo que se añade a los `@use` de `theme.scss`.
+
+## D-113 · La felicitación espera también a que el tutor acabe de leer en voz alta (01/12/2026, propuesta)
+
+**Contexto:** desde D-102, el logro espera a la respuesta que está llegando, pero no a la voz. Con «Leer las respuestas en voz alta», o en una llamada, el alumno podía superar la prueba que se le resistía mientras el tutor leía su última respuesta. La comprobación de esa ejecución veía al tutor hablando y la felicitación se perdía. Esperar a que la respuesta llegue tampoco bastaba: la voz empieza a leerla justo después, cuando su efecto ve el turno nuevo.
+
+**Decisión:**
+
+- **`TutorSpeaker.quiet()`** se cumple cuando el tutor no dice nada: al momento si calla, y si no, cuando acaba lo que dice, entero o cortado. Antes se pone al día con los turnos, como hará su efecto. Así, una respuesta que acaba de llegar cuenta, aunque la detección de cambios aún no haya pasado.
+- **`ProactivityMonitor`**, tras una ejecución con el tutor ocupado (respondiendo, interviniendo o hablando), espera a `settled()` y después a `quiet()`. Esa espera dura como mucho hasta la siguiente comprobación del temporizador (`checkMs`, 15 s). Pasado ese tiempo, la comprobación encuentra al tutor hablando y calla, como antes: una felicitación más tardía llega cuando el alumno ya está en otra cosa.
+- **Las demás condiciones de D-102 no cambian:** si entretanto llega otra ejecución o cambia el código, no hay felicitación.
+
+**Alternativas:**
+
+- **Cortar la lectura para felicitar:** el alumno perdería el final de una respuesta que estaba escuchando.
+- **Esperar sin tope:** una respuesta larga leída despacio retrasaría la felicitación más de medio minuto.
+- **Esperar con un `effect()` sobre `saying`:** la espera es de un momento concreto, y una promesa lo expresa sin otro efecto (D-087).
+
+**Consecuencias:**
+
+- Con voz, la felicitación puede llegar hasta 15 s después de la ejecución, justo al acabar la lectura.
