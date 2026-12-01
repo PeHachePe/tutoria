@@ -1,0 +1,20 @@
+// Form fields (step 7.2e, D-112).
+@use '@angular/material' as mat;
+
+// Outlined fields have no container colour token: filled with the panel colour, like the rest of
+// what sits on the page, so a field over the canvas does not look greyed out (step 4.1).
+.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+  background-color: var(--app-panel);
+  border-radius: var(--mat-form-field-outlined-container-shape, var(--mat-sys-corner-extra-small));
+}
+
+// A small field beside other controls, as the filter of a list in a dialog (step 5.2d).
+.app-dense-field {
+  @include mat.form-field-density(-4);
+
+  // As wide as its place, not the 180px Material gives a field by default
+  .mat-mdc-form-field-infix {
+    width: auto;
+    min-width: 0;
+  }
+}

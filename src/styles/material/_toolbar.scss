@@ -1,0 +1,21 @@
+// The app bar (step 7.2e, D-112). Its brand colours are tokens of the theme (`toolbar-overrides`
+// in `theme.scss`).
+@use '@angular/material' as mat;
+
+// Icon buttons inside the app bar take the bar's text colour.
+.mat-toolbar {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: currentColor,
+    )
+  );
+}
+
+// On a phone the app bar keeps half of Material's side room, so the student's bar fits in 320 px
+// with its four buttons (WCAG 1.4.10, step 7.1a1). The breakpoint is Tailwind's `sm`, as the gap;
+// two classes, as Material's own rule comes later.
+@media (width < 40rem) {
+  .mat-toolbar.mat-toolbar-single-row {
+    padding-inline: 0.5rem;
+  }
+}

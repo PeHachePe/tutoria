@@ -1,0 +1,24 @@
+// Buttons and button toggles (step 7.2e, D-112).
+@use '@angular/material' as mat;
+
+// «Colgar» (step 6.1c): red, as in any call, so the way out of it is found at a glance.
+.app-hang-up-button {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--mat-sys-error),
+      filled-label-text-color: var(--mat-sys-on-error),
+      filled-state-layer-color: var(--mat-sys-on-error),
+      filled-ripple-color: color-mix(in srgb, var(--mat-sys-on-error) 12%, transparent),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--mat-sys-error),
+    )
+  );
+}
+
+// A small segmented choice inside a row of a list, as «Toda la clase / Desdoble» (step 5.2d).
+.app-dense-toggle {
+  @include mat.button-toggle-density(-3);
+}
