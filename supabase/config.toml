@@ -158,7 +158,11 @@ anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
 token_refresh = 150
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-sign_in_sign_ups = 30
+# Step 7.2b · A whole school goes out through one IP: two classes signing in at 9:00, with some
+# wrong passwords, pass the 30 of the default. Set the same in the dashboard of the cloud project
+# (docs/PLAN.md §2.10, «Límites»; docs/DESPLIEGUE.md). The local Auth limits nothing by IP: the CLI
+# gives it no header to read the IP from (GOTRUE_RATE_LIMIT_HEADER), so only the cloud applies it.
+sign_in_sign_ups = 150
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
 token_verifications = 30
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
@@ -344,35 +348,30 @@ deno_version = 2
 [functions.execute]
 enabled = true
 verify_jwt = true
-import_map = "./functions/deno.json"
 
 # Step 2.4 · The AI tutor (docs/PLAN.md §2.6): the provider comes from `app_setting.ai_provider` and
 # its key from the secret AI_API_KEY (in local, supabase/functions/.env, ignored by git).
 [functions.tutor]
 enabled = true
 verify_jwt = true
-import_map = "./functions/deno.json"
 
 # Step 4.3c · «Traducir con IA» (D-059): the draft of a translation of an exercise, with the same
 # models and keys as the tutor. Only for teachers and the administration.
 [functions.translate]
 enabled = true
 verify_jwt = true
-import_map = "./functions/deno.json"
 
 # Step 5.1a · The accounts (D-072): the administration creates them, changes their name, role and
 # status and resets their password, with the API of administration of Supabase Auth.
 [functions.admin-users]
 enabled = true
 verify_jwt = true
-import_map = "./functions/deno.json"
 
 # Step 5.3a · «Probar la conexión» (RF-19, CU-07): the administration asks each model of a setting
 # of the AI provider for a minimal answer before saving it.
 [functions.ai-check]
 enabled = true
 verify_jwt = true
-import_map = "./functions/deno.json"
 
 [analytics]
 enabled = true
