@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ErrorHandler, inject, signal } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import {
@@ -206,6 +206,7 @@ export class ShowcasePage {
   protected readonly evolution = computed(() => sampleRuns(this.evolutionItems()));
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly errors = inject(ErrorHandler);
   protected readonly settings = inject(SettingsStore);
 
   protected readonly modes: { value: ThemeMode; label: string; icon: string }[] = [
@@ -455,5 +456,10 @@ export class ShowcasePage {
 
   protected showSnackBar(): void {
     this.snackBar.open('Código guardado', 'Cerrar', { duration: 4000 });
+  }
+
+  /** An error nobody catches, as the app's error handler hears it (7.2a). */
+  protected raiseError(): void {
+    this.errors.handleError(new Error('Error provocado desde el muestrario'));
   }
 }

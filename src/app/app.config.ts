@@ -16,6 +16,7 @@ import {
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { AuthStore } from './auth/auth-store';
+import { provideAppErrorHandler } from './core/app-error-handler';
 import { AppTitleStrategy } from './core/app-title-strategy';
 import { HeadingFocus } from './core/heading-focus';
 import { reloadOnStaleChunk } from './core/stale-chunk-reload';
@@ -23,7 +24,10 @@ import { ThemeService } from './core/theme-service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    // The errors nobody caught, also those of the browser (unhandled rejections), to the console
+    // and to the user with a notice (7.2a)
     provideBrowserGlobalErrorListeners(),
+    provideAppErrorHandler(),
     // Route params and data as component inputs; route-provided stores destroyed on leaving (4.5);
     // and a tab opened before a deployment loads the new version when a lazy page fails (D-053)
     provideRouter(

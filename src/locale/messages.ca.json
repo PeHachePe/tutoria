@@ -2629,6 +2629,11 @@
     "guide.admin.createClass.subjects.title": "Les seves assignatures",
     "guide.admin.createClass.subjects.text": "Marca les d’aquesta classe i tria el docent que les fa. Cadascuna és un grup, amb el seu propi alumnat i els seus blocs.",
     "guide.admin.createClass.subjects.action": "Marca les assignatures, tria’n el docent i prem «Afegeix»",
-    "guide.admin.createClass.enrollDialog.text": "Tria’l entre qui no té classe aquest curs, enganxa’n els correus, porta’l d’una altra classe o cerca’l. Només hi ha els comptes que ja existeixen: si falta algú, dona’l d’alta a Usuaris."
+    "guide.admin.createClass.enrollDialog.text": "Tria’l entre qui no té classe aquest curs, enganxa’n els correus, porta’l d’una altra classe o cerca’l. Només hi ha els comptes que ja existeixen: si falta algú, dona’l d’alta a Usuaris.",
+    "errorNotice.session": "La teva sessió ha caducat.",
+    "errorNotice.signInAgain": "Torna a entrar",
+    "errorNotice.network": "No hi ha connexió amb el servidor. Comprova la xarxa.",
+    "errorNotice.generic": "Alguna cosa no ha anat bé. Si torna a passar, recarrega la pàgina.",
+    "errorNotice.reload": "Recarrega"
   }
 }

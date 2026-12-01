@@ -2629,6 +2629,11 @@
     "guide.admin.createClass.subjects.title": "Its subjects",
     "guide.admin.createClass.subjects.text": "Tick those of this class and choose the teacher who teaches them. Each one is a group, with its own students and blocks.",
     "guide.admin.createClass.subjects.action": "Tick the subjects, choose their teacher and press «Add»",
-    "guide.admin.createClass.enrollDialog.text": "Choose them among those without a class this year, paste their emails, bring them from another class or search for them. Only accounts that already exist are there: if someone is missing, add them in Users."
+    "guide.admin.createClass.enrollDialog.text": "Choose them among those without a class this year, paste their emails, bring them from another class or search for them. Only accounts that already exist are there: if someone is missing, add them in Users.",
+    "errorNotice.session": "Your session has expired.",
+    "errorNotice.signInAgain": "Sign in again",
+    "errorNotice.network": "No connection to the server. Check the network.",
+    "errorNotice.generic": "Something went wrong. If it happens again, reload the page.",
+    "errorNotice.reload": "Reload"
   }
 }
