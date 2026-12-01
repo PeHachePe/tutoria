@@ -1,6 +1,6 @@
 # Citas del chat y tono de la documentación
 
-26–27/11/2026 · Sesión de Claude Code · Commit pendiente
+26–27/11/2026 · Sesión de Claude Code · Commits: `bf3931b` docs: rewrite chat quotes in indirect style (cleanup) y `bbe6a1d` docs: neutral tone and no chat quotes in the docs (cleanup)
 
 ## Objetivo
 
