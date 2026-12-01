@@ -3229,3 +3229,40 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Antes de la demo (7.2d), poner los 150 inicios de sesión en la nube y desplegar las funciones (`execute` con su tope diario, sin `import_map`).
 - Lo que no se puede probar en local sigue para el 7.2d (`PENDIENTES.md`): el tope de 1 MB del cuerpo y la CPU por petición en la nube.
+
+## D-109 · La matriz de la RLS: cinco actores, una medida igual en cada tabla y las secuencias sin permisos (01/12/2026, propuesta)
+
+**Contexto:** los 26 ficheros de pgTAP iban por temas (lo del alumno, lo del docente, cada migración), y cada uno probaba lo que su paso cambiaba. Nada fallaba si una tabla nueva llegaba sin RLS o sin test, ni si una operación de una tabla vieja quedaba sin probar para algún perfil. El 7.2 pedía tests de RLS completos con el anónimo, el alumno ajeno, el docente ajeno y la administración.
+
+**Decisión:**
+
+- **Un fichero, `supabase/tests/database/rls_matrix.test.sql`, con una matriz declarada:** una línea por tabla y operación (`select`, `insert`, `update` y `delete`) y, en cada una, lo esperado para cada actor. Las 19 tablas de `public` dan 76 aserciones. Si falla una, el mensaje dice qué tabla, qué operación y qué esperaba y obtuvo cada actor.
+- **La víctima es Lucía,** alumna de Marta en 1.º DAW A, y por cada tabla se declara cuáles son sus filas: sus intentos, eventos y mensajes al tutor, su matrícula, su estado de la guía, el grupo con sus bloques y asignaciones, un ejercicio de Marta que solo está en DAW A, la asignatura, el ajuste del proveedor de IA… La base las busca por su cuenta y se las pasa al actor por su clave primaria, para que el actor no necesite leer otras tablas para encontrarlas. Las tablas que el seed deja vacías se rellenan dentro del test, y un test general comprueba que ninguna víctima está vacía.
+- **Cinco actores:** el anónimo, sin sesión, y cuatro con ella. El alumno ajeno se parte en dos, porque sus riesgos son distintos. Hugo, un compañero del mismo grupo, comparte los ejercicios y los bloques: es el caso duro de los datos personales. Elena, de 1.º DAM B, es el caso duro de los datos del grupo. El docente ajeno es Javier, que tiene un grupo en la misma clase (D-081) pero no le da clase a Lucía en los suyos. El quinto es la administración.
+- **Cada celda se mide igual en todas las tablas,** como el actor y siempre deshecha:
+  - `select`, `update` y `delete` dicen cuántas filas de la víctima lee o toca: `no`, `some` o `all`. El `update` pone cada columna que el cliente puede cambiar a su propio valor, así que nada cambia.
+  - `insert` copia una fila de la víctima con las columnas que el cliente puede insertar. Postgres comprueba las políticas antes que las claves y las restricciones, así que una clave duplicada también es `yes`: la fila pasó la RLS.
+  - Un borrado que las políticas permiten pero que una referencia impide es `in use`, como el de un ejercicio ya empezado.
+  - Un privilegio que el rol no tiene cuenta como `no`, igual que una fila que las políticas esconden.
+- **Seis tests generales:**
+  - Toda relación de `public` es una tabla con RLS, así que una vista, que se saltaría las políticas, también falla.
+  - El anónimo no tiene ningún privilegio de tabla, de columna ni de secuencia.
+  - Nadie con sesión usa una secuencia.
+  - Cada tabla tiene su víctima, y ninguna está vacía.
+  - Cada tabla está en la matriz con sus cuatro operaciones.
+- **Antes de fiarse del test, se comprobó que detecta lo permitido:** con la dueña y su docente como actores, las mismas celdas dan `all` o `yes` donde deben. Lucía lee y guarda su código y su guía, y Marta crea, cambia y borra los bloques y las asignaciones de su grupo.
+
+**Hallazgo:** las secuencias de `staff_request` y `student_request` las podían usar `anon` y `authenticated` (`usage`, `select` y `update`). Supabase da todo a esos roles por defecto. La migración de las políticas (2.1) lo quitó para las tablas y las funciones, pero no para las secuencias, que entonces no existían. No exponía datos, pero cualquiera, también sin sesión, podía avanzarlas con `nextval` o leer cuántas peticiones llevaba el proyecto. La migración `20261201100000_sequence_privileges` las revoca y quita el privilegio por defecto de las secuencias futuras. Las dos tablas solo las escriben las Edge Functions, con `service_role`.
+
+**Alternativas:**
+
+- **Un test a mano por celda** (`throws_ok`, `is_empty`…): 76 a 95 bloques de SQL parecidos, en los que es fácil probar otra cosa sin darse cuenta. La medida común se escribe una vez y se ve entera.
+- **Sumar las celdas a los ficheros por temas:** seguiría sin haber un sitio que diga qué pasa con cada tabla, y una tabla nueva podría quedarse fuera.
+- **Un solo alumno ajeno:** con Elena sola, la matriz no vería que un compañero lee los intentos de otro. Con Hugo solo, no vería que un alumno de otro grupo lee los bloques.
+- **Desactivar los disparadores para que un borrado no choque con las referencias:** también apagaría los que protegen los datos, y la matriz diría algo que la app no hace.
+
+**Consecuencias:**
+
+- Una tabla nueva necesita su víctima y sus cuatro líneas en la matriz, o `db:test` falla. Es lo que se buscaba.
+- La migración se publica en la nube con lo del 7.2b en el 7.2d.
+- Al pasar toda la batería salieron dos tests rotos desde hacía una semana, ajenos a la RLS. `subjects_blocks` contaba los bloques como si el examen del seed (que se abrió el 23/11) siguiera cerrado: ahora lo cierra dentro del test. `shared_classes` creaba a «Nora» con un id que el seed del 7.0b1 dio a Tomás: ahora usa otro. `check` no lanza `db:test`, porque necesita Docker, así que `CLAUDE.md` lo pide al cerrar todo paso que toque `supabase/`.
