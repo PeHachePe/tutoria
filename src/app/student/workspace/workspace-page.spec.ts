@@ -21,6 +21,7 @@ import type { AssignedExercise, ExerciseDetail } from '../../data/exercise';
 import type { TutorEvent } from '../../data/tutor';
 import { TutorService } from '../../data/tutor-service';
 import { ExerciseService } from '../../data/exercise-service';
+import { MAX_CODE_LENGTH } from '../../data/code-runner/run-limits';
 import { buildRunResult } from '../../data/code-runner/run-result';
 import { SEED } from '../../data/mock/fixtures/seed';
 import { AttemptStore } from './attempt-store';
@@ -759,6 +760,35 @@ describe('WorkspacePage', () => {
       expect(text(alert)).toContain('Tu sesión ha caducado');
       expect(within(alert).getByRole('button', { name: 'Volver a entrar' })).toBeTruthy();
       expect(within(alert).queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    });
+
+    it('says the exercise is no longer open, without offering to retry (403 of execute)', async () => {
+      const { fixture } = await renderPage({
+        run: () => Promise.reject(new DataError('forbidden', 'The exercise is not open')),
+      });
+
+      await userEvent.setup().click(runButton());
+      await fixture.whenStable();
+      const alert = screen.getByRole('alert');
+
+      expect(text(alert)).toContain('Este ejercicio ya no está abierto: pregunta a tu docente.');
+      expect(within(alert).queryByRole('button')).toBeNull();
+    });
+
+    it('says code too long cannot be saved nor run, next to the editor', async () => {
+      const { fixture } = await renderPage({
+        openOrCreate: () =>
+          Promise.resolve({
+            ...attemptOf(SUM.exercise.id),
+            currentCode: 'x'.repeat(MAX_CODE_LENGTH + 1),
+          }),
+      });
+      await fixture.whenStable();
+
+      expect(text(screen.getByRole('alert'))).toContain(
+        'Tu código tiene 50.001 caracteres y el máximo es 50.000: acórtalo para poder guardarlo y ejecutarlo.',
+      );
+      expect(runButton().getAttribute('aria-disabled')).toBe('true');
     });
 
     it('submits a passed attempt after confirming, and moves the focus to the note', async () => {

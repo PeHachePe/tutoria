@@ -214,6 +214,9 @@ describe('DevToolbar', () => {
       await failure.clickOptions({ text: 'No encontrado' });
       expect(network.failNext()).toBe('not_found');
 
+      await failure.clickOptions({ text: 'Límite de hoy' });
+      expect(network.failNext()).toBe('daily_limit');
+
       await failure.clickOptions({ text: 'No' });
       expect(network.failNext()).toBeNull();
     });

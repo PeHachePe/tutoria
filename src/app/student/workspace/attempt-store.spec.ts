@@ -5,6 +5,7 @@ import { FakeAuthService } from '../../auth/auth-testing';
 import { AuthService } from '../../data/auth-service';
 import type { Attempt, RunResult, StoredAttemptStatus } from '../../data/attempt';
 import { AttemptService } from '../../data/attempt-service';
+import { MAX_CODE_LENGTH } from '../../data/code-runner/run-limits';
 import { CodeRunnerService } from '../../data/code-runner-service';
 import { DataError } from '../../data/data-error';
 import { AttemptStore } from './attempt-store';
@@ -326,6 +327,26 @@ describe('AttemptStore', () => {
       answer.resolve(savedAs(attempt, 'x'));
       await vi.advanceTimersByTimeAsync(0);
       expect(store.saveStatus()).toBe('saved');
+    });
+
+    it('does not send code longer than the server takes, and says so (2.10)', async () => {
+      const tooLong = 'x'.repeat(MAX_CODE_LENGTH + 1);
+      store.updateCode(tooLong);
+      await vi.advanceTimersByTimeAsync(800);
+
+      expect(saveCode).not.toHaveBeenCalled();
+      expect(store.codeTooLong()).toBe(true);
+      expect(store.saveStatus()).toBe('too_long');
+      expect(store.canRun()).toBe(false);
+      // Kept in the store, and saved once it is short enough again
+      expect(store.attempt()?.currentCode).toBe(tooLong);
+      store.updateCode('x'.repeat(MAX_CODE_LENGTH));
+      await vi.advanceTimersByTimeAsync(800);
+
+      expect(saveCode).toHaveBeenCalledExactlyOnceWith(attempt.id, 'x'.repeat(MAX_CODE_LENGTH));
+      expect(store.codeTooLong()).toBe(false);
+      expect(store.saveStatus()).toBe('saved');
+      expect(store.canRun()).toBe(true);
     });
 
     it('does not schedule a save when the code does not change', async () => {

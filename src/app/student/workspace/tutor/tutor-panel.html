@@ -229,7 +229,7 @@
               <p class="min-w-40 flex-1 text-body-medium">{{ errorMessage(turn) }}</p>
               @if (isSessionExpired(turn.error)) {
                 <app-sign-in-again />
-              } @else {
+              } @else if (isRetryable(turn.error)) {
                 <app-retry-button [error]="turn.error" (retry)="retry(turn)" />
               }
             </div>

@@ -14,13 +14,13 @@ import {
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { provideFormFieldDefaults } from '../../core/form-field-defaults';
-import type { DataErrorKind } from '../../data/data-error';
 import { MockDb } from '../../data/mock/mock-db';
 import {
   DEFAULT_LATENCY,
   type FailableOperation,
   LatencyRange,
   MockNetwork,
+  type SimulatedFailure,
 } from '../../data/mock/mock-network';
 import type { AppUser } from '../../data/user';
 import { ClassSimulator, type SimulationSpread } from '../class-simulator';
@@ -41,12 +41,13 @@ const LATENCY_OPTIONS: readonly LatencyOption[] = [
   { label: 'Lenta', range: { min: 1500, max: 3000 } },
 ];
 
-const FAILURE_OPTIONS: readonly { readonly kind: DataErrorKind; readonly label: string }[] = [
+const FAILURE_OPTIONS: readonly { readonly kind: SimulatedFailure; readonly label: string }[] = [
   { kind: 'network', label: 'Sin conexión' },
   { kind: 'unauthorized', label: 'Sesión caducada' },
   { kind: 'forbidden', label: 'Sin permiso' },
   { kind: 'not_found', label: 'No encontrado' },
   { kind: 'rate_limited', label: 'Demasiadas peticiones' },
+  { kind: 'daily_limit', label: 'Límite de hoy' },
   { kind: 'unavailable', label: 'Servicio no disponible' },
   { kind: 'invalid', label: 'Datos no válidos' },
   { kind: 'unknown', label: 'Error desconocido' },
@@ -215,7 +216,7 @@ export class DevToolbar {
     this.network.setLatency(option.range);
   }
 
-  protected failNextRequest(kind: DataErrorKind | typeof NONE): void {
+  protected failNextRequest(kind: SimulatedFailure | typeof NONE): void {
     const scope = this.failScope();
     this.network.failNextRequest(kind === NONE ? null : kind, scope === NONE ? null : scope);
   }

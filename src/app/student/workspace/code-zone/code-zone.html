@@ -181,6 +181,19 @@
       </div>
     </div>
   } @else {
+    @if (store.editable() && store.codeTooLong()) {
+      <!-- The server takes no more (2.10): nothing is sent until it is shorter, nothing is lost -->
+      <p
+        role="alert"
+        class="flex items-center gap-2 rounded-lg bg-error-container px-3 py-2 text-body-small text-on-error-container"
+      >
+        <mat-icon class="shrink-0">error</mat-icon>
+        <span i18n="@@workspace.codeTooLong"
+          >Tu código tiene {{ attempt.currentCode.length | number }} caracteres y el máximo es
+          {{ maxCodeLength | number }}: acórtalo para poder guardarlo y ejecutarlo.</span
+        >
+      </p>
+    }
     <!-- disabledInteractive: a button that gets disabled keeps the focus and says why -->
     <div class="flex flex-wrap items-center gap-2">
       <button
@@ -230,7 +243,7 @@
     <p class="min-w-48 flex-1 text-body-medium">{{ message }}</p>
     @if (actionSessionExpired()) {
       <app-sign-in-again />
-    } @else {
+    } @else if (actionRetryable()) {
       <app-retry-button [error]="store.actionError()?.error" (retry)="retryAction()" />
     }
   </div>

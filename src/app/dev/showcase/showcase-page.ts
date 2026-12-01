@@ -260,7 +260,7 @@ export class ShowcasePage {
     '',
     "const empty = sum([]) === 0 ? 'sí' : 'no';",
   ].join('\n');
-  protected readonly saveStatuses: readonly SaveStatus[] = ['saving', 'saved', 'error'];
+  protected readonly saveStatuses: readonly SaveStatus[] = ['saving', 'saved', 'error', 'too_long'];
   /** The empty skeleton the tutor may give a stuck student (2.5d), alone and in an answer. */
   protected readonly skeletonSample = 'function sum(numbers) {\n}';
   /** What the tutor did with its tools, in every state (2.5e). */

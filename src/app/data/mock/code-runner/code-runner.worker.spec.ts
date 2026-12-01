@@ -18,6 +18,7 @@ describe('code runner worker', () => {
 
     expect(posted).toEqual([
       { type: 'started' },
+      { type: 'loaded' },
       { type: 'result', index: 0, outcome: { ok: true, value: 8 } },
       { type: 'done' },
     ]);

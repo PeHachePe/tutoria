@@ -150,6 +150,22 @@ describe('MockNetwork', () => {
     vi.useRealTimers();
   });
 
+  it('simulates the limit of the day: a rate limit that asks to wait hours (7.2b)', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-11-10T10:00:00Z') });
+    const network = create();
+    network.setLatency({ min: 0, max: 0 });
+
+    network.failNextRequest('daily_limit');
+    expect(network.failNext()).toBe('daily_limit');
+    const limited = await network.request(() => 'ok').catch((error: unknown) => error);
+
+    expect(limited).toMatchObject({
+      kind: 'rate_limited',
+      retryAt: Date.parse('2026-11-10T12:00:00Z'),
+    });
+    vi.useRealTimers();
+  });
+
   it('fails only the next request of a named operation, letting the others through', async () => {
     const network = create();
     network.setLatency({ min: 0, max: 0 });

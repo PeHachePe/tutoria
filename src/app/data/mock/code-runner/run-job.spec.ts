@@ -17,6 +17,7 @@ describe('runJob', () => {
   it('calls the function with each input and reports each value in order', () => {
     expect(run({ code: SUM })).toEqual([
       { type: 'started' },
+      { type: 'loaded' },
       { type: 'result', index: 0, outcome: { ok: true, value: 6 } },
       { type: 'result', index: 1, outcome: { ok: true, value: 0 } },
       { type: 'done' },
@@ -26,7 +27,7 @@ describe('runJob', () => {
   it('accepts the function written as an arrow function, and code without a final line break', () => {
     const messages = run({ code: 'const sum = (v) => v.length // counts' });
 
-    expect(messages[1]).toEqual({ type: 'result', index: 0, outcome: { ok: true, value: 3 } });
+    expect(messages[2]).toEqual({ type: 'result', index: 0, outcome: { ok: true, value: 3 } });
   });
 
   it('keeps the values JSON would hide', () => {
@@ -34,7 +35,7 @@ describe('runJob', () => {
       code: 'function sum(v) { let total; for (const n of v) total += n; return total; }',
     });
 
-    expect(messages.slice(1, 3)).toEqual([
+    expect(messages.slice(2, 4)).toEqual([
       { type: 'result', index: 0, outcome: { ok: true, value: Number.NaN } },
       { type: 'result', index: 1, outcome: { ok: true, value: undefined } },
     ]);
@@ -45,7 +46,7 @@ describe('runJob', () => {
       code: 'function sum(v) { if (v.length === 0) throw new RangeError("vacío"); return 1; }',
     });
 
-    expect(messages.slice(1, 3)).toEqual([
+    expect(messages.slice(2, 4)).toEqual([
       { type: 'result', index: 0, outcome: { ok: true, value: 1 } },
       { type: 'result', index: 1, outcome: { ok: false, error: 'RangeError: vacío' } },
     ]);
@@ -54,7 +55,7 @@ describe('runJob', () => {
   it('reports a thrown value that is not an error as text', () => {
     const messages = run({ code: 'function sum() { throw "no"; }', inputs: [[]] });
 
-    expect(messages[1]).toEqual({ type: 'result', index: 0, outcome: { ok: false, error: 'no' } });
+    expect(messages[2]).toEqual({ type: 'result', index: 0, outcome: { ok: false, error: 'no' } });
   });
 
   it('gives each test its own copy of the input, as the function may change it', () => {
@@ -64,7 +65,7 @@ describe('runJob', () => {
       inputs: [input, input],
     });
 
-    expect(messages.slice(1, 3).map((m) => m.type === 'result' && m.outcome)).toEqual([
+    expect(messages.slice(2, 4).map((m) => m.type === 'result' && m.outcome)).toEqual([
       { ok: true, value: 2 },
       { ok: true, value: 2 },
     ]);

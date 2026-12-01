@@ -39,4 +39,13 @@ describe('SaveIndicator', () => {
 
     expect(retry).toHaveBeenCalledOnce();
   });
+
+  it('says code too long is not saved, without announcing it nor offering to retry', async () => {
+    await renderIndicator('too_long');
+
+    // The notice under the editor announces it and says what to do
+    expect(screen.getByText('Sin guardar')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });

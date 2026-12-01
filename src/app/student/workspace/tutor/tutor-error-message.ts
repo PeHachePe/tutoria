@@ -13,6 +13,9 @@ function advice(error: unknown): string {
       return $localize`:@@tutor.error.rateLimited:Has preguntado muchas veces seguidas: espera un momento.`;
     case 'unauthorized':
       return $localize`:@@tutor.error.unauthorized:Tu sesión ha caducado: vuelve a entrar para continuar.`;
+    case 'forbidden':
+      // The block was hidden or the student left the group (403 of `tutor`, D-063)
+      return $localize`:@@tutor.error.notOpen:Este ejercicio ya no está abierto: pregunta a tu docente.`;
     case 'unavailable':
       return $localize`:@@tutor.error.unavailable:Ahora mismo no está disponible: inténtalo más tarde.`;
     default:

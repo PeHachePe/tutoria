@@ -474,6 +474,23 @@ describe('TutorPanel', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
+  it('says the exercise is no longer open, without offering to retry (403 of tutor)', async () => {
+    const { fixture } = await renderPanel({
+      ask: () => ({
+        [Symbol.asyncIterator]: () => ({
+          next: () => Promise.reject(new DataError('forbidden')),
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('textbox', { name: 'Pregunta al tutor' }), '¿Y esto?{Enter}');
+    await fixture.whenStable();
+
+    expect(screen.getByRole('alert').textContent).toContain('Este ejercicio ya no está abierto');
+    expect(screen.queryByRole('button', { name: /Reintentar/ })).toBeNull();
+  });
+
   it('shows the past conversation by day, with who says what', async () => {
     await renderPanel({
       interactions: [

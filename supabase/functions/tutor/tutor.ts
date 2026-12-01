@@ -25,7 +25,7 @@ import {
   readJson,
   tooLarge,
 } from '../_shared/http.ts';
-import { MAX_CODE_LENGTH } from '../_shared/limits.ts';
+import { MAX_CODE_LENGTH } from '../../../src/app/data/code-runner/run-limits.ts';
 import type { AnswerStore, RecordedAnswer, TutorAttempt } from './answer-store.ts';
 import type { ProviderSetting } from '../_shared/provider-setting.ts';
 import { checkCodeActions, tryExamples } from './code-actions.ts';

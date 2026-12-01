@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -22,6 +22,7 @@ import { firstValueFrom } from 'rxjs';
 import { APP_PATHS } from '../../../core/app-paths';
 import { PageReloader } from '../../../core/page-reloader';
 import { appTool, declareAppTool, ToolError } from '../../../core/tools/app-tool';
+import { MAX_CODE_LENGTH } from '../../../data/code-runner/run-limits';
 import type { Exercise } from '../../../data/exercise';
 import { skeletonCode } from '../../../data/tutor';
 import { checkFix, type CodeFix, declaresFunction } from '../../../data/tutor/code-fix';
@@ -31,6 +32,7 @@ import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { AttemptStore } from '../attempt-store';
 import { BrowserSignals } from '../browser-signals';
+import { isRetryable } from '../../../shared/load-error/load-error-message';
 import { RetryButton } from '../../../shared/retry-button/retry-button';
 import { isSessionExpired, SignInAgain } from '../../../shared/sign-in-again/sign-in-again';
 import { actionErrorMessage } from './action-error-message';
@@ -70,6 +72,7 @@ export const CODE_ZONE_ID = 'code-zone';
   imports: [
     GuideAnchor,
     DatePipe,
+    DecimalPipe,
     NgTemplateOutlet,
     RouterLink,
     MatAnchor,
@@ -175,6 +178,9 @@ export class CodeZone {
   protected readonly actionSessionExpired = computed(() =>
     isSessionExpired(this.store.actionError()?.error),
   );
+  /** «Reintentar» cannot help once the exercise is no longer open to the student (403). */
+  protected readonly actionRetryable = computed(() => isRetryable(this.store.actionError()?.error));
+  protected readonly maxCodeLength = MAX_CODE_LENGTH;
   protected readonly actionErrorMessage = computed(() => {
     const failure = this.store.actionError();
     return failure && actionErrorMessage(failure);

@@ -7,6 +7,10 @@ import {
 } from 'quickjs-emscripten-core';
 
 import {
+  RUN_TIME_LIMIT_MS,
+  TEST_TIME_LIMIT_MS,
+} from '../../../src/app/data/code-runner/run-limits.ts';
+import {
   decodeRunValue,
   type EncodedValue,
   type RunLoadError,
@@ -18,12 +22,9 @@ import type { CodeSandbox } from './code-sandbox.ts';
 
 /** How far the student's code may go in one run. */
 export interface SandboxLimits {
-  /** Time of each test; then it times out and the next one starts. */
+  /** Time of each test (`TEST_TIME_LIMIT_MS`). */
   readonly testTimeMs: number;
-  /**
-   * Time of the whole run, loading the code included; then the pending tests time out. Well below
-   * the CPU time Supabase gives a request (2 s), so the platform never ends the function.
-   */
+  /** Time of the whole run, loading the code included (`RUN_TIME_LIMIT_MS`). */
   readonly runTimeMs: number;
   readonly memoryBytes: number;
   /** Below what the Edge Runtime can take: a deeper stack overflows the function itself. */
@@ -33,8 +34,8 @@ export interface SandboxLimits {
 }
 
 export const DEFAULT_LIMITS: SandboxLimits = {
-  testTimeMs: 250,
-  runTimeMs: 1000,
+  testTimeMs: TEST_TIME_LIMIT_MS,
+  runTimeMs: RUN_TIME_LIMIT_MS,
   memoryBytes: 32 * 1024 * 1024,
   stackBytes: 256 * 1024,
   resultChars: 100_000,

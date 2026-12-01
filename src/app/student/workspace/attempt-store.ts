@@ -3,6 +3,7 @@ import { computed, DestroyRef, inject, Service, signal } from '@angular/core';
 import { AuthStore } from '../../auth/auth-store';
 import type { Attempt, RunResult } from '../../data/attempt';
 import { AttemptService } from '../../data/attempt-service';
+import { isCodeTooLong } from '../../data/code-runner/run-limits';
 import { CodeRunnerService } from '../../data/code-runner-service';
 import { createDebouncer } from '../../shared/create-debouncer';
 import type { Reaction } from '../../shared/reactions/reaction';
@@ -18,7 +19,8 @@ const AUTOSAVE_DELAY_MS = 800;
  * stop typing, `saving` while the answer is on its way, `saved` once the latest code is there, and
  * `error` if the last save failed. `idle` before the first change.
  */
-export type SaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
+/** `too_long`: past `MAX_CODE_LENGTH`, the code is not sent, as the server would reject it. */
+export type SaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error' | 'too_long';
 
 /** An action of the student that failed, kept to show its message and retry it. */
 export interface ActionError {
@@ -94,12 +96,16 @@ export class AttemptStore {
     () => !!this.attemptState() && !this.readonly() && !this.editingElsewhere(),
   );
 
+  /** Longer than the server takes (2.10): it is neither saved nor run until it is shorter. */
+  readonly codeTooLong = computed(() => isCodeTooLong(this.attemptState()?.currentCode ?? ''));
+
   readonly hasUnsavedChanges = computed(
     () => (this.attemptState()?.currentCode ?? '') !== this.savedCodeState(),
   );
 
   readonly saveStatus = computed<SaveStatus>(() => {
     if (this.savingState()) return 'saving';
+    if (this.codeTooLong()) return 'too_long';
     if (this.saveFailedState()) return 'error';
     if (this.hasUnsavedChanges()) return 'pending';
     return this.changedState() ? 'saved' : 'idle';
@@ -139,7 +145,7 @@ export class AttemptStore {
   });
 
   private readonly busy = computed(() => this.running() || this.submitting());
-  readonly canRun = computed(() => this.editable() && !this.busy());
+  readonly canRun = computed(() => this.editable() && !this.busy() && !this.codeTooLong());
   /** Only a passed attempt can be submitted (2.4). */
   readonly canSubmit = computed(
     () => this.status() === 'passed' && !this.editingElsewhere() && !this.busy(),
@@ -379,7 +385,13 @@ export class AttemptStore {
   /** Never throws: a failure stays in `saveStatus`, and the code stays in the store. */
   private async save(): Promise<void> {
     const attempt = this.attemptState();
-    if (!attempt || attempt.currentCode === this.savedCodeState()) return;
+    if (
+      !attempt ||
+      attempt.currentCode === this.savedCodeState() ||
+      isCodeTooLong(attempt.currentCode)
+    ) {
+      return;
+    }
     const code = attempt.currentCode;
     this.savingState.set(true);
     try {

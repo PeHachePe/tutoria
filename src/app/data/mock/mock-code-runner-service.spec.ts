@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 
 import type { Attempt } from '../attempt';
+import { RUN_TIME_LIMIT_MS, TEST_TIME_LIMIT_MS } from '../code-runner/run-limits';
+import type { RunRequest } from '../code-runner/run-result';
 import { DataError } from '../data-error';
 import { FakeWorker, RUN_IN_THREAD, type WorkerScript } from './code-runner/code-runner-testing';
 import { CODE_RUNNER_WORKER } from './code-runner/code-runner-worker';
 import { SAMPLE_CODE } from './fixtures/activity';
 import { assignmentId, exerciseId } from './fixtures/exercises';
 import { DAW_GROUP_ID, DAW_STUDENT_IDS, TEACHER_ID } from './fixtures/users';
-import { MockCodeRunnerService, RUN_TIME_LIMIT_MS } from './mock-code-runner-service';
+import { MockCodeRunnerService } from './mock-code-runner-service';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
 
@@ -183,29 +185,95 @@ describe('MockCodeRunnerService', () => {
     expect(workers).toHaveLength(2);
   });
 
-  it('ends an endless loop after the time limit, keeping the tests that ended before', async () => {
-    script = (request, worker) => {
+  /** A Worker whose function never ends with the inputs `endless` accepts, and returns 6 otherwise. */
+  function endlessWith(
+    endless: (input: readonly unknown[]) => boolean,
+    requests: RunRequest[] = [],
+  ): WorkerScript {
+    return (request, worker) => {
+      requests.push(request);
       worker.emit({ type: 'started' });
-      worker.emit({ type: 'result', index: 0, outcome: { ok: true, value: 6 } });
-      // …and the second test never ends
+      worker.emit({ type: 'loaded' });
+      for (const [index, input] of request.inputs.entries()) {
+        if (endless(input)) return;
+        worker.emit({ type: 'result', index, outcome: { ok: true, value: 6 } });
+      }
+      worker.emit({ type: 'done' });
     };
-    const running = service.run(ATTEMPT_ID, 'function sum(v) { while (true) {} }');
+  }
 
-    await vi.advanceTimersByTimeAsync(RUN_TIME_LIMIT_MS - 1);
+  it('times out a test that does not end and runs the next ones in a new Worker, as execute does', async () => {
+    const requests: RunRequest[] = [];
+    script = endlessWith((input) => JSON.stringify(input) === '[[5]]', requests);
+    const running = service.run(ATTEMPT_ID, 'function sum(v) { /* endless with [5] */ }');
+
+    await vi.advanceTimersByTimeAsync(TEST_TIME_LIMIT_MS - 1);
     expect(workers[0].terminated).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     const result = await running;
 
-    expect(workers[0].terminated).toBe(true);
+    expect(workers.map((worker) => worker.terminated)).toEqual([true, true]);
+    // The second Worker starts with the test after the one that timed out
+    expect(requests[1].inputs).toEqual(requests[0].inputs.slice(2));
     expect(result.status).toBe('tests_failed');
     expect(result.results.map((test) => [test.passed, test.timeout])).toEqual([
       [true, false],
       [false, true],
-      [false, true],
-      [false, true],
-      [false, true],
-      [false, true],
+      [false, false],
+      [false, false],
+      [false, false],
+      [false, false],
     ]);
+  });
+
+  it('ends the run when its last test times out', async () => {
+    script = endlessWith((input) => JSON.stringify(input) === '[[-4,-6]]');
+    const running = service.run(ATTEMPT_ID, 'function sum(v) { /* endless with the last */ }');
+
+    await vi.advanceTimersByTimeAsync(TEST_TIME_LIMIT_MS);
+    const result = await running;
+
+    expect(workers).toHaveLength(1);
+    expect(workers[0].terminated).toBe(true);
+    expect(result.results.map((test) => test.timeout)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it('ends the whole run after its time limit, however many tests time out', async () => {
+    script = endlessWith(() => true);
+    let settled = false;
+    const running = service
+      .run(ATTEMPT_ID, 'function sum(v) { while (true) {} }')
+      .finally(() => (settled = true));
+
+    await vi.advanceTimersByTimeAsync(RUN_TIME_LIMIT_MS - 1);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const result = await running;
+
+    expect(workers.every((worker) => worker.terminated)).toBe(true);
+    expect(result.results.every((test) => test.timeout)).toBe(true);
+  });
+
+  it('gives the loading of the code the time of the run, not that of a test', async () => {
+    script = (_request, worker) => worker.emit({ type: 'started' }); // loads forever
+    let settled = false;
+    const running = service.run(ATTEMPT_ID, 'while (true) {}').finally(() => (settled = true));
+
+    await vi.advanceTimersByTimeAsync(RUN_TIME_LIMIT_MS - 1);
+    expect(settled).toBe(false);
+    expect(workers).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    const result = await running;
+
+    expect(workers[0].terminated).toBe(true);
+    expect(result.results.every((test) => test.timeout)).toBe(true);
   });
 
   it('counts the time limit from the start of the tests, not from creating the Worker', async () => {

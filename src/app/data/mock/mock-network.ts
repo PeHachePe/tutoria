@@ -1,6 +1,6 @@
 import { computed, Service, signal } from '@angular/core';
 
-import { DataError, DataErrorKind } from '../data-error';
+import { DataError, type DataErrorKind } from '../data-error';
 
 /** Wait before each simulated answer, in milliseconds. */
 export interface LatencyRange {
@@ -19,8 +19,14 @@ export const MOCK_NETWORK_STORAGE_KEY = 'tutoria.mock-latency';
  */
 export type FailableOperation = 'conversation' | 'createStudents';
 
+/**
+ * What the next request throws: a kind of error, or `daily_limit`, a `rate_limited` that asks to
+ * wait hours, as `execute` and `tutor` do past their limit of the day (7.2b).
+ */
+export type SimulatedFailure = DataErrorKind | 'daily_limit';
+
 interface PendingFailure {
-  readonly kind: DataErrorKind;
+  readonly kind: SimulatedFailure;
   /** Only this operation fails; without it, the next request of any kind. */
   readonly operation: FailableOperation | null;
 }
@@ -54,7 +60,7 @@ export class MockNetwork {
     }
   }
 
-  failNextRequest(kind: DataErrorKind | null, operation: FailableOperation | null = null): void {
+  failNextRequest(kind: SimulatedFailure | null, operation: FailableOperation | null = null): void {
     this.failNextState.set(kind ? { kind, operation } : null);
   }
 
@@ -71,10 +77,7 @@ export class MockNetwork {
     }
     await wait(this.latencyState());
     if (failure) {
-      throw new DataError(failure, `Simulated failure: ${failure}`, {
-        // As the runner and the tutor say how long to wait (Retry-After)
-        retryAfterSeconds: failure === 'rate_limited' ? SIMULATED_RETRY_AFTER_SECONDS : undefined,
-      });
+      throw simulatedError(failure);
     }
     return operation();
   }
@@ -82,6 +85,25 @@ export class MockNetwork {
 
 /** The wait a simulated limit asks for, short enough to see the countdown end. */
 const SIMULATED_RETRY_AFTER_SECONDS = 10;
+
+/** The wait the simulated limit of the day asks for: the app says it as a time. */
+const SIMULATED_DAILY_RETRY_AFTER_SECONDS = 2 * 60 * 60;
+
+/** The error of a simulated failure, with the wait the runner and the tutor ask for (Retry-After). */
+function simulatedError(failure: SimulatedFailure): DataError {
+  switch (failure) {
+    case 'daily_limit':
+      return new DataError('rate_limited', 'Simulated failure: daily limit', {
+        retryAfterSeconds: SIMULATED_DAILY_RETRY_AFTER_SECONDS,
+      });
+    case 'rate_limited':
+      return new DataError(failure, `Simulated failure: ${failure}`, {
+        retryAfterSeconds: SIMULATED_RETRY_AFTER_SECONDS,
+      });
+    default:
+      return new DataError(failure, `Simulated failure: ${failure}`);
+  }
+}
 
 function wait({ min, max }: LatencyRange): Promise<void> {
   const ms = Math.round(min + Math.random() * (max - min));
