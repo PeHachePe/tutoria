@@ -66,7 +66,7 @@
             (selectionChange)="signInAs($event.value)"
           >
             <mat-option [value]="none">Sin sesión</mat-option>
-            @for (group of userGroups(); track group.label) {
+            @for (group of userGroups(); track group.key) {
               <mat-optgroup [label]="group.label">
                 @for (user of group.users; track user.id) {
                   <mat-option [value]="user.id">{{ user.name }}</mat-option>

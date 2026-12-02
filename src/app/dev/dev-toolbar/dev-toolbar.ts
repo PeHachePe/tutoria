@@ -136,24 +136,33 @@ export class DevToolbar {
   });
 
   /**
-   * Active seed users, grouped as the selector shows them. Students go by class (5.2d), each once.
+   * Active seed users, grouped as the selector shows them. Students go by class (5.2d), each once;
+   * a class name that other years repeat carries its year (the history has one per year, 7.4e).
    */
   protected readonly userGroups = computed(() => {
     const { users, classes, classMembers } = this.db.tables();
     const active = users.filter((user) => user.status === 'active');
-    const groupOf = (label: string, members: AppUser[]) => ({ label, users: members });
+    const groupOf = (key: string, label: string, members: AppUser[]) => ({
+      key,
+      label,
+      users: members,
+    });
+    const repeated = (name: string) => classes.filter((other) => other.name === name).length > 1;
     return [
       groupOf(
+        'admin',
         'Administración',
         active.filter((user) => user.role === 'admin'),
       ),
       groupOf(
+        'teacher',
         'Profesorado',
         active.filter((user) => user.role === 'teacher'),
       ),
-      ...classes.map(({ id, name }) =>
+      ...classes.map(({ id, name, schoolYear }) =>
         groupOf(
-          `Alumnado de ${name}`,
+          id,
+          repeated(name) ? `Alumnado de ${name} · ${schoolYear}` : `Alumnado de ${name}`,
           active.filter(
             (user) =>
               user.role === 'student' &&

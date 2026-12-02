@@ -151,6 +151,18 @@ describe('DevToolbar', () => {
       expect(names).not.toContain('Raúl Medina Cortés');
     });
 
+    it('names with their year the classes whose name other years repeat', async () => {
+      db.reset();
+      await openPanel();
+      const users = await select('Entrar como');
+      await users.open();
+
+      const groups = await users.getOptionGroups();
+      const labels = await Promise.all(groups.map((group) => group.getLabelText()));
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(labels).toContain('Alumnado de 1.º DAW A · 2026/27');
+    });
+
     it('signs in as the chosen user and opens the home of their role from scratch', async () => {
       await openPanel();
 

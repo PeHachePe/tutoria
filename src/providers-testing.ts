@@ -1,5 +1,19 @@
-import { EnvironmentProviders, Provider } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { EnvironmentProviders, Injectable, Provider } from '@angular/core';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+
+/**
+ * jsdom lays nothing out, so to the CDK every element has no size and is not visible: a dialog
+ * never gave the focus to its `cdkFocusInitial` element, and warned it was not focusable (7.4e).
+ * Here everything counts as visible; what is disabled, hidden by `inert` or not tabbable still
+ * counts as such.
+ */
+@Injectable()
+class LayoutFreeInteractivityChecker extends InteractivityChecker {
+  override isVisible(): boolean {
+    return true;
+  }
+}
 
 /**
  * Providers of every unit test (`providersFile` in angular.json); a test can still override them.
@@ -10,4 +24,5 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
  */
 export default [
   { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+  { provide: InteractivityChecker, useClass: LayoutFreeInteractivityChecker },
 ] satisfies (Provider | EnvironmentProviders)[];
