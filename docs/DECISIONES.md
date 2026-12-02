@@ -3431,3 +3431,22 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - El plan pasa a la v4.6: el orden de los pasos, el calendario, el 3.2 y el 7.4 lo dicen así.
 - Lo que se recorte por falta de tiempo pasa a trabajo futuro, no a la PEC4.
+
+## D-117 · «Atendido» se guarda en la pestaña y se puede deshacer (02/12/2026, propuesta)
+
+**Contexto:** D-054 dejó «Atendido» en la memoria del panel: recargar la página devolvía a la cola a quien el docente ya había atendido. Además, el alumno desaparecía de la cola sin aviso, así que un toque por error no tenía vuelta atrás.
+
+**Decisión:**
+
+- **En `sessionStorage`:** `LiveStore` guarda a quién atendió el docente y cuándo (`tutoria.live-attended`), y lo lee al abrir el panel. Sobrevive a una recarga y se olvida al cerrar la pestaña, como una sesión de clase. Si lo guardado no se puede leer, se ignora.
+- **Con «Deshacer»:** «Atendido», en la cola y en el detalle del intento, avisa «Mario Garrido Peña sale de la cola» con «Deshacer», que lo devuelve a la cola con el motivo que lo trajo (`LiveStore.unattend`).
+
+**Alternativas:**
+
+- **Una tabla por sesión, con su RLS:** lo vería otro dispositivo del docente, pero es mucha infraestructura para una ayuda de la clase, que no es un dato del alumno (D-054).
+- **`localStorage`:** duraría días y mezclaría sesiones de clase distintas.
+
+**Consecuencias:**
+
+- Otro dispositivo o pestaña del docente no ve lo atendido en esta; si hiciera falta, la tabla queda como alternativa.
+- Los tests vacían `sessionStorage` después de cada uno (`src/jsdom-testing.ts`).
