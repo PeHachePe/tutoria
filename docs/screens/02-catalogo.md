@@ -11,7 +11,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 - Lee `ExerciseService.listAssigned(userId)` con `resource()`, con el usuario de `AuthStore`. Sin store (4.5): todo lo demás se deriva con `computed()`.
 - Cada ejercicio asignado trae el ejercicio (título, dificultad y contenidos), su grupo con su asignatura, su bloque con su título (traducibles), el estado del intento que cuenta (el primero entregado), cuándo cambió por última vez, las pistas pedidas en él con el nivel alcanzado, la práctica posterior y cuántas veces se repitió (D-034, D-046). Lo oculto por el docente no llega (RLS).
 - El grupo de la pestaña va en la URL (`?grupo=`), que se lee de `ActivatedRoute`.
-- Los grupos de cursos anteriores en los que estuvo el alumno siguen saliendo, con sus intentos: le sirven de repaso (decidido en el 7.4a).
+- Los grupos de cursos anteriores en los que estuvo el alumno siguen saliendo, con sus intentos: le sirven de repaso (decidido en el 7.4a). Sus pestañas van al final y llevan el curso («Programación · 2025/26»), y el catálogo abre en una del curso actual (pendiente, 7.4b).
 - No escribe nada: abrir un ejercicio crea el intento en la pantalla de trabajo (1.3).
 
 ## Contenido y disposición

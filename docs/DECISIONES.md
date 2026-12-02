@@ -3408,5 +3408,5 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:**
 
-- `PENDIENTES.md` pasa de 132 filas a 58, y cada una dice qué subpaso la hace. Las 11 que pedían una decisión se resolvieron como se recomendaban (bitácora del 7.4a).
+- `PENDIENTES.md` pasa de 132 filas a 59, y cada una dice qué subpaso la hace. Las 11 que pedían una decisión se resolvieron como se recomendaban, y una de ellas, los grupos de cursos anteriores en el catálogo, dejó una fila para el 7.4b (bitácora del 7.4a).
 - El plan de cada subpaso del 7.4 empieza por sus filas de `PENDIENTES.md`.
