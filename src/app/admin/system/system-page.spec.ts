@@ -169,7 +169,7 @@ describe('SystemPage', () => {
     await checkConnection();
     const status = screen.getByRole('status');
     expect(text(status)).toContain('gemini-3.5-flash-lite: Responde en');
-    expect(within(status).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(status).getAllByRole('listitem')).toHaveLength(4);
     expect(isDisabled(save)).toBe(true);
 
     await userEvent.type(model, '-2');
@@ -215,7 +215,7 @@ describe('SystemPage', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Modelo principal' }), 'x');
     await userEvent.type(document.activeElement as HTMLElement, '{Enter}');
     await settle();
-    expect(document.activeElement?.id).toBe('fallback-model-2');
+    expect(document.activeElement?.id).toBe('fallback-model-3');
   });
 
   it('does not save when the main model fails, and says why', async () => {
@@ -276,25 +276,30 @@ describe('SystemPage', () => {
 
     await userEvent.click(button('Añadir un respaldo'));
     await settle();
-    expect(document.activeElement?.id).toBe('fallback-model-2');
+    expect(document.activeElement?.id).toBe('fallback-model-3');
     await userEvent.type(document.activeElement as HTMLElement, 'tercero');
 
-    await userEvent.click(button('Subir el respaldo 3'));
+    await userEvent.click(button('Subir el respaldo 4'));
     await settle();
     const models = () =>
       screen
         .getAllByRole<HTMLInputElement>('textbox', { name: 'Modelo' })
         .map((input) => input.value);
-    expect(models()).toEqual(['gemma-4-31b-it', 'tercero', 'gemma-4-26b-a4b-it']);
-    expect(document.activeElement?.id).toBe('fallback-up-1');
+    expect(models()).toEqual([
+      'gemini-3.1-flash-lite',
+      'gemma-4-26b-a4b-it',
+      'tercero',
+      'gemma-4-31b-it',
+    ]);
+    expect(document.activeElement?.id).toBe('fallback-up-2');
 
-    await userEvent.click(button('Bajar el respaldo 2'));
+    await userEvent.click(button('Bajar el respaldo 3'));
     await userEvent.click(button('Quitar el respaldo 1'));
     await settle();
-    expect(models()).toEqual(['gemma-4-26b-a4b-it', 'tercero']);
+    expect(models()).toEqual(['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'tercero']);
     expect(document.activeElement?.id).toBe('fallback-model-0');
 
-    for (let i = 0; i < 3; i++) await userEvent.click(button('Añadir un respaldo'));
+    for (let i = 0; i < 2; i++) await userEvent.click(button('Añadir un respaldo'));
     expect(isDisabled(button('Añadir un respaldo'))).toBe(true);
     await userEvent.click(button('Añadir un respaldo'));
     expect(screen.getAllByRole('group', { name: /^Respaldo/ })).toHaveLength(5);

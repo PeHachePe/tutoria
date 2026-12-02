@@ -47,15 +47,18 @@ export const SEED: MockTables = {
   passwords: {},
   // Nobody has seen the guided help yet: every account starts with its welcome (2.12)
   guideStates: {},
-  // Free plans only (D-053): when Flash-Lite is saturated (503 or no answer), the Gemma models of
-  // the same API and key, each with its own quota; slower, so they get more time
+  // Free plans only (D-053): when Flash-Lite is saturated (503 or no answer), other models of the
+  // same API and key, each with its own quota, the cheap and fast ones first (7.4f, D-119): the
+  // earlier Flash-Lite, measured with the battery, and then the Gemma models, slower, so they get
+  // more time; the 26b before the 31b, which took 25 s or was saturated
   aiProvider: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     model: 'gemini-3.5-flash-lite',
     timeoutMs: 10_000,
     fallbacks: [
-      { model: 'gemma-4-31b-it', timeoutMs: 30_000 },
+      { model: 'gemini-3.1-flash-lite', timeoutMs: 10_000 },
       { model: 'gemma-4-26b-a4b-it', timeoutMs: 30_000 },
+      { model: 'gemma-4-31b-it', timeoutMs: 30_000 },
     ],
   },
 };

@@ -26,8 +26,9 @@ const SEED: AiProviderSetting = {
   model: 'gemini-3.5-flash-lite',
   timeoutMs: 10000,
   fallbacks: [
-    { model: 'gemma-4-31b-it', timeoutMs: 30000 },
+    { model: 'gemini-3.1-flash-lite', timeoutMs: 10000 },
     { model: 'gemma-4-26b-a4b-it', timeoutMs: 30000 },
+    { model: 'gemma-4-31b-it', timeoutMs: 30000 },
   ],
 };
 
@@ -49,8 +50,9 @@ describe('toProviderFormModel', () => {
       responseFormat: 'json_schema',
       timeoutSeconds: 10,
       fallbacks: [
-        { ...newFallback(30), model: 'gemma-4-31b-it' },
+        { ...newFallback(10), model: 'gemini-3.1-flash-lite' },
         { ...newFallback(30), model: 'gemma-4-26b-a4b-it' },
+        { ...newFallback(30), model: 'gemma-4-31b-it' },
       ],
     });
   });
@@ -122,7 +124,7 @@ describe('toProviderSetting', () => {
       fallbacks: [{ ...model.fallbacks[0], timeoutSeconds: 2.5 }],
     });
     expect(setting.timeoutMs).toBe(10001);
-    expect(setting.fallbacks).toEqual([{ model: 'gemma-4-31b-it', timeoutMs: 2500 }]);
+    expect(setting.fallbacks).toEqual([{ model: 'gemini-3.1-flash-lite', timeoutMs: 2500 }]);
   });
 
   it('saves a fallback opened with only its name as an object', () => {
