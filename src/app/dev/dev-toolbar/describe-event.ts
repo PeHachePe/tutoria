@@ -1,3 +1,4 @@
+import { proactiveReasonLabel } from '../../shared/proactive-reason-label';
 import type { ProcessEvent } from '../../data/process-event';
 
 /** Short description of a process event in Spanish, for the dev toolbar. */
@@ -10,7 +11,7 @@ export function describeEvent(event: ProcessEvent): string {
     case 'hint_requested':
       return `Pista de nivel ${event.detail.level}`;
     case 'proactive_intervention':
-      return event.detail.silent ? 'Intervención proactiva (calla)' : 'Intervención proactiva';
+      return `Intervención proactiva${event.detail.silent ? ' (calla)' : ''} · ${proactiveReasonLabel(event.detail.reason)}`;
     case 'paste':
       return `Pegado de ${event.detail.length} caracteres`;
     case 'focus_lost':

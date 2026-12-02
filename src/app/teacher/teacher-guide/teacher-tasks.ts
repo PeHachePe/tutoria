@@ -17,7 +17,7 @@ export const TEACHER_FIRST_STEPS = [
 
 /** Why a task of the teacher is not possible yet, for the panel to say it. */
 export const NO_CLASS = $localize`:@@guide.teacher.unavailable.noClass:Cuando tengas una clase con una asignatura tuya`;
-export const NO_STUDENTS = $localize`:@@guide.teacher.unavailable.noStudents:Cuando hayas matriculado a tu alumnado`;
+export const NO_STUDENTS = $localize`:@@guide.teacher.unavailable.noStudents:Cuando haya alumnado matriculado`;
 export const NO_BLOCK = $localize`:@@guide.teacher.unavailable.noBlock:Cuando hayas creado un bloque`;
 export const NO_ASSIGNMENT = $localize`:@@guide.teacher.unavailable.noAssignment:Cuando hayas asignado un ejercicio a un bloque`;
 export const NO_ATTEMPT = $localize`:@@guide.teacher.tour.attempt.unavailable:Abre el detalle de un alumno desde En vivo`;
@@ -152,7 +152,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
         {
           anchor: A.blocksList,
           title: $localize`:@@guide.teacher.createBlock.list.title:Tus bloques`,
-          text: $localize`:@@guide.teacher.createBlock.list.text:En el orden en que los verá tu alumnado. Con «Visible» decides si lo ven, y desde su menú le añades ejercicios.`,
+          text: $localize`:@@guide.teacher.createBlock.list.text:En el orden en que los verá el alumnado. Con «Visible» decides si lo ven, y desde su menú le añades ejercicios.`,
         },
       ],
     },
@@ -204,7 +204,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
         {
           anchor: A.formCheck,
           title: $localize`:@@guide.teacher.addExercise.check.title:Probar mi solución`,
-          text: $localize`:@@guide.teacher.addExercise.check.text:Escribe una solución y comprueba que tus pruebas están bien antes de dárselo a tu alumnado.`,
+          text: $localize`:@@guide.teacher.addExercise.check.text:Escribe una solución y comprueba que tus pruebas están bien antes de dárselo al alumnado.`,
         },
         {
           anchor: A.formSave,
@@ -221,7 +221,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
       screen: 'blocks',
       place: 'blocks',
       title: $localize`:@@guide.teacher.assign.title:Asignar un ejercicio a un bloque`,
-      summary: $localize`:@@guide.teacher.assign.summary:Llevar ejercicios del banco a un bloque de tu grupo.`,
+      summary: $localize`:@@guide.teacher.assign.summary:Llevar ejercicios del banco a un bloque de un grupo.`,
       keywords: [
         $localize`:@@guide.teacher.assign.keywords:asignar añadir ejercicios bloque banco`,
       ],
@@ -229,7 +229,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
         {
           anchor: A.blocksList,
           title: $localize`:@@guide.teacher.assign.list.title:Tus bloques`,
-          text: $localize`:@@guide.teacher.assign.list.text:Los ejercicios se asignan a un bloque, y tu alumnado los ve en ese orden.`,
+          text: $localize`:@@guide.teacher.assign.list.text:Los ejercicios se asignan a un bloque, y el alumnado los ve en ese orden.`,
         },
         {
           anchor: A.blocksAdd,
@@ -242,7 +242,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
           inOverlay: true,
           savesDialog: true,
           title: $localize`:@@guide.teacher.assign.dialog.title:Elige del banco`,
-          text: $localize`:@@guide.teacher.assign.dialog.text:Busca y marca los que quieras: se añaden al final del bloque. Si no hay ninguno de tu asignatura, escribe uno antes en Ejercicios.`,
+          text: $localize`:@@guide.teacher.assign.dialog.text:Busca y marca los que quieras: se añaden al final del bloque. Si no hay ninguno de su asignatura, escribe uno antes en Ejercicios.`,
           action: $localize`:@@guide.teacher.assign.dialog.action:Marca los ejercicios y pulsa «Añadir»`,
         },
         {
@@ -258,7 +258,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
       unavailable: NO_ASSIGNMENT,
       screen: 'live',
       title: $localize`:@@guide.teacher.followLive.title:Seguir la clase en vivo`,
-      summary: $localize`:@@guide.teacher.followLive.summary:Ver cómo va tu grupo y quién necesita ayuda.`,
+      summary: $localize`:@@guide.teacher.followLive.summary:Ver cómo va un grupo y quién necesita ayuda.`,
       keywords: [
         $localize`:@@guide.teacher.followLive.keywords:en vivo directo clase seguimiento atascados ayuda detalle`,
       ],
@@ -268,7 +268,7 @@ export function teacherFirstSteps(audience: TaskAudience = 'teacher'): readonly 
           inSideMenu: true,
           navigates: true,
           title: $localize`:@@guide.teacher.followLive.nav.title:En vivo`,
-          text: $localize`:@@guide.teacher.followLive.nav.text:Lo que hace tu grupo ahora mismo está en En vivo.`,
+          text: $localize`:@@guide.teacher.followLive.nav.text:Lo que hace cada grupo ahora mismo está en En vivo.`,
           action: $localize`:@@guide.teacher.followLive.nav.action:Pulsa «En vivo»`,
         },
         {

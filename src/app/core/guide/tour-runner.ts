@@ -390,7 +390,7 @@ export class TourRunner {
     refresh: () => void,
   ): DriveStep {
     const anchor = step.anchor;
-    const find = anchor ? this.findLater(anchor, !!step.inOverlay) : undefined;
+    const find = anchor ? this.findLater(anchor, !!step.inOverlay, !!step.whenMissing) : undefined;
     return {
       // driver.js looks for the piece again whenever the page changes: if Esc closed the side menu,
       // it opens once more
@@ -453,10 +453,16 @@ export class TourRunner {
     const last = tour.isLastStep();
     const element = step.anchor ? this.find(step.anchor) : undefined;
     const offSwitch = element?.querySelector<HTMLElement>(SWITCH_OFF);
-    if (step.whenDisabled && element && isDisabled(element)) {
-      // Not possible yet: it says why and the task ends here, not done
-      popover.title.textContent = step.whenDisabled.title;
-      popover.description.textContent = step.whenDisabled.text;
+    const why =
+      step.whenDisabled && element && isDisabled(element)
+        ? step.whenDisabled
+        : step.anchor && !element
+          ? step.whenMissing
+          : undefined;
+    if (why) {
+      // Not possible yet, or not for this user: it says why and the task ends here, not done
+      popover.title.textContent = why.title;
+      popover.description.textContent = why.text;
       popover.instruction?.remove();
       popover.footerButtons.replaceChildren(
         footerButton(this.document, TEXTS.gotIt, () => finish('closed'), true),
@@ -524,10 +530,21 @@ export class TourRunner {
    * menu or a dialog of Material, the whole menu or dialog, so the globe goes beside it and never
    * covers its other choices (the attempts, 7.0a).
    */
-  private findLater(anchor: GuideAnchorId, inOverlay: boolean): () => Element {
+  private findLater(
+    anchor: GuideAnchorId,
+    inOverlay: boolean,
+    mayBeMissing: boolean,
+  ): () => Element {
     return () => {
       const piece = this.find(anchor);
-      const surface = inOverlay ? piece?.closest(MATERIAL_SURFACES) : null;
+      // A choice this user does not have: the open menu, whose globe says why (`whenMissing`)
+      const surface = !inOverlay
+        ? null
+        : piece
+          ? piece.closest(MATERIAL_SURFACES)
+          : mayBeMissing
+            ? this.document.querySelector(`${MATERIAL_OVERLAYS} [role="menu"]`)
+            : null;
       // driver.js takes a missing piece as undefined, though its type does not say so
       return (surface ?? piece) as Element;
     };

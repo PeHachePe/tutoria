@@ -24,6 +24,26 @@ export const LIVE_CLOCK_MS = 15_000;
  */
 export const LIVE_LISTEN_TIMEOUT_MS = 5_000;
 
+/**
+ * Who the teacher attended and when, in sessionStorage (D-054): a reload keeps the queue as it was,
+ * and closing the tab forgets it, as a session of class.
+ */
+export const ATTENDED_STORAGE_KEY = 'tutoria.live-attended';
+
+/** What sessionStorage keeps of who was attended, or nothing when it cannot read it. */
+function readAttended(): ReadonlyMap<string, number> {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(ATTENDED_STORAGE_KEY) ?? '{}');
+    if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return new Map();
+    const entries = Object.entries(saved);
+    return entries.every(([, at]) => typeof at === 'number')
+      ? new Map(entries as [string, number][])
+      : new Map();
+  } catch {
+    return new Map();
+  }
+}
+
 /** Someone waiting for the store to hear a group, with what ends the wait. */
 interface GroupListener {
   readonly groupId: string;
@@ -70,7 +90,7 @@ export class LiveStore {
   private readonly live = inject(LiveService);
   private readonly nowState = signal(Date.now());
   /** When the teacher marked each student as attended; a newer reason brings them back. */
-  private readonly attendedState = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly attendedState = signal(readAttended());
   private stopWatching: () => void = () => undefined;
   /** Each load of a snapshot; a change for an older one is ignored. */
   private generation = 0;
@@ -109,7 +129,7 @@ export class LiveStore {
 
   private readonly stateResource = resource({
     params: () => this.request(),
-    loader: async ({ params: { group, blockId } }): Promise<LoadedState> => {
+    loader: async ({ params: { group, blockId }, abortSignal }): Promise<LoadedState> => {
       this.stopWatching();
       const generation = ++this.generation;
       let pending: LiveUpdate[] | null = [];
@@ -126,6 +146,8 @@ export class LiveStore {
       this.listeningTo = null;
       // Read before Realtime listens, a change in between would never arrive (D-103)
       await watch.ready;
+      // Left behind (another group or block): the resource discards it, so it reads nothing more
+      abortSignal.throwIfAborted();
       if (generation === this.generation) this.heard(group.id);
       let snapshot = await this.live.snapshot(group.id, blockId ?? null);
       let shown = blockId ?? null;
@@ -299,7 +321,19 @@ export class LiveStore {
 
   /** The teacher went to the student: out of the queue until a new reason appears. */
   attend(studentId: string): void {
-    this.attendedState.update((attended) => new Map(attended).set(studentId, Date.now()));
+    this.saveAttended(new Map(this.attendedState()).set(studentId, Date.now()));
+  }
+
+  /** «Deshacer» of `attend()`: back in the queue with the reason that brought them there. */
+  unattend(studentId: string): void {
+    const attended = new Map(this.attendedState());
+    attended.delete(studentId);
+    this.saveAttended(attended);
+  }
+
+  private saveAttended(attended: ReadonlyMap<string, number>): void {
+    this.attendedState.set(attended);
+    sessionStorage.setItem(ATTENDED_STORAGE_KEY, JSON.stringify(Object.fromEntries(attended)));
   }
 
   /** The changes of the group arrive: whoever waited for it, or for a group never watched, goes on. */

@@ -120,6 +120,12 @@ export interface GuideStep {
    * done: «Entregar» before passing every test.
    */
   readonly whenDisabled?: { readonly title: string; readonly text: string };
+  /**
+   * The piece is a choice of the menu open before (`inOverlay`) that some users do not have, such
+   * as «Editar» of a class somebody else created: while the menu is open without it, the globe
+   * explains why with this text and the task ends there, not done, without waiting for it.
+   */
+  readonly whenMissing?: { readonly title: string; readonly text: string };
 }
 
 /** A guided task: what the user learns by doing it on the real screens, with their own data. */

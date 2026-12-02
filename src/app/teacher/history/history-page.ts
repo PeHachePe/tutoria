@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, resource } from '@angular/core';
+import { Component, computed, effect, inject, input, resource } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { TEACHER_PARAMS } from '../../core/app-paths';
+import { AppTitleStrategy } from '../../core/app-title-strategy';
 import { LanguageService } from '../../core/i18n/language-service';
 import { BlockService } from '../../data/block-service';
 import { subjectName } from '../../data/localized-text';
@@ -125,6 +126,18 @@ export class HistoryPage {
       .deadlines.filter((deadline) => deadline.blockId === blockId)
       .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
   });
+
+  constructor() {
+    // effect(): the boundary with the title of the document, which the router writes too (4.8),
+    // as in the live panel: the group loads after the navigation, and the strategy keeps this
+    // title while only the query changes (another group, another block).
+    const titles = inject(AppTitleStrategy);
+    effect(() => {
+      const group = this.group();
+      if (group)
+        titles.setScreenTitle($localize`:@@history.tabTitle:${group.name}:grupo: · Histórico`);
+    });
+  }
 
   protected selectGroup(groupId: string): void {
     void this.router.navigate([], {

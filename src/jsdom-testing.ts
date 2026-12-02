@@ -13,3 +13,6 @@ const noRects = (): DOMRectList =>
 
 Range.prototype.getBoundingClientRect = emptyRect;
 Range.prototype.getClientRects = noRects;
+
+/** What a test keeps in the tab (who was attended in the live panel) does not reach the next one. */
+afterEach(() => sessionStorage.clear());

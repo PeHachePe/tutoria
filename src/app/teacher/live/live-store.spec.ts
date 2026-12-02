@@ -9,7 +9,13 @@ import { testEvents as e } from '../../data/process-event-testing';
 import type { LiveSnapshot } from '../../data/live-service';
 import { LIVE_ACTIVITY_MINUTES } from './activity-by-minute';
 import { testInteraction } from './live-testing';
-import { LIVE_CLOCK_MS, LIVE_LISTEN_TIMEOUT_MS, LiveStore, pickSelection } from './live-store';
+import {
+  ATTENDED_STORAGE_KEY,
+  LIVE_CLOCK_MS,
+  LIVE_LISTEN_TIMEOUT_MS,
+  LiveStore,
+  pickSelection,
+} from './live-store';
 import {
   ago,
   BLOCK_EXERCISES,
@@ -158,6 +164,22 @@ describe('LiveStore', () => {
     await settle();
     expect(service.snapshotCalls).toEqual(['g1/todos', 'g1/b2']);
     expect(store.selection()?.blockId).toBe('b2');
+  });
+
+  it('does not read the snapshot of a load left behind while it waited for its watch', async () => {
+    const readies: (() => void)[] = [];
+    service.ready = () => new Promise((resolve) => readies.push(resolve));
+    const store = TestBed.inject(LiveStore);
+    await vi.waitFor(() => expect(readies).toHaveLength(1));
+
+    await open({ [TEACHER_PARAMS.group]: 'g2' });
+    await vi.waitFor(() => expect(readies).toHaveLength(2));
+    readies[0]();
+    readies[1]();
+    await settle();
+
+    expect(service.snapshotCalls.every((call) => call.startsWith('g2/'))).toBe(true);
+    expect(store.group()?.id).toBe('g2');
   });
 
   describe('listening()', () => {
@@ -345,6 +367,57 @@ describe('LiveStore', () => {
       const store = await create();
 
       expect(store.queue().map((row) => row.student.id)).toEqual(['bea', 'ana']);
+    });
+
+    describe('who was attended (D-054)', () => {
+      beforeEach(() => {
+        service.snapshots = () =>
+          Promise.resolve(
+            groupSnapshot({
+              attempts: [failing('a1', 'ana')],
+              interactions: [stuck('a1', ago(4)), stuck('a1', ago(3))],
+            }),
+          );
+      });
+
+      it('keeps it in the tab, so a reload does not bring the student back', async () => {
+        const store = await create();
+
+        store.attend('ana');
+
+        expect(JSON.parse(sessionStorage.getItem(ATTENDED_STORAGE_KEY) ?? '')).toEqual({
+          ana: NOW,
+        });
+      });
+
+      it('reads it when the panel opens again', async () => {
+        sessionStorage.setItem(ATTENDED_STORAGE_KEY, JSON.stringify({ ana: NOW }));
+
+        const store = await create();
+
+        expect(store.queue()).toEqual([]);
+      });
+
+      it.each(['not json', '[1]', '{"ana":"now"}', 'null'])(
+        'ignores what it cannot read: %s',
+        async (saved) => {
+          sessionStorage.setItem(ATTENDED_STORAGE_KEY, saved);
+
+          const store = await create();
+
+          expect(store.queue().map((row) => row.student.id)).toEqual(['ana']);
+        },
+      );
+
+      it('undoes it: the student goes back to the queue, also after a reload', async () => {
+        const store = await create();
+        store.attend('ana');
+
+        store.unattend('ana');
+
+        expect(store.queue().map((row) => row.student.id)).toEqual(['ana']);
+        expect(JSON.parse(sessionStorage.getItem(ATTENDED_STORAGE_KEY) ?? '')).toEqual({});
+      });
     });
 
     it('takes an attended student out of the queue until a newer reason', async () => {

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -28,6 +29,7 @@ import { MockExerciseService } from '../../data/mock/mock-exercise-service';
 import { MockNetwork } from '../../data/mock/mock-network';
 import { LOADING_INDICATOR_DELAY_MS } from '../../shared/skeleton/loading-skeleton';
 import { ExerciseBankPage } from './exercise-bank-page';
+import { ExerciseTryoutDialog } from './tryout/exercise-tryout-dialog';
 
 function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -268,6 +270,55 @@ describe('ExerciseBankPage', () => {
     expect(screen.getByRole('menuitem', { name: /Editar/ })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /Archivar/ })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: /Borrar/ })).toBeNull();
+  });
+
+  describe('«Probar como alumno» (4.3e)', () => {
+    it('opens the try from the menu, with the exercise as it is saved and its hidden tests', async () => {
+      const harness = await renderBank('/docente/ejercicios?buscar=pares');
+      const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as never);
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Acciones de «Contar números pares»' }),
+      );
+      await userEvent.click(screen.getByRole('menuitem', { name: /Probar como alumno/ }));
+      await settle(harness);
+
+      const [component, config] = open.mock.calls[0];
+      expect(component).toBe(ExerciseTryoutDialog);
+      const exercise = SEED.exercises.find((entry) => entry.title === 'Contar números pares');
+      const tests = SEED.tests.filter((test) => test.exerciseId === exercise?.id);
+      expect(config?.data).toEqual({
+        content: expect.objectContaining({
+          exercise: expect.objectContaining({ title: 'Contar números pares' }),
+          hiddenTestCount: tests.filter((test) => test.isHidden).length,
+        }),
+        tests: tests.map(({ input, expectedOutput, isHidden }) => ({
+          input,
+          expectedOutput,
+          isHidden,
+        })),
+        locale: 'es',
+        saved: true,
+      });
+    });
+
+    it('says when it could not read the exercise', async () => {
+      const harness = await renderBank('/docente/ejercicios?buscar=pares');
+      const open = vi.spyOn(TestBed.inject(MatDialog), 'open');
+      const notice = vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Acciones de «Contar números pares»' }),
+      );
+      TestBed.inject(MockNetwork).failNextRequest('unknown');
+      await userEvent.click(screen.getByRole('menuitem', { name: /Probar como alumno/ }));
+      await settle(harness);
+
+      expect(open).not.toHaveBeenCalled();
+      expect(notice).toHaveBeenCalledWith(
+        'No se ha podido abrir el ejercicio. Inténtalo de nuevo.',
+      );
+    });
   });
 
   describe('archiving', () => {

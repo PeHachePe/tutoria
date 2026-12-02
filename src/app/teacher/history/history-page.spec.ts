@@ -116,6 +116,7 @@ describe('HistoryPage', () => {
       await renderHistory();
 
       expect(text(screen.getByRole('heading', { level: 1 }))).toBe('1.º DAW A · Histórico');
+      expect(document.title).toBe('1.º DAW A · Histórico · TutorIA');
       expect(screen.getByText('Programación básica')).toBeTruthy();
       expect(text(screen.getByRole('combobox', { name: 'Grupo' }))).toContain(
         '1.º DAW A · Programación básica',

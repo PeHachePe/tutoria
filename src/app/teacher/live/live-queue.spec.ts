@@ -121,7 +121,7 @@ describe('LiveQueue', () => {
       .setup()
       .click(screen.getByRole('button', { name: 'Marcar como atendido: Alumno 1' }));
 
-    expect(attend).toHaveBeenCalledWith('s0');
+    expect(attend).toHaveBeenCalledWith(expect.objectContaining({ id: 's0', name: 'Alumno 1' }));
   });
 
   it('shows every student in a card that does not grow: it scrolls inside', async () => {

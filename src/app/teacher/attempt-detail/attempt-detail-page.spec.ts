@@ -1,3 +1,4 @@
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router, TitleStrategy } from '@angular/router';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
@@ -333,10 +334,19 @@ describe('AttemptDetailPage', () => {
 
     expect(text(screen.getByRole('status'))).toContain('Falla 4 veces seguidas la misma prueba');
 
+    let undo = () => undefined as void;
+    const notice = vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({
+      onAction: () => ({ subscribe: (next: () => void) => (undo = next) }),
+    } as never);
     await user().click(screen.getByRole('button', { name: 'Marcar como atendido: Ana' }));
     await fixture.whenStable();
 
     expect(screen.queryByRole('button', { name: /Marcar como atendido/ })).toBeNull();
+    expect(notice).toHaveBeenCalledWith('Ana sale de la cola', 'Deshacer');
+
+    undo();
+    await fixture.whenStable();
+    expect(screen.getByRole('button', { name: 'Marcar como atendido: Ana' })).toBeTruthy();
   });
 
   it('links the other attempts of the student at the exercise', async () => {

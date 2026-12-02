@@ -612,6 +612,45 @@ describe('TourRunner', () => {
       await expect(end).resolves.toBe('closed');
     });
 
+    it('explains why a choice is not in the open menu for this user, and ends there', async () => {
+      const overlay = document.createElement('div');
+      overlay.className = 'cdk-overlay-container';
+      overlay.innerHTML = '<div role="menu"><button>Duplicar…</button></div>';
+      document.body.append(overlay);
+      const { end } = await start([
+        {
+          anchor: 'attempt-choices',
+          ...STEP,
+          inOverlay: true,
+          action: 'Pulsa «Editar»',
+          whenMissing: { title: 'No está', text: 'Solo quien la creó' },
+        },
+      ]);
+      const popover = tour.popover as PopoverDOM;
+
+      // The open menu stands for the choice, so the globe shows beside it at once
+      expect((tour.steps[0].element as () => Element)()).toBe(overlay.firstElementChild);
+      expect(popover.title.textContent).toContain('No está');
+      expect(popover.description.textContent).toBe('Solo quien la creó');
+      popover.footerButtons.querySelector('button')?.click();
+
+      await expect(end).resolves.toBe('closed');
+      overlay.remove();
+    });
+
+    it('waits for a missing choice when no menu is open', async () => {
+      void (await start([
+        {
+          anchor: 'attempt-choices',
+          ...STEP,
+          inOverlay: true,
+          whenMissing: { title: 'No está', text: 'Solo quien la creó' },
+        },
+      ]));
+
+      expect((tour.steps[0].element as () => Element)()).toBeUndefined();
+    });
+
     /** The button of the next first step in the globe drawn last, once it is known. */
     const nextTaskButton = () =>
       [...(tour.popover?.footerButtons.querySelectorAll('button') ?? [])].find((button) =>

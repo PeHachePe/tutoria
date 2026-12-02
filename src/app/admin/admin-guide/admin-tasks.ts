@@ -223,6 +223,10 @@ export function adminHowTos(): readonly GuideTask[] {
           title: $localize`:@@guide.admin.trajectory.item.title:Ver su trayectoria`,
           text: $localize`:@@guide.admin.trajectory.item.text:Cada curso, su clase y su evaluación final.`,
           action: $localize`:@@guide.admin.trajectory.item.action:Pulsa «Ver su trayectoria»`,
+          whenMissing: {
+            title: $localize`:@@guide.admin.trajectory.missing.title:Esta cuenta no tiene trayectoria`,
+            text: $localize`:@@guide.admin.trajectory.missing.text:Solo la tiene quien ha estado en alguna clase. Abre el menú de un alumno con clases.`,
+          },
         },
       ],
     },

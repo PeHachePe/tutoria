@@ -52,6 +52,8 @@ import {
 } from '../blocks/assign-dialog';
 import { BANK_PAGE_SIZE, type BankFilters, filterBank } from './bank-filter';
 import { canEditExercise } from './can-edit-exercise';
+import { openTryout } from './tryout/exercise-tryout-dialog';
+import { savedTryout } from './tryout/saved-tryout';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
 /** The option of the subject select for those of the user's groups, which has no parameter. */
@@ -275,6 +277,21 @@ export class ExerciseBankPage {
 
   protected copyQuery(exerciseId: string) {
     return { [TEACHER_PARAMS.copy]: exerciseId };
+  }
+
+  /**
+   * «Probar como alumno» without opening the form (4.3e, D-061): the exercise as it is saved, with
+   * its hidden tests, which the bank does not load.
+   */
+  protected async tryOut(entry: BankExercise): Promise<void> {
+    try {
+      const saved = await this.exercises.getWithTests(entry.exercise.id);
+      openTryout(this.dialog, savedTryout(saved, this.locale));
+    } catch {
+      this.snackBar.open(
+        $localize`:@@bank.tryout.failed:No se ha podido abrir el ejercicio. Inténtalo de nuevo.`,
+      );
+    }
   }
 
   /** Assigns it to a block of one of the user's groups, without leaving the bank (4.3b). */

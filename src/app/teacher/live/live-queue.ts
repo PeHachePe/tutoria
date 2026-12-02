@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { APP_PATHS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import type { ClassBlock } from '../../data/exercise';
+import type { LiveStudent } from '../../data/live-service';
 import { exerciseText } from '../../data/localized-text';
 import { formatCall } from '../../shared/format-value';
 import { Mascot } from '../../shared/mascot/mascot';
@@ -81,7 +82,7 @@ const MINUTE_MS = 60_000;
                 type="button"
                 class="shrink-0"
                 [attr.aria-label]="attendedLabel(item.row.student.name)"
-                (click)="attend.emit(item.row.student.id)"
+                (click)="attend.emit(item.row.student)"
                 i18n="@@live.queue.attend"
               >
                 Atendido
@@ -136,7 +137,7 @@ export class LiveQueue {
   readonly blockId = input.required<string | null>();
   /** The clock of the panel, for the waiting time. */
   readonly now = input.required<number>();
-  readonly attend = output<string>();
+  readonly attend = output<LiveStudent>();
 
   protected readonly items = computed(() =>
     this.rows().flatMap((row) => {

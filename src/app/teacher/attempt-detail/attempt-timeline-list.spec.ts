@@ -83,9 +83,17 @@ const ENTRIES: TimelineEntry[] = (
       kind: 'tutor',
       interaction: testInteraction('a1', ago(30), { trigger: 'proactive', elusion: true }),
     },
+    {
+      ...base('proactiveWhy', ago(28)),
+      kind: 'tutor',
+      interaction: testInteraction('a1', ago(28), { trigger: 'proactive' }),
+      reason: 'achievement',
+    },
     { ...base('hintOnly', ago(25)), kind: 'hint', level: 3 },
     { ...base('silent', ago(20)), kind: 'proactive', silent: true },
+    { ...base('silentWhy', ago(19)), kind: 'proactive', silent: true, reason: 'idle' },
     { ...base('proactiveOnly', ago(18)), kind: 'proactive', silent: false },
+    { ...base('proactiveOnlyWhy', ago(17)), kind: 'proactive', silent: false, reason: 'failures' },
     { ...base('paste1', ago(15)), kind: 'paste', length: 1 },
     { ...base('paste', ago(14)), kind: 'paste', length: 120 },
     { ...base('away', ago(12)), kind: 'away', ms: 90_000 },
@@ -114,9 +122,14 @@ describe('AttemptTimelineList', () => {
       expect.stringMatching(/Salió de la ventana · 2 min$/),
       expect.stringMatching(/Pegó 120 caracteres$/),
       expect.stringMatching(/Pegó 1 carácter$/),
+      expect.stringMatching(/El tutor intervino por su cuenta · tras varios fallos seguidos$/),
       expect.stringMatching(/El tutor intervino por su cuenta$/),
+      expect.stringMatching(/El tutor prefirió no intervenir · tras un rato sin actividad$/),
       expect.stringMatching(/El tutor prefirió no intervenir$/),
       expect.stringMatching(/Pidió una pista · nivel 3$/),
+      expect.stringMatching(
+        /El tutor intervino por su cuenta · por un avance ?Respuesta del tutor/,
+      ),
       expect.stringMatching(
         /El tutor intervino por su cuenta ?Respuesta del tutor: .*Pidió la solución$/,
       ),
@@ -184,7 +197,7 @@ describe('AttemptTimelineList', () => {
   it('hides the silences when asked, and slides in only what arrived live', async () => {
     const items = await renderList({ showGaps: false, liveSince: ago(10) });
 
-    expect(screen.queryByText(/sin actividad/)).toBeNull();
+    expect(screen.queryByText(/min sin actividad/)).toBeNull();
     const sliding = items.filter((item) => item.querySelector('.animate-live-in'));
     expect(sliding.map(text)).toEqual([
       expect.stringMatching(/Entregó el ejercicio$/),

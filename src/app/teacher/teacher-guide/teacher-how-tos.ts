@@ -37,6 +37,10 @@ const GROUPS: readonly GuideTask[] = [
         title: $localize`:@@guide.teacher.editClass.edit.title:Editar`,
         text: $localize`:@@guide.teacher.editClass.edit.text:Su nombre y su curso, para todos sus docentes y su alumnado. Solo lo cambia quien la creó.`,
         action: $localize`:@@guide.teacher.editClass.edit.action:Pulsa «Editar»`,
+        whenMissing: {
+          title: $localize`:@@guide.teacher.editClass.missing.title:«Editar» no está en tu menú`,
+          text: $localize`:@@guide.teacher.editClass.missing.text:Solo cambia el nombre o el curso quien creó la clase, y mientras su curso sigue abierto. Si no la creaste tú, pídeselo a quien la creó.`,
+        },
       },
     ],
   },
@@ -64,6 +68,10 @@ const GROUPS: readonly GuideTask[] = [
         title: $localize`:@@guide.teacher.duplicateClass.duplicate.title:Duplicar`,
         text: $localize`:@@guide.teacher.duplicateClass.duplicate.text:Crea la misma clase en otro curso, con las asignaturas tuyas que elijas y, si quieres, sus bloques, sus fechas y su alumnado. Lo eliges antes de crear nada.`,
         action: $localize`:@@guide.teacher.duplicateClass.duplicate.action:Pulsa «Duplicar…»`,
+        whenMissing: {
+          title: $localize`:@@guide.teacher.duplicateClass.missing.title:«Duplicar…» no está en tu menú`,
+          text: $localize`:@@guide.teacher.duplicateClass.missing.text:La duplica quien da en ella alguna asignatura, porque la clase nueva lleva las suyas. Si no das ninguna, la duplica su docente.`,
+        },
       },
     ],
   },
@@ -154,7 +162,7 @@ const GROUPS: readonly GuideTask[] = [
       {
         anchor: A.groupsOutcomes,
         title: $localize`:@@guide.teacher.outcomes.show.title:Evaluación final`,
-        text: $localize`:@@guide.teacher.outcomes.show.text:Al acabar el curso. Con ella, la administración sabe qué cuentas desactivar y tu clase del curso siguiente, a quién traer.`,
+        text: $localize`:@@guide.teacher.outcomes.show.text:Al acabar el curso. Con ella, la administración sabe qué cuentas desactivar y la clase del curso siguiente, a quién traer.`,
         action: $localize`:@@guide.teacher.outcomes.show.action:Pulsa «Evaluación final»`,
       },
       {
@@ -294,14 +302,14 @@ const BLOCKS: readonly GuideTask[] = [
     needs: 'hasAssignment',
     unavailable: NO_ASSIGNMENT,
     title: $localize`:@@guide.teacher.hide.title:Ocultar un bloque o un ejercicio`,
-    summary: $localize`:@@guide.teacher.hide.summary:Prepararlo antes de que tu alumnado lo vea.`,
+    summary: $localize`:@@guide.teacher.hide.summary:Prepararlo antes de que el alumnado lo vea.`,
     keywords: [$localize`:@@guide.teacher.hide.keywords:ocultar mostrar visible esconder publicar`],
     steps: [
       {
         anchor: A.blocksVisible,
         interactive: true,
         title: $localize`:@@guide.teacher.hide.block.title:Visible`,
-        text: $localize`:@@guide.teacher.hide.block.text:Apagado, tu alumnado no ve el bloque hasta que lo enciendas. Prepáralo oculto y enciéndelo en clase.`,
+        text: $localize`:@@guide.teacher.hide.block.text:Apagado, el alumnado no ve el bloque hasta que lo enciendas. Prepáralo oculto y enciéndelo en clase.`,
       },
       {
         anchor: A.blocksHide,
@@ -325,7 +333,7 @@ const BLOCKS: readonly GuideTask[] = [
       {
         anchor: A.blocksDrag,
         title: $localize`:@@guide.teacher.reorder.drag.title:Arrastrar`,
-        text: $localize`:@@guide.teacher.reorder.drag.text:Por aquí se arrastran los bloques, y los ejercicios por el suyo, al orden en que los verá tu alumnado.`,
+        text: $localize`:@@guide.teacher.reorder.drag.text:Por aquí se arrastran los bloques, y los ejercicios por el suyo, al orden en que los verá el alumnado.`,
       },
       {
         anchor: A.blocksExerciseMenu,
@@ -341,7 +349,7 @@ const BLOCKS: readonly GuideTask[] = [
     needs: 'hasAssignment',
     unavailable: NO_ASSIGNMENT,
     title: $localize`:@@guide.teacher.moveExercise.title:Mover un ejercicio a otro bloque`,
-    summary: $localize`:@@guide.teacher.moveExercise.summary:Con su fecha y el trabajo de tu alumnado.`,
+    summary: $localize`:@@guide.teacher.moveExercise.summary:Con su fecha y el trabajo del alumnado.`,
     keywords: [
       $localize`:@@guide.teacher.moveExercise.keywords:mover pasar ejercicio otro bloque tema`,
     ],
@@ -508,7 +516,7 @@ const FORM: readonly GuideTask[] = [
     screen: 'exercise-form',
     place: 'newExercise',
     title: $localize`:@@guide.teacher.tryout.title:Probar un ejercicio como alumno`,
-    summary: $localize`:@@guide.teacher.tryout.summary:Verlo como lo verá tu alumnado, con el tutor.`,
+    summary: $localize`:@@guide.teacher.tryout.summary:Verlo como lo verá el alumnado, con el tutor.`,
     keywords: [
       $localize`:@@guide.teacher.tryout.keywords:probar alumno vista previa tutor resolver`,
     ],

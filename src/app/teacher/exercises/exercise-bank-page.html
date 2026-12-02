@@ -261,6 +261,10 @@
                   <span i18n="@@bank.view">Ver</span>
                 }
               </a>
+              <button mat-menu-item type="button" (click)="tryOut(row.entry)">
+                <mat-icon aria-hidden="true">play_lesson</mat-icon>
+                <span i18n="@@bank.tryout">Probar como alumno</span>
+              </button>
               <a
                 mat-menu-item
                 [routerLink]="paths.newExercise"

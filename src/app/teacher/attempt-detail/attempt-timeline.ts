@@ -1,7 +1,7 @@
 import type { Attempt } from '../../data/attempt';
 import type { LiveExercise } from '../../data/live-service';
 import type { ProcessEvent } from '../../data/process-event';
-import type { HintLevel, TutorInteraction } from '../../data/tutor';
+import type { HintLevel, ProactiveReason, TutorInteraction } from '../../data/tutor';
 import { formatCall } from '../../shared/format-value';
 
 const MINUTE_MS = 60_000;
@@ -49,11 +49,19 @@ export type TimelineEntry = EntryBase &
         /** When the first of them ran: `at` for a single one. */
         readonly from: number;
       }
-    | { readonly kind: 'tutor'; readonly interaction: TutorInteraction }
+    | {
+        readonly kind: 'tutor';
+        readonly interaction: TutorInteraction;
+        /** Why the tutor stepped in, from the intervention it recorded; none for other answers. */
+        readonly reason?: ProactiveReason;
+      }
     /** A hint whose answer was not recorded. */
     | { readonly kind: 'hint'; readonly level: HintLevel }
-    /** An intervention of the tutor on its own; `silent` when it chose to say nothing. */
-    | { readonly kind: 'proactive'; readonly silent: boolean }
+    /**
+     * An intervention of the tutor on its own and why (none if recorded before 6.2b); `silent` when
+     * it chose to say nothing.
+     */
+    | { readonly kind: 'proactive'; readonly silent: boolean; readonly reason?: ProactiveReason }
     | { readonly kind: 'paste'; readonly length: number }
     /** Out of the window for `ms`, or null while the return has not been recorded. */
     | { readonly kind: 'away'; readonly ms: number | null }
@@ -98,7 +106,7 @@ export function attemptTimeline(
   const sorted = [...events].sort((a, b) => time(a) - time(b));
   const unpaired = new Set(interactions);
   /** The hint or intervention event each answer recorded, by the id of the interaction. */
-  const pairedEvent = new Map<string, string>();
+  const pairedEvent = new Map<string, ProcessEvent>();
   const drafts: Draft[] = [
     { id: 'start', kind: 'start', at: Date.parse(attempt.startedAt), eventIds: [] },
   ];
@@ -131,7 +139,7 @@ export function attemptTimeline(
       case 'hint_requested': {
         const answer = takeAnswer(unpaired, 'hint', at);
         if (answer) {
-          pairedEvent.set(answer.id, event.id);
+          pairedEvent.set(answer.id, event);
         } else {
           drafts.push({
             id: event.id,
@@ -146,7 +154,7 @@ export function attemptTimeline(
       case 'proactive_intervention': {
         const answer = event.detail.silent ? null : takeAnswer(unpaired, 'proactive', at);
         if (answer) {
-          pairedEvent.set(answer.id, event.id);
+          pairedEvent.set(answer.id, event);
         } else {
           drafts.push({
             id: event.id,
@@ -154,6 +162,7 @@ export function attemptTimeline(
             at,
             eventIds: [event.id],
             silent: event.detail.silent,
+            reason: event.detail.reason,
           });
         }
         break;
@@ -202,13 +211,14 @@ export function attemptTimeline(
     1,
     0,
     ...interactions.map((interaction): Draft => {
-      const eventId = pairedEvent.get(interaction.id);
+      const event = pairedEvent.get(interaction.id);
       return {
         id: interaction.id,
         kind: 'tutor',
         at: Date.parse(interaction.createdAt),
-        eventIds: eventId ? [eventId] : [],
+        eventIds: event ? [event.id] : [],
         interaction,
+        ...(event?.type === 'proactive_intervention' && { reason: event.detail.reason }),
       };
     }),
   );

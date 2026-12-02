@@ -72,8 +72,16 @@ describe('ExerciseTryoutDialog', () => {
     const heading = within(dialog).getByRole('heading', { name: 'Suma' });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
-    expect(within(dialog).getByText(/No se guarda nada/)).toBeTruthy();
+    expect(
+      within(dialog).getByText(/tal como está en el formulario: .*No se guarda nada/),
+    ).toBeTruthy();
     expect(within(dialog).getByRole('region', { name: 'Suma' })).toBeTruthy();
+  });
+
+  it('says it is the exercise as saved when the bank opens it', async () => {
+    const { dialog } = await openDialog({ ...TRYOUT_SUM, saved: true });
+
+    expect(within(dialog).getByText(/tal como está guardado: .*No se guarda nada/)).toBeTruthy();
   });
 
   it('asks the tutor in preview mode, and starts again from nothing', async () => {

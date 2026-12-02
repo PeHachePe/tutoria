@@ -13,17 +13,19 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatIcon } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 
 import { APP_PATHS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import { PageReloader } from '../../core/page-reloader';
 import type { Attempt } from '../../data/attempt';
-import type { AttemptRef, LiveAttemptDetail } from '../../data/live-service';
+import type { AttemptRef, LiveAttemptDetail, LiveStudent } from '../../data/live-service';
 import { blockTitle, exerciseText } from '../../data/localized-text';
 import { CodeEditor } from '../../shared/code-editor/code-editor';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { StatusChip } from '../../shared/status-chip/status-chip';
+import { attendWithUndo } from '../live/attend-with-undo';
 import { LiveReasonText } from '../live/live-reason';
 import { exercisePosition } from '../live/live-state';
 import { LiveStore } from '../live/live-store';
@@ -94,6 +96,7 @@ function codeOf(attempt: Attempt): string {
 export class AttemptDetailView {
   protected readonly anchors = GUIDE_ANCHORS;
   private readonly store = inject(LiveStore);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly pageReloader = inject(PageReloader);
   private readonly locale = inject(LanguageService).locale;
   private readonly injector = inject(Injector);
@@ -233,8 +236,8 @@ export class AttemptDetailView {
     afterNextRender(() => this.list()?.reveal(entryId), { injector: this.injector });
   }
 
-  protected attend(studentId: string): void {
-    this.store.attend(studentId);
+  protected attend(student: LiveStudent): void {
+    attendWithUndo(this.store, this.snackBar, student);
   }
 
   protected attendedLabel(name: string): string {

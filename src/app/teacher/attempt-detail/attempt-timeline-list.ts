@@ -8,6 +8,7 @@ import { TutorMessage } from '../../shared/tutor-message/tutor-message';
 import { FLASH_MS } from '../live/flash-on-change';
 import { RUN_GROUP_MIN, type TimelineEntry } from './attempt-timeline';
 import { formatDuration } from '../../shared/format-duration';
+import { proactiveReasonLabel } from '../../shared/proactive-reason-label';
 
 /** What the tutor did with each of its tools, as the teacher reads it (2.5e, 2.5f). */
 const TOOL_LABELS: Record<string, string> = {
@@ -154,9 +155,16 @@ function toolsText(actions: readonly ToolRequest[]): string {
                         }
                         @default {
                           <!-- proactive -->
-                          <ng-container i18n="@@detail.entry.proactive"
-                            >El tutor intervino por su cuenta</ng-container
-                          >
+                          @if (entry.reason) {
+                            <ng-container i18n="@@detail.entry.proactiveWhy"
+                              >El tutor intervino por su cuenta ·
+                              {{ reasonLabel(entry.reason) }}</ng-container
+                            >
+                          } @else {
+                            <ng-container i18n="@@detail.entry.proactive"
+                              >El tutor intervino por su cuenta</ng-container
+                            >
+                          }
                         }
                       }
                     }
@@ -166,9 +174,20 @@ function toolsText(actions: readonly ToolRequest[]): string {
                       >
                     }
                     @case ('proactive') {
+                      @let why = entry.reason ? reasonLabel(entry.reason) : null;
                       @if (entry.silent) {
-                        <ng-container i18n="@@detail.entry.silent"
-                          >El tutor prefirió no intervenir</ng-container
+                        @if (why) {
+                          <ng-container i18n="@@detail.entry.silentWhy"
+                            >El tutor prefirió no intervenir · {{ why }}</ng-container
+                          >
+                        } @else {
+                          <ng-container i18n="@@detail.entry.silent"
+                            >El tutor prefirió no intervenir</ng-container
+                          >
+                        }
+                      } @else if (why) {
+                        <ng-container i18n="@@detail.entry.proactiveOnlyWhy"
+                          >El tutor intervino por su cuenta · {{ why }}</ng-container
                         >
                       } @else {
                         <ng-container i18n="@@detail.entry.proactiveOnly"
@@ -277,6 +296,7 @@ export class AttemptTimelineList {
   private readonly rows = viewChildren<ElementRef<HTMLElement>>('row');
 
   protected readonly RUN_GROUP_MIN = RUN_GROUP_MIN;
+  protected readonly reasonLabel = proactiveReasonLabel;
 
   readonly entries = input.required<readonly TimelineEntry[]>();
   /** The accessible name of the list. */

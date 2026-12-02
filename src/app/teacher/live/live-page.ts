@@ -6,12 +6,13 @@ import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
 import { MatOption, MatSelect, MatSelectTrigger } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 
 import { TEACHER_ALL_BLOCKS, TEACHER_PARAMS } from '../../core/app-paths';
 import { AppTitleStrategy } from '../../core/app-title-strategy';
 import { LanguageService } from '../../core/i18n/language-service';
-import type { LiveExercise } from '../../data/live-service';
+import type { LiveExercise, LiveStudent } from '../../data/live-service';
 import { blockTitle, exerciseText, subjectName } from '../../data/localized-text';
 import { groupTitle } from '../../data/group-name';
 import { EmptyState } from '../../shared/empty-state/empty-state';
@@ -19,6 +20,7 @@ import { formatCall } from '../../shared/format-value';
 import { LoadError } from '../../shared/load-error/load-error';
 import { LoadingSkeleton } from '../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../shared/skeleton/skeleton';
+import { attendWithUndo } from './attend-with-undo';
 import { BAR_SEGMENT_OF } from './live-bar';
 import { LiveClass } from './live-class';
 import {
@@ -109,6 +111,7 @@ export class LivePage {
   protected readonly anchors = GUIDE_ANCHORS;
   protected readonly store = inject(LiveStore);
   private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly locale = inject(LanguageService).locale;
   /** The query parameters, as the store reads them: the page also works outside its route. */
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -272,6 +275,10 @@ export class LivePage {
         titles.setScreenTitle($localize`:@@live.title:${group.name}:grupo: · En vivo`);
       }
     });
+  }
+
+  protected attend(student: LiveStudent): void {
+    attendWithUndo(this.store, this.snackBar, student);
   }
 
   protected onSearch(event: Event): void {

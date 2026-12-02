@@ -47,7 +47,7 @@ const BARS: readonly GuideBeacon[] = [
     anchor: A.navLive,
     inSideMenu: true,
     title: $localize`:@@guide.teacher.beacon.navLive.title:En vivo`,
-    text: $localize`:@@guide.teacher.beacon.navLive.text:Cómo va tu grupo ahora mismo, ejercicio a ejercicio, y quién necesita ayuda.`,
+    text: $localize`:@@guide.teacher.beacon.navLive.text:Cómo va cada grupo ahora mismo, ejercicio a ejercicio, y quién necesita ayuda.`,
   },
   {
     anchor: A.navHistory,
@@ -338,7 +338,7 @@ const BLOCKS: readonly GuideBeacon[] = [
     screen: 'blocks',
     anchor: A.blocksList,
     title: $localize`:@@guide.teacher.beacon.blocksList.title:Los bloques del grupo`,
-    text: $localize`:@@guide.teacher.beacon.blocksList.text:En el orden en que los verá tu alumnado.`,
+    text: $localize`:@@guide.teacher.beacon.blocksList.text:En el orden en que los verá el alumnado.`,
   },
   {
     screen: 'blocks',
@@ -350,7 +350,7 @@ const BLOCKS: readonly GuideBeacon[] = [
     screen: 'blocks',
     anchor: A.blocksVisible,
     title: $localize`:@@guide.teacher.beacon.blocksVisible.title:Visible`,
-    text: $localize`:@@guide.teacher.beacon.blocksVisible.text:Apagado, tu alumnado no ve el bloque hasta que lo enciendas.`,
+    text: $localize`:@@guide.teacher.beacon.blocksVisible.text:Apagado, el alumnado no ve el bloque hasta que lo enciendas.`,
   },
   {
     screen: 'blocks',
@@ -368,13 +368,13 @@ const BLOCKS: readonly GuideBeacon[] = [
     screen: 'blocks',
     anchor: A.blocksDue,
     title: $localize`:@@guide.teacher.beacon.blocksDue.title:Fecha de entrega`,
-    text: $localize`:@@guide.teacher.beacon.blocksDue.text:La de este ejercicio, que tu alumnado ve en su lista. «Fecha de entrega para todo el bloque», en el menú del bloque.`,
+    text: $localize`:@@guide.teacher.beacon.blocksDue.text:La de este ejercicio, que el alumnado ve en su lista. «Fecha de entrega para todo el bloque», en el menú del bloque.`,
   },
   {
     screen: 'blocks',
     anchor: A.blocksHide,
     title: $localize`:@@guide.teacher.beacon.blocksHide.title:Ocultar`,
-    text: $localize`:@@guide.teacher.beacon.blocksHide.text:Oculta el ejercicio a tu alumnado sin quitarlo del bloque.`,
+    text: $localize`:@@guide.teacher.beacon.blocksHide.text:Oculta el ejercicio al alumnado sin quitarlo del bloque.`,
   },
   {
     screen: 'blocks',

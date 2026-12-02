@@ -178,7 +178,7 @@ export function teachingNavSteps(): readonly GuideStep[] {
       anchor: A.navLive,
       inSideMenu: true,
       title: $localize`:@@guide.teacher.welcome.live.title:En vivo`,
-      text: $localize`:@@guide.teacher.welcome.live.text:Cómo va tu grupo mientras trabaja, ejercicio a ejercicio, y quién necesita ayuda.`,
+      text: $localize`:@@guide.teacher.welcome.live.text:Cómo va cada grupo mientras trabaja, ejercicio a ejercicio, y quién necesita ayuda.`,
     },
     {
       anchor: A.navHistory,

@@ -66,8 +66,10 @@ describe('attemptTimeline', () => {
         kind: 'tutor',
         interaction: intervention,
         eventIds: [proactive.id],
+        reason: 'failures',
       }),
     ]);
+    expect(entries.find((entry) => entry.id === answer.id)).not.toHaveProperty('reason');
   });
 
   it('keeps the hints and interventions without a recorded answer, and the silent ones', () => {
@@ -85,7 +87,7 @@ describe('attemptTimeline', () => {
 
     expect(inOrder(entries)).toEqual([
       expect.objectContaining({ kind: 'hint', level: 3, eventIds: [lonelyHint.id] }),
-      expect.objectContaining({ kind: 'proactive', silent: true }),
+      expect.objectContaining({ kind: 'proactive', silent: true, reason: 'failures' }),
       expect.objectContaining({ kind: 'proactive', silent: false }),
       expect.objectContaining({ kind: 'tutor', interaction: farAnswer }),
     ]);

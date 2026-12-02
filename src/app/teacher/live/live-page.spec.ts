@@ -1,3 +1,4 @@
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GuideStore } from '../../core/guide/guide-store';
@@ -230,15 +231,24 @@ describe('LivePage', () => {
     expect(screen.queryByText(/Avance del bloque/)).toBeNull();
   });
 
-  it('takes an attended student out of the queue', async () => {
+  it('takes an attended student out of the queue, with «Deshacer»', async () => {
     const { fixture, user } = await renderPage();
 
+    let undo = () => undefined as void;
+    const notice = vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({
+      onAction: () => ({ subscribe: (next: () => void) => (undo = next) }),
+    } as never);
     await user.click(screen.getByRole('button', { name: 'Marcar como atendido: Bea' }));
     await fixture.whenStable();
 
     expect(text(screen.getByRole('region', { name: /^A quién atender/ }))).toContain(
       'Todo en orden',
     );
+    expect(notice).toHaveBeenCalledWith('Bea sale de la cola', 'Deshacer');
+
+    undo();
+    await fixture.whenStable();
+    expect(screen.getByRole('button', { name: 'Marcar como atendido: Bea' })).toBeTruthy();
   });
 
   it('finds a student by name, without minding accents nor capitals', async () => {

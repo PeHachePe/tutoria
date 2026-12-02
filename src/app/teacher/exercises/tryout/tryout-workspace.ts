@@ -105,10 +105,17 @@ export const TRYOUT_HEADING_ID = 'tryout-heading';
       >
         <mat-icon class="shrink-0" aria-hidden="true">science</mat-icon>
         <!-- On phones only the essential, so the zones keep the screen -->
-        <span class="hidden sm:inline" i18n="@@tryout.note"
-          >Vista previa del ejercicio tal como está en el formulario: escribe, ejecuta y pide pistas
-          como un alumno. No se guarda nada.</span
-        >
+        @if (exercise.saved) {
+          <span class="hidden sm:inline" i18n="@@tryout.noteSaved"
+            >Vista previa del ejercicio tal como está guardado: escribe, ejecuta y pide pistas como
+            un alumno. No se guarda nada.</span
+          >
+        } @else {
+          <span class="hidden sm:inline" i18n="@@tryout.note"
+            >Vista previa del ejercicio tal como está en el formulario: escribe, ejecuta y pide
+            pistas como un alumno. No se guarda nada.</span
+          >
+        }
         <span class="sm:hidden" i18n="@@tryout.noteShort">Vista previa: no se guarda nada.</span>
       </p>
       <app-workspace-layout
