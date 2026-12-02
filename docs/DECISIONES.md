@@ -3410,3 +3410,24 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - `PENDIENTES.md` pasa de 132 filas a 59, y cada una dice qué subpaso la hace. Las 11 que pedían una decisión se resolvieron como se recomendaban, y una de ellas, los grupos de cursos anteriores en el catálogo, dejó una fila para el 7.4b (bitácora del 7.4a).
 - El plan de cada subpaso del 7.4 empieza por sus filas de `PENDIENTES.md`.
+
+## D-116 · Todo el código antes de la PEC3 (02/12/2026, propuesta)
+
+**Contexto:** el plan dejaba la versión 1.0 (7.4) para el bloque B, después de la entrega de la PEC3 (3.2), y el 7.4h para después de su corrección. Al empezar el 7.4b, con el 7.3 hecho y el 7.4 partido en subpasos de alrededor de una hora real cada uno, cabe todo antes del 05/12.
+
+**Decisión:**
+
+- **El código acaba antes del 3.2:** el 7.4 entero, del 7.4a al 7.4h (versión 1.0, con su despliegue y su etiqueta), va antes de la entrega de la PEC3. El 3.2 y la PEC4 solo cierran la memoria y sus entregables (vídeo, presentación y autoinforme).
+- **El 6.3 (opcional),** si cabe, entre el 7.4g y el 7.4h, para que entre en la 1.0; si no, pasa a trabajo futuro.
+- **Lo que pida el consultor** en la corrección de la PEC3 se recoge en la memoria y en el guion. Si pidiera algo de código, se haría en un paso corto, el 7.5, antes de la PEC4.
+- **Capturas:** el 3.2 lanza `npm run screenshots -- pec3` y el 7.4h, `pec4`, como antes; con el código cerrado salen de la misma versión.
+
+**Alternativas:**
+
+- **El 7.4h tras la corrección de la PEC3:** la versión entregada en la PEC3 no sería la 1.0, y el código seguiría abierto durante las semanas de la memoria final.
+- **Partir el 7.4 entre las dos entregas:** obliga a desplegar y comprobar dos veces sin ganar nada.
+
+**Consecuencias:**
+
+- El plan pasa a la v4.6: el orden de los pasos, el calendario, el 3.2 y el 7.4 lo dicen así.
+- Lo que se recorte por falta de tiempo pasa a trabajo futuro, no a la PEC4.

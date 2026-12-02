@@ -11,14 +11,14 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 - Lee `ExerciseService.listAssigned(userId)` con `resource()`, con el usuario de `AuthStore`. Sin store (4.5): todo lo demás se deriva con `computed()`.
 - Cada ejercicio asignado trae el ejercicio (título, dificultad y contenidos), su grupo con su asignatura, su bloque con su título (traducibles), el estado del intento que cuenta (el primero entregado), cuándo cambió por última vez, las pistas pedidas en él con el nivel alcanzado, la práctica posterior y cuántas veces se repitió (D-034, D-046). Lo oculto por el docente no llega (RLS).
 - El grupo de la pestaña va en la URL (`?grupo=`), que se lee de `ActivatedRoute`.
-- Los grupos de cursos anteriores en los que estuvo el alumno siguen saliendo, con sus intentos: le sirven de repaso (decidido en el 7.4a). Sus pestañas van al final y llevan el curso («Programación · 2025/26»), y el catálogo abre en una del curso actual (pendiente, 7.4b).
+- Los grupos de cursos anteriores en los que estuvo el alumno siguen saliendo, con sus intentos: le sirven de repaso (decidido en el 7.4a). Sus pestañas van al final, del más reciente al más antiguo, y llevan el curso («Programación básica · 2025/26»), y el catálogo abre en una del curso actual (7.4b). `AssignedGroup` trae el curso de su clase.
 - No escribe nada: abrir un ejercicio crea el intento en la pantalla de trabajo (1.3).
 
 ## Contenido y disposición
 
 - Referencia: boceto (figura 7 de la memoria) y prototipo (figura 16).
 - Cabecera: el `h1` «Ejercicios» y una línea de ayuda con el nombre del alumno («Hola, Lucía. Elige un ejercicio. Tu progreso se guarda automáticamente»).
-- Con más de un grupo, pestañas (`mat-tab-nav-bar`, enlaces) con el nombre de la asignatura de cada uno (y el del grupo si dos comparten asignatura), debajo de la tarjeta destacada; el resumen y los bloques son los del grupo de la pestaña (2.5c).
+- Con más de un grupo, pestañas (`mat-tab-nav-bar`, enlaces) con el nombre de la asignatura de cada uno (y el del grupo si dos del mismo curso comparten asignatura; los de cursos anteriores, con el curso), debajo de la tarjeta destacada; el resumen y los bloques son los del grupo de la pestaña (2.5c, 7.4b).
 - Resumen (1.2b): el progreso del grupo «n/N superados» en grande, con una barra de progreso determinada, y contadores por estado («1 listo para entregar», «2 con fallos», «1 en curso», «7 entregados»; los que están a cero no salen). «Superados» cuenta los superados y los entregados (D-027); los contadores avisan de lo superado que falta por entregar.
 - Tarjeta destacada (1.2b, D-034), en el color principal del tema y con la mascota (no en el móvil):
   - «Continúa donde lo dejaste»: el intento abierto (en curso, con fallos o superado sin entregar, también una práctica) que cambió el último, en cualquier grupo;
