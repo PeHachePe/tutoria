@@ -4559,6 +4559,7 @@ Se parte al empezarlo, como el 7.1, para que cada subpaso quepa en una sesión. 
 **7.3 · Paletas de color adicionales (si hay tiempo)**
 
 - 2 o 3 paletas bajo `[data-theme]` y selector en los ajustes.
+  - **Hecho así (D-114):** verde (la de marca), azul, violeta y teja, generadas por Material bajo `<html data-palette>`. Se llama así para no confundirla con el modo. Se eligen en «Ajustes › Apariencia › Color» y en el menú del tema de la barra, para todos los perfiles, y también se las puede pedir al tutor o cambiar por WebMCP. Solo cambian los roles de Material: estados, gráficas, reacciones y mascota se quedan igual. Un script en `index.html` aplica el modo y la paleta antes de que arranque la app, así que no parpadea al recargar. axe, sin infracciones de contraste en las ocho combinaciones.
 
 **7.4 · Versión 1.0**
 

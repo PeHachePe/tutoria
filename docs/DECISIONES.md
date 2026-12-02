@@ -3358,3 +3358,32 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Consecuencias:**
 
 - Con voz, la felicitación puede llegar hasta 15 s después de la ejecución, justo al acabar la lectura.
+
+## D-114 · Cuatro paletas de color bajo `data-palette`, elegidas en los ajustes y en la barra (02/12/2026, propuesta)
+
+**Contexto:** el 7.3 pide «2 o 3 paletas bajo `[data-theme]` y selector en los ajustes». En el código, _theme_ ya es el modo (claro, oscuro o del sistema: `ThemeService`, `ThemeMode`). El docente y la administración no tienen pantalla de ajustes: el modo lo cambian desde la barra (D-024). Además, al cargar la página, el modo guardado solo se aplicaba cuando arrancaba Angular, y con el modo oscuro en un sistema claro la página salía clara un instante.
+
+**Decisión:**
+
+- **Cuatro paletas:** verde (la de marca y la de siempre), azul, violeta y teja. Cada una se genera con `ng generate @angular/material:theme-color --include-high-contrast` a partir de su semilla (`#1D4F91`, `#5B3E96` y `#9A4325`) en `src/styles/palettes/`. Así conservan el contraste de los roles de Material en claro, en oscuro y con `prefers-contrast: more`.
+- **`<html data-palette="…">` y no `data-theme`,** para no confundirla con el modo. `src/styles/_palettes.scss` incluye `mat.theme` solo con el color bajo cada selector, con su propio alto contraste, porque el selector pesa más que el de la paleta de marca. La verde no lleva atributo: es la de `theme.scss`, con su `#03473A`.
+- **Solo cambian los roles de Material:** la barra, los botones, los paneles y el fondo, que toma un matiz de la paleta. Los estados (superado, atascado…), las gráficas, las reacciones y la mascota se quedan como están, porque tienen significado o son una ilustración.
+- **`ThemeService` lleva la paleta igual que el modo,** guardada en el navegador para todos los perfiles: `palette()` y `setPalette()`.
+- **Dos sitios para elegirla:**
+  - en los ajustes del alumno, una fila «Color» bajo «Tema», con su muestra en cada botón. En el móvil no caben los cuatro nombres: solo salen las muestras, y el nombre de la elegida va junto a «Color». El lector de pantalla oye los nombres siempre;
+  - en el menú del tema de la barra, para todos los perfiles: los tres modos y las cuatro paletas en dos grupos con nombre («Modo» y «Color») y un separador.
+- **Muestras con tokens:** `--app-swatch-*` (`bg-swatch-*` en Tailwind) es el primario de cada paleta en cada modo, para que el selector las enseñe todas sea cual sea la activa.
+- **Un script en `index.html`** aplica el modo y la paleta guardados antes de que arranque Angular, y ya no hay parpadeo al recargar. La CSP de la nube ya admite scripts en línea. Repite las claves de `ThemeService`, con un comentario que lo dice. Al ser HTML, queda fuera de la cobertura de Angular.
+- **El tutor y WebMCP también la cambian:** `palette` entra en `updateSettings` y `getSettings`. El chat dice «Color teja» con «Deshacer», y el tutor simulado entiende «pon el color azul» en los tres idiomas.
+
+**Alternativas:**
+
+- **`data-theme`, como decía el plan:** chocaría con el modo, que en el código ya se llama _theme_.
+- **Solo en los ajustes:** el docente y la administración se quedarían sin paletas.
+- **Muestras redondas sin botones conmutadores, como el color de resalte de un sistema operativo:** la fila no se parecería a las de «Tema» e «Idioma», justo al lado.
+- **El fondo gris neutro en todas las paletas:** con el matiz, cada paleta se ve entera y sigue sin perder contraste.
+
+**Consecuencias:**
+
+- Una paleta nueva se genera en `src/styles/palettes/` y se añade en `_palettes.scss` (selector y muestra), en `tokens.css`, en `PALETTE_OPTIONS`, en el script de `index.html`, en el contrato de `updateSettings` y en sus traducciones.
+- El contraste se comprobó con axe en las ocho combinaciones (cuatro paletas, en claro y en oscuro) en el catálogo, los ajustes, la pantalla de trabajo y el panel en vivo. El e2e que lo repite está en `E2E-PENDIENTES.md`.

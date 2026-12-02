@@ -9,7 +9,7 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
 ## Datos
 
 - Lee y escribe `SettingsStore` (reacciones, emojis 3D, proactividad, accesorios de la mascota), guardado por usuario en localStorage.
-- El tema lo lleva `ThemeService`, para todo el navegador, porque el acceso también lo usa antes de saber quién entra.
+- El tema y el color los lleva `ThemeService`, para todo el navegador, porque el acceso también los usa antes de saber quién entra.
 - El idioma, `LanguageService`: cambiarlo vuelve a cargar la página (D-023).
 - No lee nada del servidor: sin estados de carga, vacío ni error.
 
@@ -17,7 +17,7 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
 
 - Cabecera: `h1` «Ajustes» y «Los cambios se aplican y se guardan al momento en este navegador».
 - Cuatro tarjetas en dos columnas desde 1024 px y en una sola por debajo:
-  - **Apariencia:** tema (claro, oscuro, sistema) e idioma, con botones conmutadores; bajo el idioma, «Al cambiarlo, la página se vuelve a cargar».
+  - **Apariencia:** tema (claro, oscuro, sistema), color (verde, azul, violeta y teja, cada uno con su muestra; 7.3, D-114) e idioma, con botones conmutadores; bajo el idioma, «Al cambiarlo, la página se vuelve a cargar». En el móvil, el color enseña solo las muestras y el nombre del elegido va junto a «Color».
   - **Mascota:** la mascota en vista previa en directo y tres interruptores: auriculares con micro, pajarita de cuadros (los dos activados por defecto) y puntero de hueso al pasar por encima.
   - **Reacciones del tutor:** completas, reducidas o desactivadas, con una línea que explica la elegida; «Emojis 3D»; «Probar una reacción», que lanza una reacción alegre distinta cada vez, pasando por las tres intensidades, con la opción elegida (y la mascota de la vista previa se mueve con ella).
   - **Tutor:** «El tutor puede escribirme por iniciativa propia» (activado por defecto) y «Hablar con el tutor por voz», que funciona desde el 6.1a.
@@ -31,7 +31,7 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
 
     Todo esto va en una tarjeta propia, «Voz», a todo el ancho y justo debajo del tutor (7.0a): a la izquierda la voz del tutor; a la derecha la velocidad, leer las respuestas, interrumpir hablando, dónde se transcribe y la nota. Antes iba dentro de la tarjeta del tutor, que crecía tanto que «Reacciones del tutor», a su lado, se quedaba con media tarjeta vacía.
 - Abajo, a todo el ancho, **Privacidad**, con el enlace «Ver los datos registrados».
-- Tema e idioma siguen también en la barra, como acceso rápido.
+- Tema, color e idioma siguen también en la barra, como acceso rápido: el color, en el menú del tema, para todos los perfiles.
 - Sin prototipo en la memoria: sigue la paleta y las tarjetas del catálogo.
 
 ## Interacciones
@@ -62,6 +62,7 @@ Solo el de con datos: la pantalla no lee nada que tarde.
 - [x] La línea «Dónde se transcribe tu voz» dice lo que hace este navegador, y en uno sin reconocimiento la voz se puede activar igual para escuchar (6.1b).
 - [x] «Interrumpir al tutor hablando» se guarda por usuario y solo sale donde el navegador reconoce la voz (6.1c).
 - [ ] axe sin infracciones en claro y oscuro con la voz activada (6.1a).
+- [x] Cada color se aplica al momento, sigue tras recargar sin parpadear y no baja el contraste: axe sin infracciones de contraste con las cuatro paletas en claro y en oscuro (7.3).
 
 ## Fuera de alcance
 
