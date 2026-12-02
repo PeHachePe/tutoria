@@ -49,7 +49,7 @@
           }
         </span>
       </ng-template>
-      <app-tutor-panel [compact]="true" />
+      <app-tutor-panel [compact]="true" [exercise]="exercise()" />
     </mat-tab>
   </mat-tab-group>
 } @else {
@@ -115,7 +115,7 @@
         [(value)]="codeShare"
         (changeEnd)="keepCodeShare($event)"
       />
-      <app-tutor-panel [dock]="'float'" (dockChange)="toggleDock()" />
+      <app-tutor-panel [dock]="'float'" [exercise]="exercise()" (dockChange)="toggleDock()" />
     }
   </div>
 
@@ -132,11 +132,13 @@
           #floatingPanel
           id="floating-tutor"
           [dock]="narrow() ? 'none' : 'fix'"
+          [exercise]="exercise()"
           (dockChange)="toggleDock()"
           [minimizable]="true"
           (minimize)="closeTutor()"
           (keydown.escape)="escapeTutor()"
-          class="h-[min(34rem,calc(100dvh-12rem))] w-[min(24rem,calc(100vw-3rem))] border border-outline-variant shadow-xl"
+          class="w-[min(24rem,calc(100vw-3rem))] border border-outline-variant shadow-xl"
+          [class]="floatingPanelSize()"
         />
       } @else if (callLine(); as line) {
         <!-- Folded in a call: where it is, and a way to hang up without opening the tutor -->

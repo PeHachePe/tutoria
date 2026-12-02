@@ -83,12 +83,14 @@ function failing(error: unknown): AsyncIterable<TutorEvent> {
 
 describe('TutorStore', () => {
   let attempt: ReturnType<typeof signal<Attempt | undefined>>;
+  const codeTooLong = signal(false);
   let history: ReturnType<typeof vi.fn<AttemptService['history']>>;
   let ask: ReturnType<typeof vi.fn<TutorService['ask']>>;
   let store: TutorStore;
 
   beforeEach(() => {
     attempt = signal<Attempt | undefined>(attemptOf('a1'));
+    codeTooLong.set(false);
     history = vi.fn<AttemptService['history']>((id) =>
       Promise.resolve(historyOf(attemptOf(id), [])),
     );
@@ -98,7 +100,11 @@ describe('TutorStore', () => {
         TutorStore,
         {
           provide: AttemptStore,
-          useValue: { attempt, readonly: computed(() => attempt()?.status === 'submitted') },
+          useValue: {
+            attempt,
+            readonly: computed(() => attempt()?.status === 'submitted'),
+            codeTooLong,
+          },
         },
         { provide: AttemptService, useValue: { history } },
         { provide: TutorService, useValue: { ask } },
@@ -442,6 +448,19 @@ describe('TutorStore', () => {
     expect(await asking).toBe(false);
     expect(history).toHaveBeenLastCalledWith('a2');
     expect(store.turns()).toEqual([]);
+  });
+
+  it('asks nothing while the code is longer than the server takes, as it would reject it (7.2b)', async () => {
+    await loaded();
+    codeTooLong.set(true);
+
+    expect(store.canAsk()).toBe(false);
+    expect(await store.requestHint()).toBe(false);
+    await store.ask('¿Hola?');
+    expect(ask).not.toHaveBeenCalled();
+
+    codeTooLong.set(false);
+    expect(store.canAsk()).toBe(true);
   });
 
   it('only reads the conversation of a submitted attempt', async () => {

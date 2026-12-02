@@ -46,8 +46,8 @@ describe('ClassSimulator', () => {
   }
 
   describe('targetFor', () => {
-    // The exam of the fixtures opens on its day, 23/11/2026: the class is seen the day before, as
-    // the test was written, so it does not depend on the date it runs
+    // The exam of the fixtures opens on its day, 15/02/2027: the class is seen on a fixed day before
+    // it, so the test does not depend on the date it runs
     beforeEach(() => {
       vi.useFakeTimers({ now: new Date('2026-11-22T10:00:00.000Z'), toFake: ['Date'] });
     });

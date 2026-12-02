@@ -61,7 +61,32 @@
         <p class="text-body-medium" i18n="@@runResults.invalidCode">
           El código tiene un error y no se ha podido ejecutar ninguna prueba:
         </p>
-        <pre class="font-mono text-body-small whitespace-pre-wrap">{{ loadError.message }}</pre>
+        <div class="flex items-center gap-1">
+          <pre class="min-w-0 font-mono text-body-small whitespace-pre-wrap">{{
+            loadError.message
+          }}</pre>
+          @if (loadError.line) {
+            <span class="shrink-0 text-body-small" i18n="@@runResults.atLine"
+              >· línea {{ loadError.line }}</span
+            >
+          }
+          @if (showsShortcut()) {
+            <button
+              matIconButton
+              type="button"
+              class="-my-1.5 size-8! shrink-0 p-1! text-on-error-container!"
+              aria-label="Pregúntale al tutor por qué no se ejecuta el código"
+              i18n-aria-label="@@runResults.askTutorLoadError"
+              matTooltip="Pregúntale al tutor"
+              i18n-matTooltip="@@runResults.askTutor"
+              disabledInteractive
+              [disabled]="tutorShortcut() === 'disabled'"
+              (click)="ask(loadErrorQuestion(loadError.message, loadError.line))"
+            >
+              <mat-icon>contact_support</mat-icon>
+            </button>
+          }
+        </div>
       }
     </div>
   } @else {
@@ -121,6 +146,9 @@
                   @case ('error') {
                     <span i18n="@@runResults.thrown">Error:</span>
                     <span class="font-mono break-all text-error">{{ example.error }}</span>
+                    @if (example.line) {
+                      <span i18n="@@runResults.atLine">· línea {{ example.line }}</span>
+                    }
                   }
                   @default {
                     <span i18n="@@runResults.actual">Obtenido:</span>

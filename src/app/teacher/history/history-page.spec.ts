@@ -19,12 +19,14 @@ const DAW: AssignedGroup = {
   name: '1.º DAW A',
   label: null,
   subject: { id: 's1', name: 'Programación básica', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 const WEB: AssignedGroup = {
   id: 'g2',
   name: '1.º DAW A',
   label: null,
   subject: { id: 's2', name: 'Desarrollo web', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 
 /** 24 students; three topics with fewer and fewer hints, a resit with one student, one to come. */

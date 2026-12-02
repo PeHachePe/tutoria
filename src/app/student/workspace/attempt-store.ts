@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject, Service, signal } from '@angular/core';
+import { computed, DestroyRef, inject, resource, Service, signal } from '@angular/core';
 
 import { AuthStore } from '../../auth/auth-store';
 import type { Attempt, RunResult } from '../../data/attempt';
@@ -43,7 +43,8 @@ export class AttemptStore {
   private readonly attemptState = signal<Attempt | undefined>(undefined);
   /** Code the server has, to know whether there is anything left to save. */
   private readonly savedCodeState = signal('');
-  private readonly savingState = signal(false);
+  /** Attempt with a save on its way: another exercise opened meanwhile is not «Guardando…». */
+  private readonly savingIdState = signal<string | undefined>(undefined);
   private readonly saveFailedState = signal(false);
   private readonly changedState = signal(false);
   private readonly lastRunState = signal<RunResult | undefined>(undefined);
@@ -104,7 +105,7 @@ export class AttemptStore {
   );
 
   readonly saveStatus = computed<SaveStatus>(() => {
-    if (this.savingState()) return 'saving';
+    if (this.isCurrent(this.savingIdState())) return 'saving';
     if (this.codeTooLong()) return 'too_long';
     if (this.saveFailedState()) return 'error';
     if (this.hasUnsavedChanges()) return 'pending';
@@ -113,6 +114,27 @@ export class AttemptStore {
 
   /** Results of the last run in this visit: they are not stored, so a reload starts without them. */
   readonly lastRun = this.lastRunState.asReadonly();
+  /**
+   * What the last run recorded, read after a reload while the status still comes from it (1.5):
+   * editing sends the attempt back to `in_progress`, and a run in this visit has its own results.
+   */
+  private readonly recordedRunResource = resource({
+    params: () => {
+      const attempt = this.attemptState();
+      const fromRun = attempt?.status === 'passed' || attempt?.status === 'tests_failed';
+      return fromRun && !this.lastRunState() ? attempt.id : undefined;
+    },
+    // Only a help: without it, the screen invites to run the tests again
+    loader: ({ params }) => this.attempts.lastRun(params).catch(() => null),
+  });
+  /** The tests passed and in all of the last run before this visit, while its status stands. */
+  readonly recordedRun = computed(() => {
+    const detail = this.recordedRunResource.hasValue()
+      ? this.recordedRunResource.value()
+      : undefined;
+    if (!detail) return undefined;
+    return { passed: detail.passed, total: detail.passed + detail.failed };
+  });
   readonly actionError = this.actionErrorState.asReadonly();
   /** How the screen celebrates the last run: every test passing, or more than before (1.8). */
   readonly runReaction = this.runReactionState.asReadonly();
@@ -134,10 +156,14 @@ export class AttemptStore {
     return code !== undefined && code !== this.attemptState()?.currentCode;
   });
 
-  /** Tests passed out of the total in the last run, while it still describes the code. */
+  /**
+   * Tests passed out of the total in the last run, while it still describes the code: the one of
+   * this visit or, after a reload, the one recorded.
+   */
   readonly testCount = computed(() => {
     const run = this.lastRunState();
-    if (!run || this.runOutdated()) return undefined;
+    if (!run) return this.recordedRun();
+    if (this.runOutdated()) return undefined;
     return {
       passed: run.results.filter((result) => result.passed).length,
       total: run.results.length,
@@ -374,7 +400,7 @@ export class AttemptStore {
 
   /** One save at a time: another one asked for meanwhile goes once that one ends. */
   private startSave(): Promise<void> {
-    if (this.savingState()) {
+    if (this.savingIdState() !== undefined) {
       this.saveAgain = true;
     } else {
       this.saving = this.save();
@@ -393,7 +419,7 @@ export class AttemptStore {
       return;
     }
     const code = attempt.currentCode;
-    this.savingState.set(true);
+    this.savingIdState.set(attempt.id);
     try {
       const saved = await this.attempts.saveCode(attempt.id, code);
       // Only the attempt still open takes the answer, keeping what was typed meanwhile.
@@ -414,9 +440,10 @@ export class AttemptStore {
         }
       }
     } catch {
+      // Another exercise open meanwhile: its local draft keeps the code until it is opened again
       if (this.attemptState()?.id === attempt.id) this.saveFailedState.set(true);
     } finally {
-      this.savingState.set(false);
+      this.savingIdState.set(undefined);
     }
     if (this.saveAgain) {
       this.saveAgain = false;

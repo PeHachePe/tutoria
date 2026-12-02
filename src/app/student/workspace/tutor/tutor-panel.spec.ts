@@ -19,6 +19,9 @@ import { TutorStore } from '../tutor-store';
 import { type CallNotice, type CallState, VoiceCall } from '../voice-call';
 import { MAX_QUESTION_LENGTH } from './question-limit';
 import { TutorPanel } from './tutor-panel';
+import { Clipboard } from '@angular/cdk/clipboard';
+import type { Exercise } from '../../../data/exercise';
+import { SEED } from '../../../data/mock/fixtures/seed';
 
 const TODAY = new Date().toISOString();
 const LONG_AGO = '2026-10-13T09:00:00.000Z';
@@ -93,6 +96,10 @@ interface Setup {
   call?: FakeCall;
   /** The speech of the browser, with the voice on; none leaves it off. */
   speech?: FakeSpeechService;
+  /** The exercise, whose title heads the conversation downloaded. */
+  exercise?: Exercise;
+  /** What copying to the clipboard does: true once copied. */
+  copy?: (text: string) => boolean;
 }
 
 /** What the panel reads of the tutor's voice. */
@@ -142,6 +149,8 @@ async function renderPanel({
   speaker,
   call,
   speech,
+  exercise,
+  copy = () => true,
 }: Setup = {}) {
   if (speech) localStorage.setItem(settingKey('voice', 'student-1'), 'true');
   const attempt = signal(attemptOf(status));
@@ -155,7 +164,9 @@ async function renderPanel({
         )),
   );
   const view = await render(TutorPanel, {
+    inputs: exercise ? { exercise } : {},
     providers: [
+      { provide: Clipboard, useValue: { copy: vi.fn(copy) } },
       ...provideSessionOf(signedIn ? 'student' : null),
       TutorStore,
       {
@@ -164,6 +175,7 @@ async function renderPanel({
           attempt,
           status: computed(() => attempt().status),
           readonly: computed(() => attempt().status === 'submitted'),
+          codeTooLong: signal(false),
         },
       },
       {
@@ -886,5 +898,69 @@ describe('TutorPanel', () => {
       fixture.detectChanges();
       expect(screen.getByRole('alert').textContent).toContain('No encuentro ningún micrófono.');
     });
+  });
+});
+
+describe('TutorPanel, the answers as notes (6.1c and 1.7)', () => {
+  const exercise = SEED.exercises[2];
+  const said = [
+    interactionOf('question', 'Mira el bucle.', { studentMessage: '¿Por dónde empiezo?' }),
+  ];
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('downloads the conversation, once there is an answer, headed by the exercise', async () => {
+    let saved: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(
+      (blob) => ((saved = blob as Blob), 'blob:x'),
+    );
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    await renderPanel({ exercise, interactions: said });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Descargar la conversación' }));
+
+    const link = click.mock.contexts[0] as HTMLAnchorElement;
+    expect(link.download).toMatch(/^tutor-.+-\d{4}-\d{2}-\d{2}\.txt$/);
+    const text = await saved?.text();
+    expect(text).toContain(`Ejercicio: ${exercise.title}`);
+    expect(text).toContain('Tú: ¿Por dónde empiezo?');
+    expect(text).toContain('Tutor (pista nivel 1 de 3): Mira el bucle.');
+  });
+
+  it('offers no download before the first answer', async () => {
+    await renderPanel({ exercise });
+
+    expect(screen.queryByRole('button', { name: 'Descargar la conversación' })).toBeNull();
+  });
+
+  it('copies an answer, says so for a moment and then offers it again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const copy = vi.fn(() => true);
+    const { fixture } = await renderPanel({ interactions: said, copy });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar la respuesta' }));
+    fixture.detectChanges();
+    expect(copy).toHaveBeenCalledExactlyOnceWith('Mira el bucle.');
+    expect(screen.getByRole('button', { name: 'Copiada' })).toBeTruthy();
+    expect(screen.getByText('Respuesta copiada')).toBeTruthy();
+
+    vi.advanceTimersByTime(2_000);
+    fixture.detectChanges();
+    expect(screen.getByRole('button', { name: 'Copiar la respuesta' })).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it('says nothing when the browser could not copy', async () => {
+    const { fixture } = await renderPanel({ interactions: said, copy: () => false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar la respuesta' }));
+    fixture.detectChanges();
+
+    expect(screen.queryByRole('button', { name: 'Copiada' })).toBeNull();
   });
 });

@@ -17,12 +17,14 @@ const DAW: AssignedGroup = {
   name: '1.º DAW A',
   label: null,
   subject: { id: 'basic', name: 'Programación básica', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 const WEB: AssignedGroup = {
   id: 'web',
   name: '1.º DAW A',
   label: null,
   subject: { id: 'web', name: 'Desarrollo web', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 
 function block(position: number, group = DAW): ClassBlock {
@@ -199,22 +201,41 @@ describe('nextExercise', () => {
 });
 
 describe('groupByGroup', () => {
+  /** In the school year 2026/27. */
+  const TODAY = new Date('2026-12-02T10:00:00.000Z');
+
   it('splits the exercises by group, in the order they first appear, keeping their order', () => {
-    const groups = groupByGroup([
-      entry('e1', 1),
-      entry('w1', 1, 'not_started', null, WEB),
-      entry('e2', 2),
-    ]);
+    const groups = groupByGroup(
+      [entry('e1', 1), entry('w1', 1, 'not_started', null, WEB), entry('e2', 2)],
+      TODAY,
+    );
 
     expect(groups.map(({ group }) => group.id)).toEqual(['daw', 'web']);
+    expect(groups.map(({ past }) => past)).toEqual([false, false]);
     expect(groups.map((group) => group.entries.map((e) => e.exercise.id))).toEqual([
       ['e1', 'e2'],
       ['w1'],
     ]);
   });
 
+  it('puts the groups of past years last, the most recent first (7.4b)', () => {
+    const old = (id: string, schoolYear: string) => ({ ...DAW, id, schoolYear });
+    const groups = groupByGroup(
+      [
+        entry('o1', 1, 'submitted', null, old('2024', '2024/25')),
+        entry('o2', 1, 'submitted', null, old('2025', '2025/26')),
+        entry('e1', 1),
+        entry('n1', 1, 'not_started', null, old('next', '2027/28')),
+      ],
+      TODAY,
+    );
+
+    expect(groups.map(({ group }) => group.id)).toEqual(['daw', 'next', '2025', '2024']);
+    expect(groups.map(({ past }) => past)).toEqual([false, false, true, true]);
+  });
+
   it('returns no groups without exercises', () => {
-    expect(groupByGroup([])).toEqual([]);
+    expect(groupByGroup([], TODAY)).toEqual([]);
   });
 });
 

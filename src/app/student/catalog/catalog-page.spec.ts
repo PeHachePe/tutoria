@@ -9,12 +9,21 @@ import { DataError } from '../../data/data-error';
 import type { AssignedExercise, AssignedGroup, ClassBlock } from '../../data/exercise';
 import { ExerciseService } from '../../data/exercise-service';
 import { SEED } from '../../data/mock/fixtures/seed';
+import { schoolYearOf, shiftSchoolYear } from '../../data/school-year';
 import type { HintLevel } from '../../data/tutor';
 import { LOADING_INDICATOR_DELAY_MS } from '../../shared/skeleton/loading-skeleton';
 import { CatalogPage } from './catalog-page';
 
-const DAW: AssignedGroup = { id: 'daw', name: '1.º DAW A', label: null, subject: SEED.subjects[0] };
-const WEB: AssignedGroup = { id: 'web', name: '1.º DAW A', label: null, subject: SEED.subjects[2] };
+/** The groups of this year, whatever the day the tests run. */
+const THIS_YEAR = schoolYearOf(new Date());
+const DAW: AssignedGroup = {
+  id: 'daw',
+  name: '1.º DAW A',
+  label: null,
+  subject: SEED.subjects[0],
+  schoolYear: THIS_YEAR,
+};
+const WEB: AssignedGroup = { ...DAW, id: 'web', subject: SEED.subjects[2] };
 
 function block(position: number, title: string, group = DAW): ClassBlock {
   return {
@@ -375,6 +384,23 @@ describe('CatalogPage', () => {
         screen.getByRole('heading', { name: 'Tema 1: Formularios 1/2 superados' }),
       ).toBeTruthy();
       expect(screen.queryByRole('heading', { name: /^Tema 2: Vectores/ })).toBeNull();
+    });
+
+    it('puts last the groups of past years, with their year, and opens one of this one (7.4b)', async () => {
+      const lastYear = shiftSchoolYear(THIS_YEAR, -1);
+      const old: AssignedGroup = { ...DAW, id: 'old', name: '1.º DAW B', schoolYear: lastYear };
+      await renderLoaded(() =>
+        Promise.resolve([{ ...ENTRIES[0], group: old, assignmentId: 'old-1' }, ...ENTRIES]),
+      );
+
+      const tabs = within(screen.getByRole('tablist', { name: 'Asignaturas' }))
+        .getAllByRole('tab')
+        .map(text);
+      // The same subject in two years: the year tells them apart, not the group
+      expect(tabs).toEqual(['Programación básica', `Programación básica · ${lastYear}`]);
+      expect(
+        screen.getByRole('tab', { name: 'Programación básica' }).getAttribute('aria-selected'),
+      ).toBe('true');
     });
 
     it('adds the group to the tab of a subject repeated in two groups', async () => {

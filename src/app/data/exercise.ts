@@ -95,6 +95,8 @@ export interface AssignedGroup {
   /** What tells a split apart, or null for the group of the whole class (5.2d). */
   readonly label: string | null;
   readonly subject: Subject;
+  /** Of its class (`2026/27`): the catalog puts those of past years last, with it (7.4b). */
+  readonly schoolYear: string;
 }
 
 /**

@@ -1,8 +1,10 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe, formatDate } from '@angular/common';
 import {
   afterNextRender,
   Component,
   computed,
+  DOCUMENT,
   ElementRef,
   inject,
   Injector,
@@ -18,7 +20,11 @@ import { MatTooltip } from '@angular/material/tooltip';
 
 import { AuthStore } from '../../../auth/auth-store';
 import { LanguageService } from '../../../core/i18n/language-service';
+import type { Exercise } from '../../../data/exercise';
+import { exerciseText } from '../../../data/localized-text';
 import { MAX_HINT_LEVEL, raisesHintLevel } from '../../../data/tutor';
+import { COPIED_FEEDBACK_MS } from '../../../shared/code-block/code-block';
+import { downloadText } from '../../../shared/download-text';
 import { Mascot, type MascotMood } from '../../../shared/mascot/mascot';
 import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
@@ -39,6 +45,7 @@ import { RetryButton } from '../../../shared/retry-button/retry-button';
 import { isSessionExpired, SignInAgain } from '../../../shared/sign-in-again/sign-in-again';
 import { listenErrorMessage } from './listen-error-message';
 import { tutorErrorMessage } from './tutor-error-message';
+import { conversationFileName, conversationText } from './conversation-text';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
 
 /** Questions the empty chat suggests, so nobody has to think how to start. */
@@ -100,6 +107,8 @@ export class TutorPanel {
   /** Floating, it offers to fold back into the mascot. */
   readonly minimizable = input(false);
   readonly minimize = output<void>();
+  /** The exercise, whose title heads the conversation downloaded. */
+  readonly exercise = input<Exercise>();
 
   protected readonly store = inject(TutorStore);
   /** The tutor's voice; none in the teacher's preview (D-061). */
@@ -123,6 +132,44 @@ export class TutorPanel {
   /** Offered too under a refusal to give the solution (D-044). */
   protected readonly statementSuggestion = SUGGESTIONS.statement;
   protected readonly maxHintLevel = MAX_HINT_LEVEL;
+  private readonly document = inject(DOCUMENT);
+  private readonly clipboard = inject(Clipboard);
+  /** The answer just copied: its button says «Copiada» for a moment, as a block of code does. */
+  protected readonly copiedTurnId = signal<string | null>(null);
+  /** Told apart from «Copiar» of a block of code in the answer, with the word seen first. */
+  protected readonly copyLabel = $localize`:@@tutor.copyLabel:Copiar la respuesta`;
+  /**
+   * The wait for «Copiar» again. Leaving the panel before it ends only sets a signal nobody shows,
+   * so it needs no cleanup (and no constructor, whose metadata no test would read).
+   */
+  private copiedFeedback: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * «Descargar la conversación» (6.1c), once there is an answer to keep: the title of the exercise
+   * as the screen shows it, which heads the file.
+   */
+  protected readonly downloadTitle = computed(() => {
+    const exercise = this.exercise();
+    const answered = this.store.turns().some((turn) => turn.status === 'done' && turn.answer);
+    return exercise && answered ? exerciseText(exercise, this.language).title : undefined;
+  });
+
+  protected download(title: string): void {
+    const at = new Date();
+    downloadText(
+      this.document,
+      conversationFileName(title, at, this.locale),
+      conversationText({ title, at, locale: this.locale, turns: this.store.turns() }),
+    );
+  }
+
+  /** Copies an answer of the tutor, to keep it in the student's notes (1.7). */
+  protected copy(turn: TutorTurn): void {
+    if (!this.clipboard.copy(turn.answer)) return;
+    this.copiedTurnId.set(turn.id);
+    clearTimeout(this.copiedFeedback);
+    this.copiedFeedback = setTimeout(() => this.copiedTurnId.set(null), COPIED_FEEDBACK_MS);
+  }
 
   protected readonly dockLabel = computed(() =>
     this.dock() === 'float'

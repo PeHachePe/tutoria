@@ -55,6 +55,7 @@ describe('AttemptStore', () => {
   let retry: ReturnType<typeof vi.fn<AttemptService['retry']>>;
   let saveCode: ReturnType<typeof vi.fn<AttemptService['saveCode']>>;
   let submit: ReturnType<typeof vi.fn<AttemptService['submit']>>;
+  let lastRun: ReturnType<typeof vi.fn<AttemptService['lastRun']>>;
   let run: ReturnType<typeof vi.fn<CodeRunnerService['run']>>;
   let store: AttemptStore;
   let authService: FakeAuthService;
@@ -68,12 +69,16 @@ describe('AttemptStore', () => {
     retry = vi.fn<AttemptService['retry']>();
     saveCode = vi.fn<AttemptService['saveCode']>();
     submit = vi.fn<AttemptService['submit']>();
+    lastRun = vi.fn<AttemptService['lastRun']>(() => Promise.resolve(null));
     run = vi.fn<CodeRunnerService['run']>();
     TestBed.configureTestingModule({
       providers: [
         AttemptStore,
         ...provideTestEditingTab(channel),
-        { provide: AttemptService, useValue: { openOrCreate, list, retry, saveCode, submit } },
+        {
+          provide: AttemptService,
+          useValue: { openOrCreate, list, retry, saveCode, submit, lastRun },
+        },
         { provide: CodeRunnerService, useValue: { run } },
         { provide: AuthService, useValue: authService },
       ],
@@ -134,6 +139,54 @@ describe('AttemptStore', () => {
     await expect(store.open('exercise-9')).rejects.toEqual(new DataError('not_found'));
 
     expect(store.attempt()).toBeUndefined();
+  });
+
+  describe('the last run before this visit (1.5)', () => {
+    async function openWith(status: StoredAttemptStatus): Promise<void> {
+      openOrCreate.mockResolvedValue(attemptOf('exercise-3', status));
+      await store.open('exercise-3');
+      TestBed.tick();
+    }
+
+    it('reads what the last run recorded while the status comes from it', async () => {
+      lastRun.mockResolvedValue({ passed: 2, failed: 3, failedTestIds: ['t3', 't4', 't5'] });
+
+      await openWith('tests_failed');
+
+      expect(lastRun).toHaveBeenCalledExactlyOnceWith('attempt-exercise-3');
+      await vi.waitFor(() => expect(store.recordedRun()).toEqual({ passed: 2, total: 5 }));
+      expect(store.testCount()).toEqual({ passed: 2, total: 5 });
+    });
+
+    it('does not read it for an attempt in progress or submitted', async () => {
+      await openWith('in_progress');
+      await openWith('submitted');
+
+      expect(lastRun).not.toHaveBeenCalled();
+      expect(store.recordedRun()).toBeUndefined();
+    });
+
+    it('forgets it once the student edits the code', async () => {
+      lastRun.mockResolvedValue({ passed: 2, failed: 3, failedTestIds: [] });
+      await openWith('tests_failed');
+      await vi.waitFor(() => expect(store.recordedRun()).toBeDefined());
+
+      store.updateCode('function sum() {}');
+      TestBed.tick();
+
+      expect(store.recordedRun()).toBeUndefined();
+      expect(store.testCount()).toBeUndefined();
+    });
+
+    it('is only a help: without it, there is no summary', async () => {
+      lastRun.mockRejectedValue(new DataError('unavailable'));
+
+      await openWith('passed');
+      await vi.waitFor(() => expect(lastRun).toHaveBeenCalled());
+      await Promise.resolve();
+
+      expect(store.recordedRun()).toBeUndefined();
+    });
   });
 
   describe('attempts at the assignment (2.5c)', () => {
@@ -327,6 +380,23 @@ describe('AttemptStore', () => {
       answer.resolve(savedAs(attempt, 'x'));
       await vi.advanceTimersByTimeAsync(0);
       expect(store.saveStatus()).toBe('saved');
+    });
+
+    it('says it is saving only on the exercise being saved (1.6)', async () => {
+      const answer = deferred<Attempt>();
+      saveCode.mockReturnValueOnce(answer.promise);
+      store.updateCode('x');
+      openOrCreate.mockResolvedValue(attemptOf('exercise-4'));
+
+      await store.open('exercise-4');
+
+      expect(saveCode).toHaveBeenCalledExactlyOnceWith(attempt.id, 'x');
+      expect(store.saveStatus()).toBe('idle');
+      answer.reject(new DataError('unavailable'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.saveStatus()).toBe('idle');
+      // The draft keeps what did not reach the server, for when the exercise is opened again
+      expect(readDraft(attempt.id)?.code).toBe('x');
     });
 
     it('does not send code longer than the server takes, and says so (2.10)', async () => {

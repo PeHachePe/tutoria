@@ -87,7 +87,35 @@ function rank(voice: SpeechVoice): number {
   return NATURAL.test(voice.name) || voice.local === false ? 0 : 1;
 }
 
-/** Orders the voices from the most natural, and by name within each kind. */
-export function byQuality(language: AppLocale): (a: SpeechVoice, b: SpeechVoice) => number {
-  return (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, language);
+/** The region a language is spoken in when the browser names none of its own (6.1a). */
+const MAIN_REGIONS: Record<AppLocale, string> = { es: 'es-es', ca: 'ca-es', en: 'en-us' };
+
+/**
+ * The regions whose voices go first, in lower case: those of the browser in the language
+ * (`navigator.languages`), in its order, and then the main one of the language (6.1a).
+ */
+export function preferredRegions(
+  language: AppLocale,
+  browserLanguages: readonly string[],
+): string[] {
+  const own = browserLanguages
+    .map((tag) => tag.toLowerCase())
+    .filter((tag) => tag.startsWith(`${language}-`));
+  return [...new Set([...own, MAIN_REGIONS[language]])];
+}
+
+/**
+ * Orders the voices from the most natural; within each kind, those of the preferred regions first,
+ * in their order (D-078, 6.1a), and then by name. Edge, without it, gave Peru's in Spanish.
+ */
+export function byQuality(
+  language: AppLocale,
+  regions: readonly string[] = [],
+): (a: SpeechVoice, b: SpeechVoice) => number {
+  const region = (voice: SpeechVoice) => {
+    const index = regions.indexOf(voice.lang.toLowerCase());
+    return index < 0 ? regions.length : index;
+  };
+  return (a, b) =>
+    rank(a) - rank(b) || region(a) - region(b) || a.name.localeCompare(b.name, language);
 }

@@ -1,6 +1,7 @@
 import type { StoredAttemptStatus } from '../attempt';
 import {
   answerHintLevel,
+  elusionReaction,
   type Emotion,
   type HintLevel,
   type Intensity,
@@ -76,14 +77,6 @@ const HINT_REACTIONS: Record<HintLevel, ReactionKind> = {
   3: 'rocket',
 };
 
-/** The reactions the scripted tutor takes turns with, so all of them show up in the app. */
-const ELUSION_REACTIONS: readonly ReactionKind[] = [
-  'wink',
-  'secret',
-  'seriously',
-  'throw',
-  'grumpy',
-];
 const QUESTION_REACTIONS: readonly ReactionKind[] = ['applause', 'mind-blown', 'laugh', 'fire'];
 const PROACTIVE_REACTIONS: readonly ReactionKind[] = ['eyes', 'empathy'];
 
@@ -146,11 +139,8 @@ export function scriptedAnswer({
       const question = withoutAccents(message ?? '');
       // Asking for the solution gets a joke: «hey, not that»
       if (ELUSION_PATTERN.test(question)) {
-        // Each time a different joke: a wink, the monkeys, «seriously?», something thrown, then a
-        // mock anger
-        const elusions = previous.filter((interaction) => interaction.elusion).length;
-        const joke = ELUSION_REACTIONS[elusions % ELUSION_REACTIONS.length];
-        return answer(script.elusion, 'surprise', joke, MAX_INTENSITY, true);
+        // Each time a different joke, as the server chooses it
+        return answer(script.elusion, 'surprise', elusionReaction(previous), MAX_INTENSITY, true);
       }
       // What a tool does: the data of the student, or an action on the screen (2.5e)
       const tools = scriptedTools(message ?? '', results, language, {

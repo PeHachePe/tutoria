@@ -16,6 +16,7 @@ const GROUP: AssignedGroup = {
   name: '1.º DAM B',
   label: null,
   subject: { id: 'basic', name: 'Programación básica', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 
 function entry(id: string, title: string, status: AssignedExercise['status']): AssignedExercise {

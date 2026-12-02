@@ -131,6 +131,7 @@ describe('MockExerciseService', () => {
         name: '1.º DAW A',
         label: null,
         subject: SEED.subjects[2],
+        schoolYear: '2026/27',
       });
     });
 

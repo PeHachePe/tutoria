@@ -1,5 +1,5 @@
 import { MAX_QUESTION_LENGTH } from '../tutor/question-limit';
-import { failureQuestion } from './failure-question';
+import { failureQuestion, loadErrorQuestion } from './failure-question';
 
 describe('failureQuestion', () => {
   it('asks about a wrong value, with both values as the student would write them', () => {
@@ -24,6 +24,17 @@ describe('failureQuestion', () => {
         3,
       ),
     ).toBe('¿Por qué falla `sum([])`? Lanza el error «TypeError: x is undefined» y se espera `0`.');
+  });
+
+  it('asks about an error thrown with the line of the code where it was (2.4)', () => {
+    expect(
+      failureQuestion(
+        { state: 'error', call: 'sum([])', expected: 0, error: 'TypeError: x', line: 4 },
+        3,
+      ),
+    ).toBe(
+      '¿Por qué falla `sum([])`? Lanza el error «TypeError: x» en la línea 4 y se espera `0`.',
+    );
   });
 
   it('asks about a test out of time', () => {
@@ -69,5 +80,26 @@ describe('failureQuestion', () => {
 
     expect(fitting).toHaveLength(MAX_QUESTION_LENGTH);
     expect(fitting).toContain('y');
+  });
+});
+
+describe('loadErrorQuestion (2.5)', () => {
+  it('asks about the line of the code that does not run', () => {
+    expect(loadErrorQuestion("SyntaxError: expecting ';'", 3)).toBe(
+      "¿Qué falla en la línea 3? El código no se ejecuta: «SyntaxError: expecting ';'».",
+    );
+  });
+
+  it('asks about the code without a line when the engine does not say it', () => {
+    expect(loadErrorQuestion('SyntaxError: Unexpected end of input')).toBe(
+      '¿Qué falla en mi código? No se ejecuta: «SyntaxError: Unexpected end of input».',
+    );
+  });
+
+  it('asks the short question when the message would not fit, or there is none', () => {
+    expect(loadErrorQuestion('x'.repeat(MAX_QUESTION_LENGTH), 2)).toBe(
+      '¿Por qué no se ejecuta mi código?',
+    );
+    expect(loadErrorQuestion(undefined)).toBe('¿Por qué no se ejecuta mi código?');
   });
 });

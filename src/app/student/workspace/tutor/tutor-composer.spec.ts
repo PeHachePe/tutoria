@@ -22,6 +22,8 @@ interface Setup {
   speaker?: boolean;
   /** Whether a call with the tutor is on; null without the call. */
   inCall?: boolean | null;
+  /** The code is longer than the server takes (2.10). */
+  codeTooLong?: boolean;
 }
 
 async function renderComposer({
@@ -30,6 +32,7 @@ async function renderComposer({
   noticeSeen = false,
   speaker = true,
   inCall = false,
+  codeTooLong = false,
 }: Setup = {}) {
   localStorage.setItem(settingKey('voice', 'u1'), String(voice));
   localStorage.setItem(settingKey('audioNoticeSeen', 'u1'), String(noticeSeen));
@@ -42,7 +45,16 @@ async function renderComposer({
   const view = await render(TutorComposer, {
     providers: [
       { provide: AuthStore, useValue: { userId: signal('u1') } },
-      { provide: TutorStore, useValue: { canAsk: signal(true), ask, draft, setDraft } },
+      {
+        provide: TutorStore,
+        useValue: {
+          canAsk: signal(!codeTooLong),
+          codeTooLong: signal(codeTooLong),
+          ask,
+          draft,
+          setDraft,
+        },
+      },
       provideFakeSpeech(fake),
       speaker ? [{ provide: TutorSpeaker, useValue: { stop: stopSpeaking } }] : [],
       speaker && inCall !== null
@@ -413,5 +425,24 @@ describe('TutorComposer, dictating', () => {
         'Una duda',
       );
     });
+  });
+});
+
+describe('TutorComposer with the code too long (7.2b)', () => {
+  it('says why the tutor cannot read it, instead of failing when asked', async () => {
+    await renderComposer({ voice: false, codeTooLong: true });
+
+    expect(screen.getByRole('status').textContent).toContain(
+      'El tutor solo lee código de hasta 50.000 caracteres: acórtalo para preguntarle.',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Enviar la pregunta' }).getAttribute('aria-disabled'),
+    ).toBe('true');
+  });
+
+  it('says nothing while the code fits', async () => {
+    await renderComposer({ voice: false });
+
+    expect(screen.queryByText(/El tutor solo lee código/)).toBeNull();
   });
 });

@@ -52,7 +52,7 @@ describe('SupabaseExerciseService', () => {
     const GROUP = {
       id: 'daw',
       label: null,
-      school_class: { name: '1.º DAW A' },
+      school_class: { name: '1.º DAW A', school_year: '2026/27' },
       subject: subjectRow(),
     };
 
@@ -134,6 +134,7 @@ describe('SupabaseExerciseService', () => {
             sourceLocale: 'es',
             translations: { en: { name: 'Basic programming' } },
           },
+          schoolYear: '2026/27',
         },
         block: {
           id: 'block-1',
@@ -187,7 +188,7 @@ describe('SupabaseExerciseService', () => {
             class_group: {
               id: 'daw',
               label: 'Desdoble inglés',
-              school_class: { name: '1.º DAW A' },
+              school_class: { name: '1.º DAW A', school_year: '2026/27' },
               subject: subjectRow(),
             },
           },

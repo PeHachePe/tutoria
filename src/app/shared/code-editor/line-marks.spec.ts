@@ -29,6 +29,16 @@ describe('markDecorations', () => {
       { from: state.doc.line(3).to, to: state.doc.line(3).to, line: false },
     ]);
   });
+
+  it('marks an error of the last run in the colour of errors (2.4)', () => {
+    const marks = markDecorations(state, [{ line: 2, kind: 'error' }, { line: 3 }]);
+    const classes: string[] = [];
+    marks.between(0, state.doc.length, (_from, _to, value) => {
+      classes.push(String(value.spec.class));
+    });
+
+    expect(classes).toEqual(['bg-error-container/60', 'bg-tertiary-container/60']);
+  });
 });
 
 describe('lineMarks', () => {

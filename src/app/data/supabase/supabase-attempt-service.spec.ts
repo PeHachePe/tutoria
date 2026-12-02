@@ -153,6 +153,24 @@ describe('SupabaseAttemptService', () => {
     });
   });
 
+  it('reads the detail of the latest run of the attempt (1.5)', async () => {
+    const detail = { passed: 3, failed: 2, failedTestIds: ['test-4', 'test-5'] };
+    server.on('GET', '/rest/v1/process_event', { body: eventRow({ type: 'run', detail }) });
+
+    await expect(service.lastRun('attempt-1')).resolves.toEqual(detail);
+    const params = server.sentTo('GET', '/rest/v1/process_event')[0].params;
+    expect(params.get('attempt_id')).toBe('eq.attempt-1');
+    expect(params.get('type')).toBe('eq.run');
+    expect(params.get('order')).toBe('timestamp.desc');
+    expect(params.get('limit')).toBe('1');
+  });
+
+  it('has no last run before the first one', async () => {
+    server.on('GET', '/rest/v1/process_event', { body: null });
+
+    await expect(service.lastRun('attempt-1')).resolves.toBeNull();
+  });
+
   it('returns the history of an attempt with its events and interactions in order', async () => {
     server
       .on('GET', '/rest/v1/attempt', { body: attemptRow() })

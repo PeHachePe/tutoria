@@ -107,20 +107,30 @@ export class CatalogPage {
     { initialValue: null },
   );
 
-  private readonly groups = computed(() => groupByGroup(this.entries.value()));
+  /** The day the catalog opens: the groups of past school years go last (7.4b). */
+  private readonly today = new Date();
+  private readonly groups = computed(() => groupByGroup(this.entries.value(), this.today));
 
-  /** The tabs, only with more than one group: the name of its subject, and the group if repeated. */
+  /**
+   * The tabs, only with more than one group: the name of its subject, and the group if repeated in
+   * its school year; those of past years, last and with it (7.4b).
+   */
   protected readonly tabs = computed(() => {
     const groups = this.groups();
     if (groups.length < 2) return [];
     const names = groups.map(({ group }) => this.subjectOf(group));
-    return groups.map(({ group }, index) => {
-      const repeated = names.filter((name) => name.text === names[index].text).length > 1;
+    return groups.map(({ group, past }, index) => {
+      const repeated =
+        groups.filter(
+          (other, at) =>
+            other.group.schoolYear === group.schoolYear && names[at].text === names[index].text,
+        ).length > 1;
+      const name = repeated
+        ? `${names[index].text} · ${groupName(group.name, group.label)}`
+        : names[index].text;
       return {
         id: group.id,
-        label: repeated
-          ? `${names[index].text} · ${groupName(group.name, group.label)}`
-          : names[index].text,
+        label: past ? `${name} · ${group.schoolYear}` : name,
         lang: names[index].lang,
         active: group.id === this.selectedId(),
         queryParams: { [STUDENT_PARAMS.group]: group.id },
@@ -128,7 +138,7 @@ export class CatalogPage {
     });
   });
 
-  /** The group shown: the one in the URL or, without it (or unknown), the first. */
+  /** The group shown: the one in the URL or, without it (or unknown), the first: one of this year. */
   private readonly selectedId = computed(() => {
     const ids = this.groups().map(({ group }) => group.id);
     const asked = this.groupParam();

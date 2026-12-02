@@ -116,7 +116,7 @@
           [label]="editorLabel"
           [language]="current.language"
           [placeholder]="current.placeholder"
-          [marks]="tutor.marks()"
+          [marks]="marks()"
           (codeChange)="updateCode($event)"
           (pasted)="signals.pasted($event)"
           (runShortcut)="store.run()"
@@ -273,12 +273,37 @@
     (askTutor)="askTutor.emit($event)"
   />
 } @else if (store.attempt() && !store.readonly()) {
+  <!-- Without results in this visit, it says where the attempt stands (1.5) -->
   <p class="flex items-center gap-2 text-body-small text-on-surface-variant">
-    <mat-icon class="shrink-0">checklist</mat-icon>
-    <span i18n="@@workspace.noResults"
-      >Ejecuta las pruebas para comprobar tu código con los ejemplos y las comprobaciones
-      ocultas.</span
-    >
+    @switch (store.status()) {
+      @case ('passed') {
+        <mat-icon class="shrink-0">task_alt</mat-icon>
+        <span i18n="@@workspace.runHint.passed"
+          >Tu código supera todas las pruebas: ya puedes entregarlo.</span
+        >
+      }
+      @case ('tests_failed') {
+        <mat-icon class="shrink-0">rule</mat-icon>
+        @if (store.recordedRun(); as count) {
+          <span i18n="@@workspace.runHint.failedCount"
+            >En la última ejecución superaste {{ count.passed }} de {{ count.total }} pruebas:
+            corrige el código y vuelve a ejecutarlas para ver cuáles fallan.</span
+          >
+        } @else {
+          <span i18n="@@workspace.runHint.failed"
+            >La última ejecución tuvo fallos: corrige el código y vuelve a ejecutar las pruebas para
+            ver cuáles.</span
+          >
+        }
+      }
+      @default {
+        <mat-icon class="shrink-0">checklist</mat-icon>
+        <span i18n="@@workspace.noResults"
+          >Ejecuta las pruebas para comprobar tu código con los ejemplos y las comprobaciones
+          ocultas.</span
+        >
+      }
+    }
   </p>
 }
 

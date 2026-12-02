@@ -1,4 +1,4 @@
-import { downloadCsv, toCsv } from './download-text';
+import { downloadCsv, downloadText, toCsv } from './download-text';
 
 describe('downloadCsv', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -24,6 +24,29 @@ describe('downloadCsv', () => {
     // The byte order mark is three bytes in UTF-8
     expect(saved?.size).toBe(3 + 'Nombre;Correo\r\n'.length);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:roster');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('downloadText (6.1c)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('saves a plain text, without the mark a spreadsheet needs', () => {
+    let saved: Blob | undefined;
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: (blob: Blob) => ((saved = blob), 'blob:notes'),
+      revokeObjectURL: vi.fn(),
+    });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    downloadText(document, 'tutor.txt', 'Hola');
+
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('tutor.txt');
+    expect(saved?.type).toBe('text/plain;charset=utf-8');
+    expect(saved?.size).toBe('Hola'.length);
     vi.unstubAllGlobals();
   });
 });

@@ -23,6 +23,7 @@ const DAW: AssignedGroup = {
   name: '1.º DAW A',
   label: null,
   subject: { id: 'basic', name: 'Programación básica', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 const WEB: AssignedGroup = { ...DAW, id: 'web' };
 

@@ -41,6 +41,7 @@ describe('RunResults', () => {
           input: [[]],
           expected: 0,
           error: 'TypeError: x is undefined',
+          line: 3,
         },
         { testId: 't2', passed: false, timeout: true, input: [[1]], expected: 1 },
         {
@@ -57,7 +58,7 @@ describe('RunResults', () => {
 
     expect(text(element)).toContain('0 de 4 superadas');
     expect(text(element)).toContain('Error: sum([])');
-    expect(text(element)).toContain('TypeError: x is undefined');
+    expect(text(element)).toMatch(/TypeError: x is undefined ?· línea 3/);
     expect(text(element)).toContain('Tiempo agotado: sum([1])');
     expect(element.querySelector('pre')?.textContent).toBe('2 x 1 = 2\n2 x 2 = 4');
     // It never started: the visible test before it ran out of time
@@ -97,6 +98,17 @@ describe('RunResults', () => {
 
     expect(text(element)).toContain('El código tiene un error');
     expect(element.querySelector('pre')?.textContent).toBe("SyntaxError: Unexpected token '}'");
+    expect(text(element)).not.toContain('línea');
+  });
+
+  it('says the line of the error of code that does not load (2.4)', async () => {
+    const element = await renderResults({
+      status: 'tests_failed',
+      results: [],
+      loadError: { kind: 'invalid_code', message: "SyntaxError: expecting ';'", line: 3 },
+    });
+
+    expect(text(element)).toMatch(/SyntaxError: expecting ';' ?· línea 3/);
   });
 });
 
@@ -268,6 +280,33 @@ describe('RunResults «Pregúntale al tutor» (6.2d)', () => {
 
   it('is not there when hidden, as with the attempt submitted', async () => {
     expect((await renderShortcut('hidden')).shortcuts()).toEqual([]);
+  });
+
+  it('asks why code that does not load fails, at the line of its error (2.5)', async () => {
+    const { askTutor } = await renderShortcut('enabled', {
+      result: {
+        status: 'tests_failed',
+        results: [{ testId: 't1', passed: false, timeout: false, input: [[1]], expected: 1 }],
+        loadError: { kind: 'invalid_code', message: "SyntaxError: expecting ';'", line: 3 },
+      },
+    });
+
+    await userEvent.setup().click(
+      screen.getByRole('button', {
+        name: 'Pregúntale al tutor por qué no se ejecuta el código',
+      }),
+    );
+
+    expect(askTutor).toHaveBeenCalledExactlyOnceWith(
+      "¿Qué falla en la línea 3? El código no se ejecuta: «SyntaxError: expecting ';'».",
+    );
+  });
+
+  it('is not there for a missing function', async () => {
+    const { shortcuts } = await renderShortcut('enabled', {
+      result: { status: 'tests_failed', results: [], loadError: { kind: 'missing_function' } },
+    });
+    expect(shortcuts()).toEqual([]);
   });
 
   it('is not there with results of an earlier version of the code', async () => {

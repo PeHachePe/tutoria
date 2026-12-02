@@ -105,7 +105,8 @@ describe('TryoutAttemptService', () => {
         detail: { passed: 1, failed: 1, failedTestIds: ['test-2'] },
       }),
     ]);
-    expect(service.lastRun(id)).toEqual({ passed: 1, failed: 1, failedTestIds: ['test-2'] });
+    expect(service.latestRun(id)).toEqual({ passed: 1, failed: 1, failedTestIds: ['test-2'] });
+    await expect(service.lastRun(id)).resolves.toEqual(service.latestRun(id));
   });
 
   it('submits only a passed attempt, freezing its code', async () => {
@@ -167,7 +168,7 @@ describe('TryoutAttemptService', () => {
   it('says it does not know an attempt of another try', async () => {
     await expect(service.saveCode('nope', '')).rejects.toEqual(new DataError('not_found'));
     expect(() => service.recordRun('nope', '', PASSED)).toThrow(new DataError('not_found'));
-    expect(service.lastRun('nope')).toBeNull();
+    expect(service.latestRun('nope')).toBeNull();
   });
 
   it('starts again from nothing', async () => {

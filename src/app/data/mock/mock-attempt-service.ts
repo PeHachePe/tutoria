@@ -4,6 +4,7 @@ import type { Attempt, AttemptHistory } from '../attempt';
 import { AttemptService } from '../attempt-service';
 import { DataError } from '../data-error';
 import type { ExerciseAssignment } from '../exercise';
+import type { ProcessEvent, RunDetail } from '../process-event';
 import {
   canReadAttempt,
   findOpenableAssignment,
@@ -13,6 +14,8 @@ import {
 } from './mock-access';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
+
+type RunEvent = Extract<ProcessEvent, { type: 'run' }>;
 
 /** Attempts in MockDb. Applies the status transitions of 2.4, as the server will. */
 @Service({ autoProvided: false })
@@ -94,6 +97,19 @@ export class MockAttemptService extends AttemptService {
         finishedAt: submittedAt,
         updatedAt: submittedAt,
       });
+    });
+  }
+
+  lastRun(attemptId: string): Promise<RunDetail | null> {
+    return this.network.request(() => {
+      this.ownAttempt(attemptId);
+      const runs = this.db
+        .tables()
+        .events.filter(
+          (event): event is RunEvent => event.attemptId === attemptId && event.type === 'run',
+        )
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+      return runs.at(-1)?.detail ?? null;
     });
   }
 

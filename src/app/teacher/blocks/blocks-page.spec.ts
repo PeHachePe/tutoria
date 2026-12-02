@@ -425,7 +425,7 @@ describe('BlocksPage', () => {
       );
 
       expect(text(block('Examen de los temas 5 y 6'))).toMatch(
-        /Se abre el\s*lun 23 nov, 09:00.*en 8 días/,
+        /Se abre el\s*lun 15 feb, 09:00.*en 92 días/,
       );
       // Open already: as any other
       expect(text(block('Tema 1: Bucles y condicionales'))).not.toContain('Se abre');
@@ -1271,7 +1271,10 @@ describe('BlocksPage', () => {
         .tables()
         .assignments.filter((row) => row.groupId === NEXT && row.dueAt !== null);
       expect(copiedDates.length).toBeGreaterThan(0);
-      expect(copiedDates.every((row) => row.dueAt!.startsWith('2027-'))).toBe(true);
+      // Within the year 2027/28, from September to August
+      expect(copiedDates.every((row) => row.dueAt! >= '2027-09' && row.dueAt! < '2028-09')).toBe(
+        true,
+      );
     });
 
     it('copies after the blocks a group has, without dates, and says when there was nothing', async () => {

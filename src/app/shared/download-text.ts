@@ -3,9 +3,20 @@ const BYTE_ORDER_MARK = '﻿';
 
 /** Saves a CSV text as a file in the browser, without a request: a link to it, clicked at once. */
 export function downloadCsv(document: Document, fileName: string, text: string): void {
-  const url = URL.createObjectURL(
+  download(
+    document,
+    fileName,
     new Blob([BYTE_ORDER_MARK, text], { type: 'text/csv;charset=utf-8' }),
   );
+}
+
+/** Saves a plain text as a file in the browser, as `downloadCsv` (6.1c). */
+export function downloadText(document: Document, fileName: string, text: string): void {
+  download(document, fileName, new Blob([text], { type: 'text/plain;charset=utf-8' }));
+}
+
+function download(document: Document, fileName: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;

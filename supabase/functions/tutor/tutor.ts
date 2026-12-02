@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   answerHintLevel,
+  elusionReaction,
   type HintLevel,
   TUTOR_TRIGGERS,
   type TutorEvent,
@@ -361,8 +362,21 @@ export function createTutorHandler({
           ),
         )
       : null;
-    return { answer, hintLevel, rejected: asked.rejected, model: provider.model };
+    return {
+      answer: withElusionJoke(answer, attempt),
+      hintLevel,
+      rejected: asked.rejected,
+      model: provider.model,
+    };
   }
+}
+
+/**
+ * Asked for the solution, the joke is the next one of the attempt, whatever the model chose: it
+ * repeats the same one however the prompt asks it to vary (2.5).
+ */
+function withElusionJoke(answer: ModelAnswer | null, attempt: TutorAttempt): ModelAnswer | null {
+  return answer?.elusion ? { ...answer, reaction: elusionReaction(attempt.previous) } : answer;
 }
 
 /** The answer to a turn, ready to keep and to give. */

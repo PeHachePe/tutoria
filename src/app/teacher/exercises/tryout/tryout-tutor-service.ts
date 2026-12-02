@@ -113,7 +113,7 @@ export class TryoutTutorService extends TutorService {
         tests: this.exercise.tests,
       },
       status: attempt.status,
-      lastRun: this.attempts.lastRun(attemptId),
+      lastRun: this.attempts.latestRun(attemptId),
       previous: this.attempts.answers(attemptId).map(previewTurn),
     };
   }

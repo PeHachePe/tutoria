@@ -18,7 +18,7 @@ import {
   type SpeechVoice,
   type Transcript,
 } from './speech-service';
-import { byQuality } from './voice-quality';
+import { byQuality, preferredRegions } from './voice-quality';
 
 /** How long to wait for the voices, which some browsers load after the first call. */
 export const VOICES_TIMEOUT_MS = 2000;
@@ -99,7 +99,8 @@ export class WebSpeechService extends SpeechService {
         });
       }
     }
-    return [...unique.values()].sort(byQuality(language));
+    const regions = preferredRegions(language, this.window?.navigator?.languages ?? []);
+    return [...unique.values()].sort(byQuality(language, regions));
   }
 
   async speak(sentence: string, options: SpeakOptions): Promise<'ended' | 'cancelled'> {

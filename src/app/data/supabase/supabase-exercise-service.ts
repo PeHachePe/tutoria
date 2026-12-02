@@ -52,7 +52,7 @@ export class SupabaseExerciseService extends ExerciseService {
       this.supabase
         .from('exercise_assignment')
         .select(
-          'id, due_at, exercise(*), class_block(*), class_group!inner(id, label, school_class(name), subject(*), enrollment!inner(user_id))',
+          'id, due_at, exercise(*), class_block(*), class_group!inner(id, label, school_class(name, school_year), subject(*), enrollment!inner(user_id))',
         )
         .eq('class_group.enrollment.user_id', userId)
         .order('position'),
@@ -100,7 +100,7 @@ export class SupabaseExerciseService extends ExerciseService {
       await this.supabase
         .from('exercise_assignment')
         .select(
-          'id, due_at, exercise(*, test(*)), class_block(*), class_group(id, label, school_class(name), subject(*))',
+          'id, due_at, exercise(*, test(*)), class_block(*), class_group(id, label, school_class(name, school_year), subject(*))',
         )
         .eq('id', assignmentId)
         .eq('exercise.test.is_hidden', false)
@@ -276,7 +276,7 @@ export class SupabaseExerciseService extends ExerciseService {
 function toAssignedGroup(row: {
   id: string;
   label: string | null;
-  school_class: { name: string };
+  school_class: { name: string; school_year: string };
   subject: Row<'subject'>;
 }): AssignedGroup {
   return {
@@ -284,6 +284,7 @@ function toAssignedGroup(row: {
     name: row.school_class.name,
     label: row.label,
     subject: toSubject(row.subject),
+    schoolYear: row.school_class.school_year,
   };
 }
 

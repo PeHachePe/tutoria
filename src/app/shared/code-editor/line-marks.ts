@@ -7,6 +7,7 @@ import type { LineMark } from './line-mark';
 export const setLineMarks = StateEffect.define<readonly LineMark[]>();
 
 const MARKED_LINE = Decoration.line({ class: 'bg-tertiary-container/60' });
+const ERROR_LINE = Decoration.line({ class: 'bg-error-container/60' });
 
 /** The note of a marked line, after its code: words of the tutor, never code (2.6). */
 class NoteWidget extends WidgetType {
@@ -36,7 +37,7 @@ export function markDecorations(state: EditorState, marks: readonly LineMark[]):
     .filter((mark, index, sorted) => sorted[index - 1]?.line !== mark.line);
   for (const mark of lines) {
     const line = state.doc.line(mark.line);
-    builder.add(line.from, line.from, MARKED_LINE);
+    builder.add(line.from, line.from, mark.kind === 'error' ? ERROR_LINE : MARKED_LINE);
     if (mark.note) {
       builder.add(
         line.to,

@@ -14,7 +14,7 @@ begin
 end;
 $$;
 
--- The exam of the seed opens on a fixed day (...022, 23/11/2026): it stays closed whatever the date
+-- The exam of the seed opens on a fixed day (...022, 15/02/2027): it stays closed whatever the date
 update class_block set opens_at = now() + interval '1 week'
 where id = 'a0000000-0000-4000-8000-000000000022';
 

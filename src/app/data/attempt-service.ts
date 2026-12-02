@@ -1,4 +1,5 @@
 import type { Attempt, AttemptHistory } from './attempt';
+import type { RunDetail } from './process-event';
 
 /**
  * The student's attempts. Only the server (or the mock service) changes their status (2.4).
@@ -27,6 +28,12 @@ export abstract class AttemptService {
 
   /** From `passed` to `submitted`, freezing the final code. Throws `DataError('invalid')` from any other status. */
   abstract submit(attemptId: string): Promise<Attempt>;
+
+  /**
+   * What the last run of the attempt recorded (its `run` event), or null without one: the screen
+   * shows it after a reload, when the results of the visit are gone (1.5).
+   */
+  abstract lastRun(attemptId: string): Promise<RunDetail | null>;
 
   /** The attempt with its events and its tutor interactions, for the timeline. */
   abstract history(attemptId: string): Promise<AttemptHistory>;

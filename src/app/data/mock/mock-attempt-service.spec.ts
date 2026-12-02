@@ -258,6 +258,45 @@ describe('MockAttemptService', () => {
     );
   });
 
+  describe('lastRun (1.5)', () => {
+    it('is what the latest run of the attempt recorded', async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+      const run = (id: string, timestamp: string, failed: number) =>
+        ({
+          id,
+          attemptId: attempt.id,
+          type: 'run',
+          timestamp,
+          detail: { passed: 4 - failed, failed, failedTestIds: [] },
+        }) as const;
+      db.update('events', () => [
+        run('later', LATER, 1),
+        run('earlier', NOW, 3),
+        { ...run('other', LATER, 0), attemptId: 'other' },
+        { id: 'submit', attemptId: attempt.id, type: 'submit', timestamp: LATER, detail: null },
+      ]);
+
+      await expect(service.lastRun(attempt.id)).resolves.toEqual({
+        passed: 3,
+        failed: 1,
+        failedTestIds: [],
+      });
+    });
+
+    it('is null before any run', async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+
+      await expect(service.lastRun(attempt.id)).resolves.toBeNull();
+    });
+
+    it('is not found for an attempt of another student', async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+      db.setSession(DAW_STUDENT_IDS[1]);
+
+      await expect(service.lastRun(attempt.id)).rejects.toMatchObject({ kind: 'not_found' });
+    });
+  });
+
   describe('history', () => {
     it('returns the attempt with its events and interactions in time order', async () => {
       const attempt = await service.openOrCreate(assignmentAt(3));

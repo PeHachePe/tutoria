@@ -30,6 +30,21 @@
       <mat-icon iconPositionEnd>stop</mat-icon>
     </button>
   }
+  <!-- The conversation as notes (6.1c), once there is an answer to keep -->
+  @if (downloadTitle(); as title) {
+    <button
+      matIconButton
+      type="button"
+      class="self-start"
+      aria-label="Descargar la conversación"
+      i18n-aria-label="@@tutor.download"
+      matTooltip="Descargar la conversación"
+      i18n-matTooltip="@@tutor.download"
+      (click)="download(title)"
+    >
+      <mat-icon>download</mat-icon>
+    </button>
+  }
   <!-- A call with the tutor (6.1c). During one it stays, disabled, so the focus comes back to it -->
   @if (call && (call.canCall() || call.active())) {
     <button
@@ -268,6 +283,21 @@
                     [attr.datetime]="turn.createdAt"
                     >{{ turn.createdAt | date: 'shortTime' }}</time
                   >
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-label-medium text-primary outline-offset-2 hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary"
+                    [attr.aria-label]="copiedTurnId() === turn.id ? null : copyLabel"
+                    (click)="copy(turn)"
+                  >
+                    <mat-icon class="size-4! text-[1rem]!" aria-hidden="true">{{
+                      copiedTurnId() === turn.id ? 'check' : 'content_copy'
+                    }}</mat-icon>
+                    @if (copiedTurnId() === turn.id) {
+                      <ng-container i18n="@@tutor.copied">Copiada</ng-container>
+                    } @else {
+                      <ng-container i18n="@@tutor.copy">Copiar</ng-container>
+                    }
+                  </button>
                   @if (speaker?.available()) {
                     <!-- The same width saying «Escuchar» or «Parar», so a second click lands on it -->
                     @let speaking = speaker?.speakingTurnId() === turn.id;
@@ -339,6 +369,12 @@
 
 <!-- Always in the page, so screen readers hear each answer once it is complete -->
 <p class="sr-only" aria-live="polite">{{ store.announcement() }}</p>
+<!-- «Copiada» is said too, as a block of code says its copy -->
+<p class="sr-only" aria-live="polite">
+  @if (copiedTurnId()) {
+    <span i18n="@@tutor.copiedAnnounce">Respuesta copiada</span>
+  }
+</p>
 
 @if (store.readonly()) {
   <p

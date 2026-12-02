@@ -1,10 +1,13 @@
 import type { AttemptStatus } from '../../data/attempt';
 import type { AssignedExercise, AssignedGroup, ClassBlock } from '../../data/exercise';
+import { isPastSchoolYear } from '../../data/school-year';
 
 /** The exercises of one group of the student: a tab of the catalog (2.5c). */
 export interface CatalogGroup {
   readonly group: AssignedGroup;
   readonly entries: readonly AssignedExercise[];
+  /** Of a school year that is over: kept as revision, after those of this year (7.4b). */
+  readonly past: boolean;
 }
 
 /** The exercises of one block of the catalog. */
@@ -77,8 +80,12 @@ export function nextExercise(entries: readonly AssignedExercise[]): NextExercise
   return fresh ? { entry: fresh, kind: 'start' } : null;
 }
 
-/** The exercises by group, in the order the groups first appear, keeping the order of the service. */
-export function groupByGroup(entries: readonly AssignedExercise[]): CatalogGroup[] {
+/**
+ * The exercises by group, in the order their groups first appear, keeping their order. The groups
+ * of past school years, which stay as revision, go after those of this year, the most recent first
+ * (7.4b): the catalog opens on one of this year.
+ */
+export function groupByGroup(entries: readonly AssignedExercise[], today: Date): CatalogGroup[] {
   const byGroup = new Map<string, { group: AssignedGroup; entries: AssignedExercise[] }>();
   for (const entry of entries) {
     const found = byGroup.get(entry.group.id);
@@ -88,7 +95,14 @@ export function groupByGroup(entries: readonly AssignedExercise[]): CatalogGroup
       byGroup.set(entry.group.id, { group: entry.group, entries: [entry] });
     }
   }
-  return [...byGroup.values()];
+  const groups = [...byGroup.values()].map((group) => ({
+    ...group,
+    past: isPastSchoolYear(group.group.schoolYear, today),
+  }));
+  const past = groups
+    .filter((group) => group.past)
+    .sort((a, b) => b.group.schoolYear.localeCompare(a.group.schoolYear));
+  return [...groups.filter((group) => !group.past), ...past];
 }
 
 /**

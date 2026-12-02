@@ -48,6 +48,25 @@ export const REACTION_KINDS = [
 
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 
+/** The jokes the tutor takes turns with when asked for the solution, in this order (2.5). */
+export const ELUSION_REACTIONS: readonly ReactionKind[] = [
+  'wink',
+  'secret',
+  'seriously',
+  'throw',
+  'grumpy',
+];
+
+/**
+ * The joke for one more request of the solution in the attempt: each time a different one, a wink,
+ * the monkeys, «seriously?», something thrown, then a mock anger, and again. The server chooses it
+ * rather than the model, which repeats the same one; the scripted tutor too (2.5).
+ */
+export function elusionReaction(previous: readonly { readonly elusion: boolean }[]): ReactionKind {
+  const elusions = previous.filter((turn) => turn.elusion).length;
+  return ELUSION_REACTIONS[elusions % ELUSION_REACTIONS.length];
+}
+
 /**
  * When the tutor should choose each reaction: the real tutor gets this list in its prompt (2.6). The
  * jokes (wink to grumpy) are play acting with affection, open to any relaxed moment, never when the

@@ -36,6 +36,7 @@ import { isRetryable } from '../../../shared/load-error/load-error-message';
 import { RetryButton } from '../../../shared/retry-button/retry-button';
 import { isSessionExpired, SignInAgain } from '../../../shared/sign-in-again/sign-in-again';
 import { actionErrorMessage } from './action-error-message';
+import { errorMarks } from './error-marks';
 import { RunResults, type TutorShortcut } from './run-results';
 import { SaveIndicator } from './save-indicator';
 import { SubmitDialog } from './submit-dialog';
@@ -131,6 +132,16 @@ export class CodeZone {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly pageReloader = inject(PageReloader);
+
+  /**
+   * What the editor marks: the lines the tutor pointed at and those where the last run failed with
+   * an error, while its results describe the code (2.4).
+   */
+  protected readonly marks = computed(() => {
+    const run = this.store.lastRun();
+    const errors = run && !this.store.runOutdated() ? errorMarks(run) : [];
+    return [...this.tutor.marks(), ...errors];
+  });
 
   protected readonly zoneId = CODE_ZONE_ID;
   protected readonly catalogPath = APP_PATHS.student.catalog;

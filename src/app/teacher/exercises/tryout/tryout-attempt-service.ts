@@ -97,8 +97,12 @@ export class TryoutAttemptService extends AttemptService {
     return this.replace({ ...attempt, currentCode: code, status: result.status, updatedAt: at });
   }
 
-  /** What the last run of the attempt gave, as the tutor needs it; null before the first. */
-  lastRun(attemptId: string): RunDetail | null {
+  lastRun(attemptId: string): Promise<RunDetail | null> {
+    return Promise.resolve(this.latestRun(attemptId));
+  }
+
+  /** What the last run of the attempt gave, as the tutor needs it at once; null before the first. */
+  latestRun(attemptId: string): RunDetail | null {
     const runs = this.events.filter(
       (event) => event.attemptId === attemptId && event.type === 'run',
     );

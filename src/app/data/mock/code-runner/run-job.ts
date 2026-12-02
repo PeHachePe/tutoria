@@ -4,6 +4,13 @@ import type { RunMessage } from './run-protocol';
 
 type Loaded = { readonly fn: (...args: unknown[]) => unknown } | { readonly error: RunLoadError };
 
+/** Name of the student's code in the stack of an error, as the real runner calls it. */
+const SOURCE_NAME = 'solution.js';
+const SOURCE_LINE = /solution\.js:(\d+)/;
+
+/** Lines `new Function` writes before its body (`function anonymous(\n) {`). */
+const FUNCTION_HEADER_LINES = 2;
+
 /**
  * Runs the tests of a run inside the Worker (4.3): loads the student's code, looks the function up
  * by its name and calls it with each input, reporting each outcome as soon as it is there. It does
@@ -30,10 +37,17 @@ function loadFunction(code: string, functionName: string): Loaded {
     // when it runs out of time. The line break keeps a final line comment from swallowing the lookup. The real
     // runner sends it to an isolated sandbox (2.3).
     found = new Function(
-      `${code}\n;return typeof ${functionName} === 'function' ? ${functionName} : undefined;`,
+      `${code}\n;return typeof ${functionName} === 'function' ? ${functionName} : undefined;\n//# sourceURL=${SOURCE_NAME}`,
     )();
   } catch (error) {
-    return { error: { kind: 'invalid_code', message: describeError(error) } };
+    const message = describeError(error);
+    const line = lineOf(error);
+    return {
+      error:
+        line === undefined
+          ? { kind: 'invalid_code', message }
+          : { kind: 'invalid_code', message, line },
+    };
   }
   return typeof found === 'function'
     ? { fn: found as (...args: unknown[]) => unknown }
@@ -45,8 +59,21 @@ function callFunction(fn: (...args: unknown[]) => unknown, input: readonly unkno
     // Each test gets its own copy: the function may change its arguments.
     return { ok: true, value: normalizeOutput(fn(...structuredClone(input))) };
   } catch (error) {
-    return { ok: false, error: describeError(error) };
+    const line = lineOf(error);
+    return line === undefined
+      ? { ok: false, error: describeError(error) }
+      : { ok: false, error: describeError(error), line };
   }
+}
+
+/**
+ * The line of the student's code where the error was thrown, from its stack (`solution.js:5`), as
+ * the real runner takes it (2.4). V8 gives no line for a syntax error in `new Function`.
+ */
+function lineOf(error: unknown): number | undefined {
+  const found = error instanceof Error ? SOURCE_LINE.exec(String(error.stack)) : null;
+  const line = found ? Number(found[1]) - FUNCTION_HEADER_LINES : 0;
+  return line > 0 ? line : undefined;
 }
 
 /** `RangeError: …`, as the browser console shows it; anything else thrown, as text. */

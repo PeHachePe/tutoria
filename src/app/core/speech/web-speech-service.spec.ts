@@ -86,6 +86,19 @@ describe('WebSpeechService', () => {
     ]);
   });
 
+  it('gives first the voices of the region of the browser (6.1a)', async () => {
+    TestBed.resetTestingModule();
+    const mexican = setup({
+      speechSynthesis: synthesis,
+      SpeechSynthesisUtterance: FakeUtterance,
+      navigator: { languages: ['es-MX', 'es'] },
+    });
+    synthesis.voices = [jorge, { ...paulina, localService: true }];
+
+    expect((await mexican.voices('es')).map((voice) => voice.id)).toEqual(['paulina', 'jorge']);
+    expect((await speech.voices('es')).map((voice) => voice.id)).toEqual(['jorge', 'paulina']);
+  });
+
   it('waits for the voices that arrive late', async () => {
     const voices = speech.voices('es');
     synthesis.voices = [jorge];

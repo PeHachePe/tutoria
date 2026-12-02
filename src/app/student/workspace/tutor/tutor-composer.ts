@@ -1,4 +1,5 @@
 import { CdkTextareaAutosize } from '@angular/cdk/text-field';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, submit } from '@angular/forms/signals';
 import { MatIconButton } from '@angular/material/button';
@@ -14,6 +15,7 @@ import type {
   ListenError,
   Transcript,
 } from '../../../core/speech/speech-service';
+import { MAX_CODE_LENGTH } from '../../../data/code-runner/run-limits';
 import { createDebouncer } from '../../../shared/create-debouncer';
 import { SettingsStore } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
@@ -43,6 +45,7 @@ const COUNTER_FROM = 400;
 @Component({
   selector: 'app-tutor-composer',
   imports: [
+    DecimalPipe,
     GuideAnchor,
     AudioNotice,
     CdkTextareaAutosize,
@@ -62,7 +65,8 @@ const COUNTER_FROM = 400;
 })
 export class TutorComposer {
   protected readonly anchors = GUIDE_ANCHORS;
-  private readonly store = inject(TutorStore);
+  protected readonly store = inject(TutorStore);
+  protected readonly maxCodeLength = MAX_CODE_LENGTH;
   /** Only on the student's screen: its presence is what offers the voice. */
   private readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call uses the microphone too: «Dictar» waits until it ends. */

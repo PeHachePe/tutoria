@@ -1,5 +1,7 @@
 import {
   answerHintLevel,
+  ELUSION_REACTIONS,
+  elusionReaction,
   EMOTION_REACTIONS,
   EMOTIONS,
   type HintLevel,
@@ -170,5 +172,20 @@ describe('skeletonBlock', () => {
   it('shares its names and its code with «Insertar» (2.5f)', () => {
     expect(skeletonParameters(2, ['base'])).toEqual(['base', 'b']);
     expect(skeletonCode('pow', ['base', 'b'])).toBe('function pow(base, b) {\n}');
+  });
+});
+
+describe('elusionReaction (2.5)', () => {
+  const asked = (elusion: boolean) => ({ elusion });
+
+  it('takes turns with the jokes, counting only the requests of the solution', () => {
+    expect(elusionReaction([])).toBe('wink');
+    expect(elusionReaction([asked(true), asked(false)])).toBe('secret');
+    expect(elusionReaction([asked(true), asked(true), asked(true), asked(true)])).toBe('grumpy');
+    expect(elusionReaction(Array.from({ length: 5 }, () => asked(true)))).toBe('wink');
+  });
+
+  it('only takes jokes the tutor knows', () => {
+    expect(REACTION_KINDS).toEqual(expect.arrayContaining([...ELUSION_REACTIONS]));
   });
 });

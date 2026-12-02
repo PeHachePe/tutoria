@@ -248,6 +248,7 @@ export class MockExerciseService extends ExerciseService {
         name: classOfGroup(tables, group).name,
         label: group.label,
         subject: findRow(tables.subjects, group.subjectId),
+        schoolYear: classOfGroup(tables, group).schoolYear,
       },
       block: findRow(tables.classBlocks, assignment.blockId),
       dueAt: assignment.dueAt,

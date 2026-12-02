@@ -103,7 +103,10 @@ describe('TutorSpeaker', () => {
         TutorSpeaker,
         provideFakeSpeech(fake),
         { provide: AuthStore, useValue: { userId: signal('u1') } },
-        { provide: AttemptStore, useValue: { attempt, readonly: computed(() => submitted()) } },
+        {
+          provide: AttemptStore,
+          useValue: { attempt, readonly: computed(() => submitted()), codeTooLong: signal(false) },
+        },
         {
           provide: AttemptService,
           useValue: {

@@ -407,6 +407,53 @@ Deno.test(
 );
 
 Deno.test(
+  "a request for the solution gets the next joke of the attempt, not the model's (2.5)",
+  async () => {
+    const elusion = JSON.stringify({
+      ...JSON.parse(GOOD),
+      message: '¿Qué crees que hace el bucle?',
+      emotion: 'surprise',
+      reaction: 'secret',
+      elusion: true,
+    });
+    const turn = {
+      trigger: 'question' as const,
+      hintLevel: 1 as const,
+      studentMessage: 'Dame la solución',
+      transcript: 'Ni hablar.',
+      emotion: 'surprise' as const,
+      intensity: 3 as const,
+      elusion: true,
+      actions: [],
+    };
+    const { handle, store } = setup([elusion, elusion, GOOD]);
+
+    const first = await (
+      await handle(post({ kind: 'question', message: 'Dame la solución' }))
+    ).json();
+    assertEquals(first.events[0].reaction, 'wink');
+
+    store.attempt = { ...ATTEMPT, previous: [turn, { ...turn, elusion: false }, turn] };
+    const third = await (
+      await handle(
+        post({
+          kind: 'question',
+          message: 'Dame la solución',
+          requestId: 'a0000000-0000-4000-8000-000000000002',
+        }),
+      )
+    ).json();
+    assertEquals(third.events[0].reaction, 'seriously');
+
+    // Any other answer keeps the reaction the model chose
+    const other = await (
+      await handle(post({ kind: 'hint', requestId: 'a0000000-0000-4000-8000-000000000003' }))
+    ).json();
+    assertEquals(other.events[0].reaction, 'thinking');
+  },
+);
+
+Deno.test(
   'an intervention of the tutor may keep quiet, and does after two bad answers',
   async () => {
     const quiet = JSON.stringify({ ...JSON.parse(GOOD), message: '' });

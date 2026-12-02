@@ -14,6 +14,7 @@ import type {
 // The contract the Edge Function `tutor` shares with the app lives in a file without imports
 export {
   answerHintLevel,
+  elusionReaction,
   type Emotion,
   EMOTION_REACTIONS,
   EMOTIONS,

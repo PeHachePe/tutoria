@@ -13,7 +13,6 @@ export interface BlockDraft {
 
 /** A group whose blocks the teacher plans, with its year: the same class of two years apart. */
 export interface PlannedGroup extends AssignedGroup {
-  readonly schoolYear: string;
   /**
    * Its class is open (5.2f, D-082): of this year or a later one, or reopened. The blocks of a
    * closed one are read only, and copied into another group.

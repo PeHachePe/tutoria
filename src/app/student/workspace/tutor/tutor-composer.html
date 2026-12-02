@@ -11,6 +11,19 @@
       <p class="min-w-0 flex-1 text-body-medium">{{ errorMessage(error) }}</p>
     </div>
   }
+  @if (store.codeTooLong()) {
+    <!-- The tutor would reject it as the server does (2.10): it says why instead of failing -->
+    <div
+      role="status"
+      class="mb-2 flex items-center gap-2 rounded-lg bg-error-container p-3 text-on-error-container"
+    >
+      <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>
+      <p class="min-w-0 flex-1 text-body-medium" i18n="@@tutor.codeTooLong">
+        El tutor solo lee código de hasta {{ maxCodeLength | number }} caracteres: acórtalo para
+        preguntarle.
+      </p>
+    </div>
+  }
   @if (nothingHeard()) {
     <div
       role="status"

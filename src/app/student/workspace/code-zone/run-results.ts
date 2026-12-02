@@ -16,7 +16,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import type { RunResult, TestResult } from '../../../data/attempt';
 import { formatCall, formatValue, isMultilineText } from '../../../shared/format-value';
 import type { Pointer } from '../tutor-store';
-import { type FailingExample, failureQuestion } from './failure-question';
+import { type FailingExample, failureQuestion, loadErrorQuestion } from './failure-question';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
 
 /**
@@ -203,6 +203,7 @@ export class RunResults {
           expected: shown(result.expected),
           actual: shown(result.actual),
           error: result.error,
+          line: result.line,
           // «Pregúntale al tutor», only for an example that ran and failed: what it asks, and a name
           // that tells its row apart («… por qué falla el ejemplo 2»)
           shortcut: isFailing(state)
@@ -214,6 +215,7 @@ export class RunResults {
                     expected: result.expected,
                     actual: result.actual,
                     error: result.error,
+                    line: result.line,
                   },
                   number,
                 ),
@@ -223,6 +225,9 @@ export class RunResults {
         };
       }),
   );
+
+  /** «Pregúntale al tutor» about code that does not run, at the line of its error if known (2.5). */
+  protected readonly loadErrorQuestion = loadErrorQuestion;
 
   protected readonly hiddenChecks = computed(() =>
     this.entries()

@@ -165,8 +165,13 @@ export class TutorStore {
   readonly answering = computed(() =>
     this.turnsState().some((turn) => turn.status === 'answering'),
   );
+  /**
+   * The code is longer than the server takes (2.10): the tutor would reject it too, so nothing is
+   * asked until it is shorter, and the chat says why (7.2b).
+   */
+  readonly codeTooLong = this.attemptStore.codeTooLong;
   readonly canAsk = computed(
-    () => this.history.hasValue() && !this.readonly() && !this.answering(),
+    () => this.history.hasValue() && !this.readonly() && !this.answering() && !this.codeTooLong(),
   );
 
   /** The level «Pedir pista» has reached in this attempt: 0 before the first hint. */

@@ -55,6 +55,7 @@ function detailOf(index: number): ExerciseDetail {
       name: SEED.classes.find((row) => row.id === group.classId)!.name,
       label: group.label,
       subject: SEED.subjects.find((subject) => subject.id === group.subjectId)!,
+      schoolYear: '2026/27',
     },
     block: SEED.classBlocks.find((block) => block.id === assignment.blockId)!,
     dueAt: null,
@@ -115,6 +116,7 @@ interface Setup {
   url?: string;
   saveCode?: AttemptService['saveCode'];
   submit?: AttemptService['submit'];
+  lastRun?: AttemptService['lastRun'];
   run?: CodeRunnerService['run'];
   compact?: boolean;
   /** Below 1024 px; phones are narrow too. */
@@ -152,6 +154,7 @@ describe('WorkspacePage', () => {
         id: attemptId,
         finishedAt: '2026-11-08T10:30:00.000Z',
       }),
+    lastRun = () => Promise.resolve(null),
     run = () => Promise.resolve(SOME_FAILED),
     compact = false,
     narrow = compact,
@@ -193,6 +196,7 @@ describe('WorkspacePage', () => {
             retry: vi.fn(retry),
             saveCode: save,
             submit: submitAttempt,
+            lastRun: vi.fn(lastRun),
             history: () =>
               Promise.resolve({
                 attempt: attemptOf(SUM.exercise.id),
@@ -643,6 +647,36 @@ describe('WorkspacePage', () => {
       expect(submitButton().getAttribute('aria-disabled')).toBe('true');
     });
 
+    it('after a reload, tells a passed attempt it can be submitted (1.5)', async () => {
+      await renderPage({
+        openOrCreate: () => Promise.resolve(attemptOf(SUM.exercise.id, 'passed')),
+      });
+
+      expect(
+        screen.getByText('Tu código supera todas las pruebas: ya puedes entregarlo.'),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Ejecuta las pruebas para comprobar/)).toBeNull();
+    });
+
+    it('after a reload, sums up the last run that failed, also in the status (1.5)', async () => {
+      await renderPage({
+        openOrCreate: () => Promise.resolve(attemptOf(SUM.exercise.id, 'tests_failed')),
+        lastRun: () => Promise.resolve({ passed: 4, failed: 2, failedTestIds: [] }),
+      });
+
+      expect(screen.getByText(/En la última ejecución superaste 4 de 6 pruebas/)).toBeTruthy();
+      expect(text(document.querySelector('app-status-chip'))).toContain('Con fallos · 4/6');
+    });
+
+    it('after a reload, says the last run failed even without its summary (1.5)', async () => {
+      await renderPage({
+        openOrCreate: () => Promise.resolve(attemptOf(SUM.exercise.id, 'tests_failed')),
+        lastRun: () => Promise.reject(new Error('offline')),
+      });
+
+      expect(screen.getByText(/La última ejecución tuvo fallos/)).toBeTruthy();
+    });
+
     it('runs the tests and shows each example with what the code returned', async () => {
       const { fixture, runTests } = await renderPage();
       await showEditor(fixture);
@@ -725,6 +759,32 @@ describe('WorkspacePage', () => {
       expect(text(document.querySelector('p[aria-live="polite"]'))).toBe(
         'El código no se ha podido ejecutar.',
       );
+    });
+
+    it('marks in the editor the line of an error until the code changes (2.4)', async () => {
+      const { fixture } = await renderPage({
+        run: () =>
+          Promise.resolve(
+            buildRunResult(SUM_TESTS, {
+              outcomes: [],
+              loadError: { kind: 'invalid_code', message: 'SyntaxError: x', line: 2 },
+            }),
+          ),
+      });
+      await showEditor(fixture);
+      type('function sum(v) {\n  return v +;\n}');
+      const marked = () =>
+        [...document.querySelectorAll('.cm-line')].flatMap((line, index) =>
+          line.classList.contains('bg-error-container/60') ? [index + 1] : [],
+        );
+
+      await userEvent.setup().click(runButton());
+      await fixture.whenStable();
+      expect(marked()).toEqual([2]);
+
+      type(' ');
+      fixture.detectChanges();
+      expect(marked()).toEqual([]);
     });
 
     it('says a run failed and runs again on retry', async () => {
@@ -1114,6 +1174,22 @@ describe('WorkspacePage', () => {
       await user.click(mascot());
       await user.click(mascot());
       expect(screen.queryByRole('region', { name: 'Tutor' })).toBeNull();
+    });
+
+    it('rises above the results once there are some, so it does not cover them (1.7)', async () => {
+      const { fixture } = await renderPage();
+      const user = userEvent.setup();
+      await expand();
+      await user.click(mascot());
+      await fixture.whenStable();
+      const panel = () => document.querySelector('#floating-tutor');
+      expect(panel()?.className).toContain('h-[min(34rem,calc(100dvh-12rem))]');
+
+      await user.click(screen.getByRole('button', { name: 'Ejecutar pruebas' }));
+      await fixture.whenStable();
+
+      expect(panel()?.className).toContain('mb-[max(0rem,calc(40dvh-9rem))]');
+      expect(panel()?.className).toContain('h-[min(34rem,calc(60dvh-6rem))]');
     });
 
     it('lets the student float the tutor and fix it again, and remembers the choice', async () => {

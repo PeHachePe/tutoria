@@ -629,15 +629,16 @@ const BLOCK_FIXTURES: readonly BlockFixture[] = [
     translations: titles('Topic 4: Classic algorithms', 'Tema 4: Algorismes clàssics'),
     exercises: [37, 38, 39, 42],
   },
-  // The exam of 1.º DAW A, which opens by itself on its day (4.3d)
+  // The exam of 1.º DAW A, which opens by itself on its day (4.3d): after the defence of the TFM,
+  // so the demo always shows it waiting, whatever the day (7.4b)
   {
     groupId: DAW_GROUP_ID,
     position: 9,
     title: 'Examen de los temas 5 y 6',
     translations: titles('Topics 5 and 6 exam', 'Examen dels temes 5 i 6'),
     exercises: [12, 16],
-    opensAt: '2026-11-23T08:00:00.000Z',
-    dueAt: '2026-11-23T10:00:00.000Z',
+    opensAt: '2027-02-15T08:00:00.000Z',
+    dueAt: '2027-02-15T10:00:00.000Z',
   },
 ];
 

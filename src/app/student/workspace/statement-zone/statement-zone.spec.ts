@@ -16,6 +16,7 @@ const DETAIL: ExerciseDetail = {
     name: SEED.classes[0].name,
     label: null,
     subject: SEED.subjects[0],
+    schoolYear: '2026/27',
   },
   block: SEED.classBlocks[1],
   dueAt: null,

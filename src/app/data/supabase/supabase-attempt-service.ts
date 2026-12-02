@@ -2,6 +2,7 @@ import { inject, Service } from '@angular/core';
 
 import type { Attempt, AttemptHistory } from '../attempt';
 import { AttemptService } from '../attempt-service';
+import type { RunDetail } from '../process-event';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { unwrap } from './supabase-error';
 import { toAttempt, toProcessEvent, toTutorInteraction } from './supabase-rows';
@@ -68,6 +69,21 @@ export class SupabaseAttemptService extends AttemptService {
       await this.supabase.rpc('submit_attempt', { target_attempt_id: attemptId }).single(),
     );
     return toAttempt(row);
+  }
+
+  async lastRun(attemptId: string): Promise<RunDetail | null> {
+    const row = unwrap(
+      await this.supabase
+        .from('process_event')
+        .select()
+        .eq('attempt_id', attemptId)
+        .eq('type', 'run')
+        .order('timestamp', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    );
+    // Only runs: their detail has the shape the server writes for them (2.8)
+    return row ? (toProcessEvent(row).detail as RunDetail) : null;
   }
 
   async history(attemptId: string): Promise<AttemptHistory> {

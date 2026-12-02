@@ -12,12 +12,14 @@ const BASIC: AssignedGroup = {
     sourceLocale: 'es',
     translations: { en: { name: 'Basic programming' } },
   },
+  schoolYear: '2026/27',
 };
 const ADVANCED: AssignedGroup = {
   id: 'dam-adv',
   name: '1.º DAM B',
   label: null,
   subject: { id: 'adv', name: 'Programación avanzada', sourceLocale: 'es', translations: {} },
+  schoolYear: '2026/27',
 };
 
 function entry(

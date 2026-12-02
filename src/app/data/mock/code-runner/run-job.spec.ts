@@ -48,8 +48,25 @@ describe('runJob', () => {
 
     expect(messages.slice(2, 4)).toEqual([
       { type: 'result', index: 0, outcome: { ok: true, value: 1 } },
-      { type: 'result', index: 1, outcome: { ok: false, error: 'RangeError: vacío' } },
+      { type: 'result', index: 1, outcome: { ok: false, error: 'RangeError: vacío', line: 1 } },
     ]);
+  });
+
+  it('says the line of the code where an error was thrown, as the real runner (2.4)', () => {
+    const messages = run({
+      code: 'function sum(v) {\n  let total = 0;\n  return v.at(0).length;\n}',
+      inputs: [[[]]],
+    });
+
+    expect(messages[2]).toEqual({
+      type: 'result',
+      index: 0,
+      outcome: {
+        ok: false,
+        error: "TypeError: Cannot read properties of undefined (reading 'length')",
+        line: 3,
+      },
+    });
   });
 
   it('reports a thrown value that is not an error as text', () => {
@@ -81,7 +98,7 @@ describe('runJob', () => {
     ]);
     expect(run({ code: 'missing();\nfunction sum() { return 1; }' })[1]).toEqual({
       type: 'load_error',
-      error: { kind: 'invalid_code', message: 'ReferenceError: missing is not defined' },
+      error: { kind: 'invalid_code', message: 'ReferenceError: missing is not defined', line: 1 },
     });
   });
 
