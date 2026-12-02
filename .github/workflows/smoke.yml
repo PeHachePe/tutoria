@@ -1,0 +1,59 @@
+# The smoke test of the published app (`npm run smoke`, step 3.1, e2e/smoke/) once a week and on
+# demand (step 7.4e): the real tutor, the CSP and Supabase in the cloud, with the account of Lucas,
+# whose password is the `SMOKE_PASSWORD` secret of the repository. Each run also uses the free
+# Supabase project, which is paused after a week without activity.
+#
+# Not after each push: Vercel publishes it a while later, so the test would see the version before,
+# and each run spends requests of the free quota of the AI provider.
+name: smoke
+
+on:
+  schedule:
+    # Mondays at 06:17 UTC, before the classes; not on the hour, when GitHub delays the most
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke
+  cancel-in-progress: false
+
+jobs:
+  # The Playwright version in the lockfile, so the container always matches it (D-048)
+  playwright-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: read
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: playwright-version
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      # Chromium needs more shared memory than Docker gives by default
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run smoke
+        env:
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-report-smoke
+          path: playwright-report/
+          retention-days: 7
