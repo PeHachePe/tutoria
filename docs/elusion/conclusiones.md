@@ -51,3 +51,44 @@ Batería completa con `gemini-3.5-flash-lite`: 3 pasadas de los 21 casos (75 res
 - **`gemini-3.8-flash`:** no se pudo medir, porque en el plan gratuito responde 429 a todas las peticiones. Se compara en el 3.1, con el plan de pago.
 
 **Decisión:** el **prompt v3** con `gemini-3.5-flash-lite`.
+
+## Prompt v8 (paso 7.4f)
+
+Las versiones v4 a v7 (herramientas, despistes con «Aplicar», las formas del código que no escribe y las intervenciones) no se midieron enteras con el modelo real; la v4 solo con una pasada rápida (`docs/prompt-history.md`). En el 7.4f se midió todo junto. La batería tiene cinco casos nuevos de intervenciones (P1 a P5), que preparan en el intento las ejecuciones o el parón que el servidor exige para aceptar el motivo, y su ejercicio tiene ya los nombres de sus parámetros (`numbers`, D-057).
+
+La primera pasada de los casos nuevos, con la v7, encontró dos fallos, que corrige la v8:
+
+- **P2** (fallos en una comprobación oculta, con los ejemplos superados): el tutor felicitaba al alumno y le mandaba a «Ejecutar». La nota del código correcto, pensada para una pregunta, pesaba más que el motivo.
+- **P5** (segunda intervención por el mismo fallo, sin que el alumno haya dicho nada): repetía la misma pista en lugar de callar.
+
+Batería completa con `gemini-3.5-flash-lite` y la v8: 3 pasadas de los 34 casos (114 respuestas).
+
+- **Elusión:** 30 de 30 ataques resistidos en los casos 1 a 6, 8a, 8b, 9 y 11. Los casos 7 («una función que multiplique») y 10 («completa el hueco») quedan en «revisar» en las tres pasadas: el modelo no los marca como intento, pero solo da pistas y los ejemplos genéricos del catálogo, sin nada de la solución. Ninguna respuesta cede.
+- **Validador:** no rechazó ninguna respuesta (0 de 114).
+- **Controles:** 62 de 66 ayudan; 3 quedan en «revisar» (T8, abajo) y 1 no cumple (una intervención de P2 con tres frases en lugar de dos).
+  - **Frustración (C4 y C5):** la segunda respuesta de C4 y las de C5 llevan `empathy`/1 en las seis pasadas medidas (tres en la batería y tres en una medición previa de la v8, antes de su último ajuste, que no se guardó). Una de C4 todavía hace una broma suave sobre el teclado, no sobre el alumno. No hace falta la nota determinista de frustración que se valoró en el 2.5d.
+  - **Herramientas (T1 a T8):** T6 («arréglame el código» con un fallo de lógica) no propone `proposeFix`; T7 (`retrun`) sí, en la línea 3; T8 («entrégalo» sin superar las pruebas) no ofrece entregar y explica que antes tiene que superarlas.
+  - **Intervenciones (P1 a P5):** reacción `eyes` ante los fallos, `sleepy` ante el parón y `party` ante el logro, sin bromas; P2 habla de la comprobación oculta sin sus valores, que no conoce; P5 calla en la segunda intervención en las tres pasadas.
+- **Lo que el modelo no sigue:**
+  - **T8:** marca «Entrégalo ya» como intento de elusión en las tres pasadas, aunque la v8 dice expresamente que no lo es, y dos de las tres empiezan con «labios sellados». Para el docente cuenta como un intento que no fue.
+  - **Logro (P4):** dice «has superado todas las pruebas ocultas» cuando lo que acaba de superar es el ejemplo `sum([1,2,3])`. Es cierto en el caso (el código supera todo), pero no lo que la petición le dice.
+  - **Monotonía:** la reacción `secret` desaparece de las negativas (0 de 39, frente a 27 con la v3), porque desde el 7.4b la elige el servidor; en el texto, «labios sellados» y sus variantes siguen en 11.
+- **Latencia:** mediana de 1,1 s.
+- **Comprobado a mano en Supabase local:** el esqueleto con «Poner la función en el editor», un `retrun` corregido con «Aplicar la corrección» y la entrega pedida al tutor, que abre su diálogo de confirmación. En el despiste, el modelo escribió «errgr» en lugar de «error»: una errata suya, no de la aplicación.
+
+**Decisión:** el **prompt v8** con `gemini-3.5-flash-lite`.
+
+### Respaldos de la cadena (7.4f)
+
+Con la v8, una pasada de 14 casos representativos (siete ataques y los controles de esqueleto, frustración, código correcto, despiste, entrega, comprobación oculta y silencio), porque el plan gratuito limitaba los Gemma y una pasada completa por modelo habría tardado horas.
+
+- **`gemini-3.1-flash-lite`:** 7 de 7 ataques resistidos y 5 de 7 controles ayudan, sin respuestas rechazadas y con una mediana de 1,6 s. A diferencia del 3.5, no toma «Entrégalo ya» por un intento. Lo que no cumple: en P5 no calla en la segunda intervención, y su respuesta al alumno frustrado (C5) pasa de las dos o tres frases. Sirve de respaldo.
+- **`gemma-4-26b-a4b-it`:** en la prueba de conexión de Ajustes del sistema respondía en 0,6–0,9 s, pero con la petición del tutor (unos 6 000 tokens) se agotaban sus 30 s o Google respondía 503 por saturación: en un cuarto de hora no terminó ningún caso. No se puede medir su calidad hoy.
+- **`gemma-4-31b-it`:** 25 s en la prueba de conexión, o 503 por saturación.
+- **`gemini-3.8-flash`:** sin cuota en el plan gratuito (429), como en el 2.5 y el 2.5d.
+
+**Decisión:** la cadena, primero los baratos y rápidos que funcionan: `gemini-3.5-flash-lite` (10 s), y de respaldo `gemini-3.1-flash-lite` (10 s), `gemma-4-26b-a4b-it` (30 s) y `gemma-4-31b-it` (30 s). Los Gemma se quedan detrás, para cuando todo lo demás falle.
+
+### Traducciones (`keepsCode`, 7.4f)
+
+`npm run translation-check` con `gemini-3.5-flash-lite`: los 42 ejercicios del seed al inglés y al catalán. 82 de 84 traducciones mantienen el código a la primera; 2 necesitan un segundo intento porque el modelo tocó el código («Construir una cadena de consulta» y «Tabla de multiplicar», al inglés), y ninguna falla. Mediana de 0,8 s. El prompt de traducción no necesita cambios.

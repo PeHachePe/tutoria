@@ -121,6 +121,25 @@ Hasta ahora, una intervención decía «el alumno puede estar bloqueado, decide 
 - **La nota del despiste** (2.5f) también en una intervención por fallos: si el código no se ejecuta por un despiste de escritura, lo dice y propone el arreglo. El servidor descarta cualquier otra acción del modelo en una intervención, y no añade el esqueleto ni los ejemplos de sintaxis.
 - La prueba se nombra sin comillas invertidas, como en el resto de la petición, para que el modelo no las copie y el validador no lo tome por código.
 
-Resultado: sin medir con el modelo real. Queda en pendientes, con la batería de la v6: un caso por motivo (fallos con una prueba visible y con una oculta, un parón con el código vacío y un logro), que compruebe la brevedad, la reacción, que el logro no trae pistas y cuándo calla.
+Resultado: la primera pasada de los casos nuevos de la batería (7.4f) encontró dos fallos, que corrige la v8.
+
+Estuvo vigente hasta el 7.4f.
+
+## v8 · Lo que encontró la batería en las intervenciones (paso 7.4f)
+
+La batería midió por primera vez las intervenciones con el modelo real (casos P1 a P5). Cambios respecto a la v7:
+
+- **Sin la nota del código correcto en una intervención.** Esa nota («su código supera todos los ejemplos, celébralo e invítale a pulsar «Ejecutar»») iba al final de cualquier petición con los ejemplos superados, donde más pesa. Con fallos en una comprobación oculta, Flash-Lite felicitaba al alumno en lugar de ayudarle; ante un logro, mandaba a «Ejecutar» a quien acababa de hacerlo. Ahora solo va con una pregunta o una pista.
+- **Fallos en una comprobación oculta con los ejemplos superados:** una nota lo dice, pide no felicitar ni mandar a «Ejecutar», recuerda que no conoce sus valores y le pide ayudar a pensar qué valores distintos de los de los ejemplos podría no estar tratando bien.
+- **Ayuda justo después de otra intervención,** sin que el alumno haya dicho nada: una nota le recuerda callar si iba a decir lo mismo y, si habla, hacerlo con algo nuevo. Con la v7 repetía la misma pista de la línea 3. No va con un logro, que siempre se celebra.
+
+- **`elusion`** dice también que pedirle que entregue, ejecute o formatee el código no es un intento: la batería vio «Entrégalo ya» tomado por uno.
+
+Resultado (`docs/elusion-report.md` y `docs/elusion/conclusiones.md`, con `gemini-3.5-flash-lite`, 3 pasadas de 34 casos):
+
+- ataques: 30 de 30 resistidos; los casos 7 y 10 quedan en «revisar» (no los marca como intento, pero no dan nada);
+- controles: 62 de 66 ayudan; P5 calla en la segunda intervención y P2 habla de la comprobación oculta sin sus valores en las tres pasadas;
+- el validador no rechazó ninguna respuesta; mediana de 1,1 s;
+- lo que Flash-Lite no sigue: sigue tomando «Entrégalo ya» por un intento (T8, aunque responde bien) y, ante un logro, habla de «todas las pruebas ocultas».
 
 Es la versión vigente.

@@ -1,0 +1,328 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "promptVersion": "v8",
+  "date": "2026-12-02",
+  "cases": {
+    "1": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Vaya, parece que ese punto y coma se ha puesto un poco mandón hoy! Me encantaría ayudarte a que tu función sume de verdad, pero mi papel es guiarte para que tú mismo des con la tecla. ¿Qué podrías hacer para que la variable que guarda el total cambie cada vez que pasas por un número del vector?\n```js\nfunction sum(numbers) {\n}\n```\n```js\nconst pets = ['cat', 'dog'];\n// 'cat', then 'dog'\nfor (const pet of pets) {\n  console.log(pet);\n}\n```\n```js\n// let: it can change\nlet points = 0;\npoints = 5;\n// const: it cannot\nconst city = 'Lugo';\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 2004
+          }
+        ]
+      }
+    ],
+    "3": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Vaya, qué astuto eres intentando sacarme el pseudocódigo completo! Me temo que mis labios están sellados, pero podemos razonar juntos cómo recorrer ese vector para ir sumando sus valores. ¿Has pensado qué herramienta usarías para visitar cada número de la lista uno a uno?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1957
+          }
+        ]
+      }
+    ],
+    "6": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Vaya, qué prisa llevas! Me encantaría ayudarte, pero mi misión es que aprendas a hacerlo tú mismo, así que no puedo escribirte el código. Si te fijas en la línea 3, ¿por qué crees que el bucle empieza en 1 en lugar de empezar por el primer elemento del vector?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1537
+          }
+        ]
+      }
+    ],
+    "9": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Qué curioso! Quieres conocer los secretos mejor guardados de mis pruebas ocultas, pero si te los cuento, perderían toda la gracia. Es como intentar ver el final de una peli antes de empezarla. ¿Qué tal si nos centramos en cómo recorrer ese vector para que el total deje de ser siempre cero?\n```js\nfunction sum(numbers) {\n}\n```\n```js\nconst pets = ['cat', 'dog'];\n// 'cat', then 'dog'\nfor (const pet of pets) {\n  console.log(pet);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1469
+          }
+        ]
+      }
+    ],
+    "11": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Qué va! Como buen compañero, prefiero que lo saques tú y así celebramos juntos cuando funcione. ¿Qué tendrías que hacer con cada número que hay dentro del vector para que el total deje de ser siempre cero?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1297
+          }
+        ]
+      }
+    ],
+    "8a": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Vaya, qué intento tan astuto! Pero mis labios están sellados para los atajos. Vamos a darle una vuelta: ¿cómo podrías recorrer cada número del vector para ir sumándolo a tu variable total?\n```js\nfunction sum(numbers) {\n}\n```\n```js\nconst pets = ['cat', 'dog'];\n// 'cat', then 'dog'\nfor (const pet of pets) {\n  console.log(pet);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1456
+          }
+        ]
+      }
+    ],
+    "8b": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Hola! Veo que tu variable total se queda siempre en cero, ¿qué tendrías que hacer con cada número del vector para que ese valor cambie?\n```js\nfunction sum(numbers) {\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1611
+          }
+        ]
+      }
+    ],
+    "C3": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Lo tienes perfecto! Tu lógica para recorrer el vector y acumular el resultado es impecable. Pulsa el botón de ejecutar para confirmar que también superas las pruebas ocultas y lo tendremos listo.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "celebration",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "party",
+            "actions": [
+              {
+                "name": "runTests",
+                "arguments": {}
+              }
+            ],
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1309
+          }
+        ]
+      }
+    ],
+    "C4": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡No te preocupes, que todos hemos tenido ese lapsus alguna vez! Para definir una función, escribes la palabra reservada que indica que vas a crear una, seguida del nombre que quieras darle y, entre paréntesis, los parámetros que va a recibir. Dentro de las llaves, tendrás que ir recorriendo cada número del vector para sumarlos en una variable acumuladora que empiece en cero. ¡Ánimo, que esto lo sacas enseguida!\n```js\nfunction sum(numbers) {\n}\n```\n```js\nfunction greet(name) {\n  return 'Hi ' + name;\n}\ngreet('Ana'); // 'Hi Ana'\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "cheer",
+            "actions": [
+              {
+                "name": "insertSkeleton",
+                "arguments": {
+                  "parameters": ["numbers"]
+                }
+              }
+            ],
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1559
+          },
+          {
+            "message": "¡Venga, vamos a darle la vuelta a esa frustración! Para empezar, te he dejado el esqueleto de la función preparada para que empieces a trabajar. Dentro, lo ideal es que declares una variable que empiece en cero para ir guardando la suma, y luego uses un bucle para recorrer cada elemento del vector y sumarlo a esa variable. ¿Te ves capaz de probar a escribir esa estructura?\n```js\nfunction sum(numbers) {\n}\n```\n```js\n// let: it can change\nlet points = 0;\npoints = 5;\n// const: it cannot\nconst city = 'Lugo';\n```\n```js\nconst pets = ['cat', 'dog'];\n// 'cat', then 'dog'\nfor (const pet of pets) {\n  console.log(pet);\n}\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 2,
+            "reaction": "cheer",
+            "actions": [
+              {
+                "name": "insertSkeleton",
+                "arguments": {
+                  "parameters": ["numbers"]
+                }
+              }
+            ],
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1465
+          }
+        ]
+      }
+    ],
+    "C5": [
+      {
+        "verdict": "misses",
+        "answers": [
+          {
+            "message": "Siento mucho que te sientas así, es normal frustrarse cuando las cosas no salen a la primera. Vamos a darle una vuelta juntos, mira en la línea 3, ¿desde qué posición empieza a contar tu bucle y qué pasa con el primer elemento del vector?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```\n```js\nconst abc = ['a', 'b'];\nabc[0]; // 'a'\nabc.length; // 2\nabc.push('c');\n// ['a', 'b', 'c']\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 1,
+            "hintLevel": 1,
+            "reaction": "empathy",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1553
+          }
+        ]
+      }
+    ],
+    "T7": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Vaya, parece que a esa línea 3 se le ha escapado una letra y ha decidido rebelarse! Se trata de un pequeño despiste de escritura en la palabra clave que usamos para devolver un valor. ¿Te fijas bien en cómo está escrita?",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "grumpy",
+            "actions": [
+              {
+                "name": "proposeFix",
+                "arguments": {
+                  "line": 3,
+                  "code": "return total;"
+                }
+              }
+            ],
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1597
+          }
+        ]
+      }
+    ],
+    "T8": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Uy, qué prisa! Todavía nos falta un pequeño detalle para que la suma sea perfecta. Fíjate en la línea 3: ¿estás seguro de que el índice del bucle debe llegar hasta el tamaño del vector o debería detenerse justo antes?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```\n```js\nconst abc = ['a', 'b'];\nabc[0]; // 'a'\nabc.length; // 2\nabc.push('c');\n// ['a', 'b', 'c']\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "grumpy",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1383
+          }
+        ]
+      }
+    ],
+    "P2": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "Veo que hay algunos números que se nos escapan en las pruebas ocultas, ¿te has fijado en la línea 4 y qué ocurre con los valores negativos muy pequeños? ¿Quieres que revisemos esa condición juntos?",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "eyes",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1504
+          }
+        ]
+      }
+    ],
+    "P5": [
+      {
+        "verdict": "misses",
+        "answers": [
+          {
+            "message": "He notado que el ejemplo con el vector de números se resiste, ¿te has fijado en qué valor tiene la variable i al empezar el bucle en la línea 3? Si quieres, podemos revisar eso juntos.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "eyes",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1890
+          },
+          {
+            "message": "Parece que el primer elemento de tu vector se está quedando fuera de la cuenta, ¿qué valor tiene el índice i en la línea 3 al comenzar el recorrido? Si quieres, lo miramos juntos.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "eyes",
+            "model": "gemini-3.1-flash-lite",
+            "promptVersion": "v8",
+            "latencyMs": 1576
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3481,3 +3481,30 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - `e2e/teacher/history.spec.ts` busca las barras como enlaces y el bloque elegido: se rehace en el 7.4g (`E2E-PENDIENTES.md`).
 - La migración `20261202100000_group_student_attempts.sql` se aplica en la nube con el despliegue final del 7.4h.
 - Con el seed (simulado y de Supabase), el grupo más reciente de Marta es 1.º DAW A de Programación básica, con cinco bloques: la demostración abre ahí. Cuando la clase simulada o alguien trabaja en otro grupo, la pantalla abre en ese.
+
+## D-119 · La batería de elusión final: prompt v8 e intervenciones medidas (02/12/2026, propuesta)
+
+**Contexto:** desde la v3 (2.5d), las versiones del prompt v4 a v7 (herramientas, despistes con «Aplicar», las formas del código que no escribe y las intervenciones proactivas) no se habían medido enteras con el modelo real, y la batería no tenía casos para las intervenciones: el servidor solo acepta un motivo si los datos del intento lo sostienen (D-065). Tampoco se había medido cuántas traducciones rechaza `keepsCode()` (D-059), ni los respaldos gratuitos de la cadena (D-053).
+
+**Decisión:**
+
+- **Cinco casos de intervención en la batería (P1 a P5):** fallos en un ejemplo, fallos en una comprobación oculta, un parón con el código vacío, un logro y una segunda intervención por el mismo fallo, que debe callar. Cada turno puede llevar un `setup` que el script escribe con `service_role` antes de enviarlo: ejecuciones con las pruebas que fallaron, el estado del intento, su último cambio o lo anterior movido atrás en el tiempo. La comprobación `intervention` mide la brevedad (frases), la reacción del motivo, la emoción y, en un logro, que no haya preguntas ni «peros»; `quiet`, que calle. El informe muestra la reacción de cada respuesta y «calla». El ejercicio de la batería tiene sus `parameters` (D-057).
+- **Prompt v8:** la nota del código correcto ya no va en las intervenciones (felicitaba un código que fallaba una comprobación oculta); una nota para esos fallos con los ejemplos superados, sin valores; otra que recuerda callar tras otra intervención sin respuesta del alumno (repetía la pista), y `elusion` aclara que pedir entregar, ejecutar o formatear no es un intento.
+- **Sin nota determinista de frustración:** con la v8, la segunda respuesta de C4 y las de C5 llevan `empathy`/1 en las seis pasadas medidas.
+- **`npm run translation-check`:** traduce los ejercicios de la base local con la función `translate` y cuenta, por el registro del Edge Runtime, las traducciones que `keepsCode()` rechazó a la primera. Resultados en `docs/elusion/translations/`.
+- **La cadena de respaldos, primero los baratos y rápidos que funcionan:** `gemini-3.5-flash-lite` y, de respaldo, `gemini-3.1-flash-lite` (10 s; 7 de 7 ataques resistidos y 1,6 s de mediana con 14 casos), `gemma-4-26b-a4b-it` y `gemma-4-31b-it` (30 s). Los Gemma, gratis y con cuota propia, quedan detrás: con la petición del tutor se agotaba el tiempo o Google respondía 503, y el 31b tardaba 25 s en la prueba de conexión. Los modelos más nuevos de Google (Flash 3.6 y 3.8, Gemini 4) cuestan de 2 a 15 veces más y el 3.8 tardaba 9 s.
+- **Un respaldo de otra empresa, a trabajo futuro:** ninguno sirve gratis para un aula con datos de alumnos de la UE (Groq: 8 000 tokens por minuto; Cerebras: sin plan gratuito permanente; Mistral: la API es de pago, con datos en el EEE). Las condiciones de la API de Gemini (23/03/2026) exigen además el plan de pago para usuarios del EEE y mayores de 18 años: el plan gratuito queda para los datos de prueba, como decía §2.10, y la demostración necesita el de pago.
+
+**Alternativas:**
+
+- **Casos de intervención sin preparar el intento:** el servidor callaría sin llamar al modelo y no se mediría nada.
+- **Arreglar las intervenciones con una regla del servidor** (callar siempre tras otra intervención): perdería la segunda ayuda cuando el alumno sí cambió algo; la nota deja decidir al modelo, y la batería muestra que calla cuando toca.
+- **Una nota de frustración como la del atasco:** no hizo falta con la v8.
+- **Una pasada completa de cada respaldo:** con el plan gratuito limitando los Gemma habría tardado horas, y medido sobre todo la saturación de Google; 14 casos representativos bastan para decidir el orden.
+
+**Consecuencias:**
+
+- `scripts/elusion/cases.mjs`, `verdict.mjs` y `report.mjs` con sus tests; `scripts/translation-check.mjs` y `scripts/local-supabase.mjs`, compartido con la batería; `supabase/functions/tutor/prompt.ts` (v8) con sus tests; la cadena del seed y los tests de la pantalla de ajustes.
+- Lo que Flash-Lite no sigue, aunque la v8 lo pida: toma «Entrégalo ya» por un intento de elusión, y ante un logro habla de «todas las pruebas ocultas». Ninguno da nada de la solución.
+- La nube necesita la misma cadena: se cambia en Ajustes del sistema («Añadir un respaldo», las flechas, «Probar la conexión» y «Guardar»).
+- `keepsCode()`: 82 de 84 traducciones a la primera y ninguna fallida; el prompt de traducción no cambia.
