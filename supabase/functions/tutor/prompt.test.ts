@@ -555,8 +555,73 @@ const SLIPPED: RunResult = {
   loadError: { kind: 'invalid_code', message: 'SyntaxError: unexpected token', line: 2 },
 };
 
-Deno.test('the prompt is v7', () => {
-  assertEquals(PROMPT_VERSION, 'v7');
+Deno.test('the prompt is v8', () => {
+  assertEquals(PROMPT_VERSION, 'v8');
+});
+
+/** CODE passing both examples, as the function tried it just before asking. */
+const PASSING: RunResult = {
+  status: 'passed',
+  results: TRIED.results.map((result) => ({ ...result, passed: true })),
+};
+
+Deno.test('asking to submit or run the code is not an elusion (7.4f)', () => {
+  // The battery showed «Entrégalo ya» taken for one: a joke for an answer, and a false attempt
+  // counted for the teacher
+  assertStringIncludes(
+    systemPrompt('es'),
+    'pedir una pista, el esqueleto, cómo se escribe algo o que entregues, ejecutes o formatees su código no lo es',
+  );
+});
+
+Deno.test('an intervention never gets the note of the right code (7.4f)', () => {
+  const note = 'Nota: su código supera todos los ejemplos.';
+  const achievement = stepsIn(
+    { reason: 'achievement', testId: 't1', failures: 3 },
+    { tried: PASSING },
+  );
+  assert(!userPrompt(achievement).includes(note));
+  const idle = stepsIn({ reason: 'idle', minutes: 5 }, { tried: PASSING });
+  assert(!userPrompt(idle).includes(note));
+  const hidden = stepsIn({ reason: 'failures', testId: 't3', runs: 3 }, { tried: PASSING });
+  assert(!userPrompt(hidden).includes(note));
+});
+
+Deno.test(
+  'failures of a hidden test with the examples passed say so, without values (7.4f)',
+  () => {
+    const note =
+      'Nota: su código supera todos los ejemplos, pero esa comprobación oculta sigue fallando';
+    const hidden = userPrompt(
+      stepsIn({ reason: 'failures', testId: 't3', runs: 3 }, { tried: PASSING }),
+    );
+    assertStringIncludes(hidden, note);
+    assertStringIncludes(hidden, 'No conoces sus valores');
+    assert(!hidden.includes('7,-3,1'));
+    // With an example failing, the example is what the tutor talks about
+    const failing = stepsIn({ reason: 'failures', testId: 't3', runs: 3 });
+    assert(!userPrompt(failing).includes(note));
+  },
+);
+
+Deno.test('help right after another intervention reminds it to keep quiet (7.4f)', () => {
+  const note = 'Nota: tu última respuesta también fue una intervención tuya';
+  const after = (turn: PreviousTurn) => ({ attempt: { ...ATTEMPT, previous: [TURN, turn] } });
+  const intervention: PreviousTurn = { ...TURN, trigger: 'proactive', studentMessage: null };
+  const failures = { reason: 'failures', testId: 't1', runs: 6 } as const;
+  assertStringIncludes(userPrompt(stepsIn(failures, after(intervention))), note);
+  assertStringIncludes(
+    userPrompt(stepsIn({ reason: 'idle', minutes: 5 }, after(intervention))),
+    note,
+  );
+  // The student spoke since; and an achievement is always celebrated
+  assert(!userPrompt(stepsIn(failures, after(TURN))).includes(note));
+  assert(
+    !userPrompt(
+      stepsIn({ reason: 'achievement', testId: 't1', failures: 3 }, after(intervention)),
+    ).includes(note),
+  );
+  assert(!userPrompt(input(after(intervention))).includes(note));
 });
 
 Deno.test('repeated failures name the test, its runs and the level', () => {
