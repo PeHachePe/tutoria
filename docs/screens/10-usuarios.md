@@ -8,7 +8,7 @@ Que la administración dé de alta las cuentas del centro, les cambie el rol, le
 
 ## Datos
 
-- `AdminService.listUsers()`: todas las cuentas por nombre, cada una con los grupos que imparte o en los que está matriculada (sus nombres, sin repetir) y sus vínculos (`UserLinks`: cuántos grupos imparte y cuántas matrículas tiene). En Supabase, una consulta a `app_user` con `class_group` y `enrollment` incrustados (la RLS da todo a la administración).
+- `AdminService.listUsers()`: todas las cuentas por nombre, cada una con los grupos que imparte o en los que está matriculada (sus nombres, sin repetir) y sus vínculos (`UserLinks`: cuántos grupos imparte, cuántas matrículas tiene y en cuántas clases abiertas está, 7.4e), sus clases y, si la pidió, la fecha de su petición de baja (7.4e). En Supabase, una consulta a `app_user` con `class_group` y `enrollment` incrustados (la RLS da todo a la administración).
 - `createUser(user)` y `updateUser(id, changes)`, por la Edge Function `admin-users` (5.1a, D-072). El correo repetido y los cambios no permitidos dan `invalid`.
 - Sin store: el estado es de la pantalla (`resource()`), cambiado en el sitio tras cada acción y recargado tras un fallo.
 - Funciones puras: `toUserEntry()`; `filterUsers()`, `sortUsers()` y `USERS_PAGE_SIZE`; `userSchema()`, `passwordRules()`, `toNewUser()` y `toUserChanges()`; `roleLock()` (por qué no se puede cambiar el rol); `generatePassword()`; `userActionMessage()`; y `pageOf()` y `searchable()` de `shared/`.
@@ -19,15 +19,16 @@ Escritorio, tablet y móvil en una columna:
 
 - Cabecera: «Usuarios», lo que es la pantalla y los botones «Alta de varios…» (5.2h) y «Nuevo usuario», en una fila también en el móvil.
 - Tras la evaluación final (5.2g, D-084), un aviso con fondo de aviso: «4 alumnos titulados o de baja siguen con la cuenta activa.» y «Revisar y desactivar…». Solo si hay alguno.
+- Si algún alumno activo pidió la baja de sus datos (7.4e), otro aviso igual: «1 alumno ha pedido la baja de sus datos.» y «Ver quiénes», que filtra la lista por ellos (`?peticion=baja`).
 - Filtros, en la URL, en una fila desde `sm` (en el móvil, el buscador solo y los dos desplegables lado a lado): buscar por nombre o correo (sin tildes ni mayúsculas), el rol («Todos los roles», «Alumnado», «Profesorado», «Administración»), el estado («Activas», por defecto, «Desactivadas» o «Todas») y la situación del alumnado («Todas», «En una clase este curso», «Sin clase este curso» o «Titulados o de baja», 5.2g).
-- «33 cuentas», o «5 cuentas de 33» al filtrar, anunciado con `aria-live`.
+- «33 cuentas», o «5 cuentas de 33» al filtrar, anunciado con `aria-live`; con filtros y resultados, «Quitar los filtros» a su lado (7.4e).
 - Una tabla (`mat-table`) que se desplaza dentro de su zona, con la cabecera fija, y se ordena por nombre (por defecto), rol o grupos:
-  - **Nombre:** el nombre, «Tú» en la cuenta propia y «Desactivada» (icono y texto) en las desactivadas; el correo debajo y, en quien queda por desactivar, su última clase («Titula · 2.º DAW A · 2025/26»);
+  - **Nombre:** el nombre, «Tú» en la cuenta propia y «Desactivada» (icono y texto) en las desactivadas; el correo debajo y, en quien queda por desactivar, su última clase («Titula · 2.º DAW A · 2025/26»); en quien pidió la baja, «Pidió la baja de sus datos el 1 de diciembre de 2026» (7.4e);
   - **Rol**;
   - **Grupos:** los que imparte o en los que está matriculada, o «—» (desde `md`);
   - el menú de acciones: «Editar», «Restablecer la contraseña», «Ver su trayectoria» (en quien fue alumno de alguna clase, 5.2g) y «Desactivar» o «Activar». En la cuenta propia, «Desactivar» aparece deshabilitado con el motivo escrito debajo.
 - 10 por página, con el paginador solo si hay más.
-- Diálogo de la cuenta: en el alta, nombre, correo, rol y contraseña (con «Generar», mostrarla u ocultarla y «Copiar»); al editar, nombre y rol, con el correo solo para leer. El rol se deshabilita con su motivo en la cuenta propia y en quien tiene grupos o matrículas.
+- Diálogo de la cuenta: en el alta, nombre, correo, rol y contraseña (con «Generar», mostrarla u ocultarla y «Copiar»); al editar, nombre y rol, con el correo solo para leer. El rol se deshabilita con su motivo en la cuenta propia y en quien tiene grupos, matrículas o una clase abierta (de este curso o reabierta) aunque no esté en ninguno de sus grupos («Está en la clase 1.º DAW A: quítalo de la clase en Grupos antes de cambiarle el rol», 7.4e).
 - Diálogo de la contraseña: la nueva contraseña, con los mismos botones.
 - Diálogo «Cuentas de quien ya terminó» (5.2g): qué hace, la lista con todos marcados (nombre y «Titula · 2.º DAW A · 2025/26») y «Desactivar N».
 - Diálogo «Trayectoria de …» (5.2g): sus clases curso a curso, de la más reciente, con la etiqueta de su evaluación.
@@ -36,7 +37,7 @@ Escritorio, tablet y móvil en una columna:
 
 ## Interacciones
 
-- **Buscar y filtrar:** cambian la URL sin llenar el historial y vuelven a la página 1. **Quitar los filtros** los borra todos.
+- **Buscar y filtrar:** cambian la URL sin llenar el historial y vuelven a la página 1. **Quitar los filtros** los borra todos, también con resultados (7.4e), y deja el foco en el buscador.
 - **Ordenar:** con las cabeceras; vuelve a la página 1. Dentro del mismo rol o grupo, por nombre.
 - **Cambiar de página:** el foco vuelve a la tabla.
 - **Nuevo usuario:** el correo repetido se marca en el formulario, contra la lista cargada (el servidor lo rechaza igualmente). Al crearla, la fila aparece en su sitio y el aviso dice «Cuenta creada. Entrégale la contraseña en persona.».

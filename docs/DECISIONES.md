@@ -3508,3 +3508,40 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Lo que Flash-Lite no sigue, aunque la v8 lo pida: toma «Entrégalo ya» por un intento de elusión, y ante un logro habla de «todas las pruebas ocultas». Ninguno da nada de la solución.
 - La nube necesita la misma cadena: se cambia en Ajustes del sistema («Añadir un respaldo», las flechas, «Probar la conexión» y «Guardar»).
 - `keepsCode()`: 82 de 84 traducciones a la primera y ninguna fallida; el prompt de traducción no cambia.
+
+## D-120 · «Tus derechos» en versión corta y las clases abiertas como vínculo del rol (03/12/2026, propuesta)
+
+**Contexto:** el 2.1 dejó para después cómo ejercer el alumno sus derechos sobre los datos (RGPD, arts. 15 a 21), y el 7.4a decidió hacerlo en versión corta: la información en los ajustes y en «Tus datos», y la petición de baja como aviso a la administración, sin borrado por el propio alumno, que se quedaría fuera de clase. Además, `admin-users` solo contaba como vínculos de una cuenta sus grupos y su matrícula (D-072): un alumno en una clase pero en ninguno de sus grupos podía cambiar de rol y quedarse en su lista.
+
+**Decisión:**
+
+- **«Tus derechos»** en «Datos registrados»: el centro es el responsable y a él se piden el acceso, la rectificación, la supresión y la oposición, cada uno con a quién dirigirse, y la reclamación ante la AEPD. «Solicitar la baja de mis datos», con confirmación, allí y en el panel de Privacidad de los ajustes; al enviarla, la fecha en lugar del botón.
+- **La petición, en una tabla propia** (`data_deletion_request`, una fila por alumno), no en `app_user`, que los docentes leen: solo la ven el alumno y la administración. Se escribe solo con `request_data_deletion()`, para alumnos activos, una vez y con la hora del servidor. En Usuarios, un aviso con cuántos alumnos activos la pidieron, «Ver quiénes» (`?peticion=baja`) y la fecha en su fila. La administración la atiende desactivando o borrando la cuenta.
+- **Las clases abiertas atan el rol:** `UserLinks` cuenta también las clases de este curso o reabiertas de las que es alumno (`open_class_count()` en Supabase), y el rol no cambia mientras haya alguna, con su motivo («Está en la clase 1.º DAW A: quítalo de la clase en Grupos…»). Las de cursos pasados no cuentan: son historia, y quien terminó puede pasar a docente.
+- **El correo no se sincroniza:** la fila del 2.1 pedía que `admin-users` mantuviera `app_user.email` igual que `auth.users` al cambiar un correo, pero la administración no cambia correos (`ProfileChanges`: nombre, rol y estado). Rectificar un correo es dar otra cuenta.
+
+**Alternativas:**
+
+- **Una columna en `app_user`:** más sencilla, pero el docente vería quién pidió la baja de sus datos.
+- **El estado completo de la petición («Enviada», «Atendida»):** la versión larga del 2.1, que el 7.4a dejó fuera; desactivar la cuenta ya la atiende, y el alumno deja de entrar.
+- **Quitar al alumno de sus clases al cambiarle el rol:** borraría sin avisar lo que la administración quizá quería conservar; bloquear con el motivo sigue la regla de D-072.
+
+**Consecuencias:**
+
+- Migraciones `20261203100000_open_class_count.sql` y `20261203110000_data_deletion_request.sql`, con su prueba pgTAP (`data_rights.test.sql`); la función `admin-users` cuenta las clases abiertas. Las dos van a la nube con el despliegue de este paso.
+- `AuthService` tiene `dataDeletionRequest()` y `requestDataDeletion()`; `UserEntry`, `deletionRequestedAt` y las clases con `open`; los datos simulados, la tabla `dataDeletionRequests` (`SEED_VERSION` 22).
+- Un globo nuevo en la ayuda guiada del alumno («Tus derechos»).
+
+## D-121 · `vercel.json` con `routes`: 404 para los ficheros que no existen (03/12/2026, propuesta)
+
+**Contexto:** desde el 1.10, en Vercel cualquier fichero que no existe (un chunk de una versión anterior, `/x.png`) devolvía `index.html` con un 200, y los `.js`, con la caché `immutable` de un año. La reescritura de `vercel.json` excluía los ficheros con extensión, y poner el preset en «Other» (`"framework": null`) no cambiaba nada. En el 7.4e, el registro del build y el código de Vercel (`@vercel/static-build`) dieron la causa: con `framework` a `null`, el builder detecta el framework por las dependencias (`@angular/cli`) y añade las rutas del preset de Angular, `{ handle: 'filesystem' }` y `/(.*)` → `/index.html`, detrás de las nuestras.
+
+**Decisión:** `vercel.json` pasa de `headers` y `rewrites` a `routes`, que van delante de las del preset: las mismas cabeceras (con `continue`), `filesystem`, un 404 sin caché para cualquier ruta con extensión y `index.html` para el resto, que son las rutas de la app.
+
+**Alternativas:**
+
+- **Otro `framework` sin rutas por defecto:** etiquetaría mal el proyecto y dependería de los ajustes de un preset ajeno.
+- **Generar la salida con la Build Output API** (`.vercel/output/config.json`): control total, pero un script de despliegue propio y las cabeceras fuera de `vercel.json`.
+- **Dejarlo:** sin efecto en el uso (`reloadOnStaleChunk`, D-053), pero un chunk de otra versión recibía HTML como si fuera JavaScript.
+
+**Consecuencias:** `routes` es la sintaxis antigua de Vercel, pero la única de `vercel.json` que pone un 404 delante del preset. Un chunk de una versión anterior recibe un 404, y `reloadOnStaleChunk` recarga la pestaña igual que antes. Se comprueba en un despliegue de prueba antes de producción (`DESPLIEGUE.md`).

@@ -79,7 +79,7 @@ Que el docente encuentre en el banco común los ejercicios de sus asignaturas, l
 - **Mover a otro bloque** (4.3d): con el submenú (va al final) o arrastrándolo a otro bloque (al sitio donde se suelta; un bloque que ya lo tiene no lo acepta). También si alguien lo ha empezado: los intentos van con él. Se anuncia («… en «Repaso final», en el lugar 3 de 3»), vuelve atrás si no se puede guardar y el aviso tiene «Deshacer».
 
 - **Buscar y filtrar:** cambian la URL sin llenar el historial y vuelven a la página 1. Solo la asignatura pide datos al servidor; mientras llegan, se quedan los filtros y la lista con una barra fina encima.
-- **Quitar los filtros:** conserva la asignatura. **Buscar en todas las asignaturas:** cuando no se encuentra nada en la asignatura elegida.
+- **Quitar los filtros:** conserva la asignatura. Con filtros y resultados, junto al recuento; sin resultados, en el estado vacío (7.4e). Deja el foco en el buscador. **Buscar en todas las asignaturas:** cuando no se encuentra nada en la asignatura elegida.
 - **Cambiar de página:** el foco vuelve a la lista.
 - **Duplicar:** abre el formulario nuevo con todo copiado y «(copia)» en los títulos.
 - **Borrar:** pregunta antes (y dice de qué bloques saldrá), borra y lo dice con un aviso.

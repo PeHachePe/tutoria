@@ -168,7 +168,7 @@ Todo va en un solo bloque `do`. En local, la CLI 3 no admite un fichero de varia
 - la consola del navegador no muestra errores de _Content Security Policy_.
 - `curl -I` de la URL devuelve las cabeceras de `vercel.json` (CSP, `Permissions-Policy`, `Referrer-Policy`, `nosniff`), el `index.html` lleva la CSP de Angular con los _hashes_ de sus scripts, y una petición desde la página a otro origen falla (la CSP solo deja hablar con Supabase).
 - la pantalla de acceso no tiene el menú de cuentas de demostración.
-- `curl` de `/alumno/ajustes` da 200. Un fichero que no existe (`/chunk-NOEXISTE.js`) debería dar 404 y todavía da `index.html` con un 200: está en pendientes (1.10), sin efecto en el uso.
+- `curl` de `/alumno/ajustes` da 200, y un fichero que no existe (`/chunk-NOEXISTE.js`), 404 (7.4e). Vercel detecta Angular por `@angular/cli` aunque `framework` sea `null`, y su preset añade al final `/(.*)` → `/index.html`. Por eso `vercel.json` usa `routes`, que van delante: primero las cabeceras, después los ficheros que existen, un 404 sin caché para cualquier fichero con extensión que falte y, al final, `index.html` para las rutas de la app.
 
 ## 9 · Smoke e2e contra la URL pública · opcional
 
@@ -179,6 +179,8 @@ npm run smoke
 Igual en macOS y en Windows. Va contra `https://tutoria-rosy.vercel.app` con la cuenta de Lucas (`SMOKE_URL` y `SMOKE_EMAIL` las cambian) y pide su contraseña sin mostrarla; nunca va a un fichero. La primera vez en un equipo hace falta `npx playwright install chromium`. Recorre la app de verdad, con el tutor real: acceso (y el aviso de datos la primera vez), pruebas que fallan, una pista, la solución y la entrega. Se puede repetir (la segunda vez practica de nuevo el ejercicio entregado) y falla si la CSP bloquea algo o si faltan las credenciales. Espera hasta 30 s en cada paso y 90 s al tutor: la nube gratuita arranca en frío y la cadena de respaldo puede tardar.
 
 ✅ `1 passed`. En la primera pasada (3.1) encontró un fallo real: el tutor no respondía porque Google tenía saturado `gemini-3.5-flash-lite` en el plan gratuito (503 _high demand_ y llamadas de más de 15 s). Se arregló con la cadena de respaldo del ajuste `ai_provider`: Flash-Lite (10 s), `gemma-4-31b-it` (30 s) y `gemma-4-26b-a4b-it` (30 s), de la misma API y clave y cada uno con su cuota. Desde el 7.4f (D-119), la cadena es `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` (10 s), `gemma-4-26b-a4b-it` y `gemma-4-31b-it` (30 s), y en la nube se cambia en Ajustes del sistema. Los registros de las funciones (`npx supabase logs --remote --service functions`) dicen qué modelo respondió.
+
+**Cada semana en GitHub Actions (7.4e).** El workflow `smoke` (`.github/workflows/smoke.yml`) lo lanza los lunes a las 06:17 UTC y, a mano, desde Actions → smoke → _Run workflow_. Necesita la contraseña de Lucas en el secreto `SMOKE_PASSWORD` del repositorio (Settings → Secrets and variables → Actions). Además de avisar si algo se rompe, mantiene activo el proyecto gratuito de Supabase, que se pausa tras una semana sin uso. No se lanza tras cada push: Vercel publica un rato después, así que vería la versión anterior, y cada pasada gasta cuota del proveedor de IA.
 
 ## 10 · Comprobaciones a mano · tú
 

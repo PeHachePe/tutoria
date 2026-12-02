@@ -30,7 +30,7 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
     - una nota: «Si usas un lector de pantalla, no necesitas activar la voz: ya te lee las respuestas».
 
     Todo esto va en una tarjeta propia, «Voz», a todo el ancho y justo debajo del tutor (7.0a): a la izquierda la voz del tutor; a la derecha la velocidad, leer las respuestas, interrumpir hablando, dónde se transcribe y la nota. Antes iba dentro de la tarjeta del tutor, que crecía tanto que «Reacciones del tutor», a su lado, se quedaba con media tarjeta vacía.
-- Abajo, a todo el ancho, **Privacidad**, con el enlace «Ver los datos registrados».
+- Abajo, a todo el ancho, **Privacidad**, con el enlace «Ver los datos registrados» y, bajo su texto, «Solicitar la baja de mis datos», la misma de «Datos registrados» (7.4e).
 - Tema, color e idioma siguen también en la barra, como acceso rápido: el color, en el menú del tema, para todos los perfiles.
 - Sin prototipo en la memoria: sigue la paleta y las tarjetas del catálogo.
 
