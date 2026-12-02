@@ -326,6 +326,14 @@
                 }
               </div>
 
+              @for (deadline of row.reminders; track deadline.dueAt) {
+                <app-deadline-reminder
+                  class="mx-4 mb-2"
+                  [deadline]="deadline"
+                  [students]="reminderStudents()"
+                />
+              }
+
               <!-- Always there, also empty, so an exercise is dragged to it from another block; it
                    only takes room while it can take the one dragged -->
               <ol

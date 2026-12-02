@@ -315,11 +315,10 @@ describe('ShowcasePage', () => {
     ) as HTMLElement;
 
     expect(section.querySelectorAll('[data-testid="hint-bar"]')).toHaveLength(5);
-    expect(section.querySelector('[aria-current="true"]')?.getAttribute('aria-label')).toBe(
-      'Tema 4: Cadenas: 0,0 pistas por ejercicio. Ver sus cifras',
-    );
+    expect(section.querySelectorAll('caption')).toHaveLength(2);
     expect(section.textContent).toContain('14 en las últimas 24 horas');
     expect(section.textContent).toContain('Hugo Martín (falta 1 de 3)');
+    expect(section.textContent).toContain('22 de 24 lo han entregado todo');
   });
 
   it('shows the pieces of the attempt detail, and grows the evolution with a run more', async () => {

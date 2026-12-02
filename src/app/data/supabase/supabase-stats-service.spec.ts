@@ -7,6 +7,7 @@ import { blockRow, exerciseRow, FakeSupabaseServer, provideFakeSupabase } from '
 type Functions = Database['public']['Functions'];
 type WorkRow = Functions['group_work_stats']['Returns'][number];
 type DeadlineRow = Functions['group_deadline_stats']['Returns'][number];
+type StudentRow = Functions['group_student_attempts']['Returns'][number];
 
 function workRow(overrides: Partial<WorkRow> = {}): WorkRow {
   return {
@@ -40,6 +41,19 @@ function deadlineRow(overrides: Partial<DeadlineRow> = {}): DeadlineRow {
   };
 }
 
+function studentRow(overrides: Partial<StudentRow> = {}): StudentRow {
+  return {
+    student_id: 'u-ana',
+    student_name: 'Ana López',
+    assignment_ids: [],
+    attempt_ids: [],
+    statuses: [],
+    started_ats: [],
+    updated_ats: [],
+    ...overrides,
+  };
+}
+
 describe('SupabaseStatsService', () => {
   let server: FakeSupabaseServer;
   let service: SupabaseStatsService;
@@ -52,19 +66,21 @@ describe('SupabaseStatsService', () => {
     service = TestBed.inject(SupabaseStatsService);
   });
 
-  /** The blocks of the group with their exercises, and the two functions. */
+  /** The blocks of the group with their exercises, and the three functions. */
   function answer(
     blocks: unknown[],
     work: readonly WorkRow[] = [],
     deadlines: readonly DeadlineRow[] = [],
+    students: readonly StudentRow[] = [],
   ): void {
     server
       .on('GET', '/rest/v1/class_block', { body: blocks })
       .on('POST', '/rest/v1/rpc/group_work_stats', { body: work })
-      .on('POST', '/rest/v1/rpc/group_deadline_stats', { body: deadlines });
+      .on('POST', '/rest/v1/rpc/group_deadline_stats', { body: deadlines })
+      .on('POST', '/rest/v1/rpc/group_student_attempts', { body: students });
   }
 
-  it('reads the blocks of the group in order and asks both functions for it', async () => {
+  it('reads the blocks of the group in order and asks the three functions for it', async () => {
     answer([]);
 
     await service.groupHistory('daw');
@@ -77,6 +93,9 @@ describe('SupabaseStatsService', () => {
       target_group_id: 'daw',
     });
     expect(server.sentTo('POST', '/rest/v1/rpc/group_deadline_stats')[0].body).toEqual({
+      target_group_id: 'daw',
+    });
+    expect(server.sentTo('POST', '/rest/v1/rpc/group_student_attempts')[0].body).toEqual({
       target_group_id: 'daw',
     });
   });
@@ -140,6 +159,8 @@ describe('SupabaseStatsService', () => {
     expect(stats).toEqual({
       block: expect.objectContaining({ id: 'block-1' }),
       assignments: 0,
+      firstAt: null,
+      lastAt: null,
       attempts: 0,
       activeStudents: 0,
       hints: 0,
@@ -192,7 +213,82 @@ describe('SupabaseStatsService', () => {
   it('counts no students in a group without blocks', async () => {
     answer([]);
 
-    expect(await service.groupHistory('daw')).toEqual({ students: 0, blocks: [], deadlines: [] });
+    expect(await service.groupHistory('daw')).toEqual({
+      students: 0,
+      progress: [],
+      blocks: [],
+      deadlines: [],
+    });
+  });
+
+  it('gives each student the attempts that count of theirs, by name', async () => {
+    answer(
+      [{ ...blockRow(), exercise_assignment: [{ id: 'a-1', exercise: exerciseRow() }] }],
+      [workRow()],
+      [],
+      [
+        studentRow({ student_id: 'u-bruno', student_name: 'Bruno Gil' }),
+        studentRow({
+          assignment_ids: ['a-1'],
+          attempt_ids: ['t-1'],
+          statuses: ['submitted'],
+          started_ats: ['2026-10-06 08:05:00+00'],
+          updated_ats: ['2026-10-06 08:20:00+00'],
+        }),
+      ],
+    );
+
+    const { progress } = await service.groupHistory('daw');
+
+    expect(progress).toEqual([
+      {
+        student: { id: 'u-ana', name: 'Ana López' },
+        attempts: [{ assignmentId: 'a-1', attemptId: 't-1', status: 'submitted' }],
+      },
+      { student: { id: 'u-bruno', name: 'Bruno Gil' }, attempts: [] },
+    ]);
+  });
+
+  it('dates each block from the first attempt opened to the last one changed', async () => {
+    answer(
+      [
+        {
+          ...blockRow(),
+          exercise_assignment: [
+            { id: 'a-1', exercise: exerciseRow() },
+            { id: 'a-2', exercise: exerciseRow({ id: 'exercise-2' }) },
+          ],
+        },
+        { ...blockRow({ id: 'block-2', position: 2 }), exercise_assignment: [] },
+      ],
+      [workRow(), workRow({ id: 'block-2', block_id: 'block-2', attempts: 0 })],
+      [],
+      [
+        studentRow({
+          assignment_ids: ['a-1', 'a-2'],
+          attempt_ids: ['t-1', 't-2'],
+          statuses: ['submitted', 'in_progress'],
+          started_ats: ['2026-10-06 08:05:00+00', '2026-10-07 09:00:00+00'],
+          updated_ats: ['2026-10-06 08:20:00+00', '2026-10-13 10:00:00+00'],
+        }),
+        studentRow({
+          student_id: 'u-bruno',
+          student_name: 'Bruno Gil',
+          assignment_ids: ['a-1'],
+          attempt_ids: ['t-3'],
+          statuses: ['passed'],
+          started_ats: ['2026-10-05 11:00:00+00'],
+          updated_ats: ['2026-10-05 11:30:00+00'],
+        }),
+      ],
+    );
+
+    const { blocks } = await service.groupHistory('daw');
+
+    expect(blocks.map(({ firstAt, lastAt }) => [firstAt, lastAt])).toEqual([
+      ['2026-10-05T11:00:00.000Z', '2026-10-13T10:00:00.000Z'],
+      [null, null],
+    ]);
   });
 
   it('answers not_found for a group the user does not teach', async () => {
@@ -219,5 +315,31 @@ describe('SupabaseStatsService', () => {
     server.offline();
 
     await expect(service.groupHistory('daw')).rejects.toMatchObject({ kind: 'network' });
+  });
+
+  describe('latestGroupId', () => {
+    it('is the group of the attempt the user reads that changed last', async () => {
+      server.on('GET', '/rest/v1/attempt', {
+        body: { exercise_assignment: { group_id: 'daw' } },
+      });
+
+      expect(await service.latestGroupId()).toBe('daw');
+
+      const [request] = server.sentTo('GET', '/rest/v1/attempt');
+      expect(request.params.get('order')).toBe('updated_at.desc');
+      expect(request.params.get('limit')).toBe('1');
+    });
+
+    it('is null without attempts', async () => {
+      server.on('GET', '/rest/v1/attempt', { body: null });
+
+      expect(await service.latestGroupId()).toBeNull();
+    });
+
+    it('answers network without a network', async () => {
+      server.offline();
+
+      await expect(service.latestGroupId()).rejects.toMatchObject({ kind: 'network' });
+    });
   });
 });

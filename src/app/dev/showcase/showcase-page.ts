@@ -64,8 +64,10 @@ import { CommonFailure } from '../../teacher/live/common-failure';
 import { type BarSegment, LiveBar } from '../../teacher/live/live-bar';
 import { LiveChip, type LiveReason } from '../../teacher/live/live-reason';
 import { LiveClass } from '../../teacher/live/live-class';
-import { BlockDeadlines } from '../../teacher/history/block-deadlines';
+import { DeadlineReminder } from '../../teacher/blocks/deadline-reminder';
+import { BlockTable } from '../../teacher/history/block-table';
 import { HintChart } from '../../teacher/history/hint-chart';
+import { StudentTable } from '../../teacher/history/student-table';
 import {
   nextRun,
   sampleRuns,
@@ -76,7 +78,12 @@ import {
   SAMPLE_SOLVED,
   SAMPLE_SOLVED_SUMMARY,
 } from './attempt-detail-sample';
-import { SAMPLE_DEADLINE, SAMPLE_HISTORY_BLOCKS, SAMPLE_HISTORY_STUDENTS } from './history-sample';
+import {
+  SAMPLE_DEADLINE,
+  SAMPLE_HISTORY_BLOCKS,
+  SAMPLE_HISTORY_STUDENTS,
+  SAMPLE_PROGRESS,
+} from './history-sample';
 import { SAMPLE_OVERVIEW, SAMPLE_STRIP } from './live-class-sample';
 import { ShowcaseDialog } from './showcase-dialog';
 import { ShowcaseForm } from './showcase-form';
@@ -134,7 +141,9 @@ import { ShowcaseTable } from './showcase-table';
     Splitter,
     LiveBar,
     HintChart,
-    BlockDeadlines,
+    BlockTable,
+    StudentTable,
+    DeadlineReminder,
     CommonFailure,
     LiveChip,
     LiveClass,
@@ -181,6 +190,8 @@ export class ShowcasePage {
   protected readonly historyBlocks = SAMPLE_HISTORY_BLOCKS;
   protected readonly historyStudents = SAMPLE_HISTORY_STUDENTS;
   protected readonly deadlineSample = [SAMPLE_DEADLINE];
+  protected readonly reminderSample = SAMPLE_DEADLINE;
+  protected readonly progressSample = SAMPLE_PROGRESS;
 
   protected readonly barSample: readonly BarSegment[] = [
     { status: 'not_started', count: 3, names: 'Sin empezar: Iker, Lía y Max' },

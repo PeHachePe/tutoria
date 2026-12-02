@@ -1,3 +1,4 @@
+import type { StoredAttemptStatus } from './attempt';
 import type { ClassBlock } from './exercise';
 import type { LiveStudent } from './live-service';
 import type { TranslatableExercise } from './localized-text';
@@ -36,6 +37,10 @@ export interface BlockStats extends WorkStats {
   readonly block: ClassBlock;
   /** Assignments that count: those the students see or somebody worked on. */
   readonly assignments: number;
+  /** When the first attempt that counts was opened; null with none. */
+  readonly firstAt: string | null;
+  /** When an attempt that counts last changed; null with none. */
+  readonly lastAt: string | null;
   /** One per assignment that counts, in the order of the block. */
   readonly exercises: readonly ExerciseStats[];
 }
@@ -62,10 +67,26 @@ export interface DeadlineStats {
   readonly missing: readonly MissingSubmission[];
 }
 
+/** The attempt that counts of a student in an assignment, to open its detail (D-073). */
+export interface StudentAttempt {
+  readonly assignmentId: string;
+  readonly attemptId: string;
+  readonly status: StoredAttemptStatus;
+}
+
+/** A student enrolled now and the attempts that count of theirs (D-073). */
+export interface StudentProgress {
+  readonly student: LiveStudent;
+  /** One per assignment they started, in no order: the screen places them by block. */
+  readonly attempts: readonly StudentAttempt[];
+}
+
 /** The history of a group (/docente/historico, ficha 09, D-073). */
 export interface GroupHistory {
   /** Students enrolled now. */
   readonly students: number;
+  /** Each of them, by name. */
+  readonly progress: readonly StudentProgress[];
   /** Every block of the group, in order, also those nobody started. */
   readonly blocks: readonly BlockStats[];
   /** By date and, on the same date, by the order of their blocks. */
@@ -76,4 +97,6 @@ export interface GroupHistory {
 export abstract class StatsService {
   /** `not_found` for a group the user does not teach. */
   abstract groupHistory(groupId: string): Promise<GroupHistory>;
+  /** The group of the attempt that changed last, of those the user teaches; null without any. */
+  abstract latestGroupId(): Promise<string | null>;
 }

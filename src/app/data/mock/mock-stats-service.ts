@@ -24,4 +24,25 @@ export class MockStatsService extends StatsService {
       return groupHistoryOf(tables, groupId);
     });
   }
+
+  latestGroupId(): Promise<string | null> {
+    return this.network.request(() => {
+      const user = this.db.requireUser('teacher', 'admin');
+      const tables = this.db.tables();
+      // By assignment; an attempt without one (a tryout of the bank) finds no group
+      const groupOf = new Map<string | null, string>(
+        tables.assignments.map((assignment) => [assignment.id, assignment.groupId]),
+      );
+      const own = new Set(
+        tables.groups.filter((group) => canManageGroup(user, group)).map((group) => group.id),
+      );
+      const latest = tables.attempts
+        .filter((attempt) => own.has(groupOf.get(attempt.assignmentId) as string))
+        .reduce<(typeof tables.attempts)[number] | null>(
+          (best, attempt) => (best === null || attempt.updatedAt > best.updatedAt ? attempt : best),
+          null,
+        );
+      return latest ? (groupOf.get(latest.assignmentId) as string) : null;
+    });
+  }
 }

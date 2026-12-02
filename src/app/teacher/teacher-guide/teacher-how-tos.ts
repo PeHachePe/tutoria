@@ -679,8 +679,13 @@ const LIVE: readonly GuideTask[] = [
       },
       {
         anchor: A.historyBlock,
-        title: $localize`:@@guide.teacher.evolution.block.title:Cada bloque`,
-        text: $localize`:@@guide.teacher.evolution.block.text:Cuántos superaron cada ejercicio, cuánto tardaron y dónde se atascaron.`,
+        title: $localize`:@@guide.teacher.evolution.block.title:Bloque a bloque`,
+        text: $localize`:@@guide.teacher.evolution.block.text:Cuándo se trabajó cada bloque y, en cada ejercicio, cuántos lo superaron, cuánto tardaron y dónde se atascaron.`,
+      },
+      {
+        anchor: A.historyStudents,
+        title: $localize`:@@guide.teacher.evolution.students.title:El alumnado`,
+        text: $localize`:@@guide.teacher.evolution.students.text:Quién superó qué en cada bloque. Una celda abre sus ejercicios, y cada uno, su intento.`,
       },
     ],
   },

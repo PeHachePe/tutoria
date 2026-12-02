@@ -992,6 +992,18 @@ export type Database = {
           on_time: number;
         }[];
       };
+      group_student_attempts: {
+        Args: { target_group_id: string };
+        Returns: {
+          assignment_ids: string[];
+          attempt_ids: string[];
+          started_ats: string[];
+          statuses: string[];
+          student_id: string;
+          student_name: string;
+          updated_ats: string[];
+        }[];
+      };
       group_work_stats: {
         Args: { target_group_id: string };
         Returns: {

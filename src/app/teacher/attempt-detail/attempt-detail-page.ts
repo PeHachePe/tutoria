@@ -25,6 +25,9 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
  * working. The URL follows the group of the attempt, so the store watches it and «Volver a la
  * sesión» returns there; the block shown stays, as the panel follows the whole group (D-068).
  */
+/** The value of `from` in the data of the route of the detail under the history (7.4d). */
+export const DETAIL_FROM_HISTORY = 'history';
+
 @Component({
   selector: 'app-attempt-detail-page',
   imports: [
@@ -51,8 +54,13 @@ export class AttemptDetailPage {
 
   /** From the route, by `withComponentInputBinding()`. */
   readonly attemptId = input.required<string>();
+  /** From the data of the route: opened from the history, it goes back there (7.4d). */
+  readonly from = input<typeof DETAIL_FROM_HISTORY>();
 
-  protected readonly livePath = APP_PATHS.teacher.live;
+  protected readonly fromHistory = computed(() => this.from() === DETAIL_FROM_HISTORY);
+  protected readonly backPath = computed(() =>
+    this.fromHistory() ? APP_PATHS.teacher.history : APP_PATHS.teacher.live,
+  );
 
   private readonly detail = resource({
     params: () => this.attemptId(),

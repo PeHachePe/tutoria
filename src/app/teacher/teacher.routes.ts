@@ -7,7 +7,7 @@ import { provideLocalizedPaginator } from '../core/i18n/localized-paginator-intl
 import { provideSnackBarDefaults } from '../core/snack-bar-defaults';
 import { unsavedChangesGuard } from '../core/unsaved-changes-guard';
 import { StaffLayout } from '../shared/staff-layout/staff-layout';
-import { AttemptDetailPage } from './attempt-detail/attempt-detail-page';
+import { AttemptDetailPage, DETAIL_FROM_HISTORY } from './attempt-detail/attempt-detail-page';
 import { BlocksPage } from './blocks/blocks-page';
 import { ExerciseBankPage } from './exercises/exercise-bank-page';
 import { ExerciseFormPage } from './exercises/exercise-form-page';
@@ -51,8 +51,21 @@ export const teacherRoutes: Routes = [
       },
       {
         path: SEGMENTS.teacher.history,
-        title: $localize`:@@route.history.title:Histórico`,
-        component: HistoryPage,
+        children: [
+          {
+            path: '',
+            title: $localize`:@@route.history.title:Histórico`,
+            component: HistoryPage,
+          },
+          {
+            // The detail of an attempt of the history (7.4d), with its own store: it goes back here
+            path: ':attemptId',
+            title: $localize`:@@route.attempt.title:Detalle del intento`,
+            component: AttemptDetailPage,
+            providers: [LiveStore],
+            data: { from: DETAIL_FROM_HISTORY },
+          },
+        ],
       },
       {
         path: SEGMENTS.teacher.exercises,

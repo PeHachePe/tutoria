@@ -51,7 +51,8 @@ export const SCREENS: readonly Screen[] = [
     path: '/docente/bloques?grupo=20000000-0000-4000-8000-000000000177',
     user: 'teacher',
   },
-  // The history of 1.º DAW A in basic programming: five blocks, the resit in grey, due dates (4.4)
+  // The history of 1.º DAW A in basic programming: five blocks, the resit in grey, due dates and
+  // the students block by block (4.4, 7.4d)
   {
     code: '09-historico',
     path: '/docente/historico?grupo=20000000-0000-4000-8000-000000000001',

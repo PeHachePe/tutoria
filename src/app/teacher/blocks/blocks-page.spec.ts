@@ -30,6 +30,8 @@ import { MockBlockService } from '../../data/mock/mock-block-service';
 import { MockDb } from '../../data/mock/mock-db';
 import { MockExerciseService } from '../../data/mock/mock-exercise-service';
 import { MockNetwork } from '../../data/mock/mock-network';
+import { MockStatsService } from '../../data/mock/mock-stats-service';
+import { StatsService } from '../../data/stats-service';
 import { BlocksPage } from './blocks-page';
 import { DataError } from '../../data/data-error';
 
@@ -73,6 +75,7 @@ describe('BlocksPage', () => {
         provideSessionOf(role, { id: userId }),
         { provide: BlockService, useClass: MockBlockService },
         { provide: ExerciseService, useClass: MockExerciseService },
+        { provide: StatsService, useClass: MockStatsService },
       ],
     });
     TestBed.inject(MockNetwork).setLatency({ min: 0, max: 0 });
@@ -314,6 +317,43 @@ describe('BlocksPage', () => {
       expect(
         screen.getByRole('heading', { level: 2, name: 'Tema 1: Bucles y condicionales' }),
       ).toBeTruthy();
+    });
+  });
+
+  describe('due date reminders (7.4d)', () => {
+    it('remind of the dates near now, with who submitted everything and who is missing', async () => {
+      await renderBlocks(DAW);
+
+      const topic4 = block('Tema 4: Cadenas y formato');
+      expect(text(topic4)).toMatch(/Entrega: vie 6 nov, 23:59 ?· ?hace 9 días/);
+      expect(text(topic4)).toContain('5 de 24 lo han entregado todo · Faltan 19:');
+      expect(text(block('Tema 5: Funciones con números'))).toContain('Nadie ha entregado todavía');
+      expect(text(block('Examen de los temas 5 y 6'))).not.toContain('Entrega:');
+    });
+
+    it('leave out the dates far from now', async () => {
+      await renderBlocks(DAW, (db) =>
+        db.update('assignments', (rows) =>
+          rows.map((row) =>
+            row.groupId === DAW_GROUP_ID && row.dueAt === null
+              ? { ...row, dueAt: '2026-09-01T21:59:00.000Z' }
+              : row,
+          ),
+        ),
+      );
+
+      expect(text(block('Tema 1: Bucles y condicionales'))).not.toContain('Entrega:');
+      expect(text(block('Tema 4: Cadenas y formato'))).toContain('Entrega:');
+    });
+
+    it('leave the blocks without a date alone, and leave out a failure', async () => {
+      vi.spyOn(MockStatsService.prototype, 'groupHistory').mockRejectedValue(
+        new DataError('network'),
+      );
+      await renderBlocks(DAW);
+
+      expect(text(block('Tema 1: Bucles y condicionales'))).not.toContain('Entrega:');
+      expect(screen.queryByText(/lo han entregado todo|Nadie ha entregado/)).toBeNull();
     });
   });
 

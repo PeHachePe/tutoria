@@ -13,3 +13,9 @@
     )
   );
 }
+
+// The exercises of a student in a block, in the history (step 7.4d): each title and its status chip
+// in one line, which the default width of a menu breaks.
+.history-exercises-menu.mat-mdc-menu-panel {
+  max-width: min(30rem, calc(100vw - 2rem));
+}

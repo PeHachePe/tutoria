@@ -41,7 +41,7 @@
   } @else if (history.isLoading()) {
     <ng-container [ngTemplateOutlet]="skeleton" />
   } @else {
-    @if (selected(); as selected) {
+    @if (started().length) {
       <section
         aria-labelledby="history-chart-heading"
         class="flex flex-col gap-2"
@@ -55,11 +55,7 @@
             @if (trend(); as trend) {
               <p class="text-body-large">{{ trend }}</p>
             }
-            <app-hint-chart
-              [blocks]="started()"
-              [students]="students()"
-              [selectedId]="selected.block.id"
-            />
+            <app-hint-chart [blocks]="started()" [students]="students()" />
             <p class="text-body-small text-on-surface-variant" i18n="@@history.chart.help">
               La media de pistas que pide un alumno en un ejercicio. Cuenta el primer intento
               entregado de cada uno; las prácticas no.
@@ -72,12 +68,35 @@
         </div>
       </section>
 
-      <app-block-detail
+      <section
+        aria-labelledby="history-blocks-heading"
+        class="flex flex-col gap-2"
         [appGuideAnchor]="anchors.historyBlock"
-        [stats]="selected"
-        [deadlines]="selectedDeadlines()"
-        [students]="students()"
-      />
+      >
+        <h2 id="history-blocks-heading" class="text-title-large" i18n="@@history.blocks.heading">
+          Bloque a bloque
+        </h2>
+        <div class="rounded-2xl bg-panel p-4">
+          <app-block-table [blocks]="started()" [deadlines]="deadlines()" [students]="students()" />
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="history-students-heading"
+        class="flex flex-col gap-2"
+        [appGuideAnchor]="anchors.historyStudents"
+      >
+        <h2
+          id="history-students-heading"
+          class="text-title-large"
+          i18n="@@history.students.heading"
+        >
+          El alumnado, bloque a bloque
+        </h2>
+        <div class="rounded-2xl bg-panel p-4">
+          <app-student-table [blocks]="started()" [progress]="progress()" />
+        </div>
+      </section>
     } @else {
       <app-empty-state
         heading="Este grupo aún no tiene actividad"
@@ -93,6 +112,7 @@
   <app-loading-skeleton label="Cargando el histórico…" i18n-label="@@history.loading">
     <div class="flex flex-col gap-6">
       <app-skeleton class="h-80 w-full rounded-2xl" />
+      <app-skeleton class="h-96 w-full rounded-2xl" />
       <app-skeleton class="h-96 w-full rounded-2xl" />
     </div>
   </app-loading-skeleton>

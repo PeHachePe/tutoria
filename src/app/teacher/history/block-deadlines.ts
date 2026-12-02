@@ -99,7 +99,6 @@ export class BlockDeadlines {
   protected readonly rows = computed(() => {
     // From the moment it is drawn, as DueLabel
     const now = Date.now();
-    const names = new Intl.ListFormat(this.locale, { type: 'conjunction' });
     return this.deadlines().map((deadline) => {
       const total = deadline.assignments;
       return {
@@ -108,20 +107,25 @@ export class BlockDeadlines {
         expected: this.students() * total,
         /** Nothing arrived: a list of the whole class would say nothing more. */
         nobody: deadline.onTime + deadline.late === 0,
-        /**
-         * «Ana López, Bruno Gil (falta 1 de 3) y …», by name; empty with nobody missing. Only who
-         * submitted part of it says how much is left: for the rest, it is all.
-         */
-        missing: names.format(
-          deadline.missing.map(({ student, pending }) =>
-            pending === total
-              ? student.name
-              : pending === 1
-                ? $localize`:@@history.deadline.pendingOne:${student.name}:name: (falta 1 de ${total}:total:)`
-                : $localize`:@@history.deadline.pendingMany:${student.name}:name: (faltan ${pending}:pending: de ${total}:total:)`,
-          ),
-        ),
+        missing: missingNames(deadline, this.locale),
       };
     });
   });
+}
+
+/**
+ * «Ana López, Bruno Gil (falta 1 de 3) y …», by name; empty with nobody missing. Only who submitted
+ * part of it says how much is left: for the rest, it is all.
+ */
+export function missingNames(deadline: DeadlineStats, locale: string): string {
+  const total = deadline.assignments;
+  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+    deadline.missing.map(({ student, pending }) =>
+      pending === total
+        ? student.name
+        : pending === 1
+          ? $localize`:@@history.deadline.pendingOne:${student.name}:name: (falta 1 de ${total}:total:)`
+          : $localize`:@@history.deadline.pendingMany:${student.name}:name: (faltan ${pending}:pending: de ${total}:total:)`,
+    ),
+  );
 }

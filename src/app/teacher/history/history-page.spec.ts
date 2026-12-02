@@ -33,6 +33,10 @@ const WEB: AssignedGroup = {
 function seriesHistory(changes: Partial<GroupHistory> = {}): GroupHistory {
   return {
     students: 24,
+    progress: [
+      { student: { id: 's1', name: 'Ana López' }, attempts: [] },
+      { student: { id: 's2', name: 'Bruno Gil' }, attempts: [] },
+    ],
     blocks: [
       blockStats('Tema 1', {
         hints: 54,
@@ -65,11 +69,13 @@ function text(element: Element | null): string {
 describe('HistoryPage', () => {
   let groups: () => Promise<AssignedGroup[]>;
   let history: (groupId: string) => Promise<GroupHistory>;
+  let latestId: () => Promise<string | null>;
   let harness: RouterTestingHarness;
 
   beforeEach(() => {
     groups = () => Promise.resolve([DAW, WEB]);
     history = () => Promise.resolve(seriesHistory());
+    latestId = () => Promise.resolve(null);
   });
 
   async function renderHistory(url = '/docente/historico', wait = true): Promise<void> {
@@ -80,7 +86,13 @@ describe('HistoryPage', () => {
           withComponentInputBinding(),
         ),
         { provide: BlockService, useValue: { listGroups: () => groups() } },
-        { provide: StatsService, useValue: { groupHistory: (id: string) => history(id) } },
+        {
+          provide: StatsService,
+          useValue: {
+            groupHistory: (id: string) => history(id),
+            latestGroupId: () => latestId(),
+          },
+        },
       ],
     });
     harness = await RouterTestingHarness.create(url);
@@ -94,12 +106,13 @@ describe('HistoryPage', () => {
     }
   }
 
-  function blockHeading(): string {
-    return text(document.getElementById('history-block-heading'));
-  }
-
-  function figures(): string {
-    return text(document.querySelector('dl'));
+  /** The rows of «Bloque a bloque» that name a block, in order. */
+  function blockRows(): string[] {
+    const table = screen.getByRole('table', { name: 'Cifras de cada bloque y de sus ejercicios' });
+    return within(table)
+      .getAllByRole('rowheader')
+      .filter((header) => header.classList.contains('text-title-small'))
+      .map((header) => text(header));
   }
 
   function chart(): HTMLElement {
@@ -140,7 +153,7 @@ describe('HistoryPage', () => {
       await renderHistory();
 
       expect(screen.getByText('Coding').getAttribute('lang')).toBe('en');
-      expect(document.getElementById('history-block-heading')?.getAttribute('lang')).toBe('en');
+      expect(screen.getByRole('rowheader', { name: 'Loops' }).getAttribute('lang')).toBe('en');
     });
 
     it('has no selector with a single group', async () => {
@@ -150,7 +163,25 @@ describe('HistoryPage', () => {
       expect(screen.queryByRole('combobox', { name: 'Grupo' })).toBeNull();
     });
 
-    it('changes the group and forgets the block chosen', async () => {
+    it('opens in the group of this year with the latest activity', async () => {
+      latestId = () => Promise.resolve('g2');
+      await renderHistory();
+
+      expect(screen.getByText('Desarrollo web')).toBeTruthy();
+    });
+
+    it('keeps the group of the URL, and the first one if the latest is of another year', async () => {
+      latestId = () => Promise.resolve('g2');
+      await renderHistory('/docente/historico?grupo=g1');
+      expect(screen.getByText('Programación básica')).toBeTruthy();
+
+      TestBed.resetTestingModule();
+      groups = () => Promise.resolve([DAW, { ...WEB, schoolYear: '2025/26' }]);
+      await renderHistory();
+      expect(screen.getByText('Programación básica')).toBeTruthy();
+    });
+
+    it('changes the group and forgets a block of an old link', async () => {
       const asked: string[] = [];
       history = (id) => {
         asked.push(id);
@@ -177,7 +208,7 @@ describe('HistoryPage', () => {
           'Las pistas bajan de 1,1 a 0,0 por ejercicio: el grupo recurre cada vez menos a la ayuda.',
         ),
       ).toBeTruthy();
-      expect(within(chart()).getAllByRole('link')).toHaveLength(4);
+      expect(within(chart()).getAllByRole('listitem')).toHaveLength(4);
       expect(screen.getByText('Menos de media clase: no cuenta')).toBeTruthy();
     });
 
@@ -230,7 +261,7 @@ describe('HistoryPage', () => {
         screen.queryByRole('list', { name: 'Pistas por ejercicio, bloque a bloque' }),
       ).toBeNull();
       expect(screen.queryByText(/Las pistas|El grupo pide/)).toBeNull();
-      expect(blockHeading()).toBe('Tema 1');
+      expect(blockRows()).toEqual(['Tema 1']);
     });
 
     it('draws the bars without a sentence when fewer than two blocks read the trend', async () => {
@@ -242,63 +273,20 @@ describe('HistoryPage', () => {
         );
       await renderHistory();
 
-      expect(within(chart()).getAllByRole('link')).toHaveLength(2);
+      expect(within(chart()).getAllByRole('listitem')).toHaveLength(2);
       expect(screen.queryByText(/Las pistas|El grupo pide/)).toBeNull();
     });
   });
 
-  describe('chosen block', () => {
-    it('shows the latest block half the class worked on, with its figures', async () => {
+  describe('block by block', () => {
+    it('shows every block started, in order, and not those to come', async () => {
       await renderHistory();
 
-      expect(blockHeading()).toBe('Tema 3');
-      expect(screen.getByText(/3 ejercicios/)).toBeTruthy();
-      expect(screen.getByText('lo han trabajado 24 de 24 alumnos')).toBeTruthy();
-      expect(figures()).toContain('Tiempo por ejercicio 6 min');
-      expect(figures()).toContain('Ejercicios superados 57 % 41 de 72');
-      expect(figures()).toContain('Se atascaron en alguna prueba Nadie');
+      expect(screen.getByRole('heading', { level: 2, name: 'Bloque a bloque' })).toBeTruthy();
+      expect(blockRows()).toEqual(['Tema 1', 'Tema 2', 'Tema 3', 'Recuperación']);
     });
 
-    it('shows the block of the URL, with who got stuck', async () => {
-      await renderHistory('/docente/historico?grupo=g1&bloque=Tema%201');
-
-      expect(blockHeading()).toBe('Tema 1');
-      expect(figures()).toContain('Tiempo por ejercicio 12 min');
-      expect(figures()).toContain('Ejercicios superados 100 % 48 de 48');
-      expect(figures()).toContain('Se atascaron en alguna prueba 6 de 24');
-    });
-
-    it('says a block has no submissions', async () => {
-      await renderHistory('/docente/historico?bloque=Recuperaci%C3%B3n');
-
-      expect(blockHeading()).toBe('Recuperación');
-      expect(figures()).toContain('Tiempo por ejercicio Sin entregas');
-    });
-
-    it('picks a block from its bar, keeping the group and the focus on the bar', async () => {
-      await renderHistory('/docente/historico?grupo=g1');
-
-      const bar = within(chart()).getAllByRole('link')[1];
-      await userEvent.click(bar);
-      await settle();
-
-      expect(TestBed.inject(Router).url).toBe('/docente/historico?grupo=g1&bloque=Tema%202');
-      expect(blockHeading()).toBe('Tema 2');
-      expect(bar.isConnected).toBe(true);
-      expect(bar.getAttribute('aria-current')).toBe('true');
-    });
-
-    it('says a single exercise in singular', async () => {
-      history = () =>
-        Promise.resolve(seriesHistory({ blocks: [blockStats('Tema 1', { assignments: 1 })] }));
-      await renderHistory();
-
-      expect(screen.getByText('1 ejercicio')).toBeTruthy();
-    });
-  });
-
-  describe('due dates', () => {
-    it('shows those of the chosen block, by date, with who is missing', async () => {
+    it('shows the due dates of each block, with who is missing', async () => {
       history = () =>
         Promise.resolve(
           seriesHistory({
@@ -307,18 +295,35 @@ describe('HistoryPage', () => {
                 onTime: 47,
                 missing: [{ student: { id: 's1', name: 'Ana López' }, pending: 1 }],
               }),
-              deadlineStats('Tema 3', daysFromNow(-20), { onTime: 48 }),
               deadlineStats('Tema 5', daysFromNow(2)),
             ],
           }),
         );
       await renderHistory();
 
-      const block = document.querySelector('app-block-detail') as HTMLElement;
-      expect(within(block).getAllByRole('heading', { level: 3 })).toHaveLength(2);
-      expect(text(block)).toContain('Falta 1: Ana López (falta 1 de 2)');
-      expect(text(block).indexOf('Todo entregado')).toBeLessThan(text(block).indexOf('Ana López'));
-      expect(screen.queryByText(/Tema 5/)).toBeNull();
+      const table = screen.getByRole('table', {
+        name: 'Cifras de cada bloque y de sus ejercicios',
+      });
+      expect(text(table)).toContain('Falta 1: Ana López (falta 1 de 2)');
+      expect(within(table).getAllByRole('heading', { level: 3 })).toHaveLength(1);
+    });
+  });
+
+  describe('students block by block', () => {
+    it('lists the students by name, a column per block started', async () => {
+      await renderHistory();
+
+      const table = screen.getByRole('table', {
+        name: 'Ejercicios superados por cada alumno en cada bloque',
+      });
+      expect(within(table).getAllByRole('columnheader').map(text)).toEqual([
+        'Alumno',
+        'Tema 1',
+        'Tema 2',
+        'Tema 3',
+        'Recuperación',
+      ]);
+      expect(within(table).getAllByRole('rowheader').map(text)).toEqual(['Ana López', 'Bruno Gil']);
     });
   });
 
@@ -333,7 +338,7 @@ describe('HistoryPage', () => {
       await new Promise((resolve) => setTimeout(resolve, LOADING_INDICATOR_DELAY_MS + 50));
       harness.fixture.detectChanges();
       expect(text(screen.getByRole('status'))).toBe('Cargando el histórico…');
-      expect(document.querySelectorAll('app-skeleton')).toHaveLength(2);
+      expect(document.querySelectorAll('app-skeleton')).toHaveLength(3);
     });
 
     it('shows the skeletons while the groups load', async () => {
@@ -363,7 +368,7 @@ describe('HistoryPage', () => {
       failHistory = false;
       await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
       await settle();
-      expect(blockHeading()).toBe('Tema 3');
+      expect(blockRows()).toHaveLength(4);
     });
 
     it('says when the teacher has no groups, with the way to create their class', async () => {

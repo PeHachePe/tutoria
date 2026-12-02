@@ -9,6 +9,7 @@ import {
   type DeadlineStats,
   type GroupHistory,
   type MissingSubmission,
+  type StudentProgress,
   type WorkStats,
 } from '../stats-service';
 import { longestFailureStreak } from '../../shared/is-stuck';
@@ -83,10 +84,15 @@ export function groupHistoryOf(tables: MockTables, groupId: string): GroupHistor
         return { assignment, exercise, entries };
       })
       .filter(({ assignment, entries }) => !assignment.isHidden || entries.length > 0);
+    const entries = ofBlock.flatMap(({ entries }) => entries);
+    const started = entries.map(({ attempt }) => attempt.startedAt).sort();
+    const changed = entries.map(({ attempt }) => attempt.updatedAt).sort();
     return {
       block,
       assignments: ofBlock.length,
-      ...statsOf(ofBlock.flatMap(({ entries }) => entries)),
+      firstAt: started.at(0) ?? null,
+      lastAt: changed.at(-1) ?? null,
+      ...statsOf(entries),
       exercises: ofBlock.map(({ assignment, exercise, entries }) => ({
         assignmentId: assignment.id,
         exercise,
@@ -95,8 +101,21 @@ export function groupHistoryOf(tables: MockTables, groupId: string): GroupHistor
     };
   });
 
+  const ofGroup = assignments.flatMap((assignment) => counted.get(assignment.id) ?? []);
+  const progress = students.map((student): StudentProgress => ({
+    student,
+    attempts: ofGroup
+      .filter((attempt) => attempt.userId === student.id)
+      .map((attempt) => ({
+        assignmentId: attempt.assignmentId as string,
+        attemptId: attempt.id,
+        status: attempt.status,
+      })),
+  }));
+
   return {
     students: students.length,
+    progress,
     blocks: blockStats,
     deadlines: students.length
       ? deadlinesOf(

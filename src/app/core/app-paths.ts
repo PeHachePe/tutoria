@@ -38,6 +38,8 @@ export const APP_PATHS = {
     live: `/${teacher.area}/${teacher.live}`,
     attempt: (attemptId: string) => `/${teacher.area}/${teacher.live}/${attemptId}`,
     history: `/${teacher.area}/${teacher.history}`,
+    /** The detail of an attempt opened from the history (7.4d): it goes back there. */
+    historyAttempt: (attemptId: string) => `/${teacher.area}/${teacher.history}/${attemptId}`,
     exercises: `/${teacher.area}/${teacher.exercises}`,
     newExercise: `/${teacher.area}/${teacher.exercises}/${teacher.newExercise}`,
     /** The form of an exercise of the bank (4.3). */

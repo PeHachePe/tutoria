@@ -487,7 +487,13 @@ const HISTORY: readonly GuideBeacon[] = [
   {
     screen: 'history',
     anchor: A.historyBlock,
-    title: $localize`:@@guide.teacher.beacon.historyBlock.title:Cada bloque`,
-    text: $localize`:@@guide.teacher.beacon.historyBlock.text:Cuántos superaron cada ejercicio, cuánto tardaron, dónde se atascaron y qué llegó a tiempo en cada fecha de entrega.`,
+    title: $localize`:@@guide.teacher.beacon.historyBlock.title:Bloque a bloque`,
+    text: $localize`:@@guide.teacher.beacon.historyBlock.text:Cuándo se trabajó cada bloque y, en cada ejercicio, cuántos lo superaron, cuánto tardaron, dónde se atascaron y qué llegó a tiempo en cada fecha de entrega.`,
+  },
+  {
+    screen: 'history',
+    anchor: A.historyStudents,
+    title: $localize`:@@guide.teacher.beacon.historyStudents.title:El alumnado`,
+    text: $localize`:@@guide.teacher.beacon.historyStudents.text:Cuántos ejercicios superó cada alumno en cada bloque. Pulsa una celda para abrir sus intentos.`,
   },
 ];

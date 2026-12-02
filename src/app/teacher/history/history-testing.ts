@@ -20,6 +20,8 @@ export function blockStats(id: string, changes: Partial<BlockStats> = {}): Block
   return {
     block: testBlock(id),
     assignments: 2,
+    firstAt: '2026-10-06T08:05:00.000Z',
+    lastAt: '2026-10-06T09:30:00.000Z',
     attempts: 40,
     activeStudents: 20,
     hints: 20,

@@ -25,7 +25,7 @@ import {
   testInteraction,
   testSnapshot,
 } from '../live/live-testing';
-import { AttemptDetailPage } from './attempt-detail-page';
+import { AttemptDetailPage, DETAIL_FROM_HISTORY } from './attempt-detail-page';
 
 function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -70,7 +70,7 @@ describe('AttemptDetailPage', () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
-  async function renderPage(url = '/', attemptId = 'a1', settle = true) {
+  async function renderPage(url = '/', attemptId = 'a1', settle = true, from?: string) {
     const reload = vi.fn();
     TestBed.configureTestingModule({
       // The editor is deferred, and jsdom has no viewport: each test renders it when it needs it
@@ -88,6 +88,7 @@ describe('AttemptDetailPage', () => {
     await router.navigateByUrl(url);
     const fixture = TestBed.createComponent(AttemptDetailPage);
     fixture.componentRef.setInput('attemptId', attemptId);
+    if (from) fixture.componentRef.setInput('from', from);
     fixture.autoDetectChanges();
     if (settle) await fixture.whenStable();
     return { fixture, router, reload, store: TestBed.inject(LiveStore) };
@@ -210,6 +211,15 @@ describe('AttemptDetailPage', () => {
       expect(router.url).toBe(url);
     },
   );
+
+  it('goes back to the history of the group when opened from there', async () => {
+    await renderPage('/?grupo=g1', 'a1', true, DETAIL_FROM_HISTORY);
+
+    expect(screen.queryByRole('link', { name: 'Volver a la sesión' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Volver al histórico' }).getAttribute('href')).toBe(
+      '/docente/historico?grupo=g1',
+    );
+  });
 
   it('goes back to the session keeping the block shown', async () => {
     await renderPage('/?grupo=g1&bloque=b2');

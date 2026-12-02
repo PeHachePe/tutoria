@@ -57,6 +57,8 @@ import { GroupPicker, pickGroup } from '../group-picker/group-picker';
 import { BlockDialog, type BlockDialogData } from './block-dialog';
 import { CopyBlocksDialog, type CopyBlocksDialogData } from './copy-blocks-dialog';
 import { moveItem } from './block-order';
+import { DeadlineReminder, isRecentDeadline } from './deadline-reminder';
+import { type DeadlineStats, StatsService } from '../../data/stats-service';
 import { DueDateDialog, type DueDateDialogData, type DueDateDialogResult } from './due-date-dialog';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { CreateClassButton } from '../teacher-guide/create-class-button';
@@ -104,6 +106,7 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
     LoadingSkeleton,
     Skeleton,
     GroupPicker,
+    DeadlineReminder,
   ],
   templateUrl: './blocks-page.html',
   host: {
@@ -115,6 +118,7 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 export class BlocksPage {
   protected readonly anchors = GUIDE_ANCHORS;
   private readonly service = inject(BlockService);
+  private readonly stats = inject(StatsService);
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -203,9 +207,40 @@ export class BlocksPage {
     defaultValue: [],
   });
 
+  /**
+   * What arrived for the due dates of the group, to remind of those near now (D-073). Read again when
+   * a date changes; a reminder, so a failure only leaves it out.
+   */
+  private readonly history = resource({
+    params: () => {
+      const groupId = this.group()?.id;
+      if (!groupId) return undefined;
+      const dates = this.blocks
+        .value()
+        .flatMap((planned) => planned.assignments.map((entry) => entry.assignment.dueAt ?? ''));
+      return { groupId, dates: dates.join() };
+    },
+    loader: ({ params }) => this.stats.groupHistory(params.groupId),
+  });
+
+  /** The due dates near now, by block, with the students enrolled. */
+  private readonly reminders = computed(() => {
+    const history = this.history.hasValue() ? this.history.value() : undefined;
+    const now = Date.now();
+    const byBlock = new Map<string, DeadlineStats[]>();
+    for (const deadline of history?.deadlines ?? []) {
+      if (!isRecentDeadline(deadline, now)) continue;
+      byBlock.set(deadline.blockId, [...(byBlock.get(deadline.blockId) ?? []), deadline]);
+    }
+    return { students: history?.students ?? 0, byBlock };
+  });
+
+  protected readonly reminderStudents = computed(() => this.reminders().students);
+
   /** The blocks, ready for the template. */
   protected readonly rows = computed(() => {
     const blocks = this.blocks.value();
+    const reminders = this.reminders().byBlock;
     // From the moment it is drawn, as DueLabel: a screen open for days is reloaded long before
     const now = Date.now();
     return blocks.map((planned, index) => {
@@ -232,6 +267,7 @@ export class BlocksPage {
         title: title.title,
         lang: title.locale === this.locale ? null : title.locale,
         headingId: `block-${planned.block.id}`,
+        reminders: reminders.get(planned.block.id) ?? [],
         first: index === 0,
         last: index === blocks.length - 1,
         started: planned.assignments.some((entry) => entry.studentCount > 0),

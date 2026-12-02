@@ -8,20 +8,22 @@ import { LanguageService } from '../../core/i18n/language-service';
 import { BlockService } from '../../data/block-service';
 import { subjectName } from '../../data/localized-text';
 import { groupTitle } from '../../data/group-name';
+import { schoolYearOf } from '../../data/school-year';
 import { type GroupHistory, StatsService } from '../../data/stats-service';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { LoadError } from '../../shared/load-error/load-error';
 import { LoadingSkeleton } from '../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { GroupPicker, pickGroup } from '../group-picker/group-picker';
-import { BlockDetail } from './block-detail';
+import { BlockTable } from './block-table';
 import { HintChart } from './hint-chart';
 import { hintTrend } from './hint-trend';
-import { averageHints, formatAverage, isStarted, pickBlock } from './history-figures';
+import { averageHints, formatAverage, isStarted } from './history-figures';
+import { StudentTable } from './student-table';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { CreateClassButton } from '../teacher-guide/create-class-button';
 
-const EMPTY_HISTORY: GroupHistory = { students: 0, blocks: [], deadlines: [] };
+const EMPTY_HISTORY: GroupHistory = { students: 0, progress: [], blocks: [], deadlines: [] };
 
 /**
  * The history of a group (/docente/historico?grupo=&bloque=, ficha 09, D-073): what already
@@ -38,7 +40,8 @@ const EMPTY_HISTORY: GroupHistory = { students: 0, blocks: [], deadlines: [] };
     CreateClassButton,
     NgTemplateOutlet,
     GroupPicker,
-    BlockDetail,
+    BlockTable,
+    StudentTable,
     EmptyState,
     HintChart,
     LoadError,
@@ -54,20 +57,41 @@ export class HistoryPage {
   private readonly router = inject(Router);
   private readonly locale = inject(LanguageService).locale;
 
-  /** The group and the block of the URL (withComponentInputBinding). */
+  /** The group of the URL (withComponentInputBinding). */
   readonly grupo = input<string>();
-  readonly bloque = input<string>();
 
+  /** The groups and the one with the latest activity, at once: the page opens in it. */
   protected readonly groups = resource({
-    loader: () => this.blockService.listGroups(),
-    defaultValue: [],
+    loader: async () => {
+      const [groups, latestId] = await Promise.all([
+        this.blockService.listGroups(),
+        this.statsService.latestGroupId(),
+      ]);
+      return { groups, latestId };
+    },
+    defaultValue: { groups: [], latestId: null },
   });
 
   /** The groups once loaded; none while they fail, when reading the value would throw. */
-  private readonly groupList = computed(() => (this.groups.hasValue() ? this.groups.value() : []));
+  private readonly groupList = computed(() =>
+    this.groups.hasValue() ? this.groups.value().groups : [],
+  );
 
-  /** The group of the URL or, without one (or an unknown one), the first of this year (5.2e). */
-  protected readonly group = computed(() => pickGroup(this.groupList(), this.grupo(), new Date()));
+  /**
+   * The group of the URL or, without one (or an unknown one), the one with the latest activity of
+   * this year and, without any, the first of this year (5.2e).
+   */
+  protected readonly group = computed(() => {
+    const groups = this.groupList();
+    const today = new Date();
+    const latestId = this.groups.hasValue() ? this.groups.value().latestId : null;
+    const current = schoolYearOf(today);
+    return (
+      groups.find(({ id }) => id === this.grupo()) ??
+      groups.find(({ id, schoolYear }) => id === latestId && schoolYear === current) ??
+      pickGroup(groups, undefined, today)
+    );
+  });
 
   protected readonly subject = computed(() => {
     const group = this.group();
@@ -99,9 +123,7 @@ export class HistoryPage {
   /** The blocks somebody started, in order: the bars of the chart. */
   protected readonly started = computed(() => this.data().blocks.filter(isStarted));
 
-  protected readonly selected = computed(() =>
-    pickBlock(this.data().blocks, this.students(), this.bloque()),
-  );
+  protected readonly progress = computed(() => this.data().progress);
 
   /** The sentence that reads the chart, or null with fewer than two blocks to compare. */
   protected readonly trend = computed(() => {
@@ -119,13 +141,7 @@ export class HistoryPage {
     }
   });
 
-  /** The due dates of the chosen block, by date. */
-  protected readonly selectedDeadlines = computed(() => {
-    const blockId = this.selected()?.block.id;
-    return this.data()
-      .deadlines.filter((deadline) => deadline.blockId === blockId)
-      .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
-  });
+  protected readonly deadlines = computed(() => this.data().deadlines);
 
   constructor() {
     // effect(): the boundary with the title of the document, which the router writes too (4.8),

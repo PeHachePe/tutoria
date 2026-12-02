@@ -99,4 +99,5 @@ export const TEACHER_ANCHORS = {
   historyGroup: 'history-group',
   historyEvolution: 'history-evolution',
   historyBlock: 'history-block',
+  historyStudents: 'history-students',
 } as const;

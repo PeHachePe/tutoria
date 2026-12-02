@@ -161,6 +161,8 @@ describe('groupHistoryOf', () => {
       expect(groupHistoryOf(tables(), GROUP).blocks[0]).toEqual({
         block: block('b1', 1),
         assignments: 1,
+        firstAt: null,
+        lastAt: null,
         attempts: 0,
         activeStudents: 0,
         hints: 0,
@@ -440,6 +442,81 @@ describe('groupHistoryOf', () => {
     });
   });
 
+  describe('dates of a block', () => {
+    it('go from the first attempt that counts opened to the last one changed', () => {
+      const history = groupHistoryOf(
+        tables({
+          assignments: [assignment('x1', 'b1'), assignment('x2', 'b1', { position: 2 })],
+          attempts: [
+            attempt('s1', 'x1', 'submitted', {
+              startedAt: '2026-11-02T10:00:00.000Z',
+              updatedAt: '2026-11-02T11:00:00.000Z',
+            }),
+            attempt('s2', 'x2', 'in_progress', {
+              startedAt: '2026-11-01T09:00:00.000Z',
+              updatedAt: '2026-11-05T12:00:00.000Z',
+            }),
+          ],
+        }),
+        GROUP,
+      );
+
+      expect(history.blocks[0]).toMatchObject({
+        firstAt: '2026-11-01T09:00:00.000Z',
+        lastAt: '2026-11-05T12:00:00.000Z',
+      });
+    });
+
+    it('are null without attempts', () => {
+      expect(groupHistoryOf(tables(), GROUP).blocks[0]).toMatchObject({
+        firstAt: null,
+        lastAt: null,
+      });
+    });
+
+    it('leave out practice and the students who left', () => {
+      const history = groupHistoryOf(
+        tables({
+          attempts: [
+            attempt('s1', 'x1', 'submitted', { updatedAt: STARTED }),
+            attempt('s1', 'x1', 'in_progress', {
+              number: 2,
+              updatedAt: '2026-11-20T10:00:00.000Z',
+            }),
+            attempt('s3', 'x1', 'in_progress', { updatedAt: '2026-11-21T10:00:00.000Z' }),
+          ],
+        }),
+        GROUP,
+      );
+
+      expect(history.blocks[0].lastAt).toBe(STARTED);
+    });
+  });
+
+  describe('progress', () => {
+    it('gives each student enrolled now, by name, the attempts that count of theirs', () => {
+      const counted = attempt('s1', 'x1', 'submitted');
+      const history = groupHistoryOf(
+        tables({
+          attempts: [
+            counted,
+            attempt('s1', 'x1', 'in_progress', { number: 2 }),
+            attempt('s3', 'x1', 'passed'),
+          ],
+        }),
+        GROUP,
+      );
+
+      expect(history.progress).toEqual([
+        { student: { id: 's2', name: 'Ana' }, attempts: [] },
+        {
+          student: { id: 's1', name: 'Bea' },
+          attempts: [{ assignmentId: 'x1', attemptId: counted.id, status: 'submitted' }],
+        },
+      ]);
+    });
+  });
+
   describe('with the seed, in 1.º DAW A of Programación básica', () => {
     const history = groupHistoryOf(SEED, DAW_GROUP_ID);
     const started = history.blocks.filter((stats) => stats.attempts > 0);
@@ -467,6 +544,22 @@ describe('groupHistoryOf', () => {
         assignments: 2,
         activeStudents: 1,
       });
+    });
+
+    it('gives each student the attempts that count of theirs', () => {
+      expect(history.progress).toHaveLength(24);
+      expect(history.progress.flatMap(({ attempts }) => attempts)).toHaveLength(179);
+    });
+
+    it('dates each block started, in order', () => {
+      for (const stats of started) {
+        expect(Date.parse(stats.firstAt as string)).toBeLessThanOrEqual(
+          Date.parse(stats.lastAt as string),
+        );
+      }
+      expect(Date.parse(started[0].firstAt as string)).toBeLessThan(
+        Date.parse(started[3].firstAt as string),
+      );
     });
 
     it('gives each exercise of topic 4 its figures', () => {

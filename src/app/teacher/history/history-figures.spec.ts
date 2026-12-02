@@ -4,7 +4,6 @@ import {
   formatPercent,
   isRepresentative,
   isStarted,
-  pickBlock,
   solvedPercent,
 } from './history-figures';
 import { blockStats } from './history-testing';
@@ -41,28 +40,5 @@ describe('history figures', () => {
   it('writes a share as the language does', () => {
     expect(formatPercent(57, 'es')).toBe('57\u00a0%');
     expect(formatPercent(100, 'en')).toBe('100%');
-  });
-
-  describe('pickBlock', () => {
-    const first = blockStats('b1');
-    const few = blockStats('b2', { activeStudents: 2 });
-    const empty = blockStats('b3', { attempts: 0, activeStudents: 0 });
-
-    it('picks the block of the URL', () => {
-      expect(pickBlock([first, few], 24, 'b2')).toBe(few);
-    });
-
-    it('picks the latest representative one without a started block in the URL', () => {
-      expect(pickBlock([first, few, empty], 24, 'b3')).toBe(first);
-      expect(pickBlock([first, few], 24, 'other')).toBe(first);
-      expect(pickBlock([first, few], 24, undefined)).toBe(first);
-    });
-
-    it('picks the latest started one without representative blocks, null without any', () => {
-      expect(
-        pickBlock([few, blockStats('b4', { activeStudents: 1 }), empty], 24, undefined),
-      ).toEqual(blockStats('b4', { activeStudents: 1 }));
-      expect(pickBlock([empty], 24, undefined)).toBeNull();
-    });
   });
 });

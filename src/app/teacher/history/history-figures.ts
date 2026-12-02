@@ -41,21 +41,3 @@ export function formatAverage(value: number, locale: string): string {
 export function formatPercent(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: 'percent' }).format(value / PERCENT);
 }
-
-/**
- * The block the figures are of: the one of the URL if it is started; else the latest worked on by
- * half the class and, without any, the latest started. Null if nobody started any.
- */
-export function pickBlock(
-  blocks: readonly BlockStats[],
-  students: number,
-  blockId: string | undefined,
-): BlockStats | null {
-  const started = blocks.filter(isStarted);
-  return (
-    started.find((block) => block.block.id === blockId) ??
-    started.filter((block) => isRepresentative(block, students)).at(-1) ??
-    started.at(-1) ??
-    null
-  );
-}

@@ -30,7 +30,7 @@ select set_eq(
     'open_attempt', 'retry_attempt', 'submit_attempt', 'hidden_test_count', 'save_exercise',
     'exercise_student_counts', 'assignment_student_counts', 'create_block', 'assign_exercises',
     'reorder_blocks', 'reorder_assignments', 'move_assignment', 'group_work_stats',
-    'group_deadline_stats', 'search_students', 'enroll_students', 'copy_blocks', 'create_class',
+    'group_deadline_stats', 'group_student_attempts', 'search_students', 'enroll_students', 'copy_blocks', 'create_class',
     'add_class_group', 'duplicate_class', 'managed_classes', 'class_overview', 'class_roster',
     'search_class_students', 'enroll_class_members', 'remove_class_member', 'class_candidates',
     'match_students', 'school_classes', 'reopen_class', 'set_class_outcomes', 'finished_students'
