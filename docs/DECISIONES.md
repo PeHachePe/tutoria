@@ -3450,3 +3450,34 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Otro dispositivo o pestaña del docente no ve lo atendido en esta; si hiciera falta, la tabla queda como alternativa.
 - Los tests vacían `sessionStorage` después de cada uno (`src/jsdom-testing.ts`).
+
+## D-118 · El histórico rehecho: todo el curso a la vista y el alumnado bloque a bloque (02/12/2026, propuesta)
+
+**Contexto:** el histórico del 4.4 (D-073) era una gráfica y, debajo, el informe del bloque que se elegía con una barra. No funcionaba como histórico: la mitad de abajo cambiaba con cada clic, así que comparar el tema 1 con el 4 obligaba a ir y volver; no decía cuándo se trabajó cada bloque, y el alumnado no aparecía, cuando fuera de clase lo que el docente busca es a quién seguir de cerca. En el 4.5 se dejó para un paso propio que empezara por acordar qué decisiones apoya y un boceto con el seed (uno, dos y muchos bloques). Junto a él quedaban el grupo con el que abre la pantalla y el recordatorio de entregas que D-073 dejó para Bloques.
+
+**Decisión:**
+
+- **Tres decisiones, tres secciones, todo a la vista:**
+  - **¿El grupo gana autonomía?** «Evolución del grupo», la gráfica de pistas por ejercicio con su frase (RF-13, figura 19), como antes. Las barras ya no eligen bloque: es una lista que se lee como texto («Tema 1: Bucles y condicionales: 1,1 pistas por ejercicio») y la leyenda solo explica el verde y el gris.
+  - **¿Qué repaso?** «Bloque a bloque», una tabla con todos los bloques empezados, en su orden: cuándo se trabajó («6 oct» o «29 oct – 2 dic», del primer intento abierto al último cambio), cuántos lo trabajaron, el porcentaje superado, las pistas por ejercicio, la mediana del tiempo y cuántos se atascaron. Debajo de cada bloque, sus ejercicios con las mismas cifras y su entrega con quién falta (D-054). Sustituye al bloque elegido y a `?bloque=`.
+  - **¿A quién sigo de cerca?** «El alumnado, bloque a bloque», una fila por alumno, por nombre, y una columna por bloque: un ✓ si superó todos sus ejercicios, «1 de 3» si no, o «–» si no lo empezó. Superado es el intento que cuenta en `passed` o `submitted`, como en las cifras del grupo. El ✓ va solo para que lo pendiente resalte; no ordena ni etiqueta a nadie (D-054).
+- **Cada celda lleva a la evidencia:** una celda empezada abre un menú con los ejercicios del bloque y su estado («Entregado», «Con fallos», «En curso», «Sin empezar»). Cada ejercicio empezado abre su detalle del intento, y uno sin empezar sale desactivado pero alcanzable, para que el lector de pantalla también lo oiga. El detalle abierto desde aquí cuelga de `/docente/historico/:intento` (con su propio `LiveStore`) y su enlace dice «Volver al histórico», que vuelve al mismo grupo con «Histórico» marcado en el menú.
+- **Abre en el grupo con actividad más reciente** de este curso (`StatsService.latestGroupId()`: el grupo del intento que cambió el último, de los que el usuario da), y si no hay ninguno, en el primero del curso, como antes. El grupo de la URL manda.
+- **El recordatorio de entregas, en Bloques:** bajo el título de cada bloque, una línea por cada fecha de entrega de los últimos o los próximos 14 días (`RECENT_DEADLINE_DAYS`): «Entrega: vie 27 nov, 23:59 · hace 5 días», y debajo «5 de 24 lo han entregado todo · Faltan 19: Ana López (falta 1 de 3), …», «Nadie ha entregado todavía» o «Todos lo han entregado». Una fecha lejana no se recuerda aún, y si la lectura falla, el recordatorio no sale: Bloques sigue funcionando.
+- **Datos:** `GroupHistory` gana `progress` (cada alumno matriculado con sus intentos que cuentan: ejercicio, intento y estado) y `BlockStats` gana `firstAt` y `lastAt`. En Supabase los da una función nueva, `group_student_attempts`, con las mismas reglas que `group_work_stats` (`security definer`, `P0002` fuera de su grupo) y los intentos en vectores paralelos de una fila por alumno, lejos del tope de 1000 filas de PostgREST. Las fechas de cada bloque salen de esos mismos intentos.
+
+**Alternativas:**
+
+- **Retocar la pantalla del 4.4** (fechas y grupo por defecto): no arreglaba lo que no funcionaba.
+- **Sin la tabla del alumnado:** más corta, pero dejaba sin responder a quién seguir de cerca.
+- **Una lista solo de quien tiene algo pendiente:** más corta cuando casi todos van al día, pero con el seed saldrían 19 alumnos por el tema 4, y se pierde la comparación entre bloques.
+- **La rejilla sin interacción** (la primera versión del boceto): se leía, pero no llevaba a lo que pasó.
+- **Leer los intentos por la tabla `attempt`, bajo la RLS:** un grupo de 30 alumnos y 40 ejercicios pasaría de las 1000 filas.
+
+**Consecuencias:**
+
+- `BlockDetail` y `pickBlock()` se borran; `BlockTable`, `StudentTable` y `DeadlineReminder` son nuevos y están en el muestrario.
+- La ayuda guiada gana el globo y el paso «El alumnado»; «Cada bloque» pasa a «Bloque a bloque».
+- `e2e/teacher/history.spec.ts` busca las barras como enlaces y el bloque elegido: se rehace en el 7.4g (`E2E-PENDIENTES.md`).
+- La migración `20261202100000_group_student_attempts.sql` se aplica en la nube con el despliegue final del 7.4h.
+- Con el seed (simulado y de Supabase), el grupo más reciente de Marta es 1.º DAW A de Programación básica, con cinco bloques: la demostración abre ahí. Cuando la clase simulada o alguien trabaja en otro grupo, la pantalla abre en ese.
