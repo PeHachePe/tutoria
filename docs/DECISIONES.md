@@ -3387,3 +3387,26 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Una paleta nueva se genera en `src/styles/palettes/` y se añade en `_palettes.scss` (selector y muestra), en `tokens.css`, en `PALETTE_OPTIONS`, en el script de `index.html`, en el contrato de `updateSettings` y en sus traducciones.
 - El contraste se comprobó con axe en las ocho combinaciones (cuatro paletas, en claro y en oscuro) en el catálogo, los ajustes, la pantalla de trabajo y el panel en vivo. El e2e que lo repite está en `E2E-PENDIENTES.md`.
+
+## D-115 · Qué quiere decir que los pendientes queden vacíos en la versión 1.0 (02/12/2026, propuesta)
+
+**Contexto:** el 7.4 pide dejar `PENDIENTES.md` y `E2E-PENDIENTES.md` vacíos, con todo lo aplazado hecho. Al empezarlo, `PENDIENTES.md` tenía 132 filas de todo tipo: unas ya estaban hechas y nadie las había borrado, otras eran texto de la memoria, otras comprobaciones que solo puede hacer el autor (un móvil Android, Windows, la nube con sus contraseñas) y muchas, ideas apuntadas «si el autor lo ve útil» o «trabajo futuro en la memoria». Hacerlas todas no cabe antes de la PEC4, y varias ni siquiera tienen sentido sin un uso real con alumnos.
+
+**Decisión:**
+
+- **Cada fila acaba de una de cuatro formas:** se hace en un subpaso; se borra porque ya estaba hecha, superada o repetida (con el motivo en la bitácora del 7.4a); pasa a `docs/TRABAJO-FUTURO.md`, o pasa a la lista de pendientes de la memoria, fuera del repositorio, si solo toca su texto.
+- **`docs/TRABAJO-FUTURO.md`** recoge, por tema, las ideas que no entran en la 1.0, cada una con desde qué paso viene y cuándo tendría sentido hacerla. Es la fuente del apartado de líneas futuras de la memoria. Si una se hace, se borra de allí.
+- **Lo que queda en `PENDIENTES.md` lleva su subpaso** (7.4b a 7.4h), el 3.2 o «el autor», ordenado por él. Las filas que piden una decisión del autor llevan una recomendación hasta que él decida.
+- **Las comprobaciones del autor** (dispositivos, Windows, revisiones visuales, la nube) siguen en `PENDIENTES.md` hasta que las haga, antes del 7.4h.
+- **Desde el 7.4a, una idea nueva** que no se hace en su paso va directamente a `TRABAJO-FUTURO.md`; a `PENDIENTES.md`, solo lo que algún paso hasta la 1.0 tiene que hacer.
+
+**Alternativas:**
+
+- **Hacerlo todo:** varias filas son pasos enteros (otros lenguajes, entrar con Google, la ficha del alumno) y no caben antes de la PEC4.
+- **Borrar las ideas sin más:** se perderían, y la memoria necesita sus líneas futuras con su motivo.
+- **Dejarlas en `PENDIENTES.md` con «trabajo futuro»:** la lista no quedaría nunca vacía y no serviría para ver lo que de verdad falta.
+
+**Consecuencias:**
+
+- `PENDIENTES.md` pasa de 132 filas a 64, y cada una dice qué subpaso la hace.
+- El plan de cada subpaso del 7.4 empieza por sus filas de `PENDIENTES.md`.
