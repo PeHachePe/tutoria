@@ -18,6 +18,8 @@ export interface UserFilters {
   readonly status: UserStatus | 'all';
   /** The students in one situation (5.2g), or null for every account. */
   readonly situation: StudentSituation | null;
+  /** Only who asked for the deletion of their data (7.4e). */
+  readonly deletionRequested: boolean;
 }
 
 /** The active accounts: those the administration usually looks for. */
@@ -26,6 +28,7 @@ export const NO_USER_FILTERS: UserFilters = {
   role: null,
   status: 'active',
   situation: null,
+  deletionRequested: false,
 };
 
 /**
@@ -63,6 +66,7 @@ export function filterUsers(
       (filters.role === null || entry.user.role === filters.role) &&
       (filters.situation === null ||
         studentSituation(entry, currentSchoolYear) === filters.situation) &&
+      (!filters.deletionRequested || entry.deletionRequestedAt !== null) &&
       words.every((word) => searchable(`${entry.user.name} ${entry.user.email}`).includes(word)),
   );
 }

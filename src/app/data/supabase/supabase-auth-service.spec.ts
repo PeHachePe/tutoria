@@ -156,6 +156,47 @@ describe('SupabaseAuthService', () => {
     await expect(service.markPrivacyNoticeSeen()).rejects.toMatchObject({ kind: 'unauthorized' });
   });
 
+  describe('data deletion request (7.4e)', () => {
+    const REQUESTS = '/rest/v1/data_deletion_request';
+    const REQUEST = '/rest/v1/rpc/request_data_deletion';
+    const AT = '2026-12-03T10:00:00+00:00';
+
+    it('reads the request of the signed-in user, as an ISO date', async () => {
+      await signIn();
+      server.on('GET', REQUESTS, { body: { requested_at: AT } });
+
+      await expect(service.dataDeletionRequest()).resolves.toBe('2026-12-03T10:00:00.000Z');
+      const [request] = server.sentTo('GET', REQUESTS);
+      expect(request.params.get('user_id')).toBe('eq.lucia');
+    });
+
+    it('has none without the row', async () => {
+      await signIn();
+      server.on('GET', REQUESTS, { body: [] });
+
+      await expect(service.dataDeletionRequest()).resolves.toBeNull();
+    });
+
+    it('asks for it with the function, which answers its date', async () => {
+      await signIn();
+      server.on('POST', REQUEST, { body: AT });
+
+      await expect(service.requestDataDeletion()).resolves.toBe('2026-12-03T10:00:00.000Z');
+    });
+
+    it('is refused when the function answers nothing: the account is not an active student', async () => {
+      await signIn();
+      server.on('POST', REQUEST, { body: null });
+
+      await expect(service.requestDataDeletion()).rejects.toMatchObject({ kind: 'forbidden' });
+    });
+
+    it('needs a session', async () => {
+      await expect(service.dataDeletionRequest()).rejects.toMatchObject({ kind: 'unauthorized' });
+      await expect(service.requestDataDeletion()).rejects.toMatchObject({ kind: 'unauthorized' });
+    });
+  });
+
   describe('guide state', () => {
     const GUIDE_STATES = '/rest/v1/user_guide_state';
     const STATE = { welcome: 1, done: { 'run-tests': '2026-11-23T10:00:00.000Z' } };

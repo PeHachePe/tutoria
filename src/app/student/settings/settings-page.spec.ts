@@ -6,6 +6,8 @@ import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { of } from 'rxjs';
 
+import { FakeAuthService } from '../../auth/auth-testing';
+import { AuthService } from '../../data/auth-service';
 import { AuthStore } from '../../auth/auth-store';
 import { LanguageService } from '../../core/i18n/language-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
@@ -40,6 +42,7 @@ describe('SettingsPage', () => {
         },
         provideFakeSpeech(fake),
         { provide: AuthStore, useValue: { userId: signal('u1') } },
+        { provide: AuthService, useValue: new FakeAuthService() },
         { provide: LanguageService, useValue: { locale: 'es', setLocale } },
         {
           provide: MASCOT_ACCESSORIES,
@@ -373,11 +376,15 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('leads to the registered data', async () => {
+  it('leads to the registered data, and asks for the deletion of the data from here too', async () => {
     await renderPage();
 
+    const privacy = within(screen.getByRole('region', { name: 'Privacidad' }));
     expect(
-      screen.getByRole('link', { name: /Ver los datos registrados/ }).getAttribute('href'),
+      privacy.getByRole('link', { name: /Ver los datos registrados/ }).getAttribute('href'),
     ).toBe('/alumno/datos');
+    expect(
+      await privacy.findByRole('button', { name: 'Solicitar la baja de mis datos' }),
+    ).toBeTruthy();
   });
 });

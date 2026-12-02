@@ -45,6 +45,7 @@
         <mat-label i18n="@@bank.search">Buscar</mat-label>
         <mat-icon matPrefix aria-hidden="true">search</mat-icon>
         <input
+          #searchInput
           matInput
           type="search"
           placeholder="Título, contenido o función"
@@ -108,24 +109,32 @@
       }
     </div>
 
-    <p
-      class="text-body-medium text-on-surface-variant"
-      aria-live="polite"
-      [appGuideAnchor]="anchors.bankCount"
-    >
-      @if (hasFilters()) {
-        <span i18n="@@bank.count.filtered">{matching().length, plural,
-          =0 {Ningún ejercicio de {{ total() }}}
-          =1 {1 ejercicio de {{ total() }}}
-          other {{{ matching().length }} ejercicios de {{ total() }}}
-        }</span>
-      } @else {
-        <span i18n="@@bank.count">{total(), plural,
-          =1 {1 ejercicio}
-          other {{{ total() }} ejercicios}
-        }</span>
+    <!-- With results, the filters go all at once from here, as in the empty state (7.4e) -->
+    <div class="flex min-h-6 flex-wrap items-center gap-x-3">
+      <p
+        class="text-body-medium text-on-surface-variant"
+        aria-live="polite"
+        [appGuideAnchor]="anchors.bankCount"
+      >
+        @if (hasFilters()) {
+          <span i18n="@@bank.count.filtered">{matching().length, plural,
+            =0 {Ningún ejercicio de {{ total() }}}
+            =1 {1 ejercicio de {{ total() }}}
+            other {{{ matching().length }} ejercicios de {{ total() }}}
+          }</span>
+        } @else {
+          <span i18n="@@bank.count">{total(), plural,
+            =1 {1 ejercicio}
+            other {{{ total() }} ejercicios}
+          }</span>
+        }
+      </p>
+      @if (hasFilters() && matching().length > 0) {
+        <button type="button" class="inline-action" (click)="clearFilters()" i18n="@@bank.clear">
+          Quitar los filtros
+        </button>
       }
-    </p>
+    </div>
 
     @if (matching().length === 0) {
       @if (hasFilters()) {

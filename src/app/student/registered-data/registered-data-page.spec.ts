@@ -2,6 +2,8 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 
+import { FakeAuthService } from '../../auth/auth-testing';
+import { AuthService } from '../../data/auth-service';
 import { AuthStore } from '../../auth/auth-store';
 import type { RecognitionPlace } from '../../core/speech/speech-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
@@ -19,6 +21,7 @@ describe('RegisteredDataPage', () => {
         provideRouter([]),
         provideFakeSpeech(fake),
         { provide: AuthStore, useValue: { userId: signal('u1'), markPrivacyNoticeSeen } },
+        { provide: AuthService, useValue: new FakeAuthService() },
       ],
     });
   }
@@ -41,6 +44,21 @@ describe('RegisteredDataPage', () => {
     const services = screen.getByRole('region', { name: 'Servicios externos' });
     expect(within(services).getAllByRole('listitem')).toHaveLength(2);
     expect(within(services).getByText('El modelo de IA del tutor')).toBeTruthy();
+  });
+
+  it('says the rights of the student, whom to ask, and asks for the deletion (7.4e)', async () => {
+    await renderPage();
+
+    const rights = within(screen.getByRole('region', { name: 'Tus derechos' }));
+    expect(rights.getByText(/El responsable de tus datos es tu centro educativo/)).toBeTruthy();
+    expect(rights.getAllByRole('listitem')).toHaveLength(4);
+    for (const right of ['Acceder a ellos', 'Corregirlos', 'Que se borren', 'Oponerte a su uso']) {
+      expect(rights.getByText(right)).toBeTruthy();
+    }
+    expect(rights.getByText(/Agencia Española de Protección de Datos/)).toBeTruthy();
+    expect(
+      await rights.findByRole('button', { name: 'Solicitar la baja de mis datos' }),
+    ).toBeTruthy();
   });
 
   it('leads to the settings, where the student decides, and to the exercises', async () => {

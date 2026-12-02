@@ -264,6 +264,30 @@ export type Database = {
           },
         ];
       };
+      data_deletion_request: {
+        Row: {
+          requested_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          requested_at?: string;
+          user_id: string;
+        };
+        Update: {
+          requested_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'data_deletion_request_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'app_user';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       enrollment: {
         Row: {
           group_id: string;
@@ -1133,6 +1157,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      open_class_count: { Args: { target_user_id: string }; Returns: number };
       record_run: {
         Args: {
           new_status: Database['public']['Enums']['attempt_status'];
@@ -1176,6 +1201,7 @@ export type Database = {
         Args: { block_ids: string[]; previous_ids: string[]; target_group_id: string };
         Returns: undefined;
       };
+      request_data_deletion: { Args: Record<PropertyKey, never>; Returns: string };
       retry_attempt: {
         Args: { target_assignment_id: string };
         Returns: {

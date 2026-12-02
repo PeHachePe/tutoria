@@ -7,6 +7,7 @@ import { AuthStore } from '../../auth/auth-store';
 import { APP_PATHS } from '../../core/app-paths';
 import type { RecognitionPlace } from '../../core/speech/speech-service';
 import { StudentVoice } from '../settings/student-voice';
+import { DataDeletionRequest } from './data-deletion-request';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
 /** An item of the lists of the page: an icon, what it is and a line of detail. */
@@ -87,14 +88,42 @@ const VOICE_TITLE = $localize`:@@myData.services.voice.title:El reconocimiento d
  * What the app records, what it never records, what for and who sees it (/alumno/datos, ficha 05b,
  * RF-07), as in the prototype (figure 23). Reading it also counts as seeing the first-time notice.
  */
+/**
+ * The rights of the student over their data (7.4e, GDPR arts. 15-21), in the short version: what
+ * each one is and whom to ask. The school is the controller, so it is who attends them.
+ */
+const RIGHTS: readonly DataItem[] = [
+  {
+    icon: 'visibility',
+    title: $localize`:@@myData.rights.access:Acceder a ellos`,
+    detail: $localize`:@@myData.rights.access.detail:Aquí ves qué se registra; si quieres una copia, pídesela a tu centro.`,
+  },
+  {
+    icon: 'edit',
+    title: $localize`:@@myData.rights.rectify:Corregirlos`,
+    detail: $localize`:@@myData.rights.rectify.detail:Si tu nombre o tu correo no son correctos, díselo a tu docente o a tu centro.`,
+  },
+  {
+    icon: 'delete',
+    title: $localize`:@@myData.rights.erase:Que se borren`,
+    detail: $localize`:@@myData.rights.erase.detail:Con «Solicitar la baja de mis datos», la administración de TutorIA da de baja tu cuenta.`,
+  },
+  {
+    icon: 'block',
+    title: $localize`:@@myData.rights.object:Oponerte a su uso`,
+    detail: $localize`:@@myData.rights.object.detail:Escribe al delegado de protección de datos de tu centro.`,
+  },
+];
+
 @Component({
   selector: 'app-registered-data-page',
-  imports: [GuideAnchor, MatAnchor, MatIcon, RouterLink],
+  imports: [DataDeletionRequest, GuideAnchor, MatAnchor, MatIcon, RouterLink],
   templateUrl: './registered-data-page.html',
 })
 export class RegisteredDataPage {
   protected readonly anchors = GUIDE_ANCHORS;
   protected readonly recorded = RECORDED;
+  protected readonly rights = RIGHTS;
   private readonly recognition = inject(StudentVoice).recognition;
   /** The external services that take part, and what each one receives. */
   protected readonly services = computed((): readonly DataItem[] => [

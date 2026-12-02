@@ -66,6 +66,24 @@ export class MockAuthService extends AuthService {
     });
   }
 
+  dataDeletionRequest(): Promise<string | null> {
+    return this.network.request(() => {
+      const { id } = this.db.requireUser();
+      return this.db.tables().dataDeletionRequests[id] ?? null;
+    });
+  }
+
+  /** As `request_data_deletion`: once, and only for an active student. */
+  requestDataDeletion(): Promise<string> {
+    return this.network.request(() => {
+      const { id, role } = this.db.requireUser();
+      if (role !== 'student') throw new DataError('forbidden');
+      const requestedAt = this.db.tables().dataDeletionRequests[id] ?? now();
+      this.db.update('dataDeletionRequests', (requests) => ({ ...requests, [id]: requestedAt }));
+      return requestedAt;
+    });
+  }
+
   guideState(): Promise<GuideState> {
     return this.network.request(() => {
       const { id } = this.db.requireUser();

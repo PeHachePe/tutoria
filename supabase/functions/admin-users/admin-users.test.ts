@@ -44,7 +44,9 @@ class FakeStore implements AdminUsersStore {
     [STUDENT_ID, row(STUDENT_ID, 'Lucia', 'student')],
     [OTHER_STUDENT_ID, row(OTHER_STUDENT_ID, 'Diego', 'student')],
   ]);
-  readonly links = new Map<string, UserLinks>([[TEACHER_ID, { groups: 2, enrollments: 0 }]]);
+  readonly links = new Map<string, UserLinks>([
+    [TEACHER_ID, { groups: 2, enrollments: 0, classes: 0 }],
+  ]);
   readonly emails = new Set(['lucia@tutoria.test']);
   /** Every write, in order, to check what happened and in which order. */
   readonly calls: string[] = [];
@@ -63,7 +65,7 @@ class FakeStore implements AdminUsersStore {
     return Promise.resolve(this.rows.get(userId) ?? null);
   }
   linksOf(userId: string) {
-    return Promise.resolve(this.links.get(userId) ?? { groups: 0, enrollments: 0 });
+    return Promise.resolve(this.links.get(userId) ?? { groups: 0, enrollments: 0, classes: 0 });
   }
   createAccount(account: { email: string; password: string; name: string }) {
     if (this.emails.has(account.email)) return Promise.resolve(EMAIL_EXISTS);
@@ -352,12 +354,15 @@ Deno.test('an account left halfway that cannot be removed is only logged', async
 
 Deno.test('each change the rules forbid is a conflict that names it', async () => {
   const { store, handle } = setup();
-  store.links.set(STUDENT_ID, { groups: 0, enrollments: 1 });
+  store.links.set(STUDENT_ID, { groups: 0, enrollments: 1, classes: 1 });
+  // In a class of this year, in none of its groups (7.4e)
+  store.links.set(OTHER_STUDENT_ID, { groups: 0, enrollments: 0, classes: 1 });
   const cases: [Record<string, unknown>, string][] = [
     [update(ADMIN_ID, { role: 'teacher' }), 'own_role'],
     [update(ADMIN_ID, { status: 'disabled' }), 'own_status'],
     [update(TEACHER_ID, { role: 'student' }), 'has_groups'],
     [update(STUDENT_ID, { role: 'teacher' }), 'has_enrollments'],
+    [update(OTHER_STUDENT_ID, { role: 'teacher' }), 'has_classes'],
   ];
 
   for (const [body, problem] of cases) {

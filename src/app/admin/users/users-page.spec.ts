@@ -210,6 +210,26 @@ describe('UsersPage', () => {
     expect(rows()).toHaveLength(10);
   });
 
+  it('clears the filters with results too, and leaves the focus on the search', async () => {
+    const harness = await renderUsers();
+    expect(screen.queryByRole('button', { name: 'Quitar los filtros' })).toBeNull();
+
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Buscar por nombre o correo' }),
+      'a',
+    );
+    await settle(harness);
+    expect(rows().length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar los filtros' }));
+    await settle(harness);
+
+    expect(TestBed.inject(Router).url).toBe('/admin/usuarios');
+    expect(screen.queryByRole('button', { name: 'Quitar los filtros' })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('searchbox', { name: 'Buscar por nombre o correo' }),
+    );
+  });
+
   it('creates an account with a generated password, in its place, and says so', async () => {
     const harness = await renderUsers();
     const open = vi.spyOn(MatSnackBar.prototype, 'open');
@@ -341,10 +361,24 @@ describe('UsersPage', () => {
     expect(text(dialog)).toContain('Tiene matrícula en 1.º DAW A');
   });
 
-  it('changes the role of someone without groups', async () => {
-    const harness = await renderUsers(LUCIA_URL, (db) =>
+  it('locks the role of a student of an open class, in none of its groups (7.4e)', async () => {
+    await renderUsers(LUCIA_URL, (db) =>
       db.update('enrollments', (rows) => rows.filter((row) => row.userId !== LUCIA.id)),
     );
+
+    await openAction(LUCIA.name, 'Editar');
+    const dialog = await openedDialog();
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Rol' }).getAttribute('aria-disabled'),
+    ).toBe('true');
+    expect(text(dialog)).toContain('Está en la clase 1.º DAW A: quítalo de la clase en Grupos');
+  });
+
+  it('changes the role of someone without groups nor open classes', async () => {
+    const harness = await renderUsers(LUCIA_URL, (db) => {
+      db.update('enrollments', (rows) => rows.filter((row) => row.userId !== LUCIA.id));
+      db.update('classMembers', (rows) => rows.filter((row) => row.userId !== LUCIA.id));
+    });
 
     await openAction(LUCIA.name, 'Editar');
     const dialog = await openedDialog();
@@ -355,6 +389,47 @@ describe('UsersPage', () => {
     await settle(harness);
 
     expect(text(rowOf(LUCIA.name))).toContain('Profesorado');
+  });
+
+  describe('requests to delete the data (7.4e)', () => {
+    const REQUESTED_AT = '2026-12-01T10:00:00.000Z';
+    const askedBy =
+      (...ids: string[]) =>
+      (db: MockDb) =>
+        db.update('dataDeletionRequests', () =>
+          Object.fromEntries(ids.map((id) => [id, REQUESTED_AT])),
+        );
+
+    it('says nothing while nobody asks', async () => {
+      await renderUsers();
+
+      expect(screen.queryByText(/pedido la baja de sus datos/)).toBeNull();
+    });
+
+    it('warns of them, shows who on request and says when each one asked', async () => {
+      const harness = await renderUsers('/admin/usuarios', askedBy(LUCIA.id, DISABLED_STUDENT_ID));
+      // Raúl's account is disabled already: attended to
+      expect(screen.getByText('1 alumno ha pedido la baja de sus datos.')).toBeTruthy();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ver quiénes' }));
+      await settle(harness);
+
+      expect(TestBed.inject(Router).url).toBe('/admin/usuarios?peticion=baja');
+      expect(rows()).toHaveLength(1);
+      expect(text(rowOf(LUCIA.name))).toContain(
+        'Pidió la baja de sus datos el 1 de diciembre de 2026',
+      );
+      expect(screen.queryByRole('button', { name: 'Ver quiénes' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Quitar los filtros' }));
+      await settle(harness);
+      expect(TestBed.inject(Router).url).toBe('/admin/usuarios');
+    });
+
+    it('counts two', async () => {
+      await renderUsers('/admin/usuarios', askedBy(LUCIA.id, DAW_STUDENT_IDS[1]));
+
+      expect(screen.getByText('2 alumnos han pedido la baja de sus datos.')).toBeTruthy();
+    });
   });
 
   it('keeps the dialog open with the error, and reloads the list, when saving fails', async () => {

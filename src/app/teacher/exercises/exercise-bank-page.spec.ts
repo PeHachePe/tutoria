@@ -233,6 +233,21 @@ describe('ExerciseBankPage', () => {
     expect(screen.getByText('41 ejercicios')).toBeTruthy();
   });
 
+  it('clears the filters with results too, and leaves the focus on the search', async () => {
+    const harness = await renderBank('/docente/ejercicios?asignatura=todas');
+    expect(screen.queryByRole('button', { name: 'Quitar los filtros' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Dificultad' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Avanzada' }));
+    await settle(harness);
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar los filtros' }));
+    await settle(harness);
+
+    expect(TestBed.inject(Router).url).toBe('/docente/ejercicios?asignatura=todas');
+    expect(screen.getByText('41 ejercicios')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Buscar' }));
+  });
+
   it('says so when a subject has no exercises yet', async () => {
     const harness = await renderBank();
     service.listBank = () =>

@@ -1,19 +1,32 @@
 import { toUserEntry } from '../../data/admin/user-entry';
 import { USERS } from '../../data/mock/fixtures/users';
-import type { PreviousClass } from '../../data/group-service';
+import type { UserClass } from '../../data/admin-service';
 import { filterUsers, NO_USER_FILTERS, studentSituation, type UserFilters } from './user-filter';
 
 /** The year the tests are in. */
 const THIS_YEAR = '2026/27';
 
 /** Lucía is in a class this year; Hugo left last year's; Samuel repeats and has no class yet. */
-const CLASSES: Readonly<Record<string, readonly PreviousClass[]>> = {
-  'lucia.martin@tutoria.test': [{ name: '1.º DAW A', schoolYear: THIS_YEAR, outcome: null }],
-  'hugo.sanchez@tutoria.test': [{ name: '1.º DAW A', schoolYear: '2025/26', outcome: 'leaves' }],
-  'samuel.okafor@tutoria.test': [{ name: '1.º DAW A', schoolYear: '2025/26', outcome: 'repeats' }],
+const CLASSES: Readonly<Record<string, readonly UserClass[]>> = {
+  'lucia.martin@tutoria.test': [
+    { name: '1.º DAW A', schoolYear: THIS_YEAR, outcome: null, open: true },
+  ],
+  'hugo.sanchez@tutoria.test': [
+    { name: '1.º DAW A', schoolYear: '2025/26', outcome: 'leaves', open: false },
+  ],
+  'samuel.okafor@tutoria.test': [
+    { name: '1.º DAW A', schoolYear: '2025/26', outcome: 'repeats', open: false },
+  ],
 };
 
-const ENTRIES = USERS.map((user) => toUserEntry(user, [], [], CLASSES[user.email]));
+/** Hugo asked for the deletion of his data (7.4e). */
+const DELETION_REQUESTS: Readonly<Record<string, string>> = {
+  'hugo.sanchez@tutoria.test': '2026-12-01T10:00:00.000Z',
+};
+
+const ENTRIES = USERS.map((user) =>
+  toUserEntry(user, [], [], CLASSES[user.email], DELETION_REQUESTS[user.email]),
+);
 
 function emails(filters: Partial<UserFilters>): string[] {
   return filterUsers(ENTRIES, { ...NO_USER_FILTERS, ...filters }, THIS_YEAR).map(({ user }) =>
@@ -30,6 +43,11 @@ describe('filterUsers', () => {
   it('shows the disabled accounts alone, or every account', () => {
     expect(emails({ status: 'disabled' })).toEqual(['raul.medina']);
     expect(emails({ status: 'all' })).toHaveLength(USERS.length);
+  });
+
+  it('shows only who asked for the deletion of their data (7.4e)', () => {
+    expect(emails({ deletionRequested: true })).toEqual(['hugo.sanchez']);
+    expect(emails({ deletionRequested: true, role: 'teacher' })).toEqual([]);
   });
 
   it('searches the name and the email, without accents nor capitals', () => {
@@ -66,7 +84,7 @@ describe('the situation of a student (5.2g)', () => {
       entryOf('lucia.martin@tutoria.test').user,
       [],
       [],
-      [{ name: '2.º DAW A', schoolYear: THIS_YEAR, outcome: 'graduates' }],
+      [{ name: '2.º DAW A', schoolYear: THIS_YEAR, outcome: 'graduates', open: true }],
     );
     expect(studentSituation(entry, THIS_YEAR)).toBe('finished');
   });

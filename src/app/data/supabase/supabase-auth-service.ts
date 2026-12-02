@@ -7,7 +7,7 @@ import type { AppUser } from '../user';
 import type { Json } from './database.types';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { check, toDataError, unwrap } from './supabase-error';
-import { toAppUser } from './supabase-rows';
+import { toAppUser, toIso } from './supabase-rows';
 
 /**
  * Supabase Auth with email and password. The session lives in the client, which renews its token
@@ -66,6 +66,26 @@ export class SupabaseAuthService extends AuthService {
         .single(),
     );
     return toAppUser(row);
+  }
+
+  async dataDeletionRequest(): Promise<string | null> {
+    const userId = await this.requireSessionUserId();
+    const row = unwrap(
+      await this.supabase
+        .from('data_deletion_request')
+        .select('requested_at')
+        .eq('user_id', userId)
+        .maybeSingle(),
+    );
+    return row === null ? null : toIso(row.requested_at);
+  }
+
+  async requestDataDeletion(): Promise<string> {
+    await this.requireSessionUserId();
+    // The function answers null to anybody but an active student
+    const requestedAt = unwrap(await this.supabase.rpc('request_data_deletion'));
+    if (requestedAt === null) throw new DataError('forbidden');
+    return toIso(requestedAt);
   }
 
   async guideState(): Promise<GuideState> {

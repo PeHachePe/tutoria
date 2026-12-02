@@ -30,6 +30,8 @@ export interface MockTables {
   readonly passwords: Readonly<Record<string, string>>;
   /** Table `user_guide_state`: what each user saw and did of the guided help, by user id. */
   readonly guideStates: Readonly<Record<string, GuideState>>;
+  /** Table `data_deletion_request`: when each student asked for it, by user id (7.4e). */
+  readonly dataDeletionRequests: Readonly<Record<string, string>>;
   /** Row `ai_provider` of table `app_setting`. */
   readonly aiProvider: AiProviderSetting;
 }

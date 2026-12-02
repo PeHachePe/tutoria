@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ADMIN_ID, DAW_STUDENT_IDS, DISABLED_STUDENT_ID, MOCK_PASSWORD } from './fixtures/users';
+import {
+  ADMIN_ID,
+  DAW_STUDENT_IDS,
+  DISABLED_STUDENT_ID,
+  MOCK_PASSWORD,
+  TEACHER_ID,
+} from './fixtures/users';
 import { MockAdminService } from './mock-admin-service';
 import { MockAuthService } from './mock-auth-service';
 import { MOCK_DB_STORAGE_KEY, MOCK_SESSION_STORAGE_KEY, MockDb } from './mock-db';
@@ -157,6 +163,37 @@ describe('MockAuthService', () => {
 
   it('needs a session to record the data notice', async () => {
     await expect(service.markPrivacyNoticeSeen()).rejects.toMatchObject({ kind: 'unauthorized' });
+  });
+
+  describe('data deletion request (7.4e)', () => {
+    it('has none until the student asks for it', async () => {
+      db.setSession(DAW_STUDENT_IDS[0]);
+
+      await expect(service.dataDeletionRequest()).resolves.toBeNull();
+    });
+
+    it('records it once, for the signed-in student only', async () => {
+      db.setSession(DAW_STUDENT_IDS[0]);
+      const requestedAt = await service.requestDataDeletion();
+
+      await expect(service.requestDataDeletion()).resolves.toBe(requestedAt);
+      await expect(service.dataDeletionRequest()).resolves.toBe(requestedAt);
+      expect(db.tables().dataDeletionRequests).toEqual({ [DAW_STUDENT_IDS[0]]: requestedAt });
+      db.setSession(DAW_STUDENT_IDS[1]);
+      await expect(service.dataDeletionRequest()).resolves.toBeNull();
+    });
+
+    it('is only for students, as Supabase', async () => {
+      db.setSession(TEACHER_ID);
+
+      await expect(service.requestDataDeletion()).rejects.toMatchObject({ kind: 'forbidden' });
+      expect(db.tables().dataDeletionRequests).toEqual({});
+    });
+
+    it('needs a session', async () => {
+      await expect(service.dataDeletionRequest()).rejects.toMatchObject({ kind: 'unauthorized' });
+      await expect(service.requestDataDeletion()).rejects.toMatchObject({ kind: 'unauthorized' });
+    });
   });
 
   describe('guide state', () => {

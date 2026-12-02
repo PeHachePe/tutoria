@@ -106,6 +106,11 @@ export const ADMIN_PARAMS = {
   status: 'estado',
   /** The students by situation (5.2g): `en-clase`, `sin-clase` or `terminados`. */
   situation: 'situacion',
+  /** `baja`: only who asked for the deletion of their data (7.4e). */
+  request: 'peticion',
   /** The page of the list, from 1. */
   page: 'pagina',
 } as const;
+
+/** The value of `ADMIN_PARAMS.request` that shows who asked for the deletion of their data. */
+export const DELETION_REQUEST_PARAM = 'baja';

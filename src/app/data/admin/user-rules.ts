@@ -29,19 +29,25 @@ export const MAX_DISABLE_BATCH = 100;
  */
 export const MAX_CREATE_BATCH = 25;
 
-export type UserChangeProblem = 'own_role' | 'own_status' | 'has_groups' | 'has_enrollments';
+export type UserChangeProblem =
+  'own_role' | 'own_status' | 'has_groups' | 'has_enrollments' | 'has_classes';
 
-/** What ties a user to the classes: the groups they teach and their enrollments. */
+/**
+ * What ties a user to the classes: the groups they teach, their enrollments and the open classes
+ * they are a student of (of this year or reopened), which take them into their new groups (7.4e).
+ */
 export interface UserLinks {
   readonly groups: number;
   readonly enrollments: number;
+  readonly classes: number;
 }
 
 /**
  * Why the change cannot be made, or null. `role` and `status` are those of the target now. An
  * administrator never takes away their own role nor disables themselves (CU-06, 3b), and the role
- * only changes for someone without groups or enrollments: a teacher would leave groups nobody
- * manages and a student would stay enrolled (D-072).
+ * only changes for someone without groups, enrollments or open classes: a teacher would leave
+ * groups nobody manages, and a student would stay enrolled or in the list of a class (D-072, 7.4e).
+ * A class of a past year does not count: its students are history.
  */
 export function userChangeProblem(
   callerId: string,
@@ -57,6 +63,7 @@ export function userChangeProblem(
   }
   if (changesRole && links.groups > 0) return 'has_groups';
   if (changesRole && links.enrollments > 0) return 'has_enrollments';
+  if (changesRole && links.classes > 0) return 'has_classes';
   return null;
 }
 

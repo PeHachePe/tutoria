@@ -33,7 +33,8 @@ select set_eq(
     'group_deadline_stats', 'group_student_attempts', 'search_students', 'enroll_students', 'copy_blocks', 'create_class',
     'add_class_group', 'duplicate_class', 'managed_classes', 'class_overview', 'class_roster',
     'search_class_students', 'enroll_class_members', 'remove_class_member', 'class_candidates',
-    'match_students', 'school_classes', 'reopen_class', 'set_class_outcomes', 'finished_students'
+    'match_students', 'school_classes', 'reopen_class', 'set_class_outcomes', 'finished_students',
+    'request_data_deletion'
   ],
   'a signed-in user executes the helpers of the policies and the functions of the app, no other'
 );

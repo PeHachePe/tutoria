@@ -7,6 +7,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
+import { DataDeletionRequest } from '../registered-data/data-deletion-request';
 import { map } from 'rxjs';
 
 import { APP_PATHS } from '../../core/app-paths';
@@ -108,6 +109,7 @@ export function sampleReaction(tryIndex: number): Omit<Reaction, 'id'> {
 @Component({
   selector: 'app-settings-page',
   imports: [
+    DataDeletionRequest,
     GuideAnchor,
     MatAnchor,
     MatButton,

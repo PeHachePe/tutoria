@@ -41,7 +41,14 @@ export interface UserEntry {
   /** While there are any, the role does not change (D-072). */
   readonly links: UserLinks;
   /** The classes they were a student of, the latest first, with their evaluation (5.2g). */
-  readonly classes: readonly PreviousClass[];
+  readonly classes: readonly UserClass[];
+  /** When the student asked for the deletion of their data (7.4e), or null. */
+  readonly deletionRequestedAt: string | null;
+}
+
+/** A class of a student, and whether it is still open: of this year or reopened (7.4e). */
+export interface UserClass extends PreviousClass {
+  readonly open: boolean;
 }
 
 /**

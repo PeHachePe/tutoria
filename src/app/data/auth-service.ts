@@ -32,6 +32,18 @@ export abstract class AuthService {
   /** Records that the signed-in user saw the notice on the registered data (RF-07). */
   abstract markPrivacyNoticeSeen(): Promise<AppUser>;
 
+  /**
+   * When the signed-in student asked for the deletion of their data (7.4e), as an ISO date, or null
+   * if they have not.
+   */
+  abstract dataDeletionRequest(): Promise<string | null>;
+
+  /**
+   * Asks for it, as a notice to the administration, and answers when: the first date if it was
+   * asked already. Only for students: `DataError('forbidden')` for anybody else.
+   */
+  abstract requestDataDeletion(): Promise<string>;
+
   /** What the signed-in user saw and did of the guided help (2.12); empty before they save any. */
   abstract guideState(): Promise<GuideState>;
 

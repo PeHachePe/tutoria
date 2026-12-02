@@ -43,14 +43,24 @@ describe('SupabaseAdminService', () => {
             ],
             enrollment: [],
             class_member: [],
+            data_deletion_request: null,
           },
           {
             ...alvaro,
             taught: [],
             enrollment: [{ class_group: { label: null, school_class: { name: '1.º DAW A' } } }],
             class_member: [
-              { outcome: 'promotes', school_class: { name: '1.º DAW A', school_year: '2025/26' } },
+              {
+                outcome: 'promotes',
+                school_class: { name: '1.º DAW A', school_year: '2025/26', reopened: false },
+              },
+              {
+                outcome: null,
+                school_class: { name: '1.º DAW B', school_year: '2025/26', reopened: true },
+              },
             ],
+            // A one-to-one embed: an object, or null without a request (7.4e)
+            data_deletion_request: { requested_at: '2026-12-01T10:00:00+00:00' },
           },
         ],
       });
@@ -60,14 +70,19 @@ describe('SupabaseAdminService', () => {
           toAppUser(alvaro),
           [],
           ['1.º DAW A'],
-          [{ name: '1.º DAW A', schoolYear: '2025/26', outcome: 'promotes' }],
+          [
+            { name: '1.º DAW A', schoolYear: '2025/26', outcome: 'promotes', open: false },
+            // Of a past year but reopened: still open (7.4e)
+            { name: '1.º DAW B', schoolYear: '2025/26', outcome: null, open: true },
+          ],
+          '2026-12-01T10:00:00.000Z',
         ),
         toUserEntry(toAppUser(marta), ['1.º DAW A', '1.º DAW A · Desdoble inglés'], []),
       ]);
       // The groups taught by their own key: through enrollment, app_user reaches class_group too;
       // and the classes of a student with their evaluation (5.2g)
       expect(server.sentTo('GET', USERS)[0].params.get('select')).toBe(
-        '*,taught:class_group!class_group_teacher_id_fkey(label,school_class(name)),enrollment(class_group(label,school_class(name))),class_member(outcome,school_class(name,school_year))',
+        '*,taught:class_group!class_group_teacher_id_fkey(label,school_class(name)),enrollment(class_group(label,school_class(name))),class_member(outcome,school_class(name,school_year,reopened)),data_deletion_request(requested_at)',
       );
     });
 

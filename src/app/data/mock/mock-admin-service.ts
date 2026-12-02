@@ -32,6 +32,7 @@ import type { Subject } from '../subject';
 import { type AppUser, type ClassGroup, FINISHED_OUTCOMES } from '../user';
 import { classOfGroup, findRow, lastClassOf, now } from './mock-access';
 import { groupName } from '../group-name';
+import { isOpenClass } from '../school-year';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
 
@@ -70,9 +71,12 @@ export class MockAdminService extends AdminService {
             tables.classMembers
               .filter((member) => member.userId === user.id)
               .map((member) => {
-                const { name, schoolYear } = findRow(tables.classes, member.classId);
-                return { name, schoolYear, outcome: member.outcome };
+                const schoolClass = findRow(tables.classes, member.classId);
+                const { name, schoolYear } = schoolClass;
+                const open = isOpenClass(schoolClass, new Date());
+                return { name, schoolYear, outcome: member.outcome, open };
               }),
+            tables.dataDeletionRequests[user.id] ?? null,
           );
         });
     });
@@ -255,6 +259,11 @@ export class MockAdminService extends AdminService {
     const links = {
       groups: tables.groups.filter((group) => group.teacherId === userId).length,
       enrollments: tables.enrollments.filter((enrollment) => enrollment.userId === userId).length,
+      classes: tables.classMembers.filter(
+        (member) =>
+          member.userId === userId &&
+          isOpenClass(findRow(tables.classes, member.classId), new Date()),
+      ).length,
     };
     const problem = userChangeProblem(caller.id, target, profile, links);
     if (problem) throw new DataError('invalid', `The change is not allowed: ${problem}`);

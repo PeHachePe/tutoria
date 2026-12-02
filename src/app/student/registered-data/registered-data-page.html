@@ -104,6 +104,44 @@
     </ul>
   </section>
 
+  <!-- «Tus derechos» (7.4e): what to ask the school for, and the request to delete the data -->
+  <section
+    aria-labelledby="my-data-rights"
+    [appGuideAnchor]="anchors.dataRights"
+    class="flex flex-col gap-4 rounded-2xl bg-panel p-4 sm:p-6"
+  >
+    <div class="flex flex-col gap-1">
+      <h2 id="my-data-rights" class="text-title-large" i18n="@@myData.rights">Tus derechos</h2>
+      <p class="text-body-medium text-on-surface-variant" i18n="@@myData.rights.intro">
+        El responsable de tus datos es tu centro educativo. Puedes pedirle:
+      </p>
+    </div>
+    <ul class="grid gap-4 sm:grid-cols-2">
+      @for (right of rights; track right.icon) {
+        <li class="flex gap-3">
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container"
+            aria-hidden="true"
+          >
+            <mat-icon>{{ right.icon }}</mat-icon>
+          </span>
+          <div class="flex flex-col">
+            <span class="text-title-small">{{ right.title }}</span>
+            <span class="text-body-medium text-on-surface-variant">{{ right.detail }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+    <div
+      class="flex flex-col items-start gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p class="text-body-small text-on-surface-variant" i18n="@@myData.rights.complaint">
+        Si no te atienden, puedes reclamar ante la Agencia Española de Protección de Datos.
+      </p>
+      <app-data-deletion-request />
+    </div>
+  </section>
+
   <!-- What the student decides, in a panel like the privacy one of the settings -->
   <section
     aria-labelledby="my-data-choices"

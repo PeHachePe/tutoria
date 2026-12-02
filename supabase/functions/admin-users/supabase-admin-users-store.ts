@@ -34,7 +34,7 @@ export class SupabaseAdminUsersStore implements AdminUsersStore {
   }
 
   async linksOf(userId: string): Promise<UserLinks> {
-    const [groups, enrollments] = await Promise.all([
+    const [groups, enrollments, classes] = await Promise.all([
       this.admin
         .from('class_group')
         .select('id', { count: 'exact', head: true })
@@ -43,10 +43,15 @@ export class SupabaseAdminUsersStore implements AdminUsersStore {
         .from('enrollment')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', userId),
+      this.admin.rpc('open_class_count', { target_user_id: userId }),
     ]);
-    const error = groups.error ?? enrollments.error;
+    const error = groups.error ?? enrollments.error ?? classes.error;
     if (error) throw new Error(`Counting the links of the user failed: ${error.message}`);
-    return { groups: groups.count ?? 0, enrollments: enrollments.count ?? 0 };
+    return {
+      groups: groups.count ?? 0,
+      enrollments: enrollments.count ?? 0,
+      classes: classes.data ?? 0,
+    };
   }
 
   async createAccount(account: { email: string; password: string; name: string }) {

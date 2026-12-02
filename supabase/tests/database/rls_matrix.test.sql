@@ -25,6 +25,7 @@ insert into victim values
   ('class_block', $$group_id = '20000000-0000-4000-8000-000000000001'$$),
   ('class_group', $$id = '20000000-0000-4000-8000-000000000001'$$),
   ('class_member', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
+  ('data_deletion_request', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('enrollment', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('exercise', $$id = '40000000-0000-4000-8000-000000000009'$$),
   ('exercise_assignment', $$group_id = '20000000-0000-4000-8000-000000000001'$$),
@@ -41,6 +42,7 @@ insert into victim values
 
 -- What the seed leaves empty.
 insert into staff_request (user_id, kind) values ('10000000-0000-4000-8000-000000000002', 'check');
+insert into data_deletion_request (user_id) values ('10000000-0000-4000-8000-000000000011');
 insert into student_request (user_id, kind) values ('10000000-0000-4000-8000-000000000011', 'run');
 insert into tutor_pending_query (request_id, user_id, calls)
   values (gen_random_uuid(), '10000000-0000-4000-8000-000000000011', '[]');
@@ -78,6 +80,11 @@ insert into expected values
   ('class_member',         'insert', 'no', 'no',     'no',         'no',         'no'),
   ('class_member',         'update', 'no', 'no',     'no',         'no',         'no'),
   ('class_member',         'delete', 'no', 'no',     'no',         'no',         'no'),
+  -- Only the administration sees who asked for it; it is only written by request_data_deletion() (7.4e)
+  ('data_deletion_request', 'select', 'no', 'no',     'no',         'no',         'all'),
+  ('data_deletion_request', 'insert', 'no', 'no',     'no',         'no',         'no'),
+  ('data_deletion_request', 'update', 'no', 'no',     'no',         'no',         'no'),
+  ('data_deletion_request', 'delete', 'no', 'no',     'no',         'no',         'no'),
   ('enrollment',           'select', 'no', 'no',     'no',         'no',         'all'),
   ('enrollment',           'insert', 'no', 'no',     'no',         'no',         'no'),
   ('enrollment',           'update', 'no', 'no',     'no',         'no',         'no'),

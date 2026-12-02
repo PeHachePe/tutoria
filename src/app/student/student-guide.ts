@@ -560,6 +560,12 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     },
     {
       screen: 'registered-data',
+      anchor: A.dataRights,
+      title: $localize`:@@guide.student.beacon.dataRights.title:Tus derechos`,
+      text: $localize`:@@guide.student.beacon.dataRights.text:Qué puedes pedir sobre tus datos, y la baja con un botón.`,
+    },
+    {
+      screen: 'registered-data',
       anchor: A.dataChoices,
       title: $localize`:@@guide.student.beacon.dataChoices.title:Tú decides`,
       text: $localize`:@@guide.student.beacon.dataChoices.text:Lo que puedes cambiar en tus ajustes.`,

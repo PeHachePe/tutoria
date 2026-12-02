@@ -1,4 +1,4 @@
-import { ADMIN_PARAMS, APP_PATHS, STUDENT_PARAMS } from './app-paths';
+import { ADMIN_PARAMS, APP_PATHS, DELETION_REQUEST_PARAM, STUDENT_PARAMS } from './app-paths';
 
 /** The URLs are part of the product (2.2): bookmarks and shared links depend on them. */
 describe('APP_PATHS', () => {
@@ -30,7 +30,9 @@ describe('APP_PATHS', () => {
       role: 'rol',
       status: 'estado',
       situation: 'situacion',
+      request: 'peticion',
       page: 'pagina',
     });
+    expect(DELETION_REQUEST_PARAM).toBe('baja');
   });
 });

@@ -5,7 +5,7 @@ import type { UserEntry } from '../../data/admin-service';
  * same rules as `userChangeProblem()`, which the server applies anyway.
  */
 export function roleLock(
-  { user, groupNames, links }: UserEntry,
+  { user, groupNames, links, classes }: UserEntry,
   callerId: string | undefined,
 ): string | null {
   if (user.id === callerId) {
@@ -17,6 +17,13 @@ export function roleLock(
   }
   if (links.enrollments > 0) {
     return $localize`:@@users.role.enrolled:Tiene matrícula en ${groups}:groups:: dale de baja de sus grupos antes de cambiarle el rol.`;
+  }
+  if (links.classes > 0) {
+    const open = classes
+      .filter((schoolClass) => schoolClass.open)
+      .map(({ name }) => name)
+      .join(', ');
+    return $localize`:@@users.role.member:Está en la clase ${open}:classes:: quítalo de la clase en Grupos antes de cambiarle el rol.`;
   }
   return null;
 }

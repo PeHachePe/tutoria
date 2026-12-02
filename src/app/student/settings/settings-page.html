@@ -467,11 +467,15 @@
     [appGuideAnchor]="anchors.settingsPrivacy"
     class="flex flex-col items-start gap-3 rounded-2xl bg-panel p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
   >
-    <div class="flex flex-col gap-1">
-      <h2 id="settings-privacy" class="text-title-large" i18n="@@settings.privacy">Privacidad</h2>
-      <p class="text-body-medium text-on-surface-variant" i18n="@@settings.privacy.text">
-        Qué registra TutorIA mientras trabajas, para qué y quién puede verlo.
-      </p>
+    <div class="flex flex-col items-start gap-3">
+      <div class="flex flex-col gap-1">
+        <h2 id="settings-privacy" class="text-title-large" i18n="@@settings.privacy">Privacidad</h2>
+        <p class="text-body-medium text-on-surface-variant" i18n="@@settings.privacy.text">
+          Qué registra TutorIA mientras trabajas, para qué, quién puede verlo y tus derechos.
+        </p>
+      </div>
+      <!-- «Tus derechos» (7.4e): the request to delete the data, also here -->
+      <app-data-deletion-request />
     </div>
     <a matButton="outlined" [routerLink]="dataPath">
       <mat-icon>shield_person</mat-icon>

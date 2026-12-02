@@ -15,12 +15,13 @@ import {
 import type { AiModelCheck, AiProviderSetting } from '../ai-provider-setting';
 import { DataError } from '../data-error';
 import { groupName } from '../group-name';
+import { isOpenClass } from '../school-year';
 import type { Subject } from '../subject';
 import type { AppUser } from '../user';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { check, toFunctionDataError, unwrap } from './supabase-error';
 import type { Json } from './database.types';
-import { type Row, toAppUser, toSubject } from './supabase-rows';
+import { type Row, toAppUser, toIso, toSubject } from './supabase-rows';
 
 /** The Edge Function of the accounts (`supabase/functions/admin-users`). */
 export const ADMIN_USERS_FUNCTION = 'admin-users';
@@ -52,11 +53,11 @@ export class SupabaseAdminService extends AdminService {
       await this.supabase
         .from('app_user')
         .select(
-          '*, taught:class_group!class_group_teacher_id_fkey(label, school_class(name)), enrollment(class_group(label, school_class(name))), class_member(outcome, school_class(name, school_year))',
+          '*, taught:class_group!class_group_teacher_id_fkey(label, school_class(name)), enrollment(class_group(label, school_class(name))), class_member(outcome, school_class(name, school_year, reopened)), data_deletion_request(requested_at)',
         ),
     );
     return rows
-      .map(({ taught, enrollment, class_member, ...user }) =>
+      .map(({ taught, enrollment, class_member, data_deletion_request, ...user }) =>
         toUserEntry(
           toAppUser(user),
           taught.map((group) => groupName(group.school_class.name, group.label)),
@@ -67,7 +68,12 @@ export class SupabaseAdminService extends AdminService {
             name: school_class.name,
             schoolYear: school_class.school_year,
             outcome,
+            open: isOpenClass(
+              { schoolYear: school_class.school_year, reopened: school_class.reopened },
+              new Date(),
+            ),
           })),
+          data_deletion_request ? toIso(data_deletion_request.requested_at) : null,
         ),
       )
       .sort((a, b) => a.user.name.localeCompare(b.user.name, 'es'));

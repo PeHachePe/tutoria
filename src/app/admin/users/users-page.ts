@@ -1,12 +1,15 @@
+import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
+  type ElementRef,
   inject,
   Injector,
   input,
   linkedSignal,
   resource,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -35,7 +38,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth-store';
-import { ADMIN_PARAMS } from '../../core/app-paths';
+import { ADMIN_PARAMS, DELETION_REQUEST_PARAM } from '../../core/app-paths';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import {
   AdminService,
@@ -134,6 +137,7 @@ const COLUMNS = ['name', 'role', 'groups', 'actions'];
 @Component({
   selector: 'app-users-page',
   imports: [
+    DatePipe,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -175,12 +179,14 @@ export class UsersPage {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly injector = inject(Injector);
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   /** The filters, from the query parameters of the URL (withComponentInputBinding). */
   readonly buscar = input<string>();
   readonly rol = input<string>();
   readonly estado = input<string>();
   readonly situacion = input<string>();
+  readonly peticion = input<string>();
   /** The page, from 1. */
   readonly pagina = input<string>();
 
@@ -228,6 +234,7 @@ export class UsersPage {
         (status) => STATUS_PARAMS[status] === this.estado(),
       ) ?? 'active',
     situation: SITUATION_OPTIONS.find(({ param }) => param === this.situacion())?.situation ?? null,
+    deletionRequested: this.peticion() === DELETION_REQUEST_PARAM,
   }));
 
   /** The value of the situation select (5.2g): every account has no parameter. */
@@ -249,7 +256,19 @@ export class UsersPage {
     () =>
       this.filters().search.trim() !== '' ||
       this.filters().role !== null ||
-      this.filters().situation !== null,
+      this.filters().situation !== null ||
+      this.filters().deletionRequested,
+  );
+
+  /**
+   * The active students who asked for the deletion of their data (7.4e), a notice for the
+   * administration: it disables or deletes the account. A disabled one is attended to already.
+   */
+  protected readonly deletionCount = computed(
+    () =>
+      this.entries().filter(
+        ({ user, deletionRequestedAt }) => deletionRequestedAt !== null && user.status === 'active',
+      ).length,
   );
 
   /** The accounts of the status chosen, before searching or choosing a role. */
@@ -308,6 +327,7 @@ export class UsersPage {
       disabled: entry.user.status === 'disabled',
       groups: entry.groupNames.join(', '),
       finished: this.finishedLine(this.finishedById().get(entry.user.id)),
+      deletionRequestedAt: entry.deletionRequestedAt,
       hasClasses: entry.classes.length > 0,
       // An interpolated i18n attribute is not set on a Material button: the label goes in code
       actionsLabel: $localize`:@@users.actions:Acciones de ${entry.user.name}:name:`,
@@ -367,6 +387,10 @@ export class UsersPage {
     });
   }
 
+  /**
+   * The button that cleared them goes with them, so the focus goes to the search, where a new one
+   * starts (7.4e).
+   */
   protected clearFilters(): void {
     void this.router.navigate([], {
       queryParams: {
@@ -374,11 +398,13 @@ export class UsersPage {
         [ADMIN_PARAMS.role]: null,
         [ADMIN_PARAMS.status]: null,
         [ADMIN_PARAMS.situation]: null,
+        [ADMIN_PARAMS.request]: null,
         [ADMIN_PARAMS.page]: null,
       },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    this.searchInput()?.nativeElement.focus();
   }
 
   /** Another order starts again at the first page, like another filter. */
@@ -462,6 +488,17 @@ export class UsersPage {
         $localize`:@@users.passwordChanged:Contraseña cambiada. Entrégasela en persona.`,
       );
     }
+  }
+
+  /** Only who asked for the deletion of their data, active or not (7.4e). */
+  protected showDeletionRequests(): void {
+    void this.router.navigate([], {
+      queryParams: {
+        [ADMIN_PARAMS.request]: DELETION_REQUEST_PARAM,
+        [ADMIN_PARAMS.page]: null,
+      },
+      queryParamsHandling: 'merge',
+    });
   }
 
   /** The dialog of those who finished: all chosen; it says what was done and reloads both lists. */

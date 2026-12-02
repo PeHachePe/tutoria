@@ -50,6 +50,25 @@
     </div>
   }
 
+  @if (deletionCount() > 0 && !filters().deletionRequested) {
+    <!-- «Tus derechos» (7.4e): a notice of the students, which the administration attends -->
+    <div
+      class="flex flex-wrap items-center gap-3 rounded-xl bg-warning-container py-2 pr-2 pl-4 text-on-warning-container"
+      role="status"
+    >
+      <mat-icon aria-hidden="true">person_remove</mat-icon>
+      <p class="mr-auto text-body-medium" i18n="@@users.deletion.notice">
+        {deletionCount(), plural,
+          =1 {1 alumno ha pedido la baja de sus datos.}
+          other {{{ deletionCount() }} alumnos han pedido la baja de sus datos.}
+        }
+      </p>
+      <button matButton type="button" (click)="showDeletionRequests()" i18n="@@users.deletion.show">
+        Ver quiénes
+      </button>
+    </div>
+  }
+
   @if (users.error(); as error) {
     <app-load-error [error]="error" (retry)="users.reload()" />
   } @else if (firstLoad()) {
@@ -73,7 +92,13 @@
       >
         <mat-label i18n="@@users.search">Buscar por nombre o correo</mat-label>
         <mat-icon matPrefix aria-hidden="true">search</mat-icon>
-        <input matInput type="search" [value]="filters().search" (input)="onSearch($event)" />
+        <input
+          #searchInput
+          matInput
+          type="search"
+          [value]="filters().search"
+          (input)="onSearch($event)"
+        />
       </mat-form-field>
       <mat-form-field
         subscriptSizing="dynamic"
@@ -125,24 +150,32 @@
       }
     </div>
 
-    <p
-      class="-mt-3 text-body-medium text-on-surface-variant"
-      aria-live="polite"
-      [appGuideAnchor]="anchors.usersCount"
-    >
-      @if (hasFilters()) {
-        <span i18n="@@users.count.filtered">{matching().length, plural,
-          =0 {Ninguna cuenta de {{ total() }}}
-          =1 {1 cuenta de {{ total() }}}
-          other {{{ matching().length }} cuentas de {{ total() }}}
-        }</span>
-      } @else {
-        <span i18n="@@users.count">{total(), plural,
-          =1 {1 cuenta}
-          other {{{ total() }} cuentas}
-        }</span>
+    <!-- With results, the filters go all at once from here, as in the empty state (7.4e) -->
+    <div class="-mt-3 flex min-h-6 flex-wrap items-center gap-x-3">
+      <p
+        class="text-body-medium text-on-surface-variant"
+        aria-live="polite"
+        [appGuideAnchor]="anchors.usersCount"
+      >
+        @if (hasFilters()) {
+          <span i18n="@@users.count.filtered">{matching().length, plural,
+            =0 {Ninguna cuenta de {{ total() }}}
+            =1 {1 cuenta de {{ total() }}}
+            other {{{ matching().length }} cuentas de {{ total() }}}
+          }</span>
+        } @else {
+          <span i18n="@@users.count">{total(), plural,
+            =1 {1 cuenta}
+            other {{{ total() }} cuentas}
+          }</span>
+        }
+      </p>
+      @if (hasFilters() && matching().length > 0) {
+        <button type="button" class="inline-action" (click)="clearFilters()" i18n="@@users.clear">
+          Quitar los filtros
+        </button>
       }
-    </p>
+    </div>
 
     @if (matching().length === 0) {
       @if (otherStatusCount() > 0) {
@@ -235,6 +268,17 @@
                   <span class="text-body-small wrap-anywhere text-on-surface-variant"
                     >{{ row.emailUser }}<wbr />{{ row.emailDomain }}</span
                   >
+                  @if (row.deletionRequestedAt; as requestedAt) {
+                    <!-- «Tus derechos» (7.4e): disable or delete the account -->
+                    <span class="flex items-center gap-1 text-body-small text-on-warning-container">
+                      <mat-icon class="size-4! text-[1rem]!" aria-hidden="true"
+                        >person_remove</mat-icon
+                      >
+                      <span i18n="@@users.deletion.row"
+                        >Pidió la baja de sus datos el {{ requestedAt | date: 'longDate' }}</span
+                      >
+                    </span>
+                  }
                   @if (row.finished; as finished) {
                     <!-- Left to disable after the final evaluation (5.2g) -->
                     <span class="flex items-center gap-1 text-body-small text-on-warning-container">

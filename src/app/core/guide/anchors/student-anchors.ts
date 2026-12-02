@@ -78,4 +78,5 @@ export const STUDENT_ANCHORS = {
   dataViewers: 'data-viewers',
   dataServices: 'data-services',
   dataChoices: 'data-choices',
+  dataRights: 'data-rights',
 } as const;

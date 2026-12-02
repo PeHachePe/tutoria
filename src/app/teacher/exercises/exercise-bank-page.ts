@@ -133,6 +133,7 @@ export class ExerciseBankPage {
   protected readonly skeletonRows = SKELETON_ROWS;
 
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   /** The part of the bank to bring: by default, the subjects of the user's groups. */
   private readonly scope = computed<BankScope>(() => {
@@ -262,6 +263,10 @@ export class ExerciseBankPage {
   }
 
   /** Keeps the subjects: they choose which part of the bank is here, not how it is filtered. */
+  /**
+   * The button that cleared them goes with them, so the focus goes to the search, where a new one
+   * starts (7.4e).
+   */
   protected clearFilters(): void {
     void this.router.navigate([], {
       queryParams: {
@@ -273,6 +278,7 @@ export class ExerciseBankPage {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    this.searchInput()?.nativeElement.focus();
   }
 
   protected copyQuery(exerciseId: string) {

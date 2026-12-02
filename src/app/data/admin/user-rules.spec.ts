@@ -3,7 +3,7 @@ import { normalizeEmail, type UserLinks, userChangeProblem } from './user-rules'
 const ADMIN = { id: 'admin', role: 'admin', status: 'active' };
 const TEACHER = { id: 'marta', role: 'teacher', status: 'active' };
 const STUDENT = { id: 'lucia', role: 'student', status: 'active' };
-const FREE: UserLinks = { groups: 0, enrollments: 0 };
+const FREE: UserLinks = { groups: 0, enrollments: 0, classes: 0 };
 
 describe('user rules', () => {
   describe('userChangeProblem', () => {
@@ -35,6 +35,12 @@ describe('user rules', () => {
       ).toBe('has_enrollments');
     });
 
+    it('keeps the role of a student of an open class, also in none of its groups (7.4e)', () => {
+      expect(
+        userChangeProblem('admin', STUDENT, { role: 'teacher' }, { ...FREE, classes: 1 }),
+      ).toBe('has_classes');
+    });
+
     it('tells the own role before the groups', () => {
       expect(userChangeProblem('admin', ADMIN, { role: 'teacher' }, { ...FREE, groups: 1 })).toBe(
         'own_role',
@@ -42,7 +48,7 @@ describe('user rules', () => {
     });
 
     it('does not count the same role or status as a change', () => {
-      const links = { groups: 1, enrollments: 1 };
+      const links = { groups: 1, enrollments: 1, classes: 1 };
       expect(userChangeProblem('admin', TEACHER, { role: 'teacher' }, links)).toBe(null);
       expect(userChangeProblem('admin', ADMIN, { status: 'active' }, FREE)).toBe(null);
     });
