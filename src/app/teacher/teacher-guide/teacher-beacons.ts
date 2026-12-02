@@ -31,7 +31,7 @@ const BARS: readonly GuideBeacon[] = [
   {
     anchor: A.themeMenu,
     title: $localize`:@@guide.teacher.beacon.theme.title:Tema`,
-    text: $localize`:@@guide.teacher.beacon.theme.text:Claro, oscuro o el de tu sistema.`,
+    text: $localize`:@@guide.teacher.beacon.theme.text:Claro, oscuro o el de tu sistema, y el color de la aplicación.`,
   },
   {
     anchor: A.languageMenu,

@@ -88,6 +88,25 @@ describe('scriptedTools', () => {
         actions: [{ name: 'updateSettings', arguments: { theme: 'light' } }],
       }),
     );
+    expect(scriptedTools('Pon el color azul', undefined, 'es')).toEqual({
+      text: 'Hecho: he cambiado el color. Si no te convence, puedes deshacerlo.',
+      actions: [{ name: 'updateSettings', arguments: { palette: 'blue' } }],
+    });
+    expect(scriptedTools('Use the terracotta palette', undefined, 'en')).toEqual(
+      expect.objectContaining({
+        actions: [{ name: 'updateSettings', arguments: { palette: 'terracotta' } }],
+      }),
+    );
+    expect(scriptedTools('Posa el color verd', undefined, 'ca')).toEqual(
+      expect.objectContaining({
+        actions: [{ name: 'updateSettings', arguments: { palette: 'green' } }],
+      }),
+    );
+    expect(scriptedTools('Tema violeta', undefined, 'es')).toEqual(
+      expect.objectContaining({
+        actions: [{ name: 'updateSettings', arguments: { palette: 'violet' } }],
+      }),
+    );
     expect(scriptedTools('Ponlo en inglés', undefined, 'es')).toEqual({
       text: 'Para cambiar el idioma, pulsa el botón: la página se volverá a cargar.',
       actions: [{ name: 'updateSettings', arguments: { language: 'en' } }],

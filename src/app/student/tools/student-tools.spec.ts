@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { AuthStore } from '../../auth/auth-store';
 import { LanguageService } from '../../core/i18n/language-service';
-import { ThemeService, type ThemeMode } from '../../core/theme-service';
+import { ThemeService, type ThemeMode, type ThemePalette } from '../../core/theme-service';
 import { type AppTool, runTool } from '../../core/tools/app-tool';
 import type { AssignedExercise, AssignedGroup } from '../../data/exercise';
 import { ExerciseService } from '../../data/exercise-service';
@@ -56,6 +56,7 @@ const ENTRIES = [entry('1', 'Suma', 'submitted'), entry('2', 'Contar los pares',
 describe('studentTools', () => {
   let userId: ReturnType<typeof signal<string | undefined>>;
   let mode: ReturnType<typeof signal<ThemeMode>>;
+  let palette: ReturnType<typeof signal<ThemePalette>>;
   let setLocale: ReturnType<typeof vi.fn>;
   let listAssigned: ReturnType<typeof vi.fn>;
   let tools: AppTool[];
@@ -69,6 +70,7 @@ describe('studentTools', () => {
   beforeEach(() => {
     userId = signal<string | undefined>('u1');
     mode = signal<ThemeMode>('light');
+    palette = signal<ThemePalette>('green');
     setLocale = vi.fn();
     listAssigned = vi.fn(() => Promise.resolve(ENTRIES));
     TestBed.configureTestingModule({
@@ -79,7 +81,12 @@ describe('studentTools', () => {
         { provide: LanguageService, useValue: { locale: 'es', setLocale } },
         {
           provide: ThemeService,
-          useValue: { mode, setMode: (value: ThemeMode) => mode.set(value) },
+          useValue: {
+            mode,
+            setMode: (value: ThemeMode) => mode.set(value),
+            palette,
+            setPalette: (value: ThemePalette) => palette.set(value),
+          },
         },
       ],
     });
@@ -184,6 +191,7 @@ describe('studentTools', () => {
       ok: true,
       result: {
         theme: 'light',
+        palette: 'green',
         language: 'es',
         reactions: 'full',
         animatedEmojis: true,
@@ -200,6 +208,7 @@ describe('studentTools', () => {
     const change = await run('updateSettings', {
       language: 'en',
       theme: 'dark',
+      palette: 'violet',
       reactions: 'full',
       animatedEmojis: false,
       proactive: false,
@@ -212,6 +221,7 @@ describe('studentTools', () => {
       result: {
         changed: {
           theme: 'dark',
+          palette: 'violet',
           animatedEmojis: false,
           proactive: false,
           mascotHeadset: false,
@@ -221,6 +231,7 @@ describe('studentTools', () => {
         },
         previous: {
           theme: 'light',
+          palette: 'green',
           animatedEmojis: true,
           proactive: true,
           mascotHeadset: true,
@@ -231,6 +242,7 @@ describe('studentTools', () => {
       },
     });
     expect(mode()).toBe('dark');
+    expect(palette()).toBe('violet');
     expect(store.reactionEmojis()).toBe(false);
     expect(store.mascotBoneCursor()).toBe(false);
     expect(setLocale).toHaveBeenCalledWith('en');

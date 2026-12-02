@@ -7,6 +7,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      // The saved mode and palette before the app starts, so the page does not flash in other
+      // colours (step 7.3). The same keys and values as src/app/core/theme-service.ts.
+      try {
+        var root = document.documentElement;
+        var mode = localStorage.getItem('tutoria.theme-mode');
+        if (mode === 'light' || mode === 'dark') root.style.colorScheme = mode;
+        var palette = localStorage.getItem('tutoria.theme-palette');
+        if (/^(blue|violet|terracotta)$/.test(palette)) root.setAttribute('data-palette', palette);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <app-root></app-root>

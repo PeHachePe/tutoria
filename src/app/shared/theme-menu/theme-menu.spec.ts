@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { ThemeService } from '../../core/theme-service';
@@ -14,7 +14,10 @@ describe('ThemeMenu', () => {
     return user;
   }
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-palette');
+  });
 
   it('marks the current mode', async () => {
     await renderMenu();
@@ -41,5 +44,23 @@ describe('ThemeMenu', () => {
     expect(screen.getByRole('button', { name: 'Cambiar el tema' }).textContent).toContain(
       'dark_mode',
     );
+  });
+
+  it('groups the modes and the palettes, and changes the palette (7.3)', async () => {
+    const user = await renderMenu();
+
+    expect(screen.getByRole('group', { name: 'Modo' })).toBeTruthy();
+    const palettes = screen.getByRole('group', { name: 'Color' });
+    expect(
+      within(palettes)
+        .getAllByRole('menuitemradio')
+        .map((item) => item.textContent?.replace('check', '').trim()),
+    ).toEqual(['Verde', 'Azul', 'Violeta', 'Teja']);
+    expect(screen.getByRole('menuitemradio', { name: /Verde/ }).ariaChecked).toBe('true');
+
+    await user.click(screen.getByRole('menuitemradio', { name: /Teja/ }));
+
+    expect(TestBed.inject(ThemeService).palette()).toBe('terracotta');
+    expect(document.documentElement.dataset['palette']).toBe('terracotta');
   });
 });

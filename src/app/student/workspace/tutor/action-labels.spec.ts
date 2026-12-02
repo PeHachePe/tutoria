@@ -62,6 +62,12 @@ describe('actionView', () => {
       text: 'Ya lo tenías así',
       undo: false,
     });
+    expect(view(call('updateSettings', { palette: 'terracotta' }), 'done')).toEqual(
+      expect.objectContaining({ text: 'Color teja', undo: true }),
+    );
+    expect(view(call('updateSettings', { theme: 'dark', palette: 'blue' }), 'done')).toEqual(
+      expect.objectContaining({ text: 'He cambiado tus ajustes' }),
+    );
     expect(view(call('updateSettings', { theme: 'system' }), 'done')).toEqual(
       expect.objectContaining({ text: 'Tema del sistema' }),
     );

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { AuthStore } from '../../auth/auth-store';
 import { APP_PATHS, STUDENT_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
-import { ThemeService } from '../../core/theme-service';
+import { type ThemePalette, ThemeService } from '../../core/theme-service';
 import { type AppTool, appTool, ToolError } from '../../core/tools/app-tool';
 import { ExerciseService } from '../../data/exercise-service';
 import { exerciseText, subjectName } from '../../data/localized-text';
@@ -15,6 +15,7 @@ import { findAssigned, progressSummary, searchAssigned } from './assigned-querie
 /** Every setting a tool can read or change (2.5e), by the names of the contract. */
 export interface StudentSettings {
   readonly theme: 'light' | 'dark' | 'system';
+  readonly palette: ThemePalette;
   readonly language: 'es' | 'en' | 'ca';
   readonly reactions: 'full' | 'reduced' | 'off';
   readonly animatedEmojis: boolean;
@@ -92,8 +93,8 @@ export function studentTools(): AppTool[] {
 }
 
 /**
- * Reads and changes the settings of the student by the names of the contract: the colour mode
- * (ThemeService), the language (LanguageService, which reloads the page) and the rest (SettingsStore).
+ * Reads and changes the settings of the student by the names of the contract: the colour mode and
+ * the palette (ThemeService), the language (LanguageService, which reloads the page) and the rest (SettingsStore).
  */
 export function studentSettings() {
   const theme = inject(ThemeService);
@@ -102,6 +103,7 @@ export function studentSettings() {
 
   const read = (): StudentSettings => ({
     theme: theme.mode(),
+    palette: theme.palette(),
     language: language.locale,
     reactions: store.reactions(),
     animatedEmojis: store.reactionEmojis(),
@@ -113,6 +115,7 @@ export function studentSettings() {
 
   const setters: { [Key in keyof StudentSettings]: (value: StudentSettings[Key]) => void } = {
     theme: (mode) => theme.setMode(mode),
+    palette: (palette) => theme.setPalette(palette),
     language: (locale) => language.setLocale(locale),
     reactions: (mode) => store.setReactions(mode),
     animatedEmojis: (on) => store.setReactionEmojis(on),

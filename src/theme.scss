@@ -9,6 +9,7 @@
 @use 'sass:map';
 @use '@angular/material' as mat;
 @use './styles/theme-colors' as brand;
+@use './styles/palettes';
 @use './styles/material/buttons';
 @use './styles/material/dialogs';
 @use './styles/material/fields';
@@ -181,6 +182,10 @@ html {
   @media (prefers-contrast: more) {
     @include brand.high-contrast-overrides(color-scheme);
   }
+
+  // The other colour palettes (7.3) and a sample of each for the selectors.
+  @include palettes.swatches;
+  @include palettes.palettes;
 }
 
 body {

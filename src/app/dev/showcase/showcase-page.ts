@@ -23,7 +23,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { APP_PATHS } from '../../core/app-paths';
-import { ThemeMode, ThemeService } from '../../core/theme-service';
+import { PALETTE_OPTIONS, ThemeMode, ThemeService } from '../../core/theme-service';
 import type { AttemptStatus } from '../../data/attempt';
 import { DataError } from '../../data/data-error';
 import type { Difficulty } from '../../data/exercise';
@@ -147,6 +147,7 @@ export class ShowcasePage {
   /** The root leads to the home of the signed-in role, or to the login. */
   protected readonly homePath = APP_PATHS.root;
   protected readonly theme = inject(ThemeService);
+  protected readonly palettes = PALETTE_OPTIONS;
 
   /** The card of a call in each state (6.1c). */
   protected readonly callSamples: readonly {

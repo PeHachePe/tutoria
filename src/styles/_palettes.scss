@@ -1,0 +1,67 @@
+// Extra colour palettes (step 7.3): each one replaces the colours of Material under
+// `<html data-palette="…">`, which ThemeService sets. Green, the brand palette, is the default of
+// `theme.scss` and needs no attribute. Each palette is generated with
+// `ng generate @angular/material:theme-color --include-high-contrast` from its seed, so its roles
+// keep Material's contrast in light, dark and with `prefers-contrast: more`.
+//
+// Only Material's roles change: the status colours, the charts, the reactions and the mascot keep
+// their own colours, because they carry meaning or are an illustration.
+@use 'sass:map';
+@use '@angular/material' as mat;
+@use './theme-colors' as brand;
+@use './palettes/blue' as blue-palette;
+@use './palettes/violet' as violet-palette;
+@use './palettes/terracotta' as terracotta-palette;
+
+// A sample of each palette for the selectors (`bg-swatch-*`): its primary in each mode, the
+// brand green for the default one, as `theme.scss` overrides it.
+@mixin swatches {
+  --app-swatch-green: light-dark(#03473a, #{map.get(brand.$primary-palette, 80)});
+  --app-swatch-blue: light-dark(
+    #{map.get(blue-palette.$primary-palette, 40)},
+    #{map.get(blue-palette.$primary-palette, 80)}
+  );
+  --app-swatch-violet: light-dark(
+    #{map.get(violet-palette.$primary-palette, 40)},
+    #{map.get(violet-palette.$primary-palette, 80)}
+  );
+  --app-swatch-terracotta: light-dark(
+    #{map.get(terracotta-palette.$primary-palette, 40)},
+    #{map.get(terracotta-palette.$primary-palette, 80)}
+  );
+}
+
+@mixin _palette($primary, $tertiary) {
+  @include mat.theme(
+    (
+      color: (
+        primary: $primary,
+        tertiary: $tertiary,
+        theme-type: color-scheme,
+      ),
+    )
+  );
+}
+
+// Inside `html`: the selector of each palette is more specific than the default one, so it also
+// needs its own high-contrast overrides.
+@mixin palettes {
+  &[data-palette='blue'] {
+    @include _palette(blue-palette.$primary-palette, blue-palette.$tertiary-palette);
+    @media (prefers-contrast: more) {
+      @include blue-palette.high-contrast-overrides(color-scheme);
+    }
+  }
+  &[data-palette='violet'] {
+    @include _palette(violet-palette.$primary-palette, violet-palette.$tertiary-palette);
+    @media (prefers-contrast: more) {
+      @include violet-palette.high-contrast-overrides(color-scheme);
+    }
+  }
+  &[data-palette='terracotta'] {
+    @include _palette(terracotta-palette.$primary-palette, terracotta-palette.$tertiary-palette);
+    @media (prefers-contrast: more) {
+      @include terracotta-palette.high-contrast-overrides(color-scheme);
+    }
+  }
+}

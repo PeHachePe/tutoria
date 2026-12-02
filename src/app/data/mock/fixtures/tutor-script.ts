@@ -36,6 +36,8 @@ export interface ToolsScript {
   readonly openNext: string;
   readonly noMatch: string;
   readonly theme: string;
+  /** The colour palette changed (7.3). */
+  readonly palette: string;
   readonly language: string;
   readonly mark: (line: number) => string;
   readonly markNote: string;
@@ -105,6 +107,7 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       noMatch:
         'No he encontrado ningún ejercicio así entre los tuyos. ¿Lo buscamos con otras palabras?',
       theme: 'Hecho: he cambiado el tema. Si no te convence, puedes deshacerlo.',
+      palette: 'Hecho: he cambiado el color. Si no te convence, puedes deshacerlo.',
       language: 'Para cambiar el idioma, pulsa el botón: la página se volverá a cargar.',
       mark: (line) => `Te he marcado la línea ${line} en el editor: ¿qué hace exactamente?`,
       markNote: 'Revisa esta línea',
@@ -172,6 +175,7 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       openNext: 'Here is the button to go to the next one you have left.',
       noMatch: 'I found no exercise like that among yours. Shall we look for it with other words?',
       theme: 'Done: I changed the theme. If you do not like it, you can undo it.',
+      palette: 'Done: I changed the colour. If you do not like it, you can undo it.',
       language: 'To change the language, press the button: the page will load again.',
       mark: (line) => `I marked line ${line} in the editor: what does it do exactly?`,
       markNote: 'Check this line',
@@ -237,6 +241,7 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       openNext: 'Et deixo el botó per anar al següent que et queda.',
       noMatch: 'No he trobat cap exercici així entre els teus. El busquem amb altres paraules?',
       theme: 'Fet: he canviat el tema. Si no t’agrada, el pots desfer.',
+      palette: 'Fet: he canviat el color. Si no t’agrada, el pots desfer.',
       language: 'Per canviar l’idioma, prem el botó: la pàgina es tornarà a carregar.',
       mark: (line) => `T’he marcat la línia ${line} a l’editor: què fa exactament?`,
       markNote: 'Revisa aquesta línia',

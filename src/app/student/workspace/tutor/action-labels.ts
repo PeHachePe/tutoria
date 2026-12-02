@@ -28,6 +28,14 @@ const THEME_NAMES: Record<string, string> = {
   system: $localize`:@@tutorAction.theme.system:Tema del sistema`,
 };
 
+/** The palette the tutor changed alone (7.3). */
+const PALETTE_NAMES: Record<string, string> = {
+  green: $localize`:@@tutorAction.palette.green:Color verde`,
+  blue: $localize`:@@tutorAction.palette.blue:Color azul`,
+  violet: $localize`:@@tutorAction.palette.violet:Color violeta`,
+  terracotta: $localize`:@@tutorAction.palette.terracotta:Color teja`,
+};
+
 const PLACES: Record<string, { readonly icon: string; readonly text: string }> = {
   catalog: { icon: 'list', text: $localize`:@@tutorAction.navigate.catalog:Ir a los ejercicios` },
   settings: {
@@ -225,10 +233,12 @@ function doneText(call: ToolRequest, result?: unknown): string {
     case 'updateSettings': {
       const changed = (result as { readonly changed?: Record<string, unknown> } | undefined)
         ?.changed;
+      const only = Object.keys(changed ?? args).length === 1;
       const theme = changed?.['theme'] ?? args['theme'];
-      return theme && Object.keys(changed ?? args).length === 1
-        ? THEME_NAMES[String(theme)]
-        : $localize`:@@tutorAction.settings:He cambiado tus ajustes`;
+      const palette = changed?.['palette'] ?? args['palette'];
+      if (only && theme) return THEME_NAMES[String(theme)];
+      if (only && palette) return PALETTE_NAMES[String(palette)];
+      return $localize`:@@tutorAction.settings:He cambiado tus ajustes`;
     }
     case 'openExercise':
       return $localize`:@@tutorAction.opened:Ejercicio abierto`;

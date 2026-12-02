@@ -132,6 +132,17 @@ describe('ShowcasePage', () => {
     expect(await dark.isChecked()).toBe(true);
   });
 
+  it('switches the colour palette from its toggle group (7.3)', async () => {
+    const root = TestBed.inject(DOCUMENT).documentElement;
+    const violet = await loader.getHarness(MatButtonToggleHarness.with({ text: /Violeta/ }));
+
+    await violet.check();
+
+    expect(TestBed.inject(ThemeService).palette()).toBe('violet');
+    expect(root.dataset['palette']).toBe('violet');
+    root.removeAttribute('data-palette');
+  });
+
   it('shows the mascot in each mood and with each accessory', async () => {
     const element = fixture.nativeElement as HTMLElement;
     // Only those of its section: the brand of the bar has another one

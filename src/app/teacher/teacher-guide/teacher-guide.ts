@@ -149,7 +149,7 @@ export function staffBarSteps(): readonly GuideStep[] {
       anchor: A.themeMenu,
       interactive: true,
       title: $localize`:@@guide.teacher.welcome.theme.title:Claro u oscuro`,
-      text: $localize`:@@guide.teacher.welcome.theme.text:El tema: claro, oscuro o el de tu sistema. Pruébalo ahora si quieres.`,
+      text: $localize`:@@guide.teacher.welcome.theme.text:El tema: claro, oscuro o el de tu sistema, y el color. Pruébalo ahora si quieres.`,
     },
     {
       anchor: A.languageMenu,

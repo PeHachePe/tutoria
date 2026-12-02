@@ -44,19 +44,37 @@
         Componentes de Material y piezas propias con los tokens del tema.
       </p>
     </div>
-    <mat-button-toggle-group
-      [value]="theme.mode()"
-      (change)="theme.setMode($event.value)"
-      aria-label="Modo de color"
-      hideSingleSelectionIndicator
-    >
-      @for (mode of modes; track mode.value) {
-        <mat-button-toggle [value]="mode.value">
-          <mat-icon>{{ mode.icon }}</mat-icon>
-          {{ mode.label }}
-        </mat-button-toggle>
-      }
-    </mat-button-toggle-group>
+    <!-- The mode and the palette (7.3), to see every piece in each -->
+    <div class="flex flex-wrap gap-2">
+      <mat-button-toggle-group
+        [value]="theme.mode()"
+        (change)="theme.setMode($event.value)"
+        aria-label="Modo de color"
+        hideSingleSelectionIndicator
+      >
+        @for (mode of modes; track mode.value) {
+          <mat-button-toggle [value]="mode.value">
+            <mat-icon>{{ mode.icon }}</mat-icon>
+            {{ mode.label }}
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <mat-button-toggle-group
+        [value]="theme.palette()"
+        (change)="theme.setPalette($event.value)"
+        aria-label="Paleta"
+        hideSingleSelectionIndicator
+      >
+        @for (option of palettes; track option.palette) {
+          <mat-button-toggle [value]="option.palette">
+            <span class="inline-flex items-center gap-2 align-middle">
+              <span aria-hidden="true" class="size-4 rounded-full" [class]="option.swatch"></span>
+              {{ option.label }}
+            </span>
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
   </div>
 
   <section aria-labelledby="colors-title" class="flex flex-col gap-3">

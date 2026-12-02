@@ -147,6 +147,12 @@ describe('checkToolArguments', () => {
     expect(checkToolArguments(TUTOR_TOOL.updateSettings.inputSchema, { theme: 'pink' }).ok).toBe(
       false,
     );
+    expect(checkToolArguments(TUTOR_TOOL.updateSettings.inputSchema, { palette: 'blue' }).ok).toBe(
+      true,
+    );
+    expect(checkToolArguments(TUTOR_TOOL.updateSettings.inputSchema, { palette: 'pink' }).ok).toBe(
+      false,
+    );
   });
 });
 

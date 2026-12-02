@@ -21,6 +21,8 @@ const PATTERNS = {
   open: /ponme|abre(me)?|otro ejercicio|another exercise|open (an?|another)|posa'?m|obre|un altre/,
   dark: /(modo|tema) oscuro|dark (mode|theme)|(mode|tema) fosc/,
   light: /(modo|tema) claro|light (mode|theme)|(mode|tema) clar/,
+  palette: /\b(color|colour|paleta|palette|tema|theme)\b/,
+  paletteName: /\b(verde|green|verd|azul|blue|blau|violeta|violet|teja|terracotta|teula)\b/,
   english: /en ingles|in english|en angles/,
   mark: /resalta|marca(me)? la|highlight|ressalta/,
   settings: /ajustes|settings|configuracio/,
@@ -28,6 +30,21 @@ const PATTERNS = {
   format: /formatea|ordena(me)? el codigo|indenta|\bformat|tidy|endreca/,
   run: /ejecuta|run the tests|run my code|executa/,
   submit: /entregal|entregar|entrega(me)? el|submit|lliura/,
+};
+
+/** The palette each colour word names, in the three languages (7.3). */
+const PALETTE_WORDS: Record<string, string> = {
+  verde: 'green',
+  green: 'green',
+  verd: 'green',
+  azul: 'blue',
+  blue: 'blue',
+  blau: 'blue',
+  violeta: 'violet',
+  violet: 'violet',
+  teja: 'terracotta',
+  terracotta: 'terracotta',
+  teula: 'terracotta',
 };
 
 /** The code and the attempt, for what only our tutor does in them (2.5f). */
@@ -89,6 +106,13 @@ export function scriptedTools(
   if (PATTERNS.open.test(text)) {
     const topic = TOPIC.exec(text)?.[1];
     return query('searchExercises', { ...(topic ? { text: topic } : {}), status: 'pending' });
+  }
+  const palette = PATTERNS.palette.test(text) && PATTERNS.paletteName.exec(text)?.[1];
+  if (palette) {
+    return {
+      text: say.palette,
+      actions: [{ name: 'updateSettings', arguments: { palette: PALETTE_WORDS[palette] } }],
+    };
   }
   if (PATTERNS.dark.test(text) || PATTERNS.light.test(text)) {
     const theme = PATTERNS.dark.test(text) ? 'dark' : 'light';

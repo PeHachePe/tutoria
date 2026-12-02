@@ -15,23 +15,56 @@
       <h2 id="settings-appearance" class="text-title-large" i18n="@@settings.appearance">
         Apariencia
       </h2>
-      <div class="flex flex-col gap-2" [appGuideAnchor]="anchors.settingsTheme">
-        <h3 id="settings-theme" class="text-title-small" i18n="@@settings.theme">Tema</h3>
-        <div class="max-w-full overflow-x-auto">
-          <mat-button-toggle-group
-            aria-labelledby="settings-theme"
-            [vertical]="narrow()"
-            hideSingleSelectionIndicator
-            [value]="themeMode()"
-            (change)="setTheme($event.value)"
-          >
-            @for (choice of themeChoices; track choice.mode) {
-              <mat-button-toggle [value]="choice.mode">
-                <mat-icon class="me-1 align-middle">{{ choice.icon }}</mat-icon>
-                {{ choice.label }}
-              </mat-button-toggle>
-            }
-          </mat-button-toggle-group>
+      <!-- The theme and the colour, one stop of the guide -->
+      <div class="flex flex-col gap-5" [appGuideAnchor]="anchors.settingsTheme">
+        <div class="flex flex-col gap-2">
+          <h3 id="settings-theme" class="text-title-small" i18n="@@settings.theme">Tema</h3>
+          <div class="max-w-full overflow-x-auto">
+            <mat-button-toggle-group
+              aria-labelledby="settings-theme"
+              [vertical]="narrow()"
+              hideSingleSelectionIndicator
+              [value]="themeMode()"
+              (change)="setTheme($event.value)"
+            >
+              @for (choice of themeChoices; track choice.mode) {
+                <mat-button-toggle [value]="choice.mode">
+                  <mat-icon class="me-1 align-middle">{{ choice.icon }}</mat-icon>
+                  {{ choice.label }}
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <!-- On a phone the four names do not fit: only the samples, and the chosen name here -->
+          <div class="flex items-baseline gap-2">
+            <h3 id="settings-palette" class="text-title-small" i18n="@@settings.palette">Color</h3>
+            <span aria-hidden="true" class="text-body-small text-on-surface-variant sm:hidden">
+              {{ paletteName() }}
+            </span>
+          </div>
+          <div class="max-w-full overflow-x-auto">
+            <mat-button-toggle-group
+              aria-labelledby="settings-palette"
+              hideSingleSelectionIndicator
+              [value]="palette()"
+              (change)="setPalette($event.value)"
+            >
+              @for (option of paletteOptions; track option.palette) {
+                <mat-button-toggle [value]="option.palette">
+                  <span class="inline-flex items-center gap-2 align-middle">
+                    <span
+                      aria-hidden="true"
+                      class="size-4 rounded-full"
+                      [class]="option.swatch"
+                    ></span>
+                    <span class="max-sm:sr-only">{{ option.label }}</span>
+                  </span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          </div>
         </div>
       </div>
       <div class="flex flex-col gap-2" [appGuideAnchor]="anchors.settingsLanguage">

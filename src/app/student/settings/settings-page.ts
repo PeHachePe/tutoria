@@ -15,7 +15,7 @@ import { AppLocale, LANGUAGE_OPTIONS } from '../../core/i18n/locale';
 import { LOCALE_NAMES } from '../../core/i18n/locale-names';
 import type { SpeechRate, SpeechVoice } from '../../core/speech/speech-service';
 import { isNoveltyVoice } from '../../core/speech/voice-quality';
-import { ThemeMode, ThemeService } from '../../core/theme-service';
+import { PALETTE_OPTIONS, ThemeMode, ThemePalette, ThemeService } from '../../core/theme-service';
 import type { Intensity, ReactionKind } from '../../data/tutor';
 import { Mascot } from '../../shared/mascot/mascot';
 import type { Reaction, ReactionMode } from '../../shared/reactions/reaction';
@@ -141,6 +141,11 @@ export class SettingsPage {
 
   protected readonly themeChoices = THEME_CHOICES;
   protected readonly themeMode = this.theme.mode;
+  protected readonly paletteOptions = PALETTE_OPTIONS;
+  protected readonly palette = this.theme.palette;
+  protected readonly paletteName = computed(
+    () => PALETTE_OPTIONS.find((option) => option.palette === this.palette())?.label,
+  );
   protected readonly languageOptions = LANGUAGE_OPTIONS;
   protected readonly locale = this.language.locale;
   protected readonly reactionChoices = REACTION_CHOICES;
@@ -186,6 +191,10 @@ export class SettingsPage {
 
   protected setTheme(mode: ThemeMode): void {
     this.theme.setMode(mode);
+  }
+
+  protected setPalette(palette: ThemePalette): void {
+    this.theme.setPalette(palette);
   }
 
   protected setLocale(locale: AppLocale): void {

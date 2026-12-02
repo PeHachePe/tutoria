@@ -77,12 +77,36 @@ describe('SettingsPage', () => {
 
     expect(group('Tema').classList).not.toContain('mat-button-toggle-vertical');
   });
+
   const option = (groupName: string, name: string) =>
     within(group(groupName)).getByRole('radio', { name: new RegExp(name) });
 
   afterEach(() => {
     localStorage.clear();
     setLocale.mockReset();
+  });
+
+  it('chooses the colour palette, each with its sample and its name (7.3)', async () => {
+    const { user } = await renderPage();
+    const theme = TestBed.inject(ThemeService);
+    const colors = within(group('Color')).getAllByRole('radio');
+
+    expect(colors.map((color) => color.textContent?.trim())).toEqual([
+      'Verde',
+      'Azul',
+      'Violeta',
+      'Teja',
+    ]);
+    expect(colors[0].querySelector('.bg-swatch-green')).toBeTruthy();
+    expect(option('Color', 'Verde').ariaChecked).toBe('true');
+
+    await user.click(option('Color', 'Azul'));
+
+    expect(theme.palette()).toBe('blue');
+    expect(option('Color', 'Azul').ariaChecked).toBe('true');
+    // On a phone only the samples show: the name of the chosen one goes by the heading
+    expect(screen.getByText('Azul', { selector: '[aria-hidden="true"]' })).toBeTruthy();
+    document.documentElement.removeAttribute('data-palette');
   });
 
   it('changes the theme and the language', async () => {

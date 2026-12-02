@@ -134,7 +134,7 @@ const GET_EXERCISE_STATS = {
 const GET_SETTINGS = {
   name: 'getSettings',
   description:
-    "The student's settings: colour theme, language of the interface, tutor reactions, animated emojis, proactive tutor and the mascot's accessories.",
+    "The student's settings: colour theme (light, dark or the system's) and colour palette, language of the interface, tutor reactions, animated emojis, proactive tutor and the mascot's accessories.",
   use: 'query',
   webMcp: true,
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -250,6 +250,7 @@ const UPDATE_SETTINGS = {
     type: 'object',
     properties: {
       theme: { type: 'string', enum: ['light', 'dark', 'system'] },
+      palette: { type: 'string', enum: ['green', 'blue', 'violet', 'terracotta'] },
       language: { type: 'string', enum: ['es', 'en', 'ca'] },
       reactions: { type: 'string', enum: ['full', 'reduced', 'off'] },
       animatedEmojis: { type: 'boolean' },

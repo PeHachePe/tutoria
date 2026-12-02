@@ -133,7 +133,7 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     {
       anchor: A.themeMenu,
       title: $localize`:@@guide.student.beacon.theme.title:Tema`,
-      text: $localize`:@@guide.student.beacon.theme.text:Claro, oscuro o el de tu sistema. Se aplica al momento y se recuerda en este navegador.`,
+      text: $localize`:@@guide.student.beacon.theme.text:Claro, oscuro o el de tu sistema, y el color de la aplicación. Se aplica al momento y se recuerda en este navegador.`,
     },
     {
       anchor: A.languageMenu,
@@ -445,8 +445,8 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     {
       screen: 'settings',
       anchor: A.settingsTheme,
-      title: $localize`:@@guide.student.beacon.settingsTheme.title:El tema`,
-      text: $localize`:@@guide.student.beacon.settingsTheme.text:Claro, oscuro o el de tu sistema; también desde la barra.`,
+      title: $localize`:@@guide.student.beacon.settingsTheme.title:El tema y el color`,
+      text: $localize`:@@guide.student.beacon.settingsTheme.text:Claro, oscuro o el de tu sistema, y el color: verde, azul, violeta o teja. También desde la barra.`,
     },
     {
       screen: 'settings',
@@ -796,7 +796,7 @@ function studentTasks(keys: EditorKeys): readonly GuideTask[] {
           anchor: A.themeMenu,
           interactive: true,
           title: $localize`:@@guide.student.theme.step.title:El tema`,
-          text: $localize`:@@guide.student.theme.step.text:Pulsa aquí y elige claro, oscuro o el de tu sistema. Se aplica al momento. También está en Ajustes.`,
+          text: $localize`:@@guide.student.theme.step.text:Pulsa aquí y elige claro, oscuro o el de tu sistema, y el color. Se aplica al momento. También está en Ajustes.`,
         },
       ],
     },
@@ -1279,7 +1279,7 @@ export function studentGuide(): GuideProfile {
         anchor: A.themeMenu,
         interactive: true,
         title: $localize`:@@guide.student.welcome.theme.title:Claro u oscuro`,
-        text: $localize`:@@guide.student.welcome.theme.text:El tema: claro, oscuro o el de tu sistema. Pruébalo ahora si quieres.`,
+        text: $localize`:@@guide.student.welcome.theme.text:El tema: claro, oscuro o el de tu sistema, y el color. Pruébalo ahora si quieres.`,
       },
       {
         anchor: A.languageMenu,
