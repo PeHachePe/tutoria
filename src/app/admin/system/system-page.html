@@ -361,10 +361,7 @@
         i18n-text="@@system.subjects.empty.text"
       />
     } @else {
-      <ul
-        class="flex max-h-96 flex-col divide-y divide-outline-variant overflow-y-auto"
-        aria-labelledby="subjects-heading"
-      >
+      <ul class="flex flex-col divide-y divide-outline-variant" aria-labelledby="subjects-heading">
         @for (row of subjectRows(); track row.subject.id; let first = $first) {
           <li class="flex items-center gap-3 py-2">
             <div class="flex min-w-0 flex-1 flex-col">
