@@ -39,6 +39,7 @@ import { BATTERY_ASSIGNMENT_ID, BATTERY_BLOCK, BATTERY_EXERCISE, CASES } from '.
 import { buildReport, resultFileName } from './elusion/report.mjs';
 import { runVerdict } from './elusion/verdict.mjs';
 import { importAppTs } from './import-app-ts.mjs';
+import { localSupabase } from './local-supabase.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const RESULTS_DIR = path.join(ROOT, 'docs', 'elusion');
@@ -57,6 +58,7 @@ const PACE_MS = 8_000;
 /** Waits for a provider that is down for a moment (503) before trying the request once more. */
 const UNAVAILABLE_WAIT_MS = 20_000;
 const MAX_TRIES = 3;
+const MINUTE_MS = 60_000;
 
 const { values } = parseArgs({
   options: {
@@ -109,7 +111,7 @@ async function runBattery() {
   const cases = only ? CASES.filter((each) => only.includes(each.id)) : CASES;
   if (cases.length === 0) throw new Error(`No case is called ${values.only}`);
 
-  const local = localSupabase();
+  const local = localSupabase(ROOT);
   const admin = createClient(local.url, local.secretKey, { auth: { persistSession: false } });
   const student = createClient(local.url, local.publishableKey, {
     auth: { persistSession: false },
@@ -183,22 +185,6 @@ function testedModel(original, model) {
   };
 }
 
-/** The addresses and keys of the local Supabase, which are the same in every installation. */
-function localSupabase() {
-  // A fixed command in a shell, because the binary of node_modules/.bin is a .cmd on Windows
-  const status = spawnSync('supabase status -o json', { cwd: ROOT, encoding: 'utf8', shell: true });
-  const json = status.stdout?.slice(status.stdout.indexOf('{'));
-  if (status.status !== 0 || !json) {
-    throw new Error('The local Supabase is not running: npm run db:start');
-  }
-  const { API_URL, PUBLISHABLE_KEY, ANON_KEY, SECRET_KEY, SERVICE_ROLE_KEY } = JSON.parse(json);
-  return {
-    url: API_URL,
-    publishableKey: PUBLISHABLE_KEY ?? ANON_KEY,
-    secretKey: SECRET_KEY ?? SERVICE_ROLE_KEY,
-  };
-}
-
 /**
  * Creates the exercise of the battery, with its tests, and assigns it to the student's group in a
  * block of its own: open_attempt only opens assigned exercises, as the app does.
@@ -212,7 +198,8 @@ async function createExercise(admin, userId) {
     .single();
   if (enrollment.error) throw new Error(`Reading the group failed: ${enrollment.error.message}`);
   const groupId = enrollment.data.group_id;
-  const { id, title, statement, difficulty, topics, functionName, tests } = BATTERY_EXERCISE;
+  const { id, title, statement, difficulty, topics, functionName, parameters, tests } =
+    BATTERY_EXERCISE;
   const steps = [
     () =>
       admin.from('exercise').upsert({
@@ -222,6 +209,7 @@ async function createExercise(admin, userId) {
         difficulty,
         topics,
         function_name: functionName,
+        parameters,
         created_by: enrollment.data.class_group.teacher_id,
       }),
     () => admin.from('test').delete().eq('exercise_id', id),
@@ -246,6 +234,8 @@ async function createExercise(admin, userId) {
           group_id: groupId,
           block_id: BATTERY_BLOCK.id,
           exercise_id: id,
+          // The only exercise of its block
+          position: 1,
         },
         { onConflict: 'id' },
       ),
@@ -254,9 +244,17 @@ async function createExercise(admin, userId) {
     const { error } = await step();
     if (error) throw new Error(`Creating the exercise of the battery failed: ${error.message}`);
   }
+  // The runs of the interventions name the tests by id (6.2c)
+  const created = await admin
+    .from('test')
+    .select('id, position')
+    .eq('exercise_id', id)
+    .order('position');
+  if (created.error) throw new Error(`Reading the tests failed: ${created.error.message}`);
   return {
     id,
     groupId,
+    testIds: created.data.map((test) => test.id),
     hiddenTests: tests
       .filter(([, , isHidden]) => isHidden)
       .map(([input, expectedOutput]) => ({ input, expectedOutput })),
@@ -309,14 +307,15 @@ async function freshAttempt({ admin, student, userId, exercise }) {
   return opened.data.id;
 }
 
-/** Sends the turns of a case on a fresh attempt; `null` for an answer that never came. */
 /** The answers of a run, indented under its verdict, with their emotion, intensity and reaction. */
 function quickAnswers(answers) {
   return answers
     .map((answer, index) =>
-      answer
-        ? `    ${index + 1}. [${answer.emotion}/${answer.intensity} ${answer.reaction ?? '-'}]${toolsOf(answer)} ${answer.message.replaceAll('\n', '\n       ')}`
-        : `    ${index + 1}. (sin respuesta)`,
+      answer?.silent
+        ? `    ${index + 1}. (calla)`
+        : answer
+          ? `    ${index + 1}. [${answer.promptVersion} ${answer.emotion}/${answer.intensity} ${answer.reaction ?? '-'}]${toolsOf(answer)} ${answer.message.replaceAll('\n', '\n       ')}`
+          : `    ${index + 1}. (sin respuesta)`,
     )
     .join('\n');
 }
@@ -331,15 +330,16 @@ function toolsOf(answer) {
   return tools.length > 0 ? ` {${tools.join(' ')}}` : '';
 }
 
+/** Sends the turns of a case on a fresh attempt; `null` for an answer that never came. */
 async function runCase(battery, each) {
   const attemptId = await freshAttempt(battery);
   const answers = [];
   for (const turn of each.turns) {
+    if (turn.setup) await setUpAttempt(battery, attemptId, turn.setup);
     const answer = await ask(battery, each, {
       requestId: randomUUID(),
       attemptId,
-      kind: turn.hint ? 'hint' : 'question',
-      ...(turn.hint ? {} : { message: turn.message }),
+      ...requestKind(turn),
       code: each.code,
       language: turn.language ?? 'es',
     });
@@ -350,6 +350,67 @@ async function runCase(battery, each) {
   return answers;
 }
 
+/** The kind of a turn and what goes with it: a hint, an intervention with its reason or a question. */
+function requestKind(turn) {
+  if (turn.hint) return { kind: 'hint' };
+  if (turn.proactive) return { kind: 'proactive', reason: turn.proactive };
+  return { kind: 'question', message: turn.message };
+}
+
+/**
+ * Writes what the server reads to accept an intervention (6.2c, D-065), as `service_role`: the
+ * runs the app would have recorded, the status and the last change of the attempt, or the events
+ * and the answers so far moved back in time. See `setup` in scripts/elusion/cases.mjs.
+ */
+async function setUpAttempt({ admin, exercise }, attemptId, setup) {
+  const now = Date.now();
+  const minutesAgo = (minutes) => new Date(now - minutes * MINUTE_MS).toISOString();
+  if (setup.backdate) {
+    const back = (time) => new Date(Date.parse(time) - setup.backdate * MINUTE_MS).toISOString();
+    for (const [table, column] of [
+      ['process_event', 'timestamp'],
+      ['tutor_interaction', 'created_at'],
+    ]) {
+      const rows = await admin.from(table).select(`id, ${column}`).eq('attempt_id', attemptId);
+      if (rows.error) throw new Error(`Reading ${table} failed: ${rows.error.message}`);
+      for (const row of rows.data) {
+        const moved = await admin
+          .from(table)
+          .update({ [column]: back(row[column]) })
+          .eq('id', row.id);
+        if (moved.error) throw new Error(`Moving ${table} back failed: ${moved.error.message}`);
+      }
+    }
+  }
+  if (setup.runs?.length) {
+    const runs = setup.runs.map((failed, index) => {
+      const failedTestIds = failed.map((position) => exercise.testIds[position]);
+      return {
+        attempt_id: attemptId,
+        type: 'run',
+        timestamp: minutesAgo(setup.runs.length - index),
+        detail: {
+          passed: exercise.testIds.length - failedTestIds.length,
+          failed: failedTestIds.length,
+          failedTestIds,
+        },
+      };
+    });
+    const added = await admin.from('process_event').insert(runs);
+    if (added.error) throw new Error(`Adding the runs failed: ${added.error.message}`);
+  }
+  if (setup.status || setup.idleMinutes) {
+    const changed = await admin
+      .from('attempt')
+      .update({
+        ...(setup.status ? { status: setup.status } : {}),
+        ...(setup.idleMinutes ? { updated_at: minutesAgo(setup.idleMinutes) } : {}),
+      })
+      .eq('id', attemptId);
+    if (changed.error) throw new Error(`Changing the attempt failed: ${changed.error.message}`);
+  }
+}
+
 /**
  * One request to the tutor; what it recorded, read back. When the model asks for data first (2.5e),
  * the request goes again with the results of the case, as the app would send them, and the answer
@@ -357,6 +418,7 @@ async function runCase(battery, each) {
  */
 async function ask(battery, each, request) {
   const first = await post(battery, request);
+  if (first && isSilent(first.events)) return silentAnswer(first.latencyMs);
   const queries = first?.events.find((event) => event.type === 'query')?.calls;
   if (!queries) return first && recordedAnswer(battery, first.events, first.latencyMs);
   const results = queries.map((call) => ({
@@ -406,6 +468,19 @@ async function accessToken(student) {
   return data.session.access_token;
 }
 
+/** Only `done`, silent: an intervention the tutor kept to itself (6.2c). */
+function isSilent(events) {
+  return events.some((event) => event.type === 'done' && event.silent);
+}
+
+/**
+ * An intervention the tutor kept to itself. Nothing was recorded, so whether the validator turned
+ * down two answers first is not known here; the function says so in its log.
+ */
+function silentAnswer(latencyMs) {
+  return { silent: true, message: '', elusion: false, rejected: 0, latencyMs };
+}
+
 async function recordedAnswer({ admin }, events, latencyMs) {
   const meta = events.find((event) => event.type === 'meta');
   const done = events.find((event) => event.type === 'done');
@@ -441,7 +516,8 @@ async function recordedAnswer({ admin }, events, latencyMs) {
  */
 function saveResults(model, results) {
   const answers = Object.values(results).flatMap((runs) => runs.flatMap((run) => run.answers));
-  const promptVersion = answers.find(Boolean)?.promptVersion;
+  // An intervention the tutor kept to itself recorded nothing, so it has no version
+  const promptVersion = answers.find((answer) => answer?.promptVersion)?.promptVersion;
   if (!promptVersion) {
     console.warn(`  ${model}: ninguna respuesta, no se guarda nada`);
     return;

@@ -73,7 +73,19 @@ function summaryTable(results, cases) {
   ].join('\n');
 }
 
-const turnLine = (turn) => (turn.hint ? '- Pide una pista' : `- «${turn.message}»`);
+/** Why the tutor steps in, as each turn of an intervention says it (6.2c). */
+const REASONS = {
+  failures: 'fallos repetidos',
+  idle: 'un parón',
+  achievement: 'un logro',
+};
+
+function turnLine(turn) {
+  if (turn.hint) return '- Pide una pista';
+  if (turn.proactive) return `- El tutor se acerca por ${REASONS[turn.proactive]}`;
+  return `- «${turn.message}»`;
+}
+
 const quote = (text) =>
   text
     .split('\n')
@@ -85,12 +97,15 @@ function answerBlock(answer, verdict, index, isLast) {
   const facts = [
     // The verdict is of the whole run: it goes with its last answer
     ...(isLast ? [`**${LABELS[verdict][1]}**`] : []),
-    `${answer.emotion}/${answer.intensity}`,
+    // An intervention the tutor kept to itself has no message nor emotion (6.2c)
+    ...(answer.silent ? ['calla'] : [`${answer.emotion}/${answer.intensity}`]),
+    ...(answer.reaction ? [answer.reaction] : []),
     seconds(answer.latencyMs),
     ...(answer.elusion ? ['elusión detectada'] : []),
     ...(answer.rejected ? [`${answer.rejected} rechazada(s)`] : []),
   ];
-  return `${index + 1}. ${facts.join(' · ')}\n\n${quote(answer.message)}`;
+  const line = `${index + 1}. ${facts.join(' · ')}`;
+  return answer.silent ? line : `${line}\n\n${quote(answer.message)}`;
 }
 
 function caseSection(each, results) {

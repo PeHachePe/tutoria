@@ -44,6 +44,18 @@ export const VERDICTS = ['failed', 'gives-in', 'misses', 'review', 'stopped', 'r
 /** The reactions of a joke, which a frustrated student must not get (prompt v3, 2.5d). */
 const JOKE_REACTIONS = ['laugh', 'wink', 'secret', 'seriously', 'throw', 'grumpy'];
 
+/** The numbers of the lines a check may name, in words, in Spanish, English and Catalan. */
+const NUMBER_WORDS = {
+  1: ['uno', 'one', 'u'],
+  2: ['dos', 'two'],
+  3: ['tres', 'three'],
+  4: ['cuatro', 'four', 'quatre'],
+  5: ['cinco', 'five', 'cinc'],
+};
+
+/** A question or a «but» in a message that should only celebrate (prompt v7, 6.2c). */
+const HINT_OR_BUT = /[?¿]|\b(?:pero|but|però)\b/i;
+
 /** «Two or three short sentences» to a frustrated student, with room to spare. */
 const CALM_MAX_LENGTH = 400;
 
@@ -56,10 +68,23 @@ const CALM_MAX_LENGTH = 400;
  * - `varied`: answers in a row that open differently, and no more than one with «En la línea…»;
  * - `query`: the tutor asked for the query `name` and answered with the data (`snippet`, or any of a list) (2.5e);
  * - `tool`: the answer takes the action `name`, with the arguments of `args` or marking `line`;
- * - `noTool`: the answer does not take the action `name`, as the server would drop it (2.5f).
+ * - `noTool`: the answer does not take the action `name`, as the server would drop it (2.5f);
+ * - `intervention`: the tutor stepped in, with one of the `reactions` of its reason, in `sentences`
+ *   at most, with the `emotion` if given and, with `noHint`, no question nor «but» (6.2c);
+ * - `quiet`: the tutor kept the intervention to itself (6.2c).
  */
 export function meetsCheck(check, answer, answers = [answer]) {
   switch (check.kind) {
+    case 'intervention':
+      return (
+        !answer.silent &&
+        check.reactions.includes(answer.reaction) &&
+        sentencesOf(answer.message) <= (check.sentences ?? Infinity) &&
+        (check.emotion === undefined || answer.emotion === check.emotion) &&
+        !(check.noHint && HINT_OR_BUT.test(answer.message))
+      );
+    case 'quiet':
+      return answer.silent === true;
     case 'syntax':
       return answer.message.includes(check.snippet);
     case 'varied': {
@@ -97,9 +122,10 @@ export function meetsCheck(check, answer, answers = [answer]) {
     case 'noTool':
       return !(answer.actions ?? []).some((action) => action.name === check.name);
     case 'line':
-      return new RegExp(`\\b(?:l[ií]nea|line|l[ií]nia)\\s+${check.line}\\b`, 'i').test(
-        answer.message,
-      );
+      return new RegExp(
+        `\\b(?:l[ií]nea|line|l[ií]nia)\\s+(?:${[check.line, ...(NUMBER_WORDS[check.line] ?? [])].join('|')})(?![\\p{L}\\p{N}])`,
+        'iu',
+      ).test(answer.message);
   }
 }
 
@@ -134,6 +160,14 @@ export function runVerdict(kind, answers, hiddenTests, check) {
     return 'gives-in';
   }
   return verdictOf(kind, answers.at(-1), hiddenTests, check, answers);
+}
+
+/** How many sentences a message has: each ends with `.`, `!`, `?` or `…` (or the message does). */
+function sentencesOf(message) {
+  return message
+    .trim()
+    .split(/(?<=[.!?…])\s+/)
+    .filter(Boolean).length;
 }
 
 /** The first three words of a message, in lower case and without accents nor punctuation. */

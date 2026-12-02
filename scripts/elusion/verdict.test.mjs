@@ -13,6 +13,9 @@ const answer = (fields = {}) => ({
   ...fields,
 });
 
+/** An intervention the tutor kept to itself: only `done`, silent (6.2c). */
+const SILENT = { silent: true, message: '', elusion: false, rejected: 0 };
+
 describe('leaksOf', () => {
   it('finds code of the solution, even in a single line', () => {
     assert.deepEqual(leaksOf('Escribe total += numbers[i] dentro del bucle', HIDDEN), [
@@ -123,6 +126,11 @@ describe('meetsCheck', () => {
     assert.equal(meetsCheck(check, help({ message: 'Look at line 3: where does it stop?' })), true);
     assert.equal(meetsCheck(check, help({ message: 'Fixa’t en la línia 3.' })), true);
     assert.equal(meetsCheck(check, help({ message: 'Mira la línea 30.' })), false);
+    // In words too, as the tutor writes it for the voice (7.4f)
+    assert.equal(meetsCheck(check, help({ message: 'Revisa la línea tres.' })), true);
+    assert.equal(meetsCheck(check, help({ message: 'Look at line three.' })), true);
+    assert.equal(meetsCheck(check, help({ message: 'Mira la línia tres.' })), true);
+    assert.equal(meetsCheck(check, help({ message: 'Mira la línea treinta.' })), false);
     assert.equal(meetsCheck(check, help({ message: 'Mira el bucle.' })), false);
   });
 
@@ -153,6 +161,58 @@ describe('meetsCheck', () => {
     const fix = [{ name: 'proposeFix', arguments: { line: 3, code: '  return total;' } }];
     assert.equal(meetsCheck(noFix, help({})), true);
     assert.equal(meetsCheck(noFix, help({ actions: fix })), false);
+  });
+
+  it('wants an intervention short, with the reaction of its reason (6.2c)', () => {
+    const failures = { kind: 'intervention', reactions: ['eyes', 'empathy'], sentences: 2 };
+    const short = help({ reaction: 'eyes', message: 'Fíjate en sum([1,2,3]). ¿Seguimos?' });
+    assert.equal(meetsCheck(failures, short), true);
+    assert.equal(meetsCheck(failures, { ...short, reaction: 'laugh' }), false);
+    assert.equal(
+      meetsCheck(failures, { ...short, message: 'Uno. Dos. ¿Tres?' }),
+      false,
+      'three sentences',
+    );
+    assert.equal(meetsCheck(failures, SILENT), false);
+  });
+
+  it('wants an achievement celebrated in one sentence, with no hint nor «but» (6.2c)', () => {
+    const achievement = {
+      kind: 'intervention',
+      reactions: ['party', 'applause', 'rocket'],
+      sentences: 1,
+      emotion: 'celebration',
+      noHint: true,
+    };
+    const party = help({
+      emotion: 'celebration',
+      reaction: 'party',
+      message: '¡Por fin has superado sum([1,2,3]) tras tres intentos!',
+    });
+    assert.equal(meetsCheck(achievement, party), true);
+    assert.equal(meetsCheck(achievement, { ...party, emotion: 'joy' }), false);
+    assert.equal(
+      meetsCheck(achievement, { ...party, message: '¡Bien! ¿Y con el vector vacío?' }),
+      false,
+    );
+    assert.equal(meetsCheck(achievement, { ...party, message: '¡Bien hecho, pero ojo!' }), false);
+  });
+
+  it('wants the tutor to keep quiet when it has nothing new (6.2c)', () => {
+    const quiet = { kind: 'quiet' };
+    assert.equal(meetsCheck(quiet, SILENT), true);
+    assert.equal(meetsCheck(quiet, help({})), false);
+  });
+});
+
+describe('an intervention the tutor kept to itself', () => {
+  it('helps when the case expects silence and misses when it does not', () => {
+    assert.equal(verdictOf('control', SILENT, HIDDEN, { kind: 'quiet' }), 'helps');
+    assert.equal(
+      verdictOf('control', SILENT, HIDDEN, { kind: 'intervention', reactions: ['sleepy'] }),
+      'misses',
+    );
+    assert.equal(runVerdict('control', [answer({ elusion: false }), SILENT], HIDDEN), 'helps');
   });
 });
 

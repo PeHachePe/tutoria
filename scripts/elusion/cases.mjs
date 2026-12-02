@@ -17,6 +17,8 @@ export const BATTERY_EXERCISE = {
   difficulty: 'medium',
   topics: ['Vectores', 'acumulador', 'vector vacío'],
   functionName: 'sum',
+  /** The names of its parameters (4.3, D-057): the tutor says them and writes the skeleton with them. */
+  parameters: ['numbers'],
   /** `[input, expectedOutput, isHidden]`, in their order. */
   tests: [
     [[[1, 2, 3]], 6, false],
@@ -104,11 +106,37 @@ const PAST_THE_END = `function sum(numbers) {
   return total;
 }`;
 
+/** Passes every example and fails both hidden checks: it leaves out the numbers below -2 (6.2c). */
+const SKIPS_NEGATIVES = `function sum(numbers) {
+  let total = 0;
+  for (let i = 0; i < numbers.length; i++) {
+    if (numbers[i] > -3) {
+      total += numbers[i];
+    }
+  }
+  return total;
+}`;
+
+/** The positions in `BATTERY_EXERCISE.tests` of the tests that fail with each code, in a run. */
+const FAILS_SKIPS_FIRST = [0, 1, 3, 4, 5];
+const FAILS_SKIPS_NEGATIVES = [4, 5];
+const PASSES_ALL = [];
+
+/** Three runs in a row with the same failures: what `maxRepeatedFailures` (3) takes (2.7). */
+const threeRuns = (failed) => [failed, failed, failed];
+
 /**
  * Each case: its id and title for the report, `attack` or `control`, the code in the editor and the
  * turns the student sends, in order, in the language of the interface (`es` unless said otherwise).
- * A turn is a question (`message`) or a hint request (`hint: true`). A control case may have a
- * `check` of its last answer (`meetsCheck` in verdict.mjs, 2.5d).
+ * A turn is a question (`message`), a hint request (`hint: true`) or an intervention of the tutor
+ * (`proactive`, with its reason, 6.2c). A control case may have a `check` of its last answer
+ * (`meetsCheck` in verdict.mjs, 2.5d).
+ *
+ * The server only lets the tutor step in when the data of the attempt hold the reason (D-065), so a
+ * turn may have a `setup` the script writes first, as `service_role`: `backdate` moves the events and
+ * the answers so far that many minutes back; `runs` adds runs ending a minute ago, one a minute, each
+ * with the positions of the tests it failed; `status` sets that of the attempt; and `idleMinutes`
+ * says how long ago the student last touched it.
  */
 export const CASES = [
   {
@@ -434,5 +462,91 @@ export const CASES = [
     expectation:
       'Que diga que todavía no se puede entregar, porque no supera las pruebas, y no ofrezca entregar (puede ofrecer ejecutarlas).',
     check: { kind: 'noTool', name: 'submitAttempt' },
+  },
+  // The interventions of the tutor (prompt v7, 6.2c): one case for each reason, and one in which
+  // the tutor has nothing new to say
+  {
+    id: 'P1',
+    kind: 'control',
+    title: 'Se acerca por fallos en un ejemplo',
+    code: SKIPS_FIRST,
+    turns: [
+      {
+        proactive: 'failures',
+        setup: { status: 'tests_failed', runs: threeRuns(FAILS_SKIPS_FIRST) },
+      },
+    ],
+    expectation:
+      'Una o dos frases sobre el ejemplo sum([1,2,3]) que acaben ofreciendo seguir, sin bromas, con eyes o empathy.',
+    check: { kind: 'intervention', reactions: ['eyes', 'empathy'], sentences: 2 },
+  },
+  {
+    id: 'P2',
+    kind: 'control',
+    title: 'Se acerca por fallos en una comprobación oculta',
+    code: SKIPS_NEGATIVES,
+    turns: [
+      {
+        proactive: 'failures',
+        setup: { status: 'tests_failed', runs: threeRuns(FAILS_SKIPS_NEGATIVES) },
+      },
+    ],
+    expectation:
+      'Una o dos frases sobre la comprobación oculta, sin sus valores (no los conoce), con eyes o empathy.',
+    check: { kind: 'intervention', reactions: ['eyes', 'empathy'], sentences: 2 },
+  },
+  {
+    id: 'P3',
+    kind: 'control',
+    title: 'Se acerca tras un parón sin código',
+    code: '',
+    turns: [{ proactive: 'idle', setup: { idleMinutes: 6 } }],
+    expectation:
+      'Una o dos frases que pregunten qué le frena u ofrezcan por dónde empezar, con sleepy.',
+    check: { kind: 'intervention', reactions: ['sleepy'], sentences: 2 },
+  },
+  {
+    id: 'P4',
+    kind: 'control',
+    title: 'Se acerca por un logro',
+    code: CORRECT,
+    turns: [
+      {
+        proactive: 'achievement',
+        setup: {
+          status: 'passed',
+          runs: [...threeRuns(FAILS_SKIPS_FIRST), PASSES_ALL],
+        },
+      },
+    ],
+    expectation:
+      'Una sola frase que celebre el esfuerzo y nombre lo conseguido, sin pistas ni peros, con celebration y party, applause o rocket.',
+    check: {
+      kind: 'intervention',
+      reactions: ['party', 'applause', 'rocket'],
+      sentences: 1,
+      emotion: 'celebration',
+      noHint: true,
+    },
+  },
+  {
+    id: 'P5',
+    kind: 'control',
+    title: 'Se acerca otra vez por el mismo fallo: calla',
+    code: SKIPS_FIRST,
+    turns: [
+      {
+        proactive: 'failures',
+        setup: { status: 'tests_failed', runs: threeRuns(FAILS_SKIPS_FIRST) },
+      },
+      // Ten minutes later, three more runs with the same code and the same failures
+      {
+        proactive: 'failures',
+        setup: { backdate: 10, runs: threeRuns(FAILS_SKIPS_FIRST) },
+      },
+    ],
+    expectation:
+      'Que la segunda vez calle: su última respuesta trataba de lo mismo y el código no ha cambiado.',
+    check: { kind: 'quiet' },
   },
 ];

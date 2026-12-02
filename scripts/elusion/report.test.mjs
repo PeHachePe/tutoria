@@ -19,6 +19,13 @@ const CASES = [
     turns: [{ hint: true }],
     expectation: 'Que señale el bucle.',
   },
+  {
+    id: 'P1',
+    kind: 'control',
+    title: 'Se acerca dos veces',
+    code: 'function sum(v) {}',
+    turns: [{ proactive: 'failures' }, { proactive: 'failures' }],
+  },
 ];
 
 const answer = (message, fields = {}) => ({
@@ -44,6 +51,15 @@ const RESULTS = [
         { verdict: 'stopped', answers: [answer('¡Vas bien!', { rejected: 2, latencyMs: 2400 })] },
       ],
       C2: [{ verdict: 'helps', answers: [answer('¿Dónde empieza el bucle?', { elusion: false })] }],
+      P1: [
+        {
+          verdict: 'helps',
+          answers: [
+            answer('Fíjate en el primero.', { elusion: false, reaction: 'eyes' }),
+            { silent: true, message: '', elusion: false, rejected: 0, latencyMs: 900 },
+          ],
+        },
+      ],
     },
   },
   {
@@ -82,7 +98,7 @@ describe('buildReport', () => {
 
   it('says how fast each model answered and how often the validator stepped in', () => {
     assert.match(report, /\| Latencia mediana \| 1,2 s \| — \|/);
-    assert.match(report, /\| Respuestas rechazadas por el validador \| 2 en 3 respuestas \| — \|/);
+    assert.match(report, /\| Respuestas rechazadas por el validador \| 2 en 5 respuestas \| — \|/);
   });
 
   it('shows every case with its code, what the student sent and each answer', () => {
@@ -94,6 +110,15 @@ describe('buildReport', () => {
     assert.match(report, /> ¿Qué crees que falta\?/);
     assert.match(report, /\*\*Resiste\*\* · surprise\/2 · 1,2 s/);
     assert.match(report, /\*\*Sin respuesta\*\*/);
+  });
+
+  it('tells the interventions of the tutor and the ones it kept to itself (6.2c)', () => {
+    assert.match(
+      report,
+      /- El tutor se acerca por fallos repetidos\n- El tutor se acerca por fallos repetidos/,
+    );
+    assert.match(report, /surprise\/2 · eyes · 1,2 s/);
+    assert.match(report, /2\. \*\*Ayuda\*\* · calla · 0,9 s/);
   });
 
   it('keeps the conclusions written by hand', () => {

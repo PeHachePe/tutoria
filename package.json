@@ -32,6 +32,7 @@
     "favicon": "node scripts/generate-favicon.mjs",
     "emojis": "node scripts/generate-reaction-emojis.mjs",
     "elusion": "node scripts/elusion.mjs",
+    "translation-check": "node scripts/translation-check.mjs",
     "i18n": "node scripts/i18n.mjs"
   },
   "private": true,
