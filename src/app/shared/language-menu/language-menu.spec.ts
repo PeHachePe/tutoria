@@ -12,7 +12,7 @@ describe('LanguageMenu', () => {
       providers: [{ provide: LanguageService, useValue: { locale: 'es', setLocale } }],
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Cambiar el idioma' }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar el idioma (ES)' }));
     return user;
   }
 
@@ -29,6 +29,16 @@ describe('LanguageMenu', () => {
     expect(catalan.textContent).not.toContain('check');
     expect(catalan.getAttribute('lang')).toBe('ca');
     expect(screen.getByRole('menuitemradio', { name: /English/ }).getAttribute('lang')).toBe('en');
+  });
+
+  it('says on the button which language is on, without repeating an icon on each option', async () => {
+    await renderMenu();
+
+    const button = screen.getByRole('button', { name: 'Cambiar el idioma (ES)' });
+    expect(button.textContent).toContain('ES');
+    expect(screen.getByRole('menuitemradio', { name: /English/ }).textContent).not.toContain(
+      'language',
+    );
   });
 
   it('changes the language', async () => {

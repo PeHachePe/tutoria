@@ -105,7 +105,7 @@ describe('StaffLayout', () => {
     expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Menú de usuario' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cambiar el tema' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cambiar el idioma' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cambiar el idioma (ES)' })).toBeTruthy();
   });
 
   it('keeps the menu open beside the content on wide screens, with its names', async () => {

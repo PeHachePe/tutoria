@@ -9,7 +9,7 @@
     "difficulty.extension": "Ampliació",
     "difficulty.initial": "Inicial",
     "difficulty.medium": "Mitjana",
-    "language.button": "Canvia l'idioma",
+    "language.button": "Canvia l'idioma ({$code})",
     "language.group": "Idioma",
     "login.demoAccounts": "Comptes de demostració",
     "login.email": "Correu",

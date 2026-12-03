@@ -11,6 +11,27 @@
   );
 }
 
+// The language button (7.4e) is a text button, to show the code of the language: it takes the
+// colour of the icon buttons beside it, the bar's text in the app bar and on-surface-variant in
+// the login, instead of the primary of a text button. Its width and the size of its icon are
+// Tailwind classes in the template.
+.language-button {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-icon-button-icon-color, var(--mat-sys-on-surface-variant)),
+      text-state-layer-color: var(--mat-icon-button-icon-color, var(--mat-sys-on-surface-variant)),
+      text-ripple-color: color-mix(
+          in srgb,
+          var(--mat-icon-button-icon-color, var(--mat-sys-on-surface-variant)) 12%,
+          transparent
+        ),
+      text-horizontal-padding: 0.5rem,
+      text-with-icon-horizontal-padding: 0.75rem,
+      text-icon-spacing: 0.25rem,
+    )
+  );
+}
+
 // On a phone the app bar keeps half of Material's side room, so the student's bar fits in 320 px
 // with its four buttons (WCAG 1.4.10, step 7.1a1). The breakpoint is Tailwind's `sm`, as the gap;
 // two classes, as Material's own rule comes later.
