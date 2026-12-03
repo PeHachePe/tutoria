@@ -23,23 +23,23 @@ export const THEME_OPTIONS: readonly {
   { mode: 'system', label: $localize`:@@theme.system:Tema del sistema`, icon: 'contrast' },
 ];
 
-/** The colour palettes (7.3), each with its sample (`bg-swatch-*`, src/styles/_palettes.scss). */
+/** The colour palettes (7.3), each with its sample (`swatch-*`, src/styles/utilities.css). */
 export const PALETTE_OPTIONS: readonly {
   readonly palette: ThemePalette;
   readonly label: string;
   readonly swatch: string;
 }[] = [
-  { palette: 'green', label: $localize`:@@theme.palette.green:Verde`, swatch: 'bg-swatch-green' },
-  { palette: 'blue', label: $localize`:@@theme.palette.blue:Azul`, swatch: 'bg-swatch-blue' },
+  { palette: 'green', label: $localize`:@@theme.palette.green:Verde`, swatch: 'swatch-green' },
+  { palette: 'blue', label: $localize`:@@theme.palette.blue:Azul`, swatch: 'swatch-blue' },
   {
     palette: 'violet',
     label: $localize`:@@theme.palette.violet:Violeta`,
-    swatch: 'bg-swatch-violet',
+    swatch: 'swatch-violet',
   },
   {
     palette: 'terracotta',
     label: $localize`:@@theme.palette.terracotta:Teja`,
-    swatch: 'bg-swatch-terracotta',
+    swatch: 'swatch-terracotta',
   },
 ];
 

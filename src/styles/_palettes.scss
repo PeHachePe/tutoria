@@ -13,22 +13,19 @@
 @use './palettes/violet' as violet-palette;
 @use './palettes/terracotta' as terracotta-palette;
 
-// A sample of each palette for the selectors (`bg-swatch-*`): its primary in each mode, the
-// brand green for the default one, as `theme.scss` overrides it.
+// A sample of each palette for the selectors (`swatch swatch-*`, utilities.css): its primary in
+// light mode and in dark mode, both at once, so the selector shows the palette in either mode. The
+// brand green keeps the light primary that `theme.scss` overrides.
+@mixin _swatch($name, $palette, $light: map.get($palette, 40)) {
+  --app-swatch-#{$name}-light: #{$light};
+  --app-swatch-#{$name}-dark: #{map.get($palette, 80)};
+}
+
 @mixin swatches {
-  --app-swatch-green: light-dark(#03473a, #{map.get(brand.$primary-palette, 80)});
-  --app-swatch-blue: light-dark(
-    #{map.get(blue-palette.$primary-palette, 40)},
-    #{map.get(blue-palette.$primary-palette, 80)}
-  );
-  --app-swatch-violet: light-dark(
-    #{map.get(violet-palette.$primary-palette, 40)},
-    #{map.get(violet-palette.$primary-palette, 80)}
-  );
-  --app-swatch-terracotta: light-dark(
-    #{map.get(terracotta-palette.$primary-palette, 40)},
-    #{map.get(terracotta-palette.$primary-palette, 80)}
-  );
+  @include _swatch(green, brand.$primary-palette, #03473a);
+  @include _swatch(blue, blue-palette.$primary-palette);
+  @include _swatch(violet, violet-palette.$primary-palette);
+  @include _swatch(terracotta, terracotta-palette.$primary-palette);
 }
 
 @mixin _palette($primary, $tertiary) {

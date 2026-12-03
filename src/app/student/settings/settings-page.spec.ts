@@ -100,7 +100,7 @@ describe('SettingsPage', () => {
       'Violeta',
       'Teja',
     ]);
-    expect(colors[0].querySelector('.bg-swatch-green')).toBeTruthy();
+    expect(colors[0].querySelector('.swatch-green')).toBeTruthy();
     expect(option('Color', 'Verde').ariaChecked).toBe('true');
 
     await user.click(option('Color', 'Azul'));

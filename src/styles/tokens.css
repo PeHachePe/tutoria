@@ -61,12 +61,6 @@
   --color-chart-pass: var(--app-chart-pass);
   --color-chart-done: var(--app-chart-done);
 
-  /* Samples of the colour palettes for their selectors (7.3): bg-swatch-blue… */
-  --color-swatch-green: var(--app-swatch-green);
-  --color-swatch-blue: var(--app-swatch-blue);
-  --color-swatch-violet: var(--app-swatch-violet);
-  --color-swatch-terracotta: var(--app-swatch-terracotta);
-
   /* Vivid palette of the tutor's reactions (1.8) */
   --color-reaction-pink: var(--app-reaction-pink);
   --color-reaction-red: var(--app-reaction-red);

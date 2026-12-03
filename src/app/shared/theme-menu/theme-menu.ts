@@ -79,7 +79,7 @@ const ICON_BY_MODE = new Map(THEME_OPTIONS.map((option) => [option.mode, option.
             <span class="flex w-full items-center justify-between gap-4">
               <span class="flex items-center gap-4">
                 <span class="flex size-6 items-center justify-center" aria-hidden="true">
-                  <span class="size-4 rounded-full" [class]="option.swatch"></span>
+                  <span class="swatch size-4" [class]="option.swatch"></span>
                 </span>
                 {{ option.label }}
               </span>
