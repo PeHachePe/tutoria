@@ -19,12 +19,12 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
   selector: 'app-language-menu',
   imports: [GuideAnchor, MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip],
   template: `
-    <!-- The code is in the name too, so a voice user can say what they see (WCAG 2.5.3) -->
+    <!-- No aria-label: the name is the hidden text and the visible code, so all that can be seen is
+         in it, as a voice user says it (WCAG 2.5.3) -->
     <button
       matButton
       type="button"
       class="language-button min-w-10!"
-      [attr.aria-label]="buttonLabel"
       matTooltip="Idioma"
       i18n-matTooltip="@@language.group"
       [matMenuTriggerFor]="menu"
@@ -34,7 +34,9 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
       <mat-icon class="size-6! text-[1.5rem]! max-sm:hidden!" aria-hidden="true"
         >translate</mat-icon
       >
-      <span aria-hidden="true">{{ code }}</span>
+      <span class="sr-only" i18n="@@language.button">Cambiar el idioma</span>&ngsp;<span>{{
+        code
+      }}</span>
     </button>
     <mat-menu #menu="matMenu" xPosition="before">
       @for (option of options; track option.locale) {
@@ -65,7 +67,6 @@ export class LanguageMenu {
   protected readonly locale = this.language.locale;
   /** Choosing a language loads the page again, so the code never changes while it is open. */
   protected readonly code = this.locale.toUpperCase();
-  protected readonly buttonLabel = $localize`:@@language.button:Cambiar el idioma (${this.code}:code:)`;
 
   protected setLocale(locale: AppLocale): void {
     this.language.setLocale(locale);

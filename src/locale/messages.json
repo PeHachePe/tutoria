@@ -581,7 +581,7 @@
     "shortcuts.beacons": "Con la ayuda de la pantalla",
     "shortcuts.beacons.hide": "Ocultar los puntos de ayuda",
     "language.group": "Idioma",
-    "language.button": "Cambiar el idioma ({$code})",
+    "language.button": "Cambiar el idioma",
     "loadError.network": "No hay conexión. Comprueba la red e inténtalo de nuevo.",
     "loadError.unauthorized": "Tu sesión ha caducado. Vuelve a entrar para continuar.",
     "loadError.noAccess": "No tienes acceso a este contenido.",

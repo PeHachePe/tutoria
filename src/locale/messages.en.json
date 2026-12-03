@@ -9,7 +9,7 @@
     "difficulty.extension": "Extension",
     "difficulty.initial": "Beginner",
     "difficulty.medium": "Intermediate",
-    "language.button": "Change language ({$code})",
+    "language.button": "Change language",
     "language.group": "Language",
     "login.demoAccounts": "Demo accounts",
     "login.email": "Email",

@@ -22,10 +22,10 @@
 }
 
 @mixin swatches {
-  @include _swatch(green, brand.$primary-palette, #03473a);
-  @include _swatch(blue, blue-palette.$primary-palette);
-  @include _swatch(violet, violet-palette.$primary-palette);
-  @include _swatch(terracotta, terracotta-palette.$primary-palette);
+  @include _swatch('green', brand.$primary-palette, #03473a);
+  @include _swatch('blue', blue-palette.$primary-palette);
+  @include _swatch('violet', violet-palette.$primary-palette);
+  @include _swatch('terracotta', terracotta-palette.$primary-palette);
 }
 
 @mixin _palette($primary, $tertiary) {

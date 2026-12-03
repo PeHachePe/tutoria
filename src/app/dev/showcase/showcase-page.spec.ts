@@ -110,7 +110,9 @@ describe('ShowcasePage', () => {
   it('offers the language menu of the app, to see the pieces in each language', () => {
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('button[aria-label="Cambiar el idioma (ES)"]')).toBeTruthy();
+    expect(element.querySelector('app-language-menu button')?.textContent).toContain(
+      'Cambiar el idioma',
+    );
   });
 
   it('shows the brand of the shells in its bar', () => {
