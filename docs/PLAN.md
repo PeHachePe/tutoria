@@ -1662,12 +1662,12 @@ La app que ya funciona en local, publicada en Supabase en la nube y en Vercel, c
 
 Etiqueta: `v0.9` (la versión entregada en la PEC3).
 
-**3.3 · Entrega de la PEC4 (≈10 h, entre los dos)** · el último paso, en el bloque B, después de la corrección de la PEC3 y del 7.5 si hace falta (D-116)
+**3.3 · Entrega de la PEC4 (≈10 h, entre los dos, en unos días)** · el último paso, en el bloque B, después de la corrección de la PEC3 y del 7.5 si hace falta (D-116)
 
 - Los cambios que pida el consultor en la corrección de la PEC3, en la memoria y en el guion.
 - **Memoria final:** la versión 1.0 tal como quedó, el seguimiento cerrado con las horas reales de `REGISTRO.md` y el trabajo futuro de `TRABAJO-FUTURO.md`.
 - Vídeo de defensa de unos 20 minutos: 15 de presentación y 5 de demostración en directo, sin cortes, con el guion del 3.2.
-- Presentación escrita-visual.
+- Presentación escrita-visual, a partir de las láminas del diario (7.0d, `npm run diary -- --pdf`).
 - Autoinforme de competencias transversales.
 - La versión 1.0 pública sigue en marcha el día de la entrega: la cuenta de administración del tribunal entra, el smoke semanal está en verde y Supabase no está pausado.
 
