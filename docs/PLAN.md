@@ -4452,6 +4452,8 @@ Tests, en este orden:
 🧪 `ChromeTutorService` con un `LanguageModel` falso.
 Commit: `feat: on-device tutor`.
 
+- **No se hace (7.4e):** con la entrega de la PEC3 a dos días, pasa a trabajo futuro, como prevé el plan. Se espera peor calidad que Flash-Lite (modelo más pequeño y menos contexto), así que su valor es la comparación de privacidad y coste frente a calidad.
+
 #### Fase 7 · Cierre (≈29 h)
 
 La ayuda guiada (7.0a, 7.0b y 7.0c) va antes del 7.1, para que sus e2e y axe ya la recorran. Es una petición del autor, y su manual entra en la memoria. El diario (7.0d), otra idea del autor, recoge todo lo registrado en una web y un PDF.
