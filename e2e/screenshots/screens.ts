@@ -72,6 +72,6 @@ export const SCREENS: readonly Screen[] = [
     path: '/docente/grupos?clase=c0000000-0000-4000-8000-000000000118',
     user: 'teacher',
   },
-  // The AI provider of the seed, Gemini with two fallbacks, and the three subjects (5.3b)
+  // The AI provider of the seed, Gemini with three fallbacks (7.4f), and the three subjects (5.3b)
   { code: '12-sistema', path: '/admin/sistema', user: 'admin' },
 ];

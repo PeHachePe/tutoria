@@ -5,8 +5,8 @@ import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
 import { startAs, USERS } from '../support/session';
 
-/** The fallbacks of the seed: Gemini with two of its own models. */
-const SEED_FALLBACKS = 2;
+/** The fallbacks of the seed: Gemini with three of its own models (7.4f). */
+const SEED_FALLBACKS = 3;
 
 /** A model the demo does not find, to see the check fail (`FAILING_MODEL` of the mock). */
 const FAILING_MODEL = 'fail';
@@ -180,8 +180,10 @@ test.describe('sistema', () => {
     await page.keyboard.press('Enter');
     await expect(fallback(page, 1).getByRole('textbox', { name: 'Modelo' })).toHaveValue(second);
     await expect(fallback(page, 1).getByRole('textbox', { name: 'Modelo' })).toBeFocused();
-    await page.getByRole('button', { name: 'Quitar el respaldo 1' }).focus();
-    await page.keyboard.press('Enter');
+    for (let left = SEED_FALLBACKS - 1; left > 0; left--) {
+      await page.getByRole('button', { name: 'Quitar el respaldo 1' }).focus();
+      await page.keyboard.press('Enter');
+    }
     await expect(provider(page).getByRole('group', { name: /^Respaldo / })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Añadir un respaldo' })).toBeFocused();
   });
