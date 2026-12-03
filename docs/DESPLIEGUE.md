@@ -157,7 +157,7 @@ Todo va en un solo bloque `do`. En local, la CLI 3 no admite un fichero de varia
 
 ## 8 · Vercel · tú
 
-1. Project Settings → Build and Deployment → Framework Preset: **Other**, y sin ningún _Override_ activado (el de _Output Directory_ apuntaba a `dist/demo/browser`, de la demo del 1.10). La app sigue siendo Angular y se construye con `ng build`: el preset solo decide qué supone Vercel por su cuenta. El de Angular añade su propia regla de SPA, que devuelve `index.html` con un 200 para un fichero que no existe, como el chunk de una versión anterior (pendiente 1.10); con _Other_ manda solo `vercel.json`, que ya dice el build, la carpeta, las reescrituras (solo las rutas sin extensión) y las cabeceras, y que lleva `"framework": null`. El aviso _Overridden_ del panel es lo esperado: dice que manda `vercel.json`.
+1. Project Settings → Build and Deployment → Framework Preset: **Other**, y sin ningún _Override_ activado (el de _Output Directory_ apuntaba a `dist/demo/browser`, de la demo del 1.10). La app sigue siendo Angular y se construye con `ng build`: el preset solo decide qué supone Vercel por su cuenta. El de Angular añade su propia regla de SPA, que devuelve `index.html` con un 200 para un fichero que no existe, como el chunk de una versión anterior (pendiente 1.10); _Other_ no basta: Vercel lo detecta igual por `@angular/cli`, y por eso `vercel.json` usa `routes`, que van antes que las del preset (abajo, 7.4e). El aviso _Overridden_ del panel es lo esperado: dice que manda `vercel.json`.
 2. Sin variables de entorno: la configuración pública va en el código (D-053).
 3. Despliega con los commits del paso: Vercel publica cada push a `master`.
 
