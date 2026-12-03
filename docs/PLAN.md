@@ -79,7 +79,7 @@ Este documento es el plan de construcción de TutorIA. Está pensado para ejecut
 
 **Cambios de la v4.6** (todo el código antes de la PEC3, al empezar el 7.4b; ver D-116):
 
-- La versión 1.0 (7.4, del 7.4a al 7.4h) se hace antes de la entrega de la PEC3 (3.2), que queda al final y ya no toca el código. La PEC4 es solo la memoria final, el vídeo de defensa, la presentación y el autoinforme.
+- La versión 1.0 (7.4, del 7.4a al 7.4h) se hace antes de la entrega de la PEC3 (3.2), que queda al final y ya no toca el código. La PEC4 (3.3) es solo la memoria final, el vídeo de defensa, la presentación y el autoinforme.
 - El 6.3, si cabe, va entre el 7.4g y el 7.4h; si no, pasa a trabajo futuro.
 - Si la corrección de la PEC3 pidiera algo de código, se haría en un paso corto, el 7.5, antes de la PEC4.
 
@@ -1221,7 +1221,7 @@ Cada paso indica una estimación orientativa de horas, lo que se hace, cuándo e
 
 ### Bloque A · Hasta la PEC3 (la aplicación completa, versión 1.0)
 
-Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d, 7.2a, 7.2b, 7.2c, 7.2d y 7.2e; 7.3; del 7.4a al 7.4g; 6.3, si cabe; 7.4h (versión 1.0), y, al final, 3.2 (entrega de la PEC3), que ya no toca el código. El bloque B, hasta la PEC4, es solo la memoria final y sus entregables: si la corrección de la PEC3 pidiera algo de código, se haría en un paso corto, el 7.5, antes de la PEC4 (D-116). La numeración no cambia para no romper las referencias de la bitácora.
+Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d, 7.2a, 7.2b, 7.2c, 7.2d y 7.2e; 7.3; del 7.4a al 7.4g; 6.3, si cabe; 7.4h (versión 1.0); 3.2 (entrega de la PEC3), que ya no toca el código, y, al final, 3.3 (entrega de la PEC4). El bloque B, hasta la PEC4, es solo la memoria final y sus entregables: si la corrección de la PEC3 pidiera algo de código, se haría en un paso corto, el 7.5, antes del 3.3 (D-116). La numeración no cambia para no romper las referencias de la bitácora.
 
 #### Fase 0 · Cimientos (≈12 h)
 
@@ -1661,6 +1661,15 @@ La app que ya funciona en local, publicada en Supabase en la nube y en Vercel, c
   - apartado 1.8.
 
 Etiqueta: `v0.9` (la versión entregada en la PEC3).
+
+**3.3 · Entrega de la PEC4 (≈10 h, entre los dos)** · el último paso, en el bloque B, después de la corrección de la PEC3 y del 7.5 si hace falta (D-116)
+
+- Los cambios que pida el consultor en la corrección de la PEC3, en la memoria y en el guion.
+- **Memoria final:** la versión 1.0 tal como quedó, el seguimiento cerrado con las horas reales de `REGISTRO.md` y el trabajo futuro de `TRABAJO-FUTURO.md`.
+- Vídeo de defensa de unos 20 minutos: 15 de presentación y 5 de demostración en directo, sin cortes, con el guion del 3.2.
+- Presentación escrita-visual.
+- Autoinforme de competencias transversales.
+- La versión 1.0 pública sigue en marcha el día de la entrega: la cuenta de administración del tribunal entra, el smoke semanal está en verde y Supabase no está pausado.
 
 #### Fase 4 · Panel docente (capa 2, ≈42 h)
 
