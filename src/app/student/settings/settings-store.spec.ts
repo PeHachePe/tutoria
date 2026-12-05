@@ -34,6 +34,8 @@ describe('SettingsStore', () => {
     expect(store.mascotHeadset()).toBe(true);
     expect(store.mascotBowTie()).toBe(true);
     expect(store.mascotBoneCursor()).toBe(true);
+    expect(store.mascotEverywhere()).toBe(true);
+    expect(store.mascotWelcomeSeen()).toBe(false);
   });
 
   it('remembers the reactions each user chose', () => {
@@ -91,6 +93,11 @@ describe('SettingsStore', () => {
       (on: boolean) => store.setMascotBoneCursor(on),
       () => store.mascotBoneCursor(),
     ],
+    [
+      'mascotEverywhere',
+      (on: boolean) => store.setMascotEverywhere(on),
+      () => store.mascotEverywhere(),
+    ],
   ] as const)('remembers per user who turns %s off', (name, set, get) => {
     set(false);
     expect(get()).toBe(false);
@@ -103,6 +110,15 @@ describe('SettingsStore', () => {
 
     set(true);
     expect(get()).toBe(true);
+  });
+
+  it('remembers per user that the welcome of the mascot was seen (7.4k)', () => {
+    store.setMascotWelcomeSeen();
+    expect(store.mascotWelcomeSeen()).toBe(true);
+    expect(localStorage.getItem(settingKey('mascotWelcomeSeen', 'u1'))).toBe('true');
+
+    userId.set('u2');
+    expect(store.mascotWelcomeSeen()).toBe(false);
   });
 
   it('keeps the voice off, with no voice chosen, the normal speed and nothing read aloud', () => {

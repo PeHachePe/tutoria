@@ -276,7 +276,7 @@ describe('ShowcasePage', () => {
     expect(cards[3].textContent).toContain('Fíjate en qué devuelve');
   });
 
-  it('shows the bubble of the folded tutor in its three states, and a help reaction (6.2d)', async () => {
+  it('shows the bubble of the folded tutor in its three states, the welcome of the mascot and a help reaction (6.2d, 7.4k)', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const section = within(
       element.querySelector('[aria-labelledby="bubble-title"]') as HTMLElement,
@@ -284,7 +284,10 @@ describe('ShowcasePage', () => {
     const pieces = () =>
       element.querySelectorAll('[data-testid="reaction-overlay"] .reaction-piece').length;
 
-    expect(element.querySelectorAll('app-tutor-bubble')).toHaveLength(3);
+    expect(element.querySelectorAll('app-tutor-bubble')).toHaveLength(4);
+    expect(
+      section.getByRole('button', { name: 'Abrir el tutor: ¿Te ayudo a elegir ejercicio?' }),
+    ).toBeTruthy();
     expect(
       section.getByRole('button', {
         name: /^Abrir el tutor: Fíjate en qué devuelve fizzBuzz\(0\)/,
@@ -295,7 +298,7 @@ describe('ShowcasePage', () => {
         name: 'Abrir el tutor: No he podido responder. Ábreme para reintentar',
       }),
     ).toBeTruthy();
-    expect(section.getAllByRole('button', { name: 'Cerrar el aviso' })).toHaveLength(2);
+    expect(section.getAllByRole('button', { name: 'Cerrar el aviso' })).toHaveLength(3);
 
     // Small whatever the intensity, as the tutor stepping in to help
     await (await loader.getHarness(MatButtonHarness.with({ text: /reacción reducida/ }))).click();

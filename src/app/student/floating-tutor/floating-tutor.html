@@ -1,0 +1,62 @@
+<!-- After the page in the order of the keyboard; on a phone, open, it takes the whole screen -->
+<div
+  class="fixed z-20 flex flex-col items-end gap-3"
+  [class]="open() && phone() ? 'inset-0' : 'end-4 bottom-4 sm:end-6 sm:bottom-6'"
+>
+  <!-- Folded, the panel's own announcer is not in the page: this one says each bubble once -->
+  <p class="sr-only" aria-live="polite">{{ bubbleAnnouncement() }}</p>
+  @if (open()) {
+    <app-tutor-panel
+      #panel
+      id="general-tutor"
+      [minimizable]="true"
+      (minimize)="close()"
+      (keydown.escape)="close()"
+      [class]="
+        phone()
+          ? 'h-full w-full rounded-none'
+          : 'h-[min(34rem,calc(100dvh-12rem))] w-[min(24rem,calc(100vw-3rem))] border border-outline-variant shadow-xl'
+      "
+    />
+  }
+  <!-- On a phone the open panel has «Minimizar»: the mascot would cover its field -->
+  @if (!(open() && phone())) {
+    <button
+      #toggle
+      type="button"
+      class="relative grid size-12 place-items-center rounded-full bg-primary-container shadow-lg outline-offset-2 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none sm:size-16"
+      aria-controls="general-tutor"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="toggleName()"
+      [matTooltip]="open() ? closeLabel : openLabel"
+      matTooltipPosition="before"
+      (click)="toggleOpen()"
+    >
+      <app-mascot class="size-10 sm:size-14" [mood]="mood()" [reaction]="mascotReaction()" />
+      @if (unread()) {
+        <span
+          class="absolute end-0.5 top-0.5 size-3 rounded-full border-2 border-panel bg-primary sm:end-1 sm:top-1"
+          aria-hidden="true"
+        ></span>
+      }
+    </button>
+  }
+  @if (bubble(); as shown) {
+    <!-- After the mascot for the keyboard, over it on the screen (D-064) -->
+    <app-tutor-bubble
+      class="order-first"
+      [state]="answerState"
+      [text]="shown.text"
+      (opened)="toggleOpen()"
+      (dismissed)="closeBubble(shown.welcome)"
+    />
+  }
+</div>
+
+<!-- The tutor's reactions (1.8), over the whole screen -->
+<app-reaction-overlay
+  [reaction]="store.reaction()"
+  [mode]="reactionMode()"
+  [emojis]="reactionEmojis()"
+  [upcoming]="store.upcomingReaction()"
+/>

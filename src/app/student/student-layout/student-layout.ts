@@ -14,7 +14,9 @@ import type { NavLink } from '../../shared/nav-link';
 import { SkipLink } from '../../shared/skip-link/skip-link';
 import { ThemeMenu } from '../../shared/theme-menu/theme-menu';
 import { UserMenu } from '../../shared/user-menu/user-menu';
+import { FloatingTutor } from '../floating-tutor/floating-tutor';
 import { DataNoticeDialog } from '../registered-data/data-notice-dialog';
+import { SettingsStore } from '../settings/settings-store';
 import { studentGuide } from '../student-guide';
 
 /** Settings and registered data live in the user menu: the bar keeps room for the exercise. */
@@ -53,6 +55,7 @@ export const WIDE_PAGE_CLASS = 'max-w-[100rem]';
     ThemeMenu,
     SkipLink,
     UserMenu,
+    FloatingTutor,
   ],
   templateUrl: './student-layout.html',
 })
@@ -86,6 +89,15 @@ export class StudentLayout {
 
   protected readonly inExercises = computed(() => this.onCatalog() || this.onExercise());
   protected readonly accountLinks = ACCOUNT_LINKS;
+
+  private readonly settings = inject(SettingsStore);
+  /**
+   * The mascot with the general conversation (7.4k, D-138), unless the student hid it; never in an
+   * exercise, which has the tutor of its own.
+   */
+  protected readonly mascot = computed(
+    () => this.settings.mascotEverywhere() && !this.onExercise(),
+  );
 
   constructor() {
     // The guided help of the student: its tasks, welcome and beacons (2.12)

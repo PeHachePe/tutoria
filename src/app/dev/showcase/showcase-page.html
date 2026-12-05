@@ -465,10 +465,11 @@
       Con el tutor plegado (6.2d): «pensando» mientras responde a «Pregúntale al tutor», las
       primeras palabras de una respuesta nueva (sin sus bloques de código) y el error, que abre el
       tutor con «Reintentar». Una intervención de ayuda reacciona en reducido, sea cual sea su
-      intensidad.
+      intensidad. Fuera de los ejercicios, la mascota general (7.4k) saluda la primera vez con un
+      bocadillo fijo, sin IA.
     </p>
-    <div class="grid gap-4 md:grid-cols-3">
-      @for (sample of bubbleSamples; track sample.state) {
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      @for (sample of bubbleSamples; track sample.name) {
         <div class="flex flex-col gap-3 rounded-xl bg-panel p-4 shadow-sm">
           <p class="text-label-large text-on-surface-variant">{{ sample.name }}</p>
           <div class="flex flex-1 flex-col items-end justify-end gap-3">

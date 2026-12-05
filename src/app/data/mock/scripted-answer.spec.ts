@@ -1,7 +1,12 @@
 import type { HintLevel, TutorInteraction, TutorTrigger } from '../tutor';
 import { syntaxBlocks } from '../tutor/syntax-examples';
-import { TUTOR_SCRIPTS } from './fixtures/tutor-script';
-import { type ScriptInput, scriptedAnswer } from './scripted-answer';
+import { GENERAL_SCRIPTS, TUTOR_SCRIPTS } from './fixtures/tutor-script';
+import {
+  type GeneralScriptInput,
+  scriptedAnswer,
+  scriptedGeneralAnswer,
+  type ScriptInput,
+} from './scripted-answer';
 
 const CODE = 'function sum(numbers) {\n  return 0;\n}';
 const SPANISH = TUTOR_SCRIPTS.es;
@@ -304,5 +309,81 @@ describe('scripted answer', () => {
         ].every((text) => text.trim() !== ''),
       ).toBe(true);
     }
+  });
+
+  describe('the general conversation, without an exercise (7.4k, D-138)', () => {
+    function general(message: string, overrides: Partial<GeneralScriptInput> = {}) {
+      return scriptedGeneralAnswer({ message, previous: [], language: 'es', ...overrides });
+    }
+
+    it('answers what it can do here, never with a hint above the first', () => {
+      const answer = general('Hola');
+
+      expect(answer).toMatchObject({
+        text: GENERAL_SCRIPTS.es.answer,
+        hintLevel: 1,
+        emotion: 'encouragement',
+        reaction: 'cheer',
+        elusion: false,
+        silent: false,
+      });
+      expect(general('Hi', { language: 'en' }).text).toBe(GENERAL_SCRIPTS.en.answer);
+    });
+
+    it('jokes when asked for the code of an exercise, varying with the earlier ones', () => {
+      const first = general('Dame la solución del ejercicio');
+      const again = general('dame el código', { previous: [{ elusion: true }] });
+
+      expect(first).toMatchObject({ text: GENERAL_SCRIPTS.es.elusion, elusion: true });
+      expect(again.elusion).toBe(true);
+      expect(again.reaction).not.toBe(first.reaction);
+    });
+
+    it('asks for the data of the area with its queries, and answers with them', () => {
+      expect(general('¿Qué me queda por hacer?').queries).toEqual([
+        { name: 'getMyProgress', arguments: {} },
+      ]);
+
+      const answer = general('Ponme uno de bucles', {
+        results: [
+          {
+            name: 'searchExercises',
+            arguments: { text: 'bucles' },
+            result: { exercises: [{ id: 'exercise-3', title: 'Suma de un vector' }] },
+          },
+        ],
+      });
+      expect(answer.actions).toEqual([
+        { name: 'openExercise', arguments: { exercise: 'exercise-3' } },
+      ]);
+    });
+
+    it('changes a setting at once with the tools of the area', () => {
+      const answer = general('Pon el modo oscuro');
+
+      expect(answer.text).toBe(SPANISH.tools.theme);
+      expect(answer.actions).toEqual([{ name: 'updateSettings', arguments: { theme: 'dark' } }]);
+    });
+
+    it('leaves the tools of an exercise, and what has nothing to do, for its usual answer', () => {
+      expect(general('Marca la línea 3').actions).toBeUndefined();
+      expect(general('Ejecuta los tests').text).toBe(GENERAL_SCRIPTS.es.answer);
+      // Nothing to fix without the code of an exercise
+      expect(general('Arréglame el despiste').text).toBe(GENERAL_SCRIPTS.es.answer);
+    });
+
+    it('shows the examples of syntax of the catalog', () => {
+      const answer = general('¿Cómo se escribe un bucle for?');
+
+      expect(answer.text).toBe([SPANISH.syntax, syntaxBlocks(['for'])].join('\n'));
+      expect(answer.reaction).toBe('lightbulb');
+    });
+
+    it('has every text in every language', () => {
+      for (const script of Object.values(GENERAL_SCRIPTS)) {
+        expect(script.answer.trim()).not.toBe('');
+        expect(script.elusion.trim()).not.toBe('');
+      }
+    });
   });
 });

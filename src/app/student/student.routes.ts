@@ -11,6 +11,8 @@ import { SettingsPage } from './settings/settings-page';
 import { SettingsStore } from './settings/settings-store';
 import { StudentLayout } from './student-layout/student-layout';
 import { studentTools } from './tools/student-tools';
+import { TutorSpeaker } from './workspace/tutor-speaker';
+import { TutorStore } from './workspace/tutor-store';
 
 /** Student area (2.2), loaded lazily by app.routes.ts once the role guard lets the user in. */
 export const studentRoutes: Routes = [
@@ -22,6 +24,10 @@ export const studentRoutes: Routes = [
       provideFormFieldDefaults(),
       // The tools of the area, for our tutor and for the agents of the browser (2.5e, D-051)
       provideAppTools(studentTools),
+      // The general conversation of the mascot, outside the exercises, and its voice (7.4k, D-139):
+      // the workspace provides its own, which hide these inside it
+      TutorStore,
+      TutorSpeaker,
       // Every mascot of the area wears what the student chose in the settings (1.9)
       {
         provide: MASCOT_ACCESSORIES,

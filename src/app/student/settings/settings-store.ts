@@ -20,6 +20,8 @@ const STORAGE_KEYS = {
   readAloud: 'tutoria.read-aloud',
   audioNoticeSeen: 'tutoria.audio-notice-seen',
   interruptBySpeaking: 'tutoria.interrupt-by-speaking',
+  mascotEverywhere: 'tutoria.mascot-everywhere',
+  mascotWelcomeSeen: 'tutoria.mascot-welcome-seen',
 } as const;
 
 export type SettingName = keyof typeof STORAGE_KEYS & keyof UserPreferences;
@@ -38,7 +40,8 @@ export function settingKey(setting: SettingName, userId: string): string {
  * reactions show (1.8), whether the tutor may speak first (it does from step 6.2) and the mascot's
  * accessories, and the voice (2.11): whether it is on, the tutor's voice (none until the student
  * chooses one), its speed, whether new answers are read aloud and whether the student was told where
- * the audio of the dictation goes, and whether speaking interrupts the tutor in a call. The colour mode is for the whole browser, because the login uses it too:
+ * the audio of the dictation goes, and whether speaking interrupts the tutor in a call; and whether
+ * the mascot goes with the student outside the exercises, and its welcome was seen (7.4k). The colour mode is for the whole browser, because the login uses it too:
  * ThemeService keeps it. Whether the data notice was seen is part of the user (AuthStore, RF-07).
  */
 @Service()
@@ -73,6 +76,8 @@ export class SettingsStore {
    * others.
    */
   private readonly interruptBySpeakingState = this.flag('interruptBySpeaking', false);
+  private readonly mascotEverywhereState = this.flag('mascotEverywhere', true);
+  private readonly mascotWelcomeSeenState = this.flag('mascotWelcomeSeen', false);
 
   readonly reactions = this.reactionsState.asReadonly();
   readonly reactionEmojis = this.reactionEmojisState.asReadonly();
@@ -86,6 +91,8 @@ export class SettingsStore {
   readonly readAloud = this.readAloudState.asReadonly();
   readonly audioNoticeSeen = this.audioNoticeSeenState.asReadonly();
   readonly interruptBySpeaking = this.interruptBySpeakingState.asReadonly();
+  readonly mascotEverywhere = this.mascotEverywhereState.asReadonly();
+  readonly mascotWelcomeSeen = this.mascotWelcomeSeenState.asReadonly();
 
   private readonly states: Record<SettingName, Signal<string | boolean | null>> = {
     reactions: this.reactionsState,
@@ -100,6 +107,8 @@ export class SettingsStore {
     readAloud: this.readAloudState,
     audioNoticeSeen: this.audioNoticeSeenState,
     interruptBySpeaking: this.interruptBySpeakingState,
+    mascotEverywhere: this.mascotEverywhereState,
+    mascotWelcomeSeen: this.mascotWelcomeSeenState,
   };
 
   setReactions(mode: ReactionMode): void {
@@ -149,6 +158,16 @@ export class SettingsStore {
 
   setInterruptBySpeaking(on: boolean): void {
     this.update('interruptBySpeaking', this.interruptBySpeakingState, on);
+  }
+
+  /** «Mostrar la mascota fuera de los ejercicios» (7.4k, D-138). */
+  setMascotEverywhere(on: boolean): void {
+    this.update('mascotEverywhere', this.mascotEverywhereState, on);
+  }
+
+  /** The welcome of the mascot was answered or closed: it does not show again for this user. */
+  setMascotWelcomeSeen(): void {
+    this.update('mascotWelcomeSeen', this.mascotWelcomeSeenState, true);
   }
 
   /**

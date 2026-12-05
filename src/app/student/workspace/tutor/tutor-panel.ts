@@ -1,5 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
-import { DatePipe, formatDate } from '@angular/common';
+import { DatePipe, formatDate, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -58,6 +58,13 @@ const SUGGESTIONS = {
   statement: $localize`:@@tutor.suggestion.statement:No entiendo el enunciado`,
 };
 
+/** What the general conversation suggests (7.4k): its data, an exercise and a doubt of syntax. */
+const GENERAL_SUGGESTIONS = [
+  $localize`:@@tutor.general.suggestion.left:¿Qué me queda por hacer?`,
+  $localize`:@@tutor.general.suggestion.loops:Ponme uno de bucles`,
+  $localize`:@@tutor.general.suggestion.for:¿Cómo se escribe un bucle for?`,
+];
+
 /** Bubbles drawn while the conversation loads. */
 const SKELETON_BUBBLES = ['w-3/4 self-start', 'w-1/2 self-end', 'w-2/3 self-start'];
 
@@ -79,12 +86,14 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
  * in writing or asks for a hint, which gets more concrete with each level (2.6); the answers appear
  * as they arrive and are read aloud once complete. The mascot listens while the student writes and
  * tilts its head while the tutor thinks. A submitted attempt keeps its conversation to read.
+ * Outside an exercise, the same panel holds the general conversation (7.4k, D-139), without hints.
  */
 @Component({
   selector: 'app-tutor-panel',
   imports: [
     GuideAnchor,
     DatePipe,
+    NgTemplateOutlet,
     MatButton,
     RetryButton,
     MatIconButton,
@@ -138,11 +147,12 @@ export class TutorPanel {
   protected readonly isSessionExpired = isSessionExpired;
   /** «Reintentar» cannot help once the exercise is no longer open to the student (403). */
   protected readonly isRetryable = isRetryable;
-  private readonly attempt = inject(AttemptStore);
+  /** The attempt of the exercise; none in the general conversation. */
+  private readonly attempt = inject(AttemptStore, { optional: true });
   private readonly user = inject(AuthStore).user;
   private readonly locale = inject(LOCALE_ID);
   /** The code as it is now: a fix of the tutor is shown against it (2.5f). */
-  protected readonly code = computed(() => this.attempt.attempt()?.currentCode);
+  protected readonly code = computed(() => this.attempt?.attempt()?.currentCode);
 
   protected readonly skeletonBubbles = SKELETON_BUBBLES;
   /** Offered too under a refusal to give the solution (D-044). */
@@ -226,6 +236,7 @@ export class TutorPanel {
 
   /** A suggestion that fits the moment, and one about the statement. */
   protected readonly suggestions = computed(() => {
+    if (!this.attempt) return GENERAL_SUGGESTIONS;
     switch (this.attempt.status()) {
       case 'passed':
         return [SUGGESTIONS.improve, SUGGESTIONS.statement];

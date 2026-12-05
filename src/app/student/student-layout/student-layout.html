@@ -32,6 +32,12 @@
   tabindex="-1"
   class="mx-auto w-full px-4 py-6 outline-none sm:px-6 [&>:not(router-outlet)]:animate-page-in [&>:not(router-outlet)]:motion-reduce:animate-none"
   [class]="onExercise() ? widePageClass : readingPageClass"
+  [class.pb-24]="mascot()"
 >
   <router-outlet />
 </main>
+
+<!-- After the page: room at its end, so the mascot never covers its last lines (D-138) -->
+@if (mascot()) {
+  <app-floating-tutor />
+}

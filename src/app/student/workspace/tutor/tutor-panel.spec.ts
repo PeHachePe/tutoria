@@ -211,6 +211,62 @@ function mascots(): HTMLElement[] {
 }
 
 describe('TutorPanel', () => {
+  describe('the general conversation, outside an exercise (7.4k, D-139)', () => {
+    async function renderGeneral() {
+      const converse = vi.fn<TutorService['converse']>(async function* () {
+        yield { type: 'meta', emotion: 'joy', intensity: 1, hintLevel: 1 };
+        yield { type: 'delta', text: 'Te quedan 3.' };
+        yield { type: 'done', interactionId: 'g1', silent: false };
+      });
+      const view = await render(TutorPanel, {
+        inputs: { minimizable: true },
+        providers: [
+          ...provideSessionOf('student'),
+          TutorStore,
+          { provide: AttemptService, useValue: {} },
+          {
+            provide: TutorService,
+            useValue: { conversation: () => Promise.resolve([]), converse },
+          },
+        ],
+      });
+      await restoreSession();
+      await view.fixture.whenStable();
+      return { ...view, converse };
+    }
+
+    it('says what it is for and who sees it, without hints, and with its title in sight', async () => {
+      await renderGeneral();
+
+      expect(
+        screen.getByText(/Pregúntame por tus ejercicios, por la app o por una duda de JavaScript/),
+      ).toBeTruthy();
+      expect(screen.getByText(/Esta conversación solo la ves tú/)).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Tutor' }).classList).not.toContain('sr-only');
+      expect(screen.queryByText('Sin pistas pedidas')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Pedir pista/ })).toBeNull();
+      const suggestions = within(screen.getByRole('list', { name: 'Preguntas sugeridas' }));
+      expect(
+        suggestions.getAllByRole('button').map((button) => button.textContent?.trim()),
+      ).toEqual([
+        '¿Qué me queda por hacer?',
+        'Ponme uno de bucles',
+        '¿Cómo se escribe un bucle for?',
+      ]);
+    });
+
+    it('sends a suggestion as a question of the general conversation', async () => {
+      const { converse } = await renderGeneral();
+
+      await userEvent.click(screen.getByRole('button', { name: '¿Qué me queda por hacer?' }));
+
+      expect(converse).toHaveBeenCalledWith(
+        expect.objectContaining({ message: '¿Qué me queda por hacer?', channel: 'shortcut' }),
+      );
+      expect(await within(conversation()).findByText('Te quedan 3.')).toBeTruthy();
+    });
+  });
+
   it('greets the student, says what to expect and suggests how to start', async () => {
     await renderPanel();
 
@@ -529,9 +585,14 @@ describe('TutorPanel', () => {
     expect(chat.getAllByText('Tutor:')).toHaveLength(3);
     // The level reached comes from the hints of the attempt
     expect(screen.getByText('Pista nivel 2 de 3 · Concepto')).toBeTruthy();
-    // With a conversation, the mascot moves to the header
+    // With a conversation, the mascot moves to the header, and the greeting stays at the top
+    // without it, so a short conversation does not leave the panel empty
     expect(mascots()).toHaveLength(1);
-    expect(screen.queryByText(/¡Hola/)).toBeNull();
+    const greeting = chat.getByText(/¡Hola/);
+    expect(chat.getByText(/Pregúntame lo que necesites/)).toBeTruthy();
+    expect(greeting.compareDocumentPosition(chat.getByText('Hoy'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it('says when being stuck again got more help, and shows the skeleton as a block', async () => {
@@ -581,6 +642,16 @@ describe('TutorPanel', () => {
     fixture.componentInstance.focusQuestion();
 
     expect(document.activeElement).toBe(conversation());
+  });
+
+  it('does not greet over the conversation of a submitted attempt, to read it', async () => {
+    await renderPanel({
+      status: 'submitted',
+      interactions: [interactionOf('hint', 'Revisa el acumulador')],
+    });
+
+    expect(screen.getByText('Revisa el acumulador')).toBeTruthy();
+    expect(screen.queryByText(/¡Hola/)).toBeNull();
   });
 
   it('says a submitted attempt had no help, without suggestions', async () => {

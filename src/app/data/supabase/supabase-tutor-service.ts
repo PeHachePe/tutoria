@@ -2,7 +2,13 @@ import { MediaMatcher } from '@angular/cdk/layout';
 import { inject, Service } from '@angular/core';
 
 import { DataError } from '../data-error';
-import type { TutorEvent, TutorPreviewRequest, TutorRequest } from '../tutor';
+import type {
+  GeneralInteraction,
+  GeneralTutorRequest,
+  TutorEvent,
+  TutorPreviewRequest,
+  TutorRequest,
+} from '../tutor';
 import { TutorService } from '../tutor-service';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
 import { SUPABASE_CLIENT } from './supabase-client';
@@ -37,6 +43,23 @@ export class SupabaseTutorService extends TutorService {
   /** The same function, with the exercise instead of the attempt (4.3e, D-061). */
   tryOut(request: TutorPreviewRequest): AsyncIterable<TutorEvent> {
     return this.answer(request);
+  }
+
+  /** Until step 7.4k2 gives the general conversation its table and its function. */
+  conversation(): Promise<readonly GeneralInteraction[]> {
+    return Promise.reject(new DataError('unavailable', 'No general conversation yet'));
+  }
+
+  /** As `conversation()`, until step 7.4k2: the first event it is asked for fails. */
+  converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
+    return {
+      [Symbol.asyncIterator]: () => ({
+        next: () =>
+          Promise.reject(
+            new DataError('unavailable', `No general conversation yet (${request.requestId})`),
+          ),
+      }),
+    };
   }
 
   private async *answer(request: TutorRequest | TutorPreviewRequest): AsyncGenerator<TutorEvent> {

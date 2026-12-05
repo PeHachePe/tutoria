@@ -106,6 +106,31 @@ export interface PreviewTurn {
   readonly actions: readonly ToolRequest[];
 }
 
+/**
+ * A question of the general conversation (7.4k, D-139): the tutor of the whole area of the student,
+ * outside any exercise. No attempt, no code and no hints: only what the student asks, how it arrived
+ * and the language, and what the queries the tutor asked for gave (2.5e).
+ */
+export interface GeneralTutorRequest {
+  /** As in `TutorRequest`: chosen by the client and sent again with a retry. */
+  readonly requestId: string;
+  readonly message: string;
+  readonly channel?: TutorChannel;
+  readonly language: AppLocale;
+  readonly results?: readonly ToolResult[];
+}
+
+/**
+ * A turn of the general conversation, which only its student sees (D-138): a question and its answer,
+ * without attempt or hint level.
+ */
+export type GeneralInteraction = Omit<
+  TutorInteraction,
+  'attemptId' | 'trigger' | 'hintLevel' | 'studentMessage'
+> & {
+  readonly studentMessage: string;
+};
+
 /** Table `tutor_interaction`, written only by the server. */
 export interface TutorInteraction {
   readonly id: string;

@@ -5,7 +5,13 @@ import type { Attempt, AttemptHistory, StoredAttemptStatus } from '../../data/at
 import { AttemptService } from '../../data/attempt-service';
 import { DataError } from '../../data/data-error';
 import { testEvents } from '../../data/process-event-testing';
-import type { HintLevel, TutorEvent, TutorInteraction, TutorRequest } from '../../data/tutor';
+import type {
+  GeneralInteraction,
+  HintLevel,
+  TutorEvent,
+  TutorInteraction,
+  TutorRequest,
+} from '../../data/tutor';
 import { TutorService } from '../../data/tutor-service';
 import { appTool, ToolError, ToolRegistry } from '../../core/tools/app-tool';
 import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
@@ -1044,6 +1050,122 @@ describe('TutorStore', () => {
     attempt.set(attemptOf('a2'));
     expect(store.marks()).toEqual([]);
     expect(store.pointer()).toBeNull();
+  });
+  describe('the general conversation, without an attempt (7.4k, D-139)', () => {
+    let conversation: ReturnType<typeof vi.fn<TutorService['conversation']>>;
+    let converse: ReturnType<typeof vi.fn<TutorService['converse']>>;
+    let general: TutorStore;
+
+    const past: GeneralInteraction = {
+      id: 'g1',
+      studentMessage: '¿Qué es un bucle?',
+      transcript: 'Una forma de repetir.',
+      emotion: 'joy',
+      intensity: 2,
+      elusion: false,
+      actions: [{ name: 'navigate', arguments: { to: 'settings' } }],
+      promptVersion: 'v0',
+      createdAt: '2026-11-09T10:05:00.000Z',
+    };
+
+    beforeEach(() => {
+      conversation = vi.fn<TutorService['conversation']>(() => Promise.resolve([past]));
+      converse = vi.fn<TutorService['converse']>(() => answer(['Te ', 'ayudo.'], 2));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          TutorStore,
+          { provide: AttemptService, useValue: { history } },
+          { provide: TutorService, useValue: { ask, conversation, converse } },
+        ],
+      });
+      general = TestBed.inject(TutorStore);
+    });
+
+    async function generalLoaded(): Promise<void> {
+      await vi.waitFor(() => {
+        TestBed.tick();
+        expect(general.loading()).toBe(false);
+      });
+    }
+
+    it('loads the conversation of the student, as questions without a level or events', async () => {
+      await generalLoaded();
+
+      expect(general.general).toBe(true);
+      expect(conversation).toHaveBeenCalledTimes(1);
+      expect(history).not.toHaveBeenCalled();
+      const [turn] = general.turns();
+      expect(turn).toMatchObject({
+        id: 'g1',
+        trigger: 'question',
+        studentMessage: '¿Qué es un bucle?',
+        answer: 'Una forma de repetir.',
+        hintLevel: null,
+        fresh: false,
+      });
+      expect(turn.actions).toEqual([{ call: past.actions?.[0], status: 'past' }]);
+      expect(general.loadedEvents()).toEqual([]);
+      expect(general.readonly()).toBe(false);
+      expect(general.codeTooLong()).toBe(false);
+      expect(general.canAsk()).toBe(true);
+    });
+
+    it('asks only the question, with how it arrived and the language, and keeps no level', async () => {
+      await generalLoaded();
+
+      expect(await general.ask(' ¿Cómo va un for? ', 'dictated')).toBe(true);
+
+      expect(converse).toHaveBeenCalledWith({
+        requestId: general.turns()[1].id,
+        message: '¿Cómo va un for?',
+        channel: 'dictated',
+        language: 'es',
+      });
+      expect(ask).not.toHaveBeenCalled();
+      expect(general.turns()[1]).toMatchObject({ answer: 'Te ayudo.', hintLevel: null });
+    });
+
+    it('reads the data the tutor asks for and asks again with them', async () => {
+      async function* querying(): AsyncGenerator<TutorEvent> {
+        yield { type: 'query', calls: [{ name: 'getMyProgress', arguments: {} }] };
+      }
+      converse.mockImplementationOnce(querying).mockImplementationOnce(() => answer(['Tres.']));
+      await generalLoaded();
+
+      await general.ask('¿Qué me queda?', 'typed');
+
+      const [[first], [second]] = converse.mock.calls;
+      expect(first.results).toBeUndefined();
+      expect(second).toEqual({
+        ...first,
+        results: [
+          {
+            name: 'getMyProgress',
+            arguments: {},
+            result: { error: 'The tool getMyProgress is not available here' },
+          },
+        ],
+      });
+    });
+
+    it('has no hints or interventions, and offers no hint under a refusal', async () => {
+      async function* refusal(): AsyncGenerator<TutorEvent> {
+        yield { type: 'meta', emotion: 'surprise', intensity: 3, hintLevel: 1, elusion: true };
+        yield { type: 'delta', text: 'Ábrelo.' };
+        yield { type: 'done', interactionId: 'g2', silent: false };
+      }
+      converse.mockImplementation(refusal);
+      await generalLoaded();
+
+      expect(await general.requestHint()).toBe(false);
+      expect(await general.intervene('idle')).toBe(false);
+      await general.ask('Dame la solución', 'typed');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(general.turns().at(-1)?.elusion).toBe(true);
+      expect(general.offersHelp()).toBe(false);
+    });
   });
 });
 

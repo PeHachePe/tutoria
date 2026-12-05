@@ -12,16 +12,19 @@
     <h2
       id="tutor-heading"
       class="text-title-medium"
-      [class.sr-only]="compact() || minimizable()"
+      [class.sr-only]="compact() || (minimizable() && !store.general)"
       i18n="@@workspace.tutor"
     >
       Tutor
     </h2>
-    <app-hint-level-meter
-      [appGuideAnchor]="anchors.hintLevel"
-      [level]="store.hintLevel()"
-      [compact]="minimizable()"
-    />
+    <!-- No hints outside an exercise (D-139) -->
+    @if (!store.general) {
+      <app-hint-level-meter
+        [appGuideAnchor]="anchors.hintLevel"
+        [level]="store.hintLevel()"
+        [compact]="minimizable()"
+      />
+    }
   </div>
   <!-- While the tutor speaks, always in sight, with a way to silence it (2.11); in a call, the card
        says so and has «Interrumpir» -->
@@ -118,8 +121,13 @@
   class="relative flex min-h-0 flex-1 flex-col-reverse overflow-y-auto scroll-shadows rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
   [attr.aria-busy]="store.loading()"
 >
-  <!-- Centred while there is no conversation yet; at the bottom, like any chat, once there is -->
-  <div class="flex flex-col gap-3 py-1" [class.my-auto]="items().length === 0">
+  <!-- Centred while there is no conversation yet; at the bottom, like any chat, once there is, with
+       the greeting at the top -->
+  <div
+    class="flex flex-col gap-3 py-1"
+    [class.my-auto]="items().length === 0"
+    [class.grow]="items().length > 0"
+  >
     @if (store.loading()) {
       <app-loading-skeleton
         label="Cargando la conversación…"
@@ -156,14 +164,7 @@
         }
         <p class="text-title-medium">{{ greeting() }}</p>
         <p class="max-w-64 text-body-medium text-on-surface-variant">
-          @if (store.readonly()) {
-            <span i18n="@@tutor.emptySubmitted">En este ejercicio no pediste ayuda al tutor.</span>
-          } @else {
-            <span i18n="@@tutor.intro"
-              >Pregúntame lo que necesites o pide una pista. No te daré la solución, pero te ayudaré
-              a encontrarla.</span
-            >
-          }
+          <ng-container [ngTemplateOutlet]="intro" />
         </p>
         @if (!store.readonly()) {
           <ul
@@ -188,6 +189,16 @@
         }
       </div>
     } @else {
+      @if (!store.readonly()) {
+        <!-- The greeting stays at the top, smaller and without the mascot, which is in the header: a
+             short conversation does not leave the panel empty, and a long one scrolls it away -->
+        <div class="mb-auto flex flex-col items-center gap-1 pt-4 pb-4 text-center">
+          <p class="text-title-small">{{ greeting() }}</p>
+          <p class="max-w-64 text-body-small text-on-surface-variant">
+            <ng-container [ngTemplateOutlet]="intro" />
+          </p>
+        </div>
+      }
       @for (item of items(); track item.turn.id; let last = $last) {
         @let turn = item.turn;
         @if (item.dayLabel; as dayLabel) {
@@ -427,24 +438,27 @@
         />
       }
     }
-    <!-- disabledInteractive: while the tutor answers, the button keeps the focus and says why -->
-    <button
-      matButton="tonal"
-      type="button"
-      class="self-start"
-      disabledInteractive
-      [disabled]="!store.canAsk()"
-      [matTooltip]="hintTooltip()"
-      [appGuideAnchor]="anchors.hint"
-      (click)="requestHint()"
-    >
-      <mat-icon>lightbulb</mat-icon>
-      @if (store.hintLevel() === maxHintLevel) {
-        <span i18n="@@tutor.anotherHint">Otra pista</span>
-      } @else {
-        <span i18n="@@tutor.requestHint">Pedir pista</span>
-      }
-    </button>
+    <!-- disabledInteractive: while the tutor answers, the button keeps the focus and says why.
+         No hints outside an exercise (D-139) -->
+    @if (!store.general) {
+      <button
+        matButton="tonal"
+        type="button"
+        class="self-start"
+        disabledInteractive
+        [disabled]="!store.canAsk()"
+        [matTooltip]="hintTooltip()"
+        [appGuideAnchor]="anchors.hint"
+        (click)="requestHint()"
+      >
+        <mat-icon>lightbulb</mat-icon>
+        @if (store.hintLevel() === maxHintLevel) {
+          <span i18n="@@tutor.anotherHint">Otra pista</span>
+        } @else {
+          <span i18n="@@tutor.requestHint">Pedir pista</span>
+        }
+      </button>
+    }
     <app-tutor-composer
       #composer
       [compact]="minimizable()"
@@ -453,3 +467,20 @@
     />
   </div>
 }
+
+<!-- What the tutor is here for: in the empty chat and in the greeting at the top of a conversation -->
+<ng-template #intro>
+  @if (store.readonly()) {
+    <span i18n="@@tutor.emptySubmitted">En este ejercicio no pediste ayuda al tutor.</span>
+  } @else if (store.general) {
+    <span i18n="@@tutor.general.intro"
+      >Pregúntame por tus ejercicios, por la app o por una duda de JavaScript. Esta conversación
+      solo la ves tú.</span
+    >
+  } @else {
+    <span i18n="@@tutor.intro"
+      >Pregúntame lo que necesites o pide una pista. No te daré la solución, pero te ayudaré a
+      encontrarla.</span
+    >
+  }
+</ng-template>

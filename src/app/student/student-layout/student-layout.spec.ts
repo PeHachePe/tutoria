@@ -8,8 +8,12 @@ import userEvent from '@testing-library/user-event';
 import { AuthStore } from '../../auth/auth-store';
 import { provideSessionOf, restoreSession } from '../../auth/auth-testing';
 import { TourRunner } from '../../core/guide/tour-runner';
+import { AttemptService } from '../../data/attempt-service';
 import { ExerciseService } from '../../data/exercise-service';
+import { TutorService } from '../../data/tutor-service';
 import { RegisteredDataPage } from '../registered-data/registered-data-page';
+import { SettingsStore } from '../settings/settings-store';
+import { TutorStore } from '../workspace/tutor-store';
 import { READING_PAGE_CLASS, StudentLayout, WIDE_PAGE_CLASS } from './student-layout';
 
 @Component({ template: '<h1>Página</h1>' })
@@ -35,6 +39,10 @@ describe('StudentLayout', () => {
             beaconsShown: signal(false),
           },
         },
+        // The general conversation of the mascot (7.4k, D-139), with nothing said yet
+        TutorStore,
+        { provide: AttemptService, useValue: {} },
+        { provide: TutorService, useValue: { conversation: () => Promise.resolve([]) } },
         provideRouter([
           { path: 'login', component: Page },
           {
@@ -143,5 +151,39 @@ describe('StudentLayout', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Datos registrados' })).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(TestBed.inject(AuthStore).privacyNoticeSeen()).toBe(true);
+  });
+
+  describe('the mascot of the area (7.4k, D-138)', () => {
+    // Its setting is kept in this browser too
+    beforeEach(() => localStorage.clear());
+
+    function mascot(): HTMLElement | null {
+      return screen.queryByRole('button', { name: 'Abrir el tutor' });
+    }
+
+    it('goes with the student through the area, leaving room at the end of the page', async () => {
+      await renderAt('/alumno');
+
+      expect(mascot()).toBeTruthy();
+      expect(screen.getByRole('main').classList).toContain('pb-24');
+    });
+
+    it('is not in an exercise, which has the tutor of its own', async () => {
+      await renderAt('/alumno/ejercicio/exercise-3');
+
+      expect(mascot()).toBeNull();
+      expect(screen.getByRole('main').classList).not.toContain('pb-24');
+    });
+
+    it('goes, with its room, when the student hides it', async () => {
+      await renderAt('/alumno/ajustes');
+      expect(mascot()).toBeTruthy();
+
+      TestBed.inject(SettingsStore).setMascotEverywhere(false);
+      TestBed.tick();
+
+      expect(mascot()).toBeNull();
+      expect(screen.getByRole('main').classList).not.toContain('pb-24');
+    });
   });
 });

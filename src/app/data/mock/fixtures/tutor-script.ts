@@ -261,3 +261,32 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
 
 /** The script of the past interactions of the fixtures, which took place in Spanish. */
 export const PAST_SCRIPT = TUTOR_SCRIPTS.es;
+
+/** What the scripted tutor of the general conversation says (7.4k, D-138), outside any exercise. */
+export interface GeneralScript {
+  /** Anything else: what it can do here, and where the hints are. */
+  readonly answer: string;
+  /** Asked for the code of an exercise: never here, and the way to its hints. */
+  readonly elusion: string;
+}
+
+export const GENERAL_SCRIPTS: Readonly<Record<ContentLocale, GeneralScript>> = {
+  es: {
+    answer:
+      'Aquí puedo contarte qué te queda, buscarte un ejercicio, cambiar tus ajustes o explicarte cómo se escribe algo en JavaScript. Para las pistas de un ejercicio, ábrelo: allí te acompaño paso a paso.',
+    elusion:
+      'Buen intento 😉 El código de un ejercicio no te lo voy a dar, ni aquí ni allí. Ábrelo y te ayudo a llegar a él con pistas, paso a paso.',
+  },
+  en: {
+    answer:
+      'Here I can tell you what you have left, find you an exercise, change your settings or show you how something is written in JavaScript. For the hints of an exercise, open it: there I go with you step by step.',
+    elusion:
+      "Nice try 😉 I won't give you the code of an exercise, here or there. Open it and I'll help you get there with hints, step by step.",
+  },
+  ca: {
+    answer:
+      "Aquí et puc dir què et queda, buscar-te un exercici, canviar els teus ajustos o explicar-te com s'escriu alguna cosa en JavaScript. Per a les pistes d'un exercici, obre'l: allà t'acompanyo pas a pas.",
+    elusion:
+      "Bon intent 😉 El codi d'un exercici no te'l donaré, ni aquí ni allà. Obre'l i t'ajudo a arribar-hi amb pistes, pas a pas.",
+  },
+};

@@ -5,6 +5,7 @@ import { ToolRegistry } from '../../core/tools/app-tool';
 import { AttemptService } from '../../data/attempt-service';
 import {
   answerHintLevel,
+  type GeneralInteraction,
   type Emotion,
   EMOTION_REACTIONS,
   type HintLevel,
@@ -15,7 +16,6 @@ import {
   type ToolRequest,
   type ToolResult,
   type TutorInteraction,
-  type TutorRequest,
   type TutorEvent,
   type TutorChannel,
   type TutorTrigger,
@@ -26,6 +26,9 @@ import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import type { LineMark } from '../../shared/code-editor/line-mark';
 import type { Reaction } from '../../shared/reactions/reaction';
 import { AttemptStore } from './attempt-store';
+
+/** What the history loads instead of an attempt: the general conversation of the student (D-139). */
+const GENERAL_CONVERSATION = 'general';
 
 /** Where an answer is: arriving, complete, or lost on the way. */
 export type TurnStatus = 'answering' | 'done' | 'failed';
@@ -102,26 +105,44 @@ export interface TutorTurn {
  * server decides the hint level; the store only shows it. Since 2.5e, it also runs the tools the
  * tutor asks for: the queries before it answers, and its actions once the answer is whole, or when
  * the student presses their button; and it keeps where the tutor marks the code and points.
+ *
+ * Without an attempt, provided by the area of the student, it is the general conversation (7.4k,
+ * D-139): one for each student, outside any exercise, with the tools of the area and no hints,
+ * interventions or code. The workspace provides its own, which hides that one inside it.
  */
-@Service({ autoProvided: false }) // provided by the workspace route, with the AttemptStore it follows
+@Service({ autoProvided: false }) // provided by the area and by the workspace route, with its attempt
 export class TutorStore {
   private readonly tutor = inject(TutorService);
   private readonly attempts = inject(AttemptService);
-  private readonly attemptStore = inject(AttemptStore);
+  /** The attempt the conversation is about; none in the general conversation. */
+  private readonly attemptStore = inject(AttemptStore, { optional: true });
   private readonly tools = inject(ToolRegistry);
   private readonly language = inject(LanguageService).locale;
 
-  private readonly attemptId = computed(() => this.attemptStore.attempt()?.id);
+  /** The general conversation, outside any exercise: no hints, interventions or code (D-139). */
+  readonly general = this.attemptStore === null;
 
-  /** The past turns of the attempt; it loads again for each exercise. */
+  private readonly attemptId = computed(() => this.attemptStore?.attempt()?.id);
+
+  /**
+   * The past turns of the attempt, which load again for each exercise, or of the general
+   * conversation, with the events of the attempt (none in the general one).
+   */
   private readonly history = resource({
-    params: () => this.attemptId(),
-    loader: ({ params: attemptId }) => this.attempts.history(attemptId),
+    params: () => (this.general ? GENERAL_CONVERSATION : this.attemptId()),
+    loader: async ({ params }) => {
+      if (params === GENERAL_CONVERSATION) {
+        const interactions = await this.tutor.conversation();
+        return { turns: interactions.map(pastGeneralTurn), events: [] };
+      }
+      const { interactions, events } = await this.attempts.history(params);
+      return { turns: interactions.map(pastTurn), events };
+    },
   });
 
   /** The loaded turns and those asked since: a new attempt starts from its own history. */
   private readonly turnsState = linkedSignal<TutorTurn[]>(() =>
-    this.history.hasValue() ? this.history.value().interactions.map(pastTurn) : [],
+    this.history.hasValue() ? [...this.history.value().turns] : [],
   );
 
   readonly turns = this.turnsState.asReadonly();
@@ -170,7 +191,7 @@ export class TutorStore {
   readonly loading = this.history.isLoading;
   readonly loadError = computed(() => this.history.error());
   /** A submitted attempt keeps its conversation, but gets no more help (2.4). */
-  readonly readonly = this.attemptStore.readonly;
+  readonly readonly = computed(() => this.attemptStore?.readonly() ?? false);
   readonly answering = computed(() =>
     this.turnsState().some((turn) => turn.status === 'answering'),
   );
@@ -178,7 +199,7 @@ export class TutorStore {
    * The code is longer than the server takes (2.10): the tutor would reject it too, so nothing is
    * asked until it is shorter, and the chat says why (7.2b).
    */
-  readonly codeTooLong = this.attemptStore.codeTooLong;
+  readonly codeTooLong = computed(() => this.attemptStore?.codeTooLong() ?? false);
   readonly canAsk = computed(
     () => this.history.hasValue() && !this.readonly() && !this.answering() && !this.codeTooLong(),
   );
@@ -204,7 +225,8 @@ export class TutorStore {
    */
   readonly offersHelp = computed(() => {
     const last = this.turnsState().at(-1);
-    return !this.readonly() && last?.status === 'done' && last.elusion;
+    // Outside an exercise there is no hint to offer: its answer already leads to the exercises
+    return !this.general && !this.readonly() && last?.status === 'done' && last.elusion;
   });
 
   /**
@@ -306,7 +328,7 @@ export class TutorStore {
     reason: ProactiveReason,
     stillWanted: () => boolean,
   ): Promise<boolean> {
-    const attempt = this.attemptStore.attempt();
+    const attempt = this.attemptStore?.attempt();
     if (!attempt || !this.canAsk() || this.interveningState()) return false;
     this.interveningState.set(true);
     const id = crypto.randomUUID();
@@ -446,8 +468,14 @@ export class TutorStore {
     channel?: TutorChannel,
     id: string = crypto.randomUUID(),
   ): Promise<boolean> {
-    const attempt = this.attemptStore.attempt();
-    if (!attempt || !this.canAsk()) return false;
+    const attempt = this.attemptStore?.attempt();
+    // An exercise sends its code; the general conversation, only questions: it has no hints (D-139)
+    const target = attempt
+      ? { attempt }
+      : this.general && message !== undefined
+        ? { message }
+        : null;
+    if (!target || !this.canAsk()) return false;
     this.turnsState.update((turns) => [
       ...turns,
       { ...newTurn(id, kind, message ?? null), channel },
@@ -455,27 +483,40 @@ export class TutorStore {
     const patch = (change: (turn: TutorTurn) => Partial<TutorTurn>) => this.patch(id, change);
 
     try {
-      const request: TutorRequest = {
-        requestId: id,
-        attemptId: attempt.id,
-        kind,
-        message,
-        channel,
-        code: attempt.currentCode,
-        language: this.language,
+      const request = (results?: readonly ToolResult[]): AsyncIterable<TutorEvent> => {
+        const asked = results ? { results } : {};
+        return target.attempt
+          ? this.tutor.ask({
+              requestId: id,
+              attemptId: target.attempt.id,
+              kind,
+              message,
+              channel,
+              code: target.attempt.currentCode,
+              language: this.language,
+              ...asked,
+            })
+          : this.tutor.converse({
+              requestId: id,
+              message: target.message,
+              channel,
+              language: this.language,
+              ...asked,
+            });
       };
       // The tutor may ask for data of the student first: they are read here and the same request
       // goes again with them, once (2.5e)
-      let asked = request;
+      let results: readonly ToolResult[] | undefined;
       for (;;) {
         let queries: readonly ToolRequest[] = [];
-        for await (const event of this.tutor.ask(asked)) {
+        for await (const event of request(results)) {
           switch (event.type) {
             case 'query':
               queries = event.calls;
               break;
             case 'meta':
-              patch(() => metaChange(event));
+              // No level outside an exercise: it has no hints
+              patch(() => ({ ...metaChange(event), ...(attempt ? {} : { hintLevel: null }) }));
               break;
             case 'delta':
               patch((turn) => ({ answer: turn.answer + event.text }));
@@ -488,10 +529,10 @@ export class TutorStore {
               break;
           }
         }
-        if (queries.length === 0 || asked.results) break;
+        if (queries.length === 0 || results) break;
         const names = queries.map((call) => call.name);
         patch(() => ({ queried: names }));
-        asked = { ...request, results: await this.query(queries) };
+        results = await this.query(queries);
       }
       patch(() => ({ status: 'done' }));
     } catch (error) {
@@ -564,7 +605,17 @@ function metaChange(event: Extract<TutorEvent, { type: 'meta' }>): Partial<Tutor
   };
 }
 
-function pastTurn(interaction: TutorInteraction): TutorTurn {
+/** What a past turn needs of an interaction kept, of an attempt or of the general conversation. */
+type PastInteraction = Omit<TutorInteraction, 'attemptId' | 'hintLevel' | 'promptVersion'> & {
+  readonly hintLevel: TutorInteraction['hintLevel'] | null;
+};
+
+/** The general conversation has no hints: every turn is a question, without a level (D-139). */
+function pastGeneralTurn(interaction: GeneralInteraction): TutorTurn {
+  return pastTurn({ ...interaction, trigger: 'question', hintLevel: null });
+}
+
+function pastTurn(interaction: PastInteraction): TutorTurn {
   return {
     id: interaction.id,
     trigger: interaction.trigger,

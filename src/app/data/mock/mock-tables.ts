@@ -4,7 +4,7 @@ import type { ClassBlock, Exercise, ExerciseAssignment, Test } from '../exercise
 import type { GuideState } from '../guide-state';
 import type { ProcessEvent } from '../process-event';
 import type { ExerciseSubject, Subject } from '../subject';
-import type { TutorInteraction } from '../tutor';
+import type { GeneralInteraction, TutorInteraction } from '../tutor';
 import type { AppUser, ClassGroup, ClassMember, Enrollment, SchoolClass } from '../user';
 import type { UserPreferences } from '../user-preferences';
 
@@ -24,6 +24,8 @@ export interface MockTables {
   readonly attempts: readonly Attempt[];
   readonly interactions: readonly TutorInteraction[];
   readonly events: readonly ProcessEvent[];
+  /** The general conversation of each student, outside any exercise, by user id (7.4k, D-138). */
+  readonly generalInteractions: Readonly<Record<string, readonly GeneralInteraction[]>>;
   /**
    * The passwords of the accounts created or reset in the demo, by user id, as Supabase Auth keeps
    * them; the seed users have `MOCK_PASSWORD`.

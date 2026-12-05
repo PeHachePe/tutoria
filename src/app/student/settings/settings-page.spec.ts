@@ -184,6 +184,15 @@ describe('SettingsPage', () => {
     expect(document.querySelector('app-mascot')?.classList).not.toContain('mascot-bone');
   });
 
+  it('lets the student hide the mascot outside the exercises (7.4k)', async () => {
+    const { user, settings } = await renderPage();
+
+    await user.click(
+      screen.getByRole('switch', { name: 'Mostrar la mascota fuera de los ejercicios' }),
+    );
+    expect(settings.mascotEverywhere()).toBe(false);
+  });
+
   it('lets the student turn the proactive tutor off', async () => {
     const { user, settings } = await renderPage();
 

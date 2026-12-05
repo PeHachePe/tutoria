@@ -362,6 +362,24 @@ export type TutorToolName = keyof typeof TUTOR_TOOL;
 /** Every tool, in the order the model sees them and the calls are kept. */
 export const TUTOR_TOOLS: readonly TutorToolDefinition[] = Object.values(TUTOR_TOOL);
 
+/**
+ * The tools of the general conversation (7.4k, D-138): those of the whole area of the student, which
+ * work outside an exercise. None reads or touches an attempt.
+ */
+export const GENERAL_TUTOR_TOOLS: readonly TutorToolName[] = [
+  'getMyProgress',
+  'searchExercises',
+  'getSettings',
+  'openExercise',
+  'navigate',
+  'updateSettings',
+];
+
+/** Whether the general conversation has that tool (D-138): any other one is dropped. */
+export function isGeneralTool(name: string): boolean {
+  return (GENERAL_TUTOR_TOOLS as readonly string[]).includes(name);
+}
+
 /** A call of the model to a tool, once checked. */
 export interface ToolCall {
   readonly name: TutorToolName;

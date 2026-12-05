@@ -127,6 +127,25 @@
           </div>
         </div>
       </div>
+      <!-- The general conversation, outside the exercises (7.4k, D-138) -->
+      <div class="flex flex-col gap-1">
+        <mat-slide-toggle
+          [checked]="settings.mascotEverywhere()"
+          (change)="settings.setMascotEverywhere($event.checked)"
+          aria-describedby="settings-mascot-everywhere-hint"
+          i18n="@@settings.mascot.everywhere"
+        >
+          Mostrar la mascota fuera de los ejercicios
+        </mat-slide-toggle>
+        <p
+          id="settings-mascot-everywhere-hint"
+          class="ps-14 text-body-small text-on-surface-variant"
+          i18n="@@settings.mascot.everywhere.hint"
+        >
+          Te acompaña por el catálogo y los ajustes para preguntarle por tus ejercicios, por la app
+          o por una duda de JavaScript. En los ejercicios siempre está su tutor.
+        </p>
+      </div>
     </section>
 
     <!-- The tutor's reactions (RF-10, CU-03 4a) -->

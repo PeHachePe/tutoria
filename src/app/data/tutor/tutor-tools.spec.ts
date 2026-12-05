@@ -2,6 +2,8 @@ import type { AttemptStatus } from '../attempt';
 import type { Difficulty } from '../exercise';
 import {
   checkToolArguments,
+  GENERAL_TUTOR_TOOLS,
+  isGeneralTool,
   MAX_TOOL_CALLS,
   TOOL_STATUSES,
   toolCallsOf,
@@ -33,6 +35,18 @@ describe('tutor tools', () => {
       TUTOR_TOOL.searchExercises.inputSchema.properties.difficulty.enum;
     expect(statuses).toContain('pending');
     expect(difficulties).toEqual(['initial', 'medium', 'advanced', 'extension']);
+  });
+});
+
+describe('the tools of the general conversation (7.4k, D-138)', () => {
+  it('are those of the area, none that reads or touches an attempt', () => {
+    const names = TUTOR_TOOLS.map((tool) => tool.name);
+    expect(GENERAL_TUTOR_TOOLS.every((name) => names.includes(name))).toBe(true);
+    expect(isGeneralTool('getMyProgress')).toBe(true);
+    expect(isGeneralTool('updateSettings')).toBe(true);
+    expect(isGeneralTool('highlightLines')).toBe(false);
+    expect(isGeneralTool('runTests')).toBe(false);
+    expect(isGeneralTool('getExerciseStats')).toBe(false);
   });
 });
 

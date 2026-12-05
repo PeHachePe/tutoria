@@ -46,6 +46,12 @@ describe('TryoutTutorService', () => {
         asked.push(preview);
         yield* answers.shift() ?? [];
       },
+      // The staff has no general conversation: the tutor of the app turns them down (7.4k)
+      conversation: () => Promise.reject(new DataError('forbidden')),
+      async *converse() {
+        yield* [];
+        throw new DataError('forbidden');
+      },
     };
     TestBed.configureTestingModule({ providers: [{ provide: TutorService, useValue: tutor }] });
     const injector = tryoutInjector([TryoutTutorService]);
@@ -184,5 +190,12 @@ describe('TryoutTutorService', () => {
 
     expect(await collect(service.tryOut(preview))).toEqual(ANSWER);
     expect(asked).toEqual([preview]);
+  });
+
+  it('leaves the general conversation to the tutor of the app (7.4k)', async () => {
+    await expect(service.conversation()).rejects.toEqual(new DataError('forbidden'));
+    await expect(
+      collect(service.converse({ requestId: 'r1', message: 'Hola', language: 'es' })),
+    ).rejects.toEqual(new DataError('forbidden'));
   });
 });

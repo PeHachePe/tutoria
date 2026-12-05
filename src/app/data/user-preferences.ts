@@ -19,6 +19,10 @@ export interface UserPreferences {
   readonly readAloud?: boolean;
   readonly audioNoticeSeen?: boolean;
   readonly interruptBySpeaking?: boolean;
+  /** The mascot with the general conversation outside the exercises (7.4k, D-138). */
+  readonly mascotEverywhere?: boolean;
+  /** Whether its welcome was seen: it shows once (7.4k). */
+  readonly mascotWelcomeSeen?: boolean;
 }
 
 export type PreferenceName = keyof UserPreferences;

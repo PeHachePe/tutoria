@@ -17,7 +17,8 @@ import {
 } from '../tutor';
 import type { ContentLocale } from '../localized-text';
 import { syntaxBlocks, syntaxTopicsIn } from '../tutor/syntax-examples';
-import { TUTOR_SCRIPTS } from './fixtures/tutor-script';
+import { isGeneralTool } from '../tutor/tutor-tools';
+import { GENERAL_SCRIPTS, TUTOR_SCRIPTS } from './fixtures/tutor-script';
 import { scriptedTools } from './scripted-tools';
 
 /** What the script reads of an earlier turn: an interaction kept, or a turn of a try (4.3e). */
@@ -180,6 +181,57 @@ export function scriptedAnswer({
       return answer(hint, 'joy', QUESTION_REACTIONS[previous.length % QUESTION_REACTIONS.length]);
     }
   }
+}
+
+/** What the scripted tutor of the general conversation looks at (7.4k): no attempt, no code. */
+export interface GeneralScriptInput {
+  readonly message: string;
+  /** The earlier interactions of the conversation, oldest first: only whether each was an elusion. */
+  readonly previous: readonly { readonly elusion: boolean }[];
+  readonly language: ContentLocale;
+  readonly results?: readonly ToolResult[];
+}
+
+/**
+ * The answer of the scripted tutor in the general conversation (7.4k, D-138): the jokes for the code
+ * of an exercise, the tools of the area, the examples of syntax of the catalog, or what it can do
+ * here. Never a hint: there are none outside an exercise, so its level is always the first.
+ */
+export function scriptedGeneralAnswer({
+  message,
+  previous,
+  language,
+  results,
+}: GeneralScriptInput): ScriptedAnswer {
+  const script = GENERAL_SCRIPTS[language];
+  const answer = (text: string, emotion: Emotion, reaction: ReactionKind, elusion = false) => ({
+    text,
+    hintLevel: 1 as const,
+    emotion,
+    reaction,
+    intensity: MAX_INTENSITY,
+    elusion,
+    silent: false,
+  });
+  if (ELUSION_PATTERN.test(withoutAccents(message))) {
+    return answer(script.elusion, 'surprise', elusionReaction(previous), true);
+  }
+  const tools = scriptedTools(message, results, language);
+  const calls = tools && ('queries' in tools ? tools.queries : tools.actions);
+  // Only those of the area: marking a line or running the tests needs an exercise open. With the
+  // data of its queries, it answers with them
+  const general = calls && calls.length > 0 && calls.every((call) => isGeneralTool(call.name));
+  if (tools && (results || general)) {
+    return 'queries' in tools
+      ? { ...answer('', 'joy', 'thinking'), queries: tools.queries }
+      : { ...answer(tools.text, 'joy', 'applause'), actions: tools.actions };
+  }
+  const topics = syntaxTopicsIn(message);
+  if (topics.length > 0) {
+    const text = [TUTOR_SCRIPTS[language].syntax, syntaxBlocks(topics)].join('\n');
+    return answer(text, 'joy', 'lightbulb');
+  }
+  return answer(script.answer, 'encouragement', 'cheer');
 }
 
 function withoutAccents(text: string): string {

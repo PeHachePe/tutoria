@@ -455,7 +455,7 @@ export class ShowcasePage {
     this.reaction.set({ id: crypto.randomUUID(), kind: 'eyes', intensity: 3, reduced: true });
   }
 
-  /** The bubble of the folded tutor in each of its states (6.2d). */
+  /** The bubble of the folded tutor in each of its states (6.2d), and the welcome of the mascot (7.4k). */
   protected readonly bubbleSamples: {
     readonly name: string;
     readonly state: TutorBubbleState;
@@ -468,6 +468,11 @@ export class ShowcasePage {
       text: 'Fíjate en qué devuelve `fizzBuzz(0)`: ¿cuántas vueltas da tu bucle cuando `n` vale 0? Prueba a recorrerlo a mano.\n\n```js\nfor (let i = 1; i <= n; i++) {}\n```',
     },
     { name: 'Error', state: 'error', text: '' },
+    {
+      name: 'Bienvenida de la mascota',
+      state: 'answer',
+      text: '¿Te ayudo a elegir ejercicio?',
+    },
   ];
 
   protected readonly dialogResult = signal<string | undefined>(undefined);

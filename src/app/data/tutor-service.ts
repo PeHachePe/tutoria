@@ -1,4 +1,10 @@
-import type { TutorEvent, TutorPreviewRequest, TutorRequest } from './tutor';
+import type {
+  GeneralInteraction,
+  GeneralTutorRequest,
+  TutorEvent,
+  TutorPreviewRequest,
+  TutorRequest,
+} from './tutor';
 
 /**
  * The AI tutor (2.6). Abstract class without a decorator: it is the injection token (4.2, D-005).
@@ -12,4 +18,13 @@ export abstract class TutorService {
    * exercise and the try instead of an attempt, and nothing kept. `forbidden` for a student.
    */
   abstract tryOut(request: TutorPreviewRequest): AsyncIterable<TutorEvent>;
+
+  /**
+   * The general conversation of the student (7.4k, D-138), outside any exercise, oldest first: one
+   * for each student, which only they see. `forbidden` for the staff.
+   */
+  abstract conversation(): Promise<readonly GeneralInteraction[]>;
+
+  /** A question of the general conversation, answered as `ask()` does, without hints (D-139). */
+  abstract converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent>;
 }

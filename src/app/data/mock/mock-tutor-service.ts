@@ -3,6 +3,8 @@ import { inject, Service } from '@angular/core';
 import { DataError } from '../data-error';
 import type { ProcessEvent } from '../process-event';
 import type {
+  GeneralInteraction,
+  GeneralTutorRequest,
   ProactiveReason,
   TutorEvent,
   TutorInteraction,
@@ -14,7 +16,7 @@ import { findOwnAttempt, findRow, now, requireOpenAttempt } from './mock-access'
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
-import { type ScriptedAnswer, scriptedAnswer } from './scripted-answer';
+import { type ScriptedAnswer, scriptedAnswer, scriptedGeneralAnswer } from './scripted-answer';
 
 /** Version of the prompt the interactions record (2.6); the scripted tutor follows v0. */
 const PROMPT_VERSION = 'v0';
@@ -38,6 +40,19 @@ export class MockTutorService extends TutorService {
   /** The same script for a teacher trying an exercise, keeping nothing (4.3e, D-061). */
   tryOut(request: TutorPreviewRequest): AsyncIterable<TutorEvent> {
     return this.answer(() => ({ answer: this.preview(request), interactionId: null }));
+  }
+
+  /** The general conversation of the student signed in (7.4k, D-138): only theirs, oldest first. */
+  conversation(): Promise<readonly GeneralInteraction[]> {
+    return this.network.request(() => {
+      const userId = this.db.requireUser('student').id;
+      return this.db.tables().generalInteractions[userId] ?? [];
+    });
+  }
+
+  /** A question outside any exercise, answered and kept as the server will (7.4k, D-139). */
+  converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
+    return this.answer(() => this.recordGeneral(request));
   }
 
   private async *answer(
@@ -129,6 +144,35 @@ export class MockTutorService extends TutorService {
       createdAt: timestamp,
     };
     this.db.update('interactions', (rows) => [...rows, interaction]);
+    return { answer, interactionId: interaction.id };
+  }
+
+  /** Picks the answer of the general conversation and keeps it with its student. */
+  private recordGeneral({ message, channel, language, results }: GeneralTutorRequest): {
+    answer: ScriptedAnswer;
+    interactionId: string | null;
+  } {
+    if (!message.trim()) throw new DataError('invalid', 'A question needs its message');
+    const userId = this.db.requireUser('student').id;
+    const previous = this.db.tables().generalInteractions[userId] ?? [];
+    const answer = scriptedGeneralAnswer({ message, previous, language, results });
+    if (answer.queries) return { answer, interactionId: null };
+    const interaction: GeneralInteraction = {
+      id: crypto.randomUUID(),
+      studentMessage: message,
+      ...(channel ? { channel } : {}),
+      transcript: answer.text,
+      emotion: answer.emotion,
+      intensity: answer.intensity,
+      elusion: answer.elusion,
+      ...(answer.actions?.length ? { actions: answer.actions } : {}),
+      promptVersion: PROMPT_VERSION,
+      createdAt: now(),
+    };
+    this.db.update('generalInteractions', (conversations) => ({
+      ...conversations,
+      [userId]: [...previous, interaction],
+    }));
     return { answer, interactionId: interaction.id };
   }
 

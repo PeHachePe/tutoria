@@ -17,7 +17,7 @@ import { CLASS_MEMBERS, CLASSES, ENROLLMENTS, GROUPS, USERS } from './users';
  * Change it whenever the fixtures change: the mock data saved in a browser with another version is
  * discarded and replaced with the new seed.
  */
-export const SEED_VERSION = 24;
+export const SEED_VERSION = 25;
 
 /**
  * The day the data describes: a Wednesday, with the deadline of topic 4 last Friday, the last class
@@ -44,6 +44,8 @@ export const SEED: MockTables = {
   attempts: ATTEMPTS,
   interactions: INTERACTIONS,
   events: EVENTS,
+  // Nobody has talked with the tutor outside an exercise yet (7.4k)
+  generalInteractions: {},
   passwords: {},
   // Nobody has seen the guided help yet: every account starts with its welcome (2.12)
   guideStates: {},

@@ -16,7 +16,7 @@ export type ScriptedTools =
 const PATTERNS = {
   subjects: /que asignaturas|which subjects|quines assignatures/,
   stats: /errores|fallos|intentos|mistakes|errors|attempts|errades|intents/,
-  progress: /cuant|how many|quant/,
+  progress: /cuant|how many|quant|me queda|left to do|have left|em queda/,
   next: /siguiente|next one|seguent/,
   open: /ponme|abre(me)?|otro ejercicio|another exercise|open (an?|another)|posa'?m|obre|un altre/,
   dark: /(modo|tema) oscuro|dark (mode|theme)|(mode|tema) fosc/,

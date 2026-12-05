@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 
 import type { Attempt } from '../attempt';
 import { DataError } from '../data-error';
-import type { TutorEvent, TutorPreviewRequest, TutorRequest } from '../tutor';
+import type { GeneralTutorRequest, TutorEvent, TutorPreviewRequest, TutorRequest } from '../tutor';
 import { assignmentId, exerciseId } from './fixtures/exercises';
-import { TUTOR_SCRIPTS } from './fixtures/tutor-script';
+import { GENERAL_SCRIPTS, TUTOR_SCRIPTS } from './fixtures/tutor-script';
 import { DAW_GROUP_ID, DAW_STUDENT_IDS, TEACHER_ID } from './fixtures/users';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
@@ -363,6 +363,75 @@ describe('MockTutorService', () => {
       await expect(
         collect(service.tryOut(preview({ kind: 'proactive', reason: 'idle' }))),
       ).rejects.toEqual(new DataError('invalid', 'A try gets no interventions'));
+    });
+  });
+
+  describe('the general conversation, outside an exercise (7.4k, D-139)', () => {
+    function general(overrides: Partial<GeneralTutorRequest> = {}): GeneralTutorRequest {
+      return { requestId: crypto.randomUUID(), message: 'Hola', language: 'es', ...overrides };
+    }
+
+    it('answers as the server will, and keeps each turn with its student, oldest first', async () => {
+      setUp();
+
+      const events = await collect(service.converse(general({ channel: 'dictated' })));
+      await collect(service.converse(general({ message: '¿Y qué más?' })));
+
+      const [first, second] = await service.conversation();
+      expect(events[0]).toEqual(
+        expect.objectContaining({ type: 'meta', hintLevel: 1, reaction: 'cheer' }),
+      );
+      expect(events.at(-1)).toEqual({ type: 'done', interactionId: first.id, silent: false });
+      expect(first).toEqual(
+        expect.objectContaining({
+          studentMessage: 'Hola',
+          channel: 'dictated',
+          transcript: GENERAL_SCRIPTS.es.answer,
+          elusion: false,
+          promptVersion: 'v0',
+          createdAt: NOW,
+        }),
+      );
+      expect(first).not.toHaveProperty('actions');
+      expect(second).not.toHaveProperty('channel');
+      // Nothing of an attempt: no interactions, no events
+      expect(db.tables().interactions).toEqual([]);
+      expect(db.tables().events).toEqual([]);
+    });
+
+    it('keeps the conversation of each student apart', async () => {
+      setUp();
+      await collect(service.converse(general()));
+
+      db.setSession(OTHER_STUDENT);
+
+      expect(await service.conversation()).toEqual([]);
+    });
+
+    it('asks for the data first, keeping nothing, and keeps the actions of its answer', async () => {
+      setUp();
+
+      expect(await collect(service.converse(general({ message: '¿Qué me queda?' })))).toEqual([
+        { type: 'query', calls: [{ name: 'getMyProgress', arguments: {} }] },
+      ]);
+      expect(await service.conversation()).toEqual([]);
+
+      await collect(service.converse(general({ message: 'Pon el modo oscuro' })));
+      const [turn] = await service.conversation();
+      expect(turn.actions).toEqual([{ name: 'updateSettings', arguments: { theme: 'dark' } }]);
+    });
+
+    it('needs a message, and is only for the students', async () => {
+      setUp();
+
+      await expect(collect(service.converse(general({ message: ' ' })))).rejects.toEqual(
+        new DataError('invalid', 'A question needs its message'),
+      );
+      db.setSession(TEACHER_ID);
+      await expect(service.conversation()).rejects.toEqual(new DataError('forbidden'));
+      await expect(collect(service.converse(general()))).rejects.toEqual(
+        new DataError('forbidden'),
+      );
     });
   });
 });

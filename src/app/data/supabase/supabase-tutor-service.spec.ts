@@ -149,4 +149,11 @@ describe('SupabaseTutorService', () => {
 
     await expect(collect(service().ask(REQUEST))).rejects.toMatchObject({ kind: 'unknown' });
   });
+
+  it('has no general conversation until step 7.4k2', async () => {
+    await expect(service().conversation()).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(
+      collect(service().converse({ requestId: 'r1', message: 'Hola', language: 'es' })),
+    ).rejects.toMatchObject({ kind: 'unavailable' });
+  });
 });

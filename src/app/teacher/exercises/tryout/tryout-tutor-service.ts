@@ -3,6 +3,8 @@ import { inject, Service } from '@angular/core';
 import { DataError } from '../../../data/data-error';
 import type {
   Emotion,
+  GeneralInteraction,
+  GeneralTutorRequest,
   HintLevel,
   Intensity,
   PreviewTurn,
@@ -48,6 +50,15 @@ export class TryoutTutorService extends TutorService {
 
   tryOut(request: TutorPreviewRequest): AsyncIterable<TutorEvent> {
     return this.tutor.tryOut(request);
+  }
+
+  /** A try has no general conversation: that of the app answers, which turns the staff down. */
+  conversation(): Promise<readonly GeneralInteraction[]> {
+    return this.tutor.conversation();
+  }
+
+  converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
+    return this.tutor.converse(request);
   }
 
   private async *answer({ attemptId, ...ask }: TutorRequest): AsyncGenerator<TutorEvent> {

@@ -43,6 +43,23 @@ async function runWithConsole(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 }
 
+/**
+ * Opens the mascot of the catalog (7.4k1) and, the first time, asks what is left to do from its
+ * suggestions: the next sizes find the conversation already there.
+ */
+async function askTheMascot(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Abrir el tutor', exact: true }).click();
+  const tutor = page.getByRole('region', { name: 'Tutor' });
+  const suggestion = tutor.getByRole('button', { name: '¿Qué me queda por hacer?' });
+  if (await suggestion.isVisible()) await suggestion.click();
+  await tutor
+    .getByRole('group', { name: 'Conversación con el tutor' })
+    .getByText(/Te quedan \d+ de \d+ ejercicios/)
+    .waitFor();
+  // Out of the mascot, so its tooltip does not stay in the capture
+  await page.mouse.move(0, 0);
+}
+
 /** 1.º DAW A in basic programming, where Lucía works. */
 const DAW_BASIC_GROUP = '20000000-0000-4000-8000-000000000001';
 
@@ -95,6 +112,8 @@ export const SCREENS: readonly Screen[] = [
   },
   { code: '05-ajustes', path: '/alumno/ajustes', user: 'studentHalfway' },
   { code: '05b-datos', path: '/alumno/datos', user: 'studentHalfway' },
+  // The mascot of the area, open over the catalog with a question answered (7.4k1)
+  { code: '15-mascota', path: '/alumno', user: 'studentHalfway', prepare: askTheMascot },
   // In class, with a call to the teacher first in the queue (7.4h3)
   { code: '06-en-vivo', path: '/docente/en-vivo', user: 'teacher', prepare: callTheTeacher },
   // An attempt of the seed with failed runs, hints answered by the tutor and the submission
