@@ -1,18 +1,27 @@
 <header class="flex items-center gap-3">
   <!-- In a call, the mascot goes down to its card, as the face of the tutor -->
   @if (store.turns().length > 0 && !call?.active()) {
-    <app-mascot class="size-12 shrink-0" [mood]="mascotMood()" [reaction]="mascotReaction()" />
+    <app-mascot
+      class="shrink-0"
+      [class]="minimizable() ? 'size-9' : 'size-12'"
+      [mood]="mascotMood()"
+      [reaction]="mascotReaction()"
+    />
   }
   <div class="flex min-w-0 flex-1 flex-col gap-1">
     <h2
       id="tutor-heading"
       class="text-title-medium"
-      [class.sr-only]="compact()"
+      [class.sr-only]="compact() || minimizable()"
       i18n="@@workspace.tutor"
     >
       Tutor
     </h2>
-    <app-hint-level-meter [appGuideAnchor]="anchors.hintLevel" [level]="store.hintLevel()" />
+    <app-hint-level-meter
+      [appGuideAnchor]="anchors.hintLevel"
+      [level]="store.hintLevel()"
+      [compact]="minimizable()"
+    />
   </div>
   <!-- While the tutor speaks, always in sight, with a way to silence it (2.11); in a call, the card
        says so and has «Interrumpir» -->
@@ -438,6 +447,7 @@
     </button>
     <app-tutor-composer
       #composer
+      [compact]="minimizable()"
       (focusin)="composing.set(true)"
       (focusout)="composing.set(false)"
     />

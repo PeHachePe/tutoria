@@ -35,13 +35,23 @@ const STEPS = Array.from({ length: MAX_HINT_LEVEL }, (_, index) => index + 1);
         ></span>
       }
     </span>
-    <span class="text-label-medium text-on-surface-variant">{{ text() }}</span>
+    @if (compact()) {
+      <!-- Floating (7.4h3): the steps say the level, so only its name, on one line -->
+      <span class="sr-only">{{ text() }}</span>
+      <span class="truncate text-label-medium text-on-surface-variant" aria-hidden="true">{{
+        shortText()
+      }}</span>
+    } @else {
+      <span class="text-label-medium text-on-surface-variant">{{ text() }}</span>
+    }
   `,
   host: { class: 'flex items-center gap-2' },
 })
 export class HintLevelMeter {
   /** 0 before the first hint. */
   readonly level = input.required<HintLevel | 0>();
+  /** Only the name of the level, for the floating tutor. */
+  readonly compact = input(false);
 
   protected readonly steps = STEPS;
 
@@ -49,5 +59,10 @@ export class HintLevelMeter {
     const level = this.level();
     if (level === 0) return $localize`:@@tutor.noHints:Sin pistas pedidas`;
     return $localize`:@@tutor.levelOf:Pista nivel ${level}:level: de ${MAX_HINT_LEVEL}:max: · ${HINT_LEVELS[level].name}:name:`;
+  });
+
+  protected readonly shortText = computed(() => {
+    const level = this.level();
+    return level === 0 ? $localize`:@@tutor.noHintsShort:Sin pistas` : HINT_LEVELS[level].name;
   });
 }

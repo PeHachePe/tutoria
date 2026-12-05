@@ -26,6 +26,8 @@ interface Setup {
   inCall?: boolean | null;
   /** The code is longer than the server takes (2.10). */
   codeTooLong?: boolean;
+  /** Floating, without the help of the keys (7.4h3). */
+  compact?: boolean;
 }
 
 async function renderComposer({
@@ -35,6 +37,7 @@ async function renderComposer({
   speaker = true,
   inCall = false,
   codeTooLong = false,
+  compact = false,
 }: Setup = {}) {
   localStorage.setItem(settingKey('voice', 'u1'), String(voice));
   localStorage.setItem(settingKey('audioNoticeSeen', 'u1'), String(noticeSeen));
@@ -45,6 +48,7 @@ async function renderComposer({
   const setDraft = vi.fn((text: string) => draft.set(text));
   const stopSpeaking = vi.fn();
   const view = await render(TutorComposer, {
+    inputs: { compact },
     providers: [
       { provide: AuthStore, useValue: { userId: signal('u1') } },
       { provide: AuthService, useValue: new FakeAuthService() },
@@ -161,6 +165,12 @@ describe('TutorComposer, dictating', () => {
     expect(dictateButton()?.getAttribute('aria-pressed')).toBe('false');
     expect(field().value).toBe('Casi');
     expect(screen.getByText(/Intro para enviar/)).toBeTruthy();
+  });
+
+  it('leaves out the help of the keys while floating, for the conversation to get its height', async () => {
+    await renderComposer({ compact: true, voice: false });
+
+    expect(screen.queryByText(/Intro para enviar/)).toBeNull();
   });
 
   it('stops with Esc without it reaching the floating tutor, which Esc folds', async () => {

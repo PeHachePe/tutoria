@@ -35,7 +35,11 @@
       </p>
     </div>
   }
-  <mat-form-field class="w-full" [appGuideAnchor]="anchors.tutorQuestion">
+  <mat-form-field
+    class="w-full"
+    [subscriptSizing]="compact() ? 'dynamic' : 'fixed'"
+    [appGuideAnchor]="anchors.tutorQuestion"
+  >
     <mat-label i18n="@@tutor.question">Pregunta al tutor</mat-label>
     <textarea
       matInput
@@ -88,7 +92,7 @@
         >
         <span i18n="@@tutor.dictate.listening">Te escucho…</span>
       </mat-hint>
-    } @else {
+    } @else if (!compact()) {
       <mat-hint i18n="@@tutor.enterHint">Intro para enviar; Mayús + Intro, nueva línea</mat-hint>
     }
     <!-- The field gets maxlength from the schema, so the count is all the student needs -->

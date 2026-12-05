@@ -1,6 +1,6 @@
 import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, DOCUMENT, inject, input, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, submit } from '@angular/forms/signals';
 import { MatIconButton } from '@angular/material/button';
 import { MatFormField, MatHint, MatLabel, MatSuffix } from '@angular/material/form-field';
@@ -65,6 +65,8 @@ const COUNTER_FROM = 400;
   host: { '(document:visibilitychange)': 'stopIfHidden()' },
 })
 export class TutorComposer {
+  /** Floating, without the help of the keys: the conversation gets its height (7.4h3). */
+  readonly compact = input(false);
   protected readonly anchors = GUIDE_ANCHORS;
   protected readonly sendKey = SEND_KEY;
   protected readonly store = inject(TutorStore);
