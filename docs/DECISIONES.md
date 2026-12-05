@@ -3626,3 +3626,20 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Métodos imperativos en cada vía,** con un `afterNextRender` en cada una: seis sitios que mantener, y la llamada no tiene DOM ni espera la respuesta.
 
 **Consecuencias:** `WorkspaceLayout` pierde `floatingPanelSize`. La conversación es `relative` y cada respuesta lleva `data-answer` con su identificador. Si el panel tapa una parte de los resultados en una ventana baja, el alumno puede fijarlo a la derecha o minimizarlo. Sin cambios en el servidor.
+
+## D-126 · En Windows, los e2e esperan el doble (05/12/2026, propuesta)
+
+**Contexto:** en el Mac pasan todos los e2e; en el portátil Windows del autor, un ThinkPad L16 Gen 1 con un Core Ultra 5 125U (15 W) y Windows Defender activo, fallaban muchos, también con 3 workers en lugar de los 7 por defecto. La traza de los últimos fallos lo explica: el servidor de la demo entrega todo en menos de 60 ms y no hay errores de consola, pero Angular tarda unos 6,5 s en pintar «Ajustes del sistema», y un `expect` espera 5 s por defecto. La página sale bien, solo que tarde.
+
+**Decisión:**
+
+- **En Windows (`process.platform === 'win32'`), Playwright espera el doble:** 10 s cada `expect` y 60 s cada test, con `SLOW_MACHINE_FACTOR` en `playwright.config.ts`. En macOS y Linux, también en CI, siguen los 5 y 30 s de Playwright.
+- **Solo la configuración:** las esperas explícitas de algunos tests y ayudantes (de 8 a 15 s) ya estaban por encima, y los proyectos `local` y `smoke` mantienen la suya.
+
+**Alternativas:**
+
+- **Menos workers en Windows:** con 3 seguían fallando; el arranque de cada página es lento aunque haya pocas a la vez.
+- **Una variable de entorno para activarlo:** hay que acordarse de ponerla; el único Windows del proyecto es este portátil.
+- **Subir la espera para todos:** en el Mac un fallo real tardaría el doble en verse, sin necesidad.
+
+**Consecuencias:** en Windows, un fallo real tarda hasta 10 s en saltar en vez de 5. Si el equipo de Windows cambia por uno rápido, basta con poner el factor a 1. Excluir de Defender la carpeta del proyecto y la caché de Playwright aceleraría más, pero es un ajuste de seguridad del equipo que no toca el repositorio.

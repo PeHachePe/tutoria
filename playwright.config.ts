@@ -28,6 +28,15 @@ function serverOf(build: 'demo' | 'local', port: number) {
   };
 }
 
+/**
+ * Waits twice as long on Windows (D-126): on the low-power Windows laptop the project is also
+ * developed on, a page of the demo can take over 6 s to start, past the 5 s an `expect` waits by
+ * default, though it shows right. On macOS and Linux the defaults of Playwright stay.
+ */
+const SLOW_MACHINE_FACTOR = process.platform === 'win32' ? 2 : 1;
+const EXPECT_TIMEOUT_MS = 5_000 * SLOW_MACHINE_FACTOR;
+const TEST_TIMEOUT_MS = 30_000 * SLOW_MACHINE_FACTOR;
+
 /** The time zone of the school whatever the clock of the machine, as in the unit tests (D-074). */
 const TEST_TIME_ZONE = 'Europe/Madrid';
 
@@ -38,6 +47,8 @@ const TEST_TIME_ZONE = 'Europe/Madrid';
  */
 export default defineConfig({
   testDir: 'e2e',
+  timeout: TEST_TIMEOUT_MS,
+  expect: { timeout: EXPECT_TIMEOUT_MS },
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
