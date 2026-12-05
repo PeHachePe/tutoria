@@ -97,7 +97,8 @@
 </header>
 
 <!-- It scrolls on its own, so it takes the focus to scroll with the keyboard (WCAG 2.1.1). Reversed,
-     it stays at the bottom while the answers grow, with no script. -->
+     it stays at the bottom while the answers grow, with no script; a whole answer taller than it is
+     shown from its start (D-125). Positioned, so the answers measure from it. -->
 <div
   #conversation
   tabindex="0"
@@ -105,7 +106,7 @@
   aria-label="Conversación con el tutor"
   i18n-aria-label="@@tutor.conversation"
   [appGuideAnchor]="anchors.tutorConversation"
-  class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto scroll-shadows rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+  class="relative flex min-h-0 flex-1 flex-col-reverse overflow-y-auto scroll-shadows rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
   [attr.aria-busy]="store.loading()"
 >
   <!-- Centred while there is no conversation yet; at the bottom, like any chat, once there is -->
@@ -249,7 +250,10 @@
               }
             </div>
           } @else {
-            <div class="flex max-w-[92%] flex-col items-start gap-0.5 self-start">
+            <div
+              class="flex max-w-[92%] flex-col items-start gap-0.5 self-start"
+              [attr.data-answer]="turn.id"
+            >
               <div
                 class="min-w-0 max-w-full rounded-2xl rounded-ss-sm bg-surface-container-high px-3 py-2 text-body-medium text-on-surface"
               >

@@ -2,6 +2,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe, formatDate } from '@angular/common';
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   computed,
   DOCUMENT,
@@ -59,6 +60,19 @@ const SUGGESTIONS = {
 
 /** Bubbles drawn while the conversation loads. */
 const SKELETON_BUBBLES = ['w-3/4 self-start', 'w-1/2 self-end', 'w-2/3 self-start'];
+
+/**
+ * How far down the conversation an element starts, scrolled or not: `offsetTop` leaves out the
+ * slide of each turn as it comes in, which would put it 0.5rem lower until it ends.
+ */
+function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
+  let offset = 0;
+  for (let node: HTMLElement | null = element; node && node !== conversation;) {
+    offset += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return offset;
+}
 
 /**
  * The tutor zone of the workspace (ficha 04): the chat with the tutor (RF-05, CU-02). The student asks
@@ -142,7 +156,7 @@ export class TutorPanel {
   protected readonly copyLabel = $localize`:@@tutor.copyLabel:Copiar la respuesta`;
   /**
    * The wait for «Copiar» again. Leaving the panel before it ends only sets a signal nobody shows,
-   * so it needs no cleanup (and no constructor, whose metadata no test would read).
+   * so it needs no cleanup.
    */
   private copiedFeedback: ReturnType<typeof setTimeout> | undefined;
 
@@ -245,6 +259,24 @@ export class TutorPanel {
   private readonly composer = viewChild<TutorComposer>('composer');
   private readonly callButton = viewChild('callButton', { read: ElementRef<HTMLElement> });
   private readonly conversation = viewChild.required<ElementRef<HTMLElement>>('conversation');
+
+  /**
+   * afterRenderEffect(): the boundary with the DOM, which scrolls the conversation (D-125). It is
+   * reversed, so it stays at the bottom while an answer grows, and one taller than it would show its
+   * end. Once an answer is whole, or when the panel opens with one, its start goes to the top if it
+   * is out of sight. Answers come from the field, a hint, an action, the results and the call, and
+   * the panel is drawn anew each time it opens: one effect covers them all. A field, not a
+   * constructor, whose metadata no test would read.
+   */
+  private readonly showLatestAnswer = afterRenderEffect(() => {
+    const id = this.store.latestAnswerId();
+    if (id === null) return;
+    const conversation = this.conversation().nativeElement;
+    // Always drawn: the latest answer is a whole one of this visit
+    const answer = conversation.querySelector(`[data-answer="${id}"]`) as HTMLElement;
+    const top = offsetIn(conversation, answer) - conversation.scrollTop;
+    if (top < 0 || top >= conversation.clientHeight) conversation.scrollTop += top;
+  });
 
   /** Ready to write: the question field, or the conversation of a submitted attempt, to read it. */
   focusQuestion(): void {

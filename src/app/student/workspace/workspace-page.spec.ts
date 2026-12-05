@@ -1176,20 +1176,19 @@ describe('WorkspacePage', () => {
       expect(screen.queryByRole('region', { name: 'Tutor' })).toBeNull();
     });
 
-    it('rises above the results once there are some, so it does not cover them (1.7)', async () => {
+    it('keeps its size and its place over the mascot when the results arrive (D-125)', async () => {
       const { fixture } = await renderPage();
       const user = userEvent.setup();
       await expand();
       await user.click(mascot());
       await fixture.whenStable();
       const panel = () => document.querySelector('#floating-tutor');
-      expect(panel()?.className).toContain('h-[min(34rem,calc(100dvh-12rem))]');
+      const before = panel()?.className;
 
       await user.click(screen.getByRole('button', { name: 'Ejecutar pruebas' }));
       await fixture.whenStable();
 
-      expect(panel()?.className).toContain('mb-[max(0rem,calc(40dvh-9rem))]');
-      expect(panel()?.className).toContain('h-[min(34rem,calc(60dvh-6rem))]');
+      expect(panel()?.className).toBe(before);
     });
 
     it('lets the student float the tutor and fix it again, and remembers the choice', async () => {

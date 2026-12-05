@@ -964,3 +964,66 @@ describe('TutorPanel, the answers as notes (6.1c and 1.7)', () => {
     expect(screen.queryByRole('button', { name: 'Copiada' })).toBeNull();
   });
 });
+
+describe('TutorPanel, a whole answer taller than the conversation (D-125)', () => {
+  /** Sets the layout jsdom does not compute. */
+  function layOut(element: Element, sizes: Record<string, unknown>): void {
+    for (const [name, value] of Object.entries(sizes)) {
+      Object.defineProperty(element, name, { configurable: true, writable: true, value });
+    }
+  }
+
+  /**
+   * Asks for a hint and, while its answer arrives, lays the conversation and the answer out as
+   * `layout` says, then lets the answer end: what the conversation scrolled to.
+   */
+  async function scrollOnceWhole(layout: (list: HTMLElement, answer: HTMLElement) => void) {
+    const rest = deferred<void>();
+    const { fixture } = await renderPanel({ ask: (request) => answer(request, 1, rest.promise) });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Pedir pista' }));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(within(conversation()).getByText(/Respuesta a hint/)).toBeTruthy();
+    });
+    const answerColumn = document.querySelector('[data-answer]') as HTMLElement;
+    layout(conversation(), answerColumn);
+
+    rest.resolve();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(document.querySelector('[data-testid="tutor-caret"]')).toBeNull();
+    });
+    return conversation().scrollTop;
+  }
+
+  it('shows the start of an answer that ends below it, from its turn down', async () => {
+    const scrolled = await scrollOnceWhole((list, answerColumn) => {
+      layOut(list, { clientHeight: 100, scrollTop: 0 });
+      // The column of the answer sits 20 px down its turn, which starts 270 px over the bottom
+      const turn = document.createElement('div');
+      layOut(turn, { offsetTop: -270, offsetParent: list });
+      layOut(answerColumn, { offsetTop: 20, offsetParent: turn });
+    });
+
+    expect(scrolled).toBe(-250);
+  });
+
+  it('brings a new answer into sight while the student reads above', async () => {
+    const scrolled = await scrollOnceWhole((list, answerColumn) => {
+      layOut(list, { clientHeight: 100, scrollTop: -400 });
+      layOut(answerColumn, { offsetTop: -50 });
+    });
+
+    expect(scrolled).toBe(-50);
+  });
+
+  it('leaves the conversation where it is when the start of the answer is in sight', async () => {
+    const scrolled = await scrollOnceWhole((list, answerColumn) => {
+      layOut(list, { clientHeight: 300, scrollTop: 0 });
+      layOut(answerColumn, { offsetTop: 50 });
+    });
+
+    expect(scrolled).toBe(0);
+  });
+});

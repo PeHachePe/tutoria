@@ -225,16 +225,6 @@ export class WorkspaceLayout {
   /** The student chose the floating tutor on a wide screen; remembered in this browser. */
   private readonly preferFloating = signal(readTutorFloating(this.userId()));
   protected readonly tutorOpen = signal(false);
-  /**
-   * The open floating tutor, over the code. With results in sight, which take at most the lower 40 %
-   * of the code, it rises above them and gets shorter, so it covers neither them nor what it points
-   * at in them (1.7).
-   */
-  protected readonly floatingPanelSize = computed(() =>
-    this.store.lastRun()
-      ? 'mb-[max(0rem,calc(40dvh-9rem))] h-[min(34rem,calc(60dvh-6rem))]'
-      : 'h-[min(34rem,calc(100dvh-12rem))]',
-  );
   protected readonly openTutorLabel = $localize`:@@workspace.openTutor:Abrir el tutor`;
   protected readonly closeTutorLabel = $localize`:@@workspace.closeTutor:Cerrar el tutor`;
   /** The dot of an answer not seen yet is only drawn: its name says it too, as the phone tab's. */

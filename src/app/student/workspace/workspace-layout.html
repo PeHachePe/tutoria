@@ -137,8 +137,7 @@
           [minimizable]="true"
           (minimize)="closeTutor()"
           (keydown.escape)="escapeTutor()"
-          class="w-[min(24rem,calc(100vw-3rem))] border border-outline-variant shadow-xl"
-          [class]="floatingPanelSize()"
+          class="h-[min(34rem,calc(100dvh-12rem))] w-[min(24rem,calc(100vw-3rem))] border border-outline-variant shadow-xl"
         />
       } @else if (callLine(); as line) {
         <!-- Folded in a call: where it is, and a way to hang up without opening the tutor -->
