@@ -1,4 +1,7 @@
+import type { Page } from '@playwright/test';
+
 import type { USERS } from '../support/session';
+import { ASSIGNMENTS, exercisePath, runButton, writeCode } from '../support/workspace';
 
 /** A finished screen for `npm run screenshots` (5.6): the code of its ficha, its URL and its user. */
 export interface Screen {
@@ -7,6 +10,37 @@ export interface Screen {
   readonly path: string;
   /** Role of the seed user that sees it (support/session.ts), or null for a screen without a session. */
   readonly user: keyof typeof USERS | null;
+  /** What to do on the screen before capturing it, such as running the tests. */
+  readonly prepare?: (page: Page) => Promise<void>;
+}
+
+/** The sum of a vector, writing each partial sum, so every test of the results has its console. */
+const CODE_WITH_CONSOLE = [
+  'function sum(numbers) {',
+  '  let total = 0;',
+  '  for (const number of numbers) {',
+  '    total += number;',
+  "    console.log('suma parcial', total);",
+  '  }',
+  '  return total;',
+  '}',
+  '',
+].join('\n');
+
+/**
+ * Writes the code above and runs the tests. On the phone the editor is in the «Código» tab; on the
+ * other sizes the code is enlarged, so the results have room to show the console.
+ */
+async function runWithConsole(page: Page): Promise<void> {
+  const tab = page.getByRole('tab', { name: /^Código/ });
+  if (await tab.isVisible()) await tab.click();
+  await writeCode(page, CODE_WITH_CONSOLE);
+  await runButton(page).click();
+  await page.getByText('Todas superadas').waitFor();
+  const enlarge = page.getByRole('button', { name: 'Ampliar el código' });
+  if (await enlarge.isVisible()) await enlarge.click();
+  // Out of the button, so its tooltip does not stay in the capture
+  await page.mouse.move(0, 0);
 }
 
 /**
@@ -22,6 +56,14 @@ export const SCREENS: readonly Screen[] = [
     code: '03-trabajo',
     path: '/alumno/ejercicio/60000000-0000-4000-8000-000000000003',
     user: 'studentHalfway',
+  },
+  // The results of a run, with what the code writes to the console (7.4h1): Lucía, in the exercise
+  // she has not started in the resit of the second block
+  {
+    code: '03b-resultados',
+    path: exercisePath(ASSIGNMENTS.notStarted),
+    user: 'student',
+    prepare: runWithConsole,
   },
   { code: '05-ajustes', path: '/alumno/ajustes', user: 'studentHalfway' },
   { code: '05b-datos', path: '/alumno/datos', user: 'studentHalfway' },

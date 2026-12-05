@@ -69,6 +69,7 @@ async function capture(
   await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
   await page.goto(screen.path);
   await expect(page.locator('main h1')).toBeVisible();
+  await screen.prepare?.(page);
   await expectReady(page, `${screen.code} (${viewport.file}, ${colorScheme})`);
   await page.evaluate(() => document.fonts.ready);
   // The dev toolbar and the dev-only parts of a screen (the demo accounts of the login) are not part of the app
