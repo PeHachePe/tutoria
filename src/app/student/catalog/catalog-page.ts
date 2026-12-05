@@ -1,11 +1,23 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, linkedSignal, resource } from '@angular/core';
+import {
+  Component,
+  computed,
+  type ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  resource,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatAnchor } from '@angular/material/button';
+import { MatAnchor, MatButton } from '@angular/material/button';
+import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
+import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth-store';
@@ -25,6 +37,7 @@ import { LoadingSkeleton } from '../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { StatusChip } from '../../shared/status-chip/status-chip';
 import { catalogAction } from './catalog-action';
+import { type CatalogFilters, hasFilters, matchesFilters, STATUS_FILTERS } from './catalog-filter';
 import {
   countByStatus,
   currentAttempt,
@@ -71,6 +84,13 @@ interface ShownText {
     NgTemplateOutlet,
     RouterLink,
     MatAnchor,
+    MatButton,
+    MatFormField,
+    MatLabel,
+    MatPrefix,
+    MatInput,
+    MatSelect,
+    MatOption,
     MatIcon,
     MatProgressBar,
     MatTabNav,
@@ -92,6 +112,7 @@ export class CatalogPage {
   private readonly exercises = inject(ExerciseService);
   private readonly auth = inject(AuthStore);
   private readonly locale = inject(LanguageService).locale;
+  private readonly router = inject(Router);
 
   protected readonly skeletonCards = SKELETON_CARDS;
 
@@ -145,12 +166,45 @@ export class CatalogPage {
     return asked && ids.includes(asked) ? asked : ids[0];
   });
 
+  /** The filters, from the query parameters of the URL (withComponentInputBinding), as in Users. */
+  readonly buscar = input<string>();
+  readonly estado = input<string>();
+
+  protected readonly statusFilters = STATUS_FILTERS;
+  /** The value of the status select for every status: it has no parameter. */
+  protected readonly allStatuses = '';
+  protected readonly filters = computed<CatalogFilters>(() => ({
+    search: this.buscar() ?? '',
+    status: STATUS_FILTERS.find(({ param }) => param === this.estado()) ?? null,
+  }));
+  protected readonly filtered = computed(() => hasFilters(this.filters()));
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
   private readonly shown = computed(() =>
     this.entries.value().filter((entry) => entry.group.id === this.selectedId()),
   );
 
-  /** Blocks of the group shown, with their cards, ready for the template. */
-  protected readonly blocks = computed(() =>
+  /**
+   * Blocks of the group shown, with their cards, ready for the template. With a filter, only the
+   * cards it keeps, each with its number in the block, and only the blocks with any.
+   */
+  protected readonly blocks = computed(() => {
+    const filters = this.filters();
+    const filtered = hasFilters(filters);
+    return this.allBlocks()
+      .map((block) => ({
+        ...block,
+        cards: filtered ? block.cards.filter((card) => matchesFilters(card, filters)) : block.cards,
+      }))
+      .filter((block) => !filtered || block.cards.length > 0);
+  });
+
+  /** How many exercises the filters keep in the group shown. */
+  protected readonly matching = computed(() =>
+    this.blocks().reduce((count, block) => count + block.cards.length, 0),
+  );
+
+  private readonly allBlocks = computed(() =>
     groupByBlock(this.shown()).map(({ block, entries, passed, complete }) => ({
       id: block.id,
       title: this.titleOf(block),
@@ -181,14 +235,18 @@ export class CatalogPage {
     })),
   );
 
-  /** Blocks folded away: at first, the complete ones of every group; then whatever the student toggles. */
-  protected readonly folded = linkedSignal<ReadonlySet<string>>(
-    () =>
-      new Set(
-        groupByBlock(this.entries.value())
-          .filter((block) => block.complete)
-          .map(({ block }) => block.id),
-      ),
+  /**
+   * Blocks folded away: at first, the complete ones of every group; then whatever the student
+   * toggles. A filter unfolds them all, so what it finds is in sight, and folds them back without it.
+   */
+  protected readonly folded = linkedSignal<ReadonlySet<string>>(() =>
+    this.filtered()
+      ? new Set()
+      : new Set(
+          groupByBlock(this.entries.value())
+            .filter((block) => block.complete)
+            .map(({ block }) => block.id),
+        ),
   );
 
   protected readonly total = computed(() => this.entries.value().length);
@@ -264,6 +322,34 @@ export class CatalogPage {
       }
       return next;
     });
+  }
+
+  protected onSearch(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    this.setFilter(STUDENT_PARAMS.search, text.trim() === '' ? null : text);
+  }
+
+  protected selectStatus(param: string): void {
+    this.setFilter(STUDENT_PARAMS.status, param === this.allStatuses ? null : param);
+  }
+
+  private setFilter(param: string, value: string | null): void {
+    void this.router.navigate([], {
+      queryParams: { [param]: value },
+      queryParamsHandling: 'merge',
+      // Typing a search should not fill the history with one entry per letter
+      replaceUrl: true,
+    });
+  }
+
+  /** The button that cleared them goes with them: the focus goes to the search (7.4e). */
+  protected clearFilters(): void {
+    void this.router.navigate([], {
+      queryParams: { [STUDENT_PARAMS.search]: null, [STUDENT_PARAMS.status]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.searchInput()?.nativeElement.focus();
   }
 
   /** Value of the progress bar, from 0 to 100; the bar only shows when there are exercises. */

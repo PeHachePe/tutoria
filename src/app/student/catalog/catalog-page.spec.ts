@@ -1,5 +1,6 @@
 import { LOCALE_ID } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
@@ -102,8 +103,13 @@ function regionOf(name: string | RegExp): HTMLElement {
 }
 
 describe('CatalogPage', () => {
-  function renderWith(listAssigned: ExerciseService['listAssigned'], locale = 'es') {
+  function renderWith(
+    listAssigned: ExerciseService['listAssigned'],
+    locale = 'es',
+    inputs: { buscar?: string; estado?: string } = {},
+  ) {
     return render(CatalogPage, {
+      inputs,
       providers: [
         provideSessionOf('student'),
         provideRouter([]),
@@ -113,8 +119,12 @@ describe('CatalogPage', () => {
     });
   }
 
-  async function renderLoaded(listAssigned: ExerciseService['listAssigned'], locale = 'es') {
-    const result = await renderWith(listAssigned, locale);
+  async function renderLoaded(
+    listAssigned: ExerciseService['listAssigned'],
+    locale = 'es',
+    inputs: { buscar?: string; estado?: string } = {},
+  ) {
+    const result = await renderWith(listAssigned, locale, inputs);
     await restoreSession();
     await result.fixture.whenStable();
     return result;
@@ -346,6 +356,97 @@ describe('CatalogPage', () => {
     ).toBeTruthy();
     expect(text(cardOf('Tabla de multiplicar'))).not.toContain('Repetido');
     expect(text(regionOf('Continúa donde lo dejaste'))).toContain('Contar números pares');
+  });
+
+  describe('filters (7.4h1)', () => {
+    const titles = () => screen.queryAllByRole('heading', { level: 3 }).map(text);
+
+    function navigation() {
+      return vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    }
+
+    it('keeps the exercises with every word searched for, in their blocks, unfolded', async () => {
+      await renderLoaded(() => Promise.resolve(ENTRIES), 'es', { buscar: 'BUCLES' });
+
+      expect(titles()).toEqual(['Contar números pares', 'Tabla de multiplicar']);
+      // A complete block starts folded, but a filter unfolds what it finds
+      expect(blockToggle(1).getAttribute('aria-expanded')).toBe('true');
+      expect(screen.queryByRole('heading', { name: /^Tema 2: Vectores/ })).toBeNull();
+      expect(screen.getByText('2 ejercicios de 5')).toBeTruthy();
+      expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('BUCLES');
+    });
+
+    it('keeps the exercises of a status, with their number in the block', async () => {
+      await renderLoaded(() => Promise.resolve(ENTRIES), 'es', { estado: 'superados' });
+
+      expect(titles()).toEqual(['Máximo de un vector']);
+      expect(text(cardOf('Máximo de un vector'))).toContain('Listo para entregar');
+      expect(screen.getByText('1 ejercicio de 5')).toBeTruthy();
+      expect(text(screen.getByRole('combobox', { name: 'Estado' }))).toBe('Superado');
+    });
+
+    it('ignores a status it does not know, as without the filter', async () => {
+      await renderLoaded(() => Promise.resolve(ENTRIES), 'es', { estado: 'otro' });
+
+      expect(blockToggle(1).getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByText(/ejercicios de 5/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Quitar los filtros' })).toBeNull();
+    });
+
+    it('writes the search and the status in the URL, without one entry per letter', async () => {
+      await renderLoaded(() => Promise.resolve(ENTRIES));
+      const navigate = navigation();
+      const user = userEvent.setup();
+
+      await user.type(
+        screen.getByRole('searchbox', { name: 'Buscar por título o contenido' }),
+        'v',
+      );
+      await user.click(screen.getByRole('combobox', { name: 'Estado' }));
+      await user.click(await screen.findByRole('option', { name: 'Sin entregar' }));
+      await user.click(screen.getByRole('combobox', { name: 'Estado' }));
+      await user.click(await screen.findByRole('option', { name: 'Todos' }));
+      await user.type(screen.getByRole('searchbox'), '{Backspace} ');
+
+      const options = { queryParamsHandling: 'merge', replaceUrl: true };
+      expect(navigate.mock.calls).toEqual([
+        [[], { queryParams: { buscar: 'v' }, ...options }],
+        [[], { queryParams: { estado: 'sin-entregar' }, ...options }],
+        [[], { queryParams: { estado: null }, ...options }],
+        [[], { queryParams: { buscar: null }, ...options }],
+        [[], { queryParams: { buscar: null }, ...options }],
+      ]);
+    });
+
+    it('clears both from the count, and gives the focus to the search', async () => {
+      await renderLoaded(() => Promise.resolve(ENTRIES), 'es', { buscar: 'vector' });
+      const navigate = navigation();
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Quitar los filtros' }));
+
+      expect(navigate).toHaveBeenCalledWith([], {
+        queryParams: { buscar: null, estado: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+    });
+
+    it('says when nothing matches, with a way to clear them', async () => {
+      await renderLoaded(() => Promise.resolve(ENTRIES), 'es', {
+        buscar: 'cadena',
+        estado: 'entregados',
+      });
+      const navigate = navigation();
+
+      expect(screen.getByRole('heading', { name: 'Ningún ejercicio coincide' })).toBeTruthy();
+      expect(titles()).toEqual([]);
+      expect(screen.getAllByRole('button', { name: 'Quitar los filtros' })).toHaveLength(1);
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Quitar los filtros' }));
+
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('with several groups', () => {

@@ -21,7 +21,12 @@ describe('APP_PATHS', () => {
   });
 
   it('keeps the query parameters of the student screens', () => {
-    expect(STUDENT_PARAMS).toEqual({ group: 'grupo', attempt: 'intento' });
+    expect(STUDENT_PARAMS).toEqual({
+      group: 'grupo',
+      attempt: 'intento',
+      search: 'buscar',
+      status: 'estado',
+    });
   });
 
   it('keeps the query parameters of the users of the administration', () => {

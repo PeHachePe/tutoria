@@ -213,6 +213,61 @@
     </ul>
   </section>
 
+  <!-- Search and status (7.4h1), in the URL as in Users: «Atrás» from an exercise keeps them -->
+  <div class="flex flex-col gap-2">
+    <search class="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
+      <mat-form-field subscriptSizing="dynamic" class="min-w-0 sm:w-80">
+        <mat-label i18n="@@catalog.search">Buscar por título o contenido</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          #searchInput
+          matInput
+          type="search"
+          [value]="filters().search"
+          (input)="onSearch($event)"
+        />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="min-w-0 sm:w-56">
+        <mat-label i18n="@@catalog.status">Estado</mat-label>
+        <mat-select
+          [value]="filters().status?.param ?? allStatuses"
+          (selectionChange)="selectStatus($event.value)"
+        >
+          <mat-option [value]="allStatuses" i18n="@@catalog.status.all">Todos</mat-option>
+          @for (option of statusFilters; track option.param) {
+            <mat-option [value]="option.param">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </search>
+    @if (filtered() && matching() > 0) {
+      <p class="flex flex-wrap items-center gap-x-3 text-body-medium text-on-surface-variant">
+        <span aria-live="polite" i18n="@@catalog.count.filtered">{matching(), plural,
+          =1 {1 ejercicio de {{ shownTotal() }}}
+          other {{{ matching() }} ejercicios de {{ shownTotal() }}}
+        }</span>
+        <button type="button" class="inline-action" (click)="clearFilters()" i18n="@@catalog.clear">
+          Quitar los filtros
+        </button>
+      </p>
+    }
+  </div>
+
+  @if (filtered() && matching() === 0) {
+    <app-empty-state
+      heading="Ningún ejercicio coincide"
+      i18n-heading="@@catalog.filtered.empty"
+      text="Prueba con otras palabras u otro estado."
+      i18n-text="@@catalog.filtered.empty.text"
+    >
+      <div class="mt-2 flex justify-center" emptyStateAction>
+        <button matButton="tonal" type="button" (click)="clearFilters()" i18n="@@catalog.clear">
+          Quitar los filtros
+        </button>
+      </div>
+    </app-empty-state>
+  }
+
   @for (block of blocks(); track block.id) {
     <section
       class="flex flex-col overflow-hidden rounded-2xl bg-panel"

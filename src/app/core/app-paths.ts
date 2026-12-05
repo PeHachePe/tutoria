@@ -62,6 +62,10 @@ export const STUDENT_PARAMS = {
   group: 'grupo',
   /** The attempt of the workspace, by its number; without it, the latest. */
   attempt: 'intento',
+  /** Filters of the catalog (7.4h1): the text searched for in the titles and contents. */
+  search: 'buscar',
+  /** The status of the exercises shown, as `STATUS_FILTERS` names it. */
+  status: 'estado',
 } as const;
 
 /** The value of `?asignatura=` that shows the whole bank (4.3). */
