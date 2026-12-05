@@ -5,6 +5,7 @@ import { AuthService, Credentials } from '../auth-service';
 import { DataError } from '../data-error';
 import type { GuideState } from '../guide-state';
 import type { AppUser } from '../user';
+import type { UserPreferences } from '../user-preferences';
 import { MOCK_PASSWORD } from './fixtures/users';
 import { findRow, now } from './mock-access';
 import { MOCK_SESSION_STORAGE_KEY, MockDb } from './mock-db';
@@ -95,6 +96,32 @@ export class MockAuthService extends AuthService {
     return this.network.request(() => {
       const { id } = this.db.requireUser();
       this.db.update('guideStates', (states) => ({ ...states, [id]: state }));
+    });
+  }
+
+  preferences(): Promise<UserPreferences | null> {
+    return this.network.request(() => {
+      const { id } = this.db.requireUser();
+      return this.db.tables().preferences[id] ?? null;
+    });
+  }
+
+  savePreferences(preferences: UserPreferences): Promise<void> {
+    return this.network.request(() => {
+      const { id } = this.db.requireUser();
+      this.db.update('preferences', (saved) => ({ ...saved, [id]: preferences }));
+    });
+  }
+
+  /** As Supabase Auth: the current one first, and a new one that is not the same. */
+  changePassword(current: string, next: string): Promise<void> {
+    return this.network.request(() => {
+      const { id } = this.db.requireUser();
+      if (current !== (this.db.tables().passwords[id] ?? MOCK_PASSWORD)) {
+        throw new DataError('unauthorized');
+      }
+      if (next === current) throw new DataError('invalid');
+      this.db.update('passwords', (passwords) => ({ ...passwords, [id]: next }));
     });
   }
 }

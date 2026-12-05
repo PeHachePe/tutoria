@@ -29,6 +29,9 @@ export class FakeAuthService extends AuthService {
   requestDataDeletion = vi.fn<AuthService['requestDataDeletion']>();
   guideState = vi.fn<AuthService['guideState']>(() => Promise.resolve({}));
   saveGuideState = vi.fn<AuthService['saveGuideState']>(() => Promise.resolve());
+  preferences = vi.fn<AuthService['preferences']>(() => Promise.resolve(null));
+  savePreferences = vi.fn<AuthService['savePreferences']>(() => Promise.resolve());
+  changePassword = vi.fn<AuthService['changePassword']>(() => Promise.resolve());
   /** The listener of watchSession(), for a test to announce a change of session. */
   sessionListener: ((userId: string | null) => void) | undefined;
   watchSession = vi.fn<AuthService['watchSession']>((listener) => {

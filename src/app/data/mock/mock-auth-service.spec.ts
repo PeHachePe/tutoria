@@ -220,4 +220,37 @@ describe('MockAuthService', () => {
       await expect(service.saveGuideState(STATE)).rejects.toMatchObject({ kind: 'unauthorized' });
     });
   });
+  describe('preferences and password (7.4h2)', () => {
+    beforeEach(() =>
+      service.signIn({ email: 'lucia.martin@tutoria.test', password: MOCK_PASSWORD }),
+    );
+
+    it('has no preferences until the user saves some, and then reads them back', async () => {
+      await expect(service.preferences()).resolves.toBeNull();
+
+      await service.savePreferences({ locale: 'en', voice: true });
+
+      await expect(service.preferences()).resolves.toEqual({ locale: 'en', voice: true });
+      expect(db.tables().preferences[DAW_STUDENT_IDS[0]]).toEqual({ locale: 'en', voice: true });
+    });
+
+    it('changes the password once the current one is right, and the new one signs in', async () => {
+      await service.changePassword(MOCK_PASSWORD, 'nueva-clave');
+
+      await service.signOut();
+      await expect(
+        service.signIn({ email: 'lucia.martin@tutoria.test', password: 'nueva-clave' }),
+      ).resolves.toMatchObject({ id: DAW_STUDENT_IDS[0] });
+    });
+
+    it('rejects a wrong current password as unauthorized and the same one as invalid', async () => {
+      await expect(service.changePassword('otra', 'nueva-clave')).rejects.toMatchObject({
+        kind: 'unauthorized',
+      });
+      await expect(service.changePassword(MOCK_PASSWORD, MOCK_PASSWORD)).rejects.toMatchObject({
+        kind: 'invalid',
+      });
+      expect(db.tables().passwords[DAW_STUDENT_IDS[0]]).toBeUndefined();
+    });
+  });
 });

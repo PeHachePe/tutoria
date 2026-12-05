@@ -3,7 +3,7 @@ import { AuthError } from '@supabase/supabase-js';
 
 import { SUPABASE_CLIENT } from './supabase-client';
 import { SupabaseAuthService } from './supabase-auth-service';
-import { appUserRow, FakeSupabaseServer, provideFakeSupabase } from './supabase-testing';
+import { appUserRow, FakeSupabaseServer, provideFakeSupabase, sessionOf } from './supabase-testing';
 
 const LUCIA = appUserRow({ id: 'lucia', email: 'lucia@tutoria.test' });
 
@@ -240,6 +240,113 @@ describe('SupabaseAuthService', () => {
     it('needs a session', async () => {
       await expect(service.guideState()).rejects.toMatchObject({ kind: 'unauthorized' });
       await expect(service.saveGuideState(STATE)).rejects.toMatchObject({ kind: 'unauthorized' });
+    });
+  });
+
+  describe('preferences (7.4h2)', () => {
+    const PREFERENCES = '/rest/v1/user_preferences';
+    const SAVED = { locale: 'ca', themeMode: 'dark', voice: true };
+
+    it('reads the row of the signed-in user', async () => {
+      await signIn();
+      server.on('GET', PREFERENCES, { body: { preferences: SAVED } });
+
+      await expect(service.preferences()).resolves.toEqual(SAVED);
+      const [request] = server.sentTo('GET', PREFERENCES);
+      expect(request.params.get('user_id')).toBe('eq.lucia');
+      expect(request.params.get('select')).toBe('preferences');
+    });
+
+    it('has none while the user has no row', async () => {
+      await signIn();
+      server.on('GET', PREFERENCES, { body: [] });
+
+      await expect(service.preferences()).resolves.toBeNull();
+    });
+
+    it('saves them whole, creating the row the first time', async () => {
+      await signIn();
+      server.on('POST', PREFERENCES, { status: 201, body: null });
+
+      await service.savePreferences(SAVED);
+
+      const [request] = server.sentTo('POST', PREFERENCES);
+      expect(request.body).toEqual({ user_id: 'lucia', preferences: SAVED });
+      expect(request.params.get('on_conflict')).toBe('user_id');
+      expect(request.headers.get('Prefer')).toContain('resolution=merge-duplicates');
+    });
+
+    it('reports preferences the table refuses', async () => {
+      await signIn();
+      server.on('POST', PREFERENCES, { status: 400, body: { message: 'No', code: '23514' } });
+
+      await expect(service.savePreferences(SAVED)).rejects.toMatchObject({ kind: 'invalid' });
+    });
+
+    it('needs a session', async () => {
+      await expect(service.preferences()).rejects.toMatchObject({ kind: 'unauthorized' });
+      await expect(service.savePreferences(SAVED)).rejects.toMatchObject({
+        kind: 'unauthorized',
+      });
+    });
+  });
+
+  describe('changing the password (7.4h2)', () => {
+    const USER = '/auth/v1/user';
+
+    it('checks the current one by signing in again with it, and then sets the new one', async () => {
+      await signIn();
+      server.on('PUT', USER, { body: sessionOf('lucia', 'lucia@tutoria.test').user });
+
+      await service.changePassword('actual', 'nueva-clave');
+
+      const [, check] = server.sentTo('POST', '/auth/v1/token');
+      expect(check.body).toMatchObject({ email: 'lucia@tutoria.test', password: 'actual' });
+      const [update] = server.sentTo('PUT', USER);
+      expect(update.body).toMatchObject({ password: 'nueva-clave' });
+    });
+
+    it('rejects a wrong current password as unauthorized, without changing anything', async () => {
+      await signIn();
+      server.on('POST', '/auth/v1/token', {
+        status: 400,
+        body: { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' },
+      });
+
+      await expect(service.changePassword('otra', 'nueva-clave')).rejects.toMatchObject({
+        kind: 'unauthorized',
+      });
+      expect(server.sentTo('PUT', USER)).toEqual([]);
+    });
+
+    it('rejects a new one Auth does not take as invalid', async () => {
+      await signIn();
+      server.on('PUT', USER, {
+        status: 422,
+        body: { code: 422, error_code: 'same_password', msg: 'Same password' },
+      });
+
+      await expect(service.changePassword('actual', 'actual')).rejects.toMatchObject({
+        kind: 'invalid',
+      });
+    });
+
+    it('needs a session', async () => {
+      await expect(service.changePassword('actual', 'nueva-clave')).rejects.toMatchObject({
+        kind: 'unauthorized',
+      });
+    });
+
+    it('throws when the saved session cannot be read', async () => {
+      const client = TestBed.inject(SUPABASE_CLIENT);
+      vi.spyOn(client.auth, 'getSession').mockResolvedValue({
+        data: { session: null },
+        error: new AuthError('Invalid Refresh Token', 400, 'refresh_token_not_found'),
+      });
+
+      await expect(service.changePassword('actual', 'nueva-clave')).rejects.toMatchObject({
+        kind: 'unauthorized',
+      });
     });
   });
 

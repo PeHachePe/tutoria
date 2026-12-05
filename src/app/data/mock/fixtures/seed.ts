@@ -17,7 +17,7 @@ import { CLASS_MEMBERS, CLASSES, ENROLLMENTS, GROUPS, USERS } from './users';
  * Change it whenever the fixtures change: the mock data saved in a browser with another version is
  * discarded and replaced with the new seed.
  */
-export const SEED_VERSION = 22;
+export const SEED_VERSION = 23;
 
 /**
  * The day the data describes: a Wednesday, with the deadline of topic 4 last Friday, the last class
@@ -47,6 +47,8 @@ export const SEED: MockTables = {
   passwords: {},
   // Nobody has seen the guided help yet: every account starts with its welcome (2.12)
   guideStates: {},
+  // Nobody has saved preferences in their account: each one starts with those of the browser (7.4h2)
+  preferences: {},
   // Nobody has asked for the deletion of their data (7.4e)
   dataDeletionRequests: {},
   // Free plans only (D-053): when Flash-Lite is saturated (503 or no answer), other models of the

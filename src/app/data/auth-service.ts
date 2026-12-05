@@ -1,5 +1,6 @@
 import type { GuideState } from './guide-state';
 import type { AppUser } from './user';
+import type { UserPreferences } from './user-preferences';
 
 export interface Credentials {
   readonly email: string;
@@ -49,4 +50,20 @@ export abstract class AuthService {
 
   /** Saves it whole for the signed-in user. */
   abstract saveGuideState(state: GuideState): Promise<void>;
+
+  /**
+   * The preferences the signed-in user keeps in their account (7.4h2, D-127), or null if they have
+   * never saved any.
+   */
+  abstract preferences(): Promise<UserPreferences | null>;
+
+  /** Saves them whole for the signed-in user. */
+  abstract savePreferences(preferences: UserPreferences): Promise<void>;
+
+  /**
+   * Changes the password of the signed-in user, who gives the current one (7.4h2, D-128). Throws
+   * `DataError('unauthorized')` if the current one is wrong and `DataError('invalid')` if the new one
+   * is rejected (the same as the current one, or too long for Auth).
+   */
+  abstract changePassword(current: string, next: string): Promise<void>;
 }

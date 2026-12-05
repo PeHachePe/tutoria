@@ -4,6 +4,7 @@ import { AuthService, Credentials } from '../auth-service';
 import { DataError } from '../data-error';
 import type { GuideState } from '../guide-state';
 import type { AppUser } from '../user';
+import type { UserPreferences } from '../user-preferences';
 import type { Json } from './database.types';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { check, toDataError, unwrap } from './supabase-error';
@@ -111,6 +112,46 @@ export class SupabaseAuthService extends AuthService {
           { onConflict: 'user_id' },
         ),
     );
+  }
+
+  async preferences(): Promise<UserPreferences | null> {
+    const userId = await this.requireSessionUserId();
+    const row = unwrap(
+      await this.supabase
+        .from('user_preferences')
+        .select('preferences')
+        .eq('user_id', userId)
+        .maybeSingle(),
+    );
+    // The checks of the table give it this shape
+    return row === null ? null : (row.preferences as unknown as UserPreferences);
+  }
+
+  async savePreferences(preferences: UserPreferences): Promise<void> {
+    const userId = await this.requireSessionUserId();
+    check(
+      await this.supabase
+        .from('user_preferences')
+        .upsert(
+          { user_id: userId, preferences: preferences as unknown as NonNullable<Json> },
+          { onConflict: 'user_id' },
+        ),
+    );
+  }
+
+  /**
+   * Auth changes the password of the session without asking for the current one, so it is checked
+   * first by signing in again with it (D-128): the same user, so the session only gets new tokens.
+   */
+  async changePassword(current: string, next: string): Promise<void> {
+    const { data, error } = await this.supabase.auth.getSession();
+    if (error) throw toDataError(error);
+    const email = data.session?.user.email;
+    if (!email) throw new DataError('unauthorized');
+    const signIn = await this.supabase.auth.signInWithPassword({ email, password: current });
+    if (signIn.error) throw toDataError(signIn.error);
+    const update = await this.supabase.auth.updateUser({ password: next });
+    if (update.error) throw toDataError(update.error);
   }
 
   private async requireSessionUserId(): Promise<string> {

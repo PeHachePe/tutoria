@@ -6,6 +6,7 @@ import type { ProcessEvent } from '../process-event';
 import type { ExerciseSubject, Subject } from '../subject';
 import type { TutorInteraction } from '../tutor';
 import type { AppUser, ClassGroup, ClassMember, Enrollment, SchoolClass } from '../user';
+import type { UserPreferences } from '../user-preferences';
 
 /** Every table of the data model (2.3), as the mock data keeps them. */
 export interface MockTables {
@@ -30,6 +31,8 @@ export interface MockTables {
   readonly passwords: Readonly<Record<string, string>>;
   /** Table `user_guide_state`: what each user saw and did of the guided help, by user id. */
   readonly guideStates: Readonly<Record<string, GuideState>>;
+  /** Table `user_preferences`: how each user likes the app, by user id (7.4h2). */
+  readonly preferences: Readonly<Record<string, UserPreferences>>;
   /** Table `data_deletion_request`: when each student asked for it, by user id (7.4e). */
   readonly dataDeletionRequests: Readonly<Record<string, string>>;
   /** Row `ai_provider` of table `app_setting`. */
