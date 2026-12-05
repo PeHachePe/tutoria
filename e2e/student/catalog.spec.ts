@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { failNextRequest } from '../support/dev-toolbar';
 import { expectNoPageScroll, REFLOW_WIDTH, VIEWPORTS } from '../support/layout';
-import { onlySubmittedVisible, SLOW_LATENCY, startAs, USERS } from '../support/session';
+import { onlySubmittedVisible, SLOW_LATENCY, SLOW_START, startAs, USERS } from '../support/session';
 
 const HEADING = { level: 1, name: 'Ejercicios' } as const;
 const BASIC = 'Programación básica';
@@ -79,7 +79,7 @@ test.describe('catálogo', () => {
     test(`accesibilidad: pasa axe ${state}`, A11Y, async ({ page }) => {
       await startAs(page, user, options);
       await page.goto('/alumno');
-      await expect(page.getByRole('heading', HEADING)).toBeVisible();
+      await expect(page.getByRole('heading', HEADING)).toBeVisible(SLOW_START);
       await expect(shown(page)).toBeAttached();
       await expectNoAxeViolations(page, state);
     });
@@ -252,7 +252,7 @@ test.describe('catálogo', () => {
     await startAs(page, USERS.student, { latency: SLOW_LATENCY });
     await page.goto('/alumno');
 
-    await expect(page.getByText('Cargando los ejercicios…')).toBeAttached();
+    await expect(page.getByText('Cargando los ejercicios…')).toBeAttached(SLOW_START);
     await expect(page.locator('main [aria-busy="true"]')).toBeAttached();
     await expect(page.getByRole('heading', { name: 'Continúa donde lo dejaste' })).toBeVisible({
       timeout: 10_000,

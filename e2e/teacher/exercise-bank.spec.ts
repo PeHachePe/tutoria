@@ -4,7 +4,7 @@ import { ADVANCED_PROGRAMMING_ID, WEB_CLIENT_ID } from '../../src/app/data/mock/
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { setLatency } from '../support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
-import { SLOW_LATENCY, startAs, USERS } from '../support/session';
+import { SLOW_LATENCY, SLOW_START, startAs, USERS } from '../support/session';
 import { bankUrl, EXERCISES, exerciseUrl } from '../support/teacher';
 
 /** Exercises of Marta's subjects in the seed («Mis asignaturas»), the archived one aside. */
@@ -101,7 +101,7 @@ test.describe('banco de ejercicios', () => {
     const slow = await context.newPage();
     await startAs(slow, USERS.teacher, { latency: SLOW_LATENCY });
     await slow.goto(bankUrl());
-    await expect(slow.getByText('Cargando los ejercicios…')).toBeAttached();
+    await expect(slow.getByText('Cargando los ejercicios…')).toBeAttached(SLOW_START);
     await expect(slow.locator('[aria-busy=true]')).toBeVisible();
     await expectNoAxeViolations(slow, 'primera carga');
   });

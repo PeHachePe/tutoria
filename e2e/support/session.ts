@@ -40,6 +40,12 @@ const LATENCY_KEY = 'tutoria.mock-latency';
 /** The «Lenta» latency of the dev toolbar, to see the loading states (skeletons after 300 ms). */
 export const SLOW_LATENCY = { min: 1500, max: 3000 } as const;
 
+/**
+ * Wait for the first page with SLOW_LATENCY: before the first navigation go the session and then the
+ * preferences of its account (7.4h2, D-127), up to `max` each, and the 5 s of an `expect` after them.
+ */
+export const SLOW_START = { timeout: 2 * SLOW_LATENCY.max + 5_000 } as const;
+
 /** No wait at all, as the dev toolbar's «Sin espera»: the default of the tests. */
 const NO_LATENCY = { min: 0, max: 0 } as const;
 

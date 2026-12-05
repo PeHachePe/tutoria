@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { failNextRequest } from '../support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
-import { SLOW_LATENCY, startAs, USERS } from '../support/session';
+import { SLOW_LATENCY, SLOW_START, startAs, USERS } from '../support/session';
 import {
   ASSIGNMENTS,
   editor,
@@ -38,7 +38,7 @@ test.describe('pantalla de trabajo', () => {
   test('accesibilidad: pasa axe cargando', A11Y, async ({ page }) => {
     await startAs(page, USERS.student, { latency: SLOW_LATENCY });
     await page.goto(exercisePath(ASSIGNMENTS.notStarted));
-    await expect(page.getByText('Cargando el ejercicio…')).toBeAttached();
+    await expect(page.getByText('Cargando el ejercicio…')).toBeAttached(SLOW_START);
     await expectNoAxeViolations(page, 'cargando');
   });
 
