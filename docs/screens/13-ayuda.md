@@ -26,7 +26,7 @@ Que cada perfil aprenda a usar TutorIA sobre la propia aplicación: una bienveni
 
 ### Panel
 
-Un diálogo lateral a la derecha, a toda la altura y de 26 rem de ancho; en el móvil, a pantalla completa. Cabecera con la mascota, el título «Ayuda» y «Cerrar la ayuda». De arriba abajo:
+Un diálogo lateral a la derecha, a toda la altura y de 26 rem de ancho; en el móvil, a pantalla completa. Cabecera con la mascota, el título «Ayuda», el botón del teclado («Atajos de teclado») y «Cerrar la ayuda». De arriba abajo:
 
 1. **Esta pantalla** (lo más útil donde se está, arriba): dos tarjetas iguales, «Recorrer esta pantalla» (cada pieza, una a una) y «Ayuda de esta pantalla» (un punto junto a cada pieza; «Ocultar…» si ya están), y debajo «Ver la bienvenida».
 2. **Primeros pasos** (mientras no estén todos hechos ni ocultos): «2 de 4» y una barra de progreso; una fila por tarea con su estado (círculo vacío o marca) y su título. Una fila es un botón que la empieza, también si está hecha. Debajo, «Ya sé usarla», que oculta la sección. Al hacer el último, la mascota lo celebra («¡Ya sabes lo básico!») hasta pulsar «Entendido».
@@ -249,7 +249,7 @@ Hecha el 24/11/2026 en En vivo, con datos simulados, antes de construir: driver.
 
 ## Fuera de alcance
 
-- Un atajo de teclado global y una paleta de órdenes (D-080).
+- Una paleta de órdenes (D-080). El único atajo global es `?` (7.4h1).
 - Vídeos o animaciones grabadas: la ayuda es la propia aplicación.
 
 ## Pulido pendiente

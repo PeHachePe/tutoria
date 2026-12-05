@@ -3545,3 +3545,66 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Dejarlo:** sin efecto en el uso (`reloadOnStaleChunk`, D-053), pero un chunk de otra versión recibía HTML como si fuera JavaScript.
 
 **Consecuencias:** `routes` es la sintaxis antigua de Vercel, pero la única de `vercel.json` que pone un 404 delante del preset. Un chunk de una versión anterior recibe un 404, y `reloadOnStaleChunk` recarga la pestaña igual que antes. Se comprueba en un despliegue de prueba antes de producción (`DESPLIEGUE.md`).
+
+## D-122 · La consola del código en los resultados (04/12/2026, propuesta)
+
+**Contexto:** quien empieza a programar depura con `console.log`, y hasta ahora lo que su función escribía se perdía: el sandbox no lo recogía. La fila del 2.3 lo dejó como mejora.
+
+**Decisión:**
+
+- **Por prueba, y solo en las visibles:** `TestResult.logs` lleva lo que el código escribió mientras corría esa prueba, y `RunResult.loadLogs`, lo escrito al cargar, antes de las pruebas. Las comprobaciones ocultas no enseñan nada de la consola (revelaría los valores con que se prueban), igual que no enseñan lo obtenido; `revealHidden` las incluye, como ya hacía con el resto.
+- **Con límite:** 20 líneas por prueba y 20 al cargar, de 200 caracteres cada una (corta con «…»). Pasado el límite solo se marca `truncated`, y los resultados dicen «Solo se muestran las 20 primeras líneas».
+- **Escrito como en Node,** con dos niveles de profundidad: cadenas sin comillas al escribirlas solas y con ellas dentro de un objeto, `[ 1, 2 ]`, `{ a: 1 }`, `Map(1) { … }`, `[Function: f]`, `10n`, `-0`, `[Circular]`, `[Array(3)]` o `[Object]` más abajo, fechas en ISO y errores como `nombre: mensaje`. `console.info`, `warn`, `error` y `debug` escriben igual que `log`.
+- **Sobrevive al fallo:** si una prueba agota el tiempo, lo escrito antes se conserva; si el código no carga, también lo escrito al cargar.
+- **Una sola función de formato** (`formatLog`, en `run-result.ts`, sin importar nada): la usan el ejecutor simulado y, serializada con `Function.prototype.toString`, el sandbox de la función `execute`, para que los dos escriban lo mismo.
+- **En el sandbox (QuickJS):** `console` llama a una función del servidor que recibe cada línea ya cortada; el código del alumno no puede cambiarle el efecto porque los ayudantes guardan `Reflect.apply` y `String.prototype.slice` antes de que corra su código, y el servidor mira la longitud de la cadena antes de leerla, así que una línea enorme no gasta memoria. En el simulado (Worker), `console` es un parámetro de la función generada, y la consola de la página no se toca.
+
+**Alternativas:**
+
+- **Una lista de líneas por ejecución:** más sencilla, pero no dice qué prueba escribió cada una, que es lo que se busca al depurar.
+- **Enseñar también la consola de las comprobaciones ocultas:** ayudaría a depurar, pero deja ver con qué valores se prueban.
+- **Sin límite:** un bucle con `console.log` llenaría la respuesta y la pantalla.
+
+**Consecuencias:**
+
+- Las funciones `execute` y `tutor` importan el sandbox y `run-result.ts`: hay que desplegarlas. No hay migraciones.
+- Seis tests de Deno nuevos en el sandbox (la consola por prueba, nada escrito, el tiempo agotado, el error al cargar, una línea larga con `String` manipulada y un getter que lanza) y los de `run-result`, el ejecutor simulado y la zona de resultados.
+- Falta comprobarlo con el sandbox real de la nube (`PENDIENTES.md`).
+
+## D-123 · Buscar y filtrar el catálogo (04/12/2026, propuesta)
+
+**Contexto:** cada grupo tiene ya 15 ejercicios o más y el catálogo es una lista larga de bloques. La fila del 2.5c pedía buscar y filtrar por estado o por contenido.
+
+**Decisión:**
+
+- **Buscar:** un campo «Buscar por título o contenido». Cada palabra escrita tiene que estar en el título o en los contenidos del ejercicio, sin distinguir acentos ni mayúsculas. El título del bloque no cuenta: el bloque ya está a la vista y buscar «Tema 1» devolvería un bloque entero.
+- **Estado:** un desplegable «Estado» con «Todos», «Sin entregar» y cada estado con el nombre de su chip. «Sin entregar» es todo lo que no está entregado, lo que le queda por hacer al alumno.
+- **Con un filtro puesto,** los bloques salen desplegados y solo con los ejercicios que lo cumplen (los bloques sin ninguno no salen); el punto de cada ejercicio y el «n/N superados» del bloque siguen contando todo, porque mirar de otra manera no cambia el progreso. Una línea dice «3 de 15 ejercicios» con «Quitar los filtros», que devuelve el foco al campo; sin coincidencias, «Ningún ejercicio coincide». El filtro vale para el grupo de la pestaña abierta.
+- **En la URL:** `?buscar=` y `?estado=`, sin añadir entradas al historial, así que recargar o compartir el enlace conserva el filtro y «Atrás» no pasa por cada letra.
+
+**Alternativas:**
+
+- **Chips de estado:** seis opciones más «Todos» ocupan una fila entera en el móvil, y los contadores del resumen ya hacen de chips; el desplegable cabe en cualquier ancho.
+- **Buscar también en el título del bloque:** mezcla dos cosas que el alumno distingue.
+- **Filtrar entre todos los grupos:** el resumen, el progreso y las pestañas son de un grupo; mezclar rompería su sentido.
+
+**Consecuencias:** `STUDENT_PARAMS` tiene `search` y `status`; la lógica pura va en `catalog-filter.ts`, con su test, y se reutiliza para el contador. Sin cambios en el servidor.
+
+## D-124 · `?` abre y cierra la ayuda, y los atajos tienen su vista (04/12/2026, propuesta)
+
+**Contexto:** los atajos estaban plegados al final del panel de ayuda, donde se perdían, y la fila del 7.4e proponía que la tecla `?` abriese el panel con ellos desplegados. Al probarlo, abrir el panel ya desplazado hasta ellos desorientaba.
+
+**Decisión:**
+
+- **`?` abre la ayuda normal, y pulsada otra vez la cierra,** desde cualquier pantalla. No hace nada escribiendo (un campo, una lista o el editor de código, donde `?` es un carácter), con otro diálogo abierto, durante una visita guiada ni con Control o ⌘ (otro atajo); Control y Alt a la vez, que es AltGr, sí cuentan. En un teclado en español hace falta Mayúsculas.
+- **Los atajos, en una vista propia del panel,** con el botón del teclado («Atajos de teclado») en la cabecera y una flecha que vuelve a la ayuda donde se estaba. La vista empieza desde arriba y mueve el foco a su título. La fila «Ver los atajos» del final del panel se quita por redundante.
+- **La lista** tiene un primer grupo, «En cualquier pantalla», con `?`.
+- **Los tooltips** dicen su tecla, tomada de `keyboard-shortcuts.ts`: «Ayuda (?)», «Enviar (Intro)» y «Minimizar (Esc)».
+
+**Alternativas:**
+
+- **`?` abre directamente los atajos:** quien quiere ayuda se encuentra una lista de teclas; los atajos tienen ya su botón.
+- **Atajos desplegados en la misma vista:** el panel se abre desplazado, que fue lo que desorientaba.
+- **Dejar la fila del final además del botón:** repite la misma entrada dos veces.
+
+**Consecuencias:** `HelpButton` escucha el teclado del documento y conoce el estado de los diálogos y de la visita guiada; `HelpPanel` ya no recibe datos al abrirse. Sin cambios en el servidor.

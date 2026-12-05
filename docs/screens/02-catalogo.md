@@ -10,7 +10,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 
 - Lee `ExerciseService.listAssigned(userId)` con `resource()`, con el usuario de `AuthStore`. Sin store (4.5): todo lo demás se deriva con `computed()`.
 - Cada ejercicio asignado trae el ejercicio (título, dificultad y contenidos), su grupo con su asignatura, su bloque con su título (traducibles), el estado del intento que cuenta (el primero entregado), cuándo cambió por última vez, las pistas pedidas en él con el nivel alcanzado, la práctica posterior y cuántas veces se repitió (D-034, D-046). Lo oculto por el docente no llega (RLS).
-- El grupo de la pestaña va en la URL (`?grupo=`), que se lee de `ActivatedRoute`.
+- El grupo de la pestaña va en la URL (`?grupo=`), que se lee de `ActivatedRoute`; el texto buscado, en `?buscar=` y el estado, en `?estado=` (7.4h1).
 - Los grupos de cursos anteriores en los que estuvo el alumno siguen saliendo, con sus intentos: le sirven de repaso (decidido en el 7.4a). Sus pestañas van al final, del más reciente al más antiguo, y llevan el curso («Programación básica · 2025/26»), y el catálogo abre en una del curso actual (7.4b). `AssignedGroup` trae el curso de su clase.
 - No escribe nada: abrir un ejercicio crea el intento en la pantalla de trabajo (1.3).
 
@@ -25,6 +25,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
   - si no hay ninguno abierto, «Tu siguiente ejercicio»: el primero sin empezar;
   - con todo entregado, en su lugar, «¡Enhorabuena, Lucía!» con la mascota contenta.
     Lleva el título, «asignatura (con varios grupos) · título del bloque · contenidos», el chip de estado y el botón relleno con flecha.
+- Buscar y filtrar (7.4h1), entre el resumen y los bloques: un campo «Buscar por título o contenido» y un desplegable «Estado» (Todos, Sin entregar, Sin empezar, En curso, Con fallos, Superado, Entregado, con los nombres de los chips). La búsqueda no distingue acentos ni mayúsculas y exige todas las palabras escritas en el título o los contenidos del ejercicio (no en el título del bloque). Con un filtro puesto, los bloques salen desplegados con solo los ejercicios que lo cumplen (los que quedan sin ninguno no salen), los puntos y «n/N superados» de cada bloque siguen contando todo, y una línea dice «3 de 15 ejercicios» con «Quitar los filtros». Sin coincidencias, «Ningún ejercicio coincide». El filtro vale para el grupo de la pestaña abierta, y «Quitar los filtros» devuelve el foco al campo.
 - Un bloque tras otro, en orden, cada uno sobre una superficie propia: un `h2` con su título («Tema 1: Bucles», «Recuperación del tema 2»; sin número, que solo ordena), un punto por ejercicio del color de su estado y su propio «n/N superados»; debajo, la lista de ejercicios separados por líneas. Cada bloque se pliega y despliega desde su encabezado; al llegar, los entregados enteros empiezan plegados y los que tienen algo pendiente, abiertos (uno superado con algo sin entregar sigue abierto).
 - Cada ejercicio:
   - un círculo con su número dentro del bloque, o ✓ si está superado, del color de su estado (decorativo: el chip lo dice con texto);
@@ -41,6 +42,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 
 - **Empezar, Continuar o Repasar:** navega a `/alumno/ejercicio/:id` (`:id` es la asignación). Es un enlace con aspecto de botón, porque cambia de página.
 - **Pestaña de un grupo:** cambia `?grupo=`; recargar o «Atrás» la conservan.
+- **Buscar o elegir un estado** (7.4h1): cambia `?buscar=` y `?estado=` sin añadir una entrada al historial (`replaceUrl`), así que recargar o compartir el enlace conserva el filtro y «Atrás» no pasa por cada letra.
 - **Encabezado de un bloque:** la pliega o la despliega; el chevron gira (sin animación con `prefers-reduced-motion`).
 - **Reintentar** (estado de error): vuelve a cargar la lista.
 
@@ -77,6 +79,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 - [x] Los bloques salen por su título y el oculto («Repaso final») y la asignación oculta de la recuperación no aparecen; «Repetido 1 vez» en el ejercicio que practicó (2.5c).
 - [x] Un alumno sin ejercicios ve el estado vacío, y un error de red muestra el mensaje con «Reintentar», que funciona.
 - [x] Responsive a 375, 768 y 1280 px sin scroll horizontal; axe sin infracciones en claro y oscuro.
+- [x] Escribir «vector» deja solo los ejercicios que lo tratan, y el estado «Con fallos» o «Sin entregar» deja los que lo cumplen; los dos juntos se suman, y «Quitar los filtros» lo devuelve todo (7.4h1).
 
 ## Fuera de alcance
 
