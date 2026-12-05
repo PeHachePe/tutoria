@@ -256,18 +256,26 @@ export class DevToolbar {
   }
 
   protected stuckOne(): void {
-    const target = this.simulationTarget();
+    const target = this.actionTarget();
     if (target) this.simulator.stuckOne(target);
   }
 
   protected chatStuckOne(): void {
-    const target = this.simulationTarget();
+    const target = this.actionTarget();
     if (target) this.simulator.chatStuckOne(target);
   }
 
   protected patternOne(): void {
-    const target = this.simulationTarget();
+    const target = this.actionTarget();
     if (target) this.simulator.patternOne(target);
+  }
+
+  /**
+   * The class running, if any: with «Toda la clase» the latest block is the one of the latest
+   * attempt, so recomputing it would move each student acted on to the next block.
+   */
+  private actionTarget() {
+    return this.simulator.target() ?? this.simulationTarget();
   }
 
   /** The group of the URL of the live panel, or the first one, with the blocks of the spread. */

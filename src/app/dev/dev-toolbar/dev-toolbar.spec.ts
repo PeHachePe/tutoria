@@ -342,6 +342,30 @@ describe('DevToolbar', () => {
       expect(element().textContent).toMatch(/Simulando 1\.º DAW A · \d+ bloques/);
     });
 
+    it('acts on the students of the class running, though the latest block moves', async () => {
+      db.setSession(TEACHER_ID);
+      const simulator = TestBed.inject(ClassSimulator);
+      const stuckOne = vi.spyOn(simulator, 'stuckOne').mockReturnValue();
+      const chatStuckOne = vi.spyOn(simulator, 'chatStuckOne').mockReturnValue();
+      const patternOne = vi.spyOn(simulator, 'patternOne').mockReturnValue();
+      await openPanel();
+      await (await button(/Simular la clase/)).click();
+      const running = simulator.target();
+      vi.spyOn(simulator, 'targetFor').mockReturnValue({
+        groupId: 'other',
+        blockIds: ['other'],
+        label: 'other',
+      });
+
+      await (await button(/Atascar a un alumno/)).click();
+      await (await button(/Atascar en el chat/)).click();
+      await (await button(/Provocar un patrón/)).click();
+
+      expect(stuckOne).toHaveBeenCalledWith(running);
+      expect(chatStuckOne).toHaveBeenCalledWith(running);
+      expect(patternOne).toHaveBeenCalledWith(running);
+    });
+
     it('does nothing when the session ends with the panel open', async () => {
       db.setSession(TEACHER_ID);
       await openPanel();
