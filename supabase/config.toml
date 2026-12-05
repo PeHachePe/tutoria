@@ -400,8 +400,8 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 project_id = "ymqjqcpzskxqckmtgeow"
 
 [remotes.production.auth]
-site_url = "https://tutoria-rosy.vercel.app"
-additional_redirect_urls = ["https://tutoria-rosy.vercel.app"]
+site_url = "https://tutoria-aula.vercel.app"
+additional_redirect_urls = ["https://tutoria-aula.vercel.app"]
 
 [remotes.production.auth.email]
 max_frequency = "1m0s"

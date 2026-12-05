@@ -9,6 +9,7 @@ import { DataError } from '../../data/data-error';
 import type { AppUser } from '../../data/user';
 import { AuthStore } from '../auth-store';
 import { FakeAuthService, userWith } from '../auth-testing';
+import { DEMO_SITE_LINK, PUBLIC_DEMO, PUBLIC_DEMO_URL } from '../../core/public-demo';
 import { DEMO_ACCOUNTS, DemoAccount } from '../demo-accounts';
 import { LoginPage } from './login-page';
 import { PageReloader } from '../../core/page-reloader';
@@ -233,6 +234,30 @@ describe('LoginPage', () => {
     expect(service.signIn).toHaveBeenCalledWith({ email: DEMO.email, password: DEMO.password });
     await waitFor(() => expect(currentUrl()).toBe('/'));
   });
+  describe('the public demo (7.4h3)', () => {
+    it('links to it from the real login', async () => {
+      await renderLogin();
+
+      expect(screen.getByRole('link', { name: /Probar modo demo/ }).getAttribute('href')).toBe(
+        PUBLIC_DEMO_URL,
+      );
+      expect(screen.queryByText('Estás en la demo de TutorIA')).toBeNull();
+    });
+
+    it('says what is simulated inside it, with no link to itself', async () => {
+      await renderLogin({
+        providers: [
+          { provide: PUBLIC_DEMO, useValue: true },
+          { provide: DEMO_SITE_LINK, useValue: null },
+        ],
+      });
+
+      expect(screen.getByText('Estás en la demo de TutorIA')).toBeTruthy();
+      expect(screen.getByText(/el tutor no usa inteligencia artificial/)).toBeTruthy();
+      expect(screen.queryByRole('link', { name: /Probar modo demo/ })).toBeNull();
+    });
+  });
+
   it('lets the visitor change the colour mode before signing in', async () => {
     await renderLogin();
 

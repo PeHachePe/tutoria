@@ -7,6 +7,7 @@
     "start:local": "ng serve --configuration local",
     "build": "ng build",
     "build:demo": "ng build --configuration demo",
+    "build:vercel": "node scripts/vercel-build.mjs",
     "serve:demo": "node scripts/serve-demo.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

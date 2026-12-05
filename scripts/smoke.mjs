@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const DEFAULT_URL = 'https://tutoria-rosy.vercel.app';
+const DEFAULT_URL = 'https://tutoria-aula.vercel.app';
 /** A student of the seed with no history: the smoke test leaves the demo students as they are. */
 const DEFAULT_EMAIL = 'lucas.ortiz@tutoria.test';
 const CTRL_C = '\u0003';

@@ -17,6 +17,28 @@
         <app-mascot mood="joy" [bowTie]="true" class="size-24 shrink-0 sm:size-28 lg:size-32" />
       </header>
 
+      @if (publicDemo) {
+        <!-- The public demo (7.4h3): what is simulated, before anything else -->
+        <div
+          class="flex items-start gap-3 rounded-lg bg-tertiary-container p-3 text-body-medium text-on-tertiary-container"
+        >
+          <mat-icon class="shrink-0">science</mat-icon>
+          <div class="flex flex-col gap-1">
+            <p class="font-medium" i18n="@@login.demo.title">Estás en la demo de TutorIA</p>
+            <p i18n="@@login.demo.data">
+              Los datos son de ejemplo y lo que hagas se queda en tu navegador.
+            </p>
+            <p i18n="@@login.demo.tutor">
+              Aquí el tutor no usa inteligencia artificial: da respuestas predefinidas. En la
+              versión real, responde con IA a lo que escribe cada alumno.
+            </p>
+            <p i18n="@@login.demo.accounts">
+              Entra con una de las «Cuentas de demostración», debajo.
+            </p>
+          </div>
+        </div>
+      }
+
       @if (sessionEndMessage(); as message) {
         <!-- Why the user is here without having signed out: the redirect brings them back -->
         <p
@@ -110,6 +132,17 @@
         }
       </mat-menu>
     </div>
+  }
+  @if (demoSite; as url) {
+    <!-- The public demo (7.4h3), another site: nothing of it in this build -->
+    <a
+      [href]="url"
+      class="inline-flex items-center gap-2 rounded-full bg-tertiary px-5 py-2.5 text-label-large text-on-tertiary shadow-md transition hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary motion-safe:hover:-translate-y-0.5"
+    >
+      <mat-icon class="size-5! text-[1.25rem]!" aria-hidden="true">play_circle</mat-icon>
+      <span i18n="@@login.tryDemo">Probar modo demo</span>
+      <span class="text-on-tertiary/80" i18n="@@login.tryDemoDetail">· sin cuenta</span>
+    </a>
   }
   <!-- No user menu before signing in: the language and the colour mode are chosen here -->
   <div class="absolute top-2 right-2 flex sm:top-4 sm:right-4">

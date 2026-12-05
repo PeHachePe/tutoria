@@ -16,6 +16,7 @@ import { Mascot } from '../../shared/mascot/mascot';
 import { ThemeMenu } from '../../shared/theme-menu/theme-menu';
 import { afterSignInPath } from '../after-sign-in-path';
 import { AuthStore } from '../auth-store';
+import { DEMO_SITE_LINK, PUBLIC_DEMO } from '../../core/public-demo';
 import { DEMO_ACCOUNTS, DemoAccount } from '../demo-accounts';
 import { signInErrorMessage } from '../sign-in-error-message';
 import { focusFirstError } from '../../shared/focus-first-error';
@@ -64,6 +65,10 @@ export class LoginPage {
 
   protected readonly appName = APP_NAME;
   protected readonly demoAccounts = inject(DEMO_ACCOUNTS);
+  /** The public demo, for whoever wants to try the app without an account (7.4h3). */
+  protected readonly demoSite = inject(DEMO_SITE_LINK);
+  /** Inside the public demo, the login says what is simulated. */
+  protected readonly publicDemo = inject(PUBLIC_DEMO);
   protected readonly passwordVisible = signal(false);
   protected readonly sessionEndMessage = computed(() => {
     switch (this.auth.sessionEnd()) {

@@ -2,7 +2,8 @@
 
 Aplicación web de ejercicios de programación autoevaluables, con un tutor de IA que da pistas graduadas sin entregar nunca la solución y un panel docente con analítica formativa. Es un Trabajo Fin de Máster, construido paso a paso con un agente de codificación (Claude Code) bajo supervisión humana.
 
-- **Aplicación publicada:** <https://tutoria-rosy.vercel.app>
+- **Aplicación publicada:** <https://tutoria-aula.vercel.app>
+- **Demo pública** (datos de ejemplo, tutor sin IA): <https://tutoria-demo.vercel.app>
 - **Tecnología:** Angular 22 (signals, zoneless, Signal Forms), Angular Material y Tailwind, Supabase (Postgres, autenticación y Edge Functions) y driver.js para la ayuda guiada.
 
 ## Manual de usuario

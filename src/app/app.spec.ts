@@ -5,12 +5,16 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { App } from './app';
 import { DEV_TOOLBAR } from './core/dev-toolbar-token';
+import { DEMO_RIBBON } from './core/public-demo';
 
 @Component({ template: '<h1>Página de prueba</h1>' })
 class TestPage {}
 
 @Component({ selector: 'app-test-toolbar', template: '<p>Barra de prueba</p>' })
 class TestToolbar {}
+
+@Component({ selector: 'app-test-ribbon', template: '<p>Cinta de prueba</p>' })
+class TestRibbon {}
 
 describe('App', () => {
   it('renders the page of the current route', async () => {
@@ -41,5 +45,20 @@ describe('App', () => {
     const withToolbar = TestBed.createComponent(App);
     await withToolbar.whenStable();
     expect(withToolbar.nativeElement.textContent).toContain('Barra de prueba');
+  });
+
+  it('draws the ribbon of the public demo only when the environment provides it (7.4h3)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const withoutRibbon = TestBed.createComponent(App);
+    await withoutRibbon.whenStable();
+    expect(withoutRibbon.nativeElement.textContent).not.toContain('Cinta de prueba');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: DEMO_RIBBON, useValue: TestRibbon }],
+    });
+    const withRibbon = TestBed.createComponent(App);
+    await withRibbon.whenStable();
+    expect(withRibbon.nativeElement.textContent).toContain('Cinta de prueba');
   });
 });
