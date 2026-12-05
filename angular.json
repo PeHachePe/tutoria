@@ -141,6 +141,9 @@
             },
             "local": {
               "buildTarget": "tutoria:build:local"
+            },
+            "demo-public": {
+              "buildTarget": "tutoria:build:demo-public"
             }
           },
           "defaultConfiguration": "development"

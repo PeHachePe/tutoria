@@ -76,3 +76,10 @@
   --swatch-light: var(--app-swatch-terracotta-light);
   --swatch-dark: var(--app-swatch-terracotta-dark);
 }
+
+/* Price tag: the shape of the tag that hangs from the login card and links to the public demo
+   (7.4h3), a rectangle with its top cut into a point, where the hole goes. The point is 1.25rem
+   high; give the tag enough top padding for the hole. */
+@utility price-tag {
+  clip-path: polygon(50% 0, 100% 1.25rem, 100% 100%, 0 100%, 0 1.25rem);
+}

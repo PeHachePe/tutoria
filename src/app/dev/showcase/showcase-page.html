@@ -609,10 +609,22 @@
   </section>
 
   <section aria-labelledby="demo-ribbon-title" class="flex flex-col gap-3">
-    <h2 id="demo-ribbon-title" class="text-title-large">Cinta de la demo pública</h2>
-    <!-- A transformed box holds the fixed ribbon, as the corner of the window does in the demo -->
-    <div class="relative h-24 w-64 transform-gpu overflow-hidden rounded-xl bg-panel shadow-sm">
-      <app-demo-ribbon />
+    <h2 id="demo-ribbon-title" class="text-title-large">Demo pública</h2>
+    <p class="text-body-medium text-on-surface-variant">
+      La etiqueta que cuelga de la tarjeta del acceso real y lleva a la demo; dentro de la demo, la
+      insignia «DEMO» junto al nombre y la cinta de la esquina.
+    </p>
+    <div class="flex flex-wrap items-start gap-6">
+      <div class="flex h-48 w-56 flex-col items-center rounded-xl bg-canvas p-2 shadow-sm">
+        <span
+          class="h-2 w-full rounded-t-lg border-x border-b border-outline-variant bg-surface"
+        ></span>
+        <app-demo-tag [href]="demoUrl" />
+      </div>
+      <!-- A transformed box holds the fixed ribbon, as the corner of the window does in the demo -->
+      <div class="relative h-48 w-72 transform-gpu overflow-hidden rounded-xl bg-panel shadow-sm">
+        <app-demo-ribbon />
+      </div>
     </div>
   </section>
 

@@ -73,7 +73,7 @@ describe('ShowcasePage', () => {
       'Ahora',
       'Cómo lo resolvió',
       'Evolución',
-      'Cinta de la demo pública',
+      'Demo pública',
       'Carga, vacío y error',
     ]);
   });

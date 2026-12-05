@@ -3,110 +3,117 @@
   tabindex="-1"
   class="relative flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-8 outline-none"
 >
-  <mat-card appearance="outlined" class="w-full max-w-md lg:max-w-lg xl:max-w-xl">
-    <div class="flex flex-col gap-6 p-6 sm:p-8 lg:p-10">
-      <header class="flex items-center gap-4">
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <p class="text-title-large font-bold text-primary">{{ appName }}</p>
-          <h1 class="text-headline-medium lg:text-headline-large" i18n="@@login.title">Acceso</h1>
-          <p class="text-body-medium text-on-surface-variant" i18n="@@login.intro">
-            Entra con la cuenta que te ha dado tu centro.
-          </p>
-        </div>
-        <!-- Welcomes with two hops when the page opens (step 1.1b) -->
-        <app-mascot mood="joy" [bowTie]="true" class="size-24 shrink-0 sm:size-28 lg:size-32" />
-      </header>
-
-      @if (publicDemo) {
-        <!-- The public demo (7.4h3): what is simulated, before anything else -->
-        <div
-          class="flex items-start gap-3 rounded-lg bg-tertiary-container p-3 text-body-medium text-on-tertiary-container"
-        >
-          <mat-icon class="shrink-0">science</mat-icon>
-          <div class="flex flex-col gap-1">
-            <p class="font-medium" i18n="@@login.demo.title">Estás en la demo de TutorIA</p>
-            <p i18n="@@login.demo.data">
-              Los datos son de ejemplo y lo que hagas se queda en tu navegador.
-            </p>
-            <p i18n="@@login.demo.tutor">
-              Aquí el tutor no usa inteligencia artificial: da respuestas predefinidas. En la
-              versión real, responde con IA a lo que escribe cada alumno.
-            </p>
-            <p i18n="@@login.demo.accounts">
-              Entra con una de las «Cuentas de demostración», debajo.
+  <!-- Room under the card for the tag that hangs from it -->
+  <div class="relative w-full max-w-md lg:max-w-lg xl:max-w-xl" [class.mb-32]="demoSite">
+    <mat-card appearance="outlined" class="w-full">
+      <div class="flex flex-col gap-6 p-6 sm:p-8 lg:p-10">
+        <header class="flex items-center gap-4">
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <p class="text-title-large font-bold text-primary">{{ appName }}</p>
+            <h1 class="text-headline-medium lg:text-headline-large" i18n="@@login.title">Acceso</h1>
+            <p class="text-body-medium text-on-surface-variant" i18n="@@login.intro">
+              Entra con la cuenta que te ha dado tu centro.
             </p>
           </div>
-        </div>
-      }
+          <!-- Welcomes with two hops when the page opens (step 1.1b) -->
+          <app-mascot mood="joy" [bowTie]="true" class="size-24 shrink-0 sm:size-28 lg:size-32" />
+        </header>
 
-      @if (sessionEndMessage(); as message) {
-        <!-- Why the user is here without having signed out: the redirect brings them back -->
-        <p
-          role="status"
-          class="flex items-start gap-2 rounded-lg bg-info-container p-3 text-body-medium text-on-info-container"
-        >
-          <mat-icon class="shrink-0">info</mat-icon>
-          <span>{{ message }}</span>
-        </p>
-      }
-
-      <form [formRoot]="loginForm" class="flex flex-col gap-1">
-        <mat-form-field>
-          <mat-label i18n="@@login.email">Correo</mat-label>
-          <input matInput type="email" autocomplete="username" [formField]="loginForm.email" />
-          @if (loginForm.email().errors()[0]; as error) {
-            <mat-error>{{ error.message }}</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field>
-          <mat-label i18n="@@login.password">Contraseña</mat-label>
-          <input
-            matInput
-            autocomplete="current-password"
-            [type]="passwordVisible() ? 'text' : 'password'"
-            [formField]="loginForm.password"
-          />
-          <button
-            matIconButton
-            matSuffix
-            type="button"
-            aria-label="Mostrar contraseña"
-            i18n-aria-label="@@login.showPassword"
-            [attr.aria-pressed]="passwordVisible()"
-            (click)="togglePassword()"
+        @if (publicDemo) {
+          <!-- The public demo (7.4h3): what is simulated, before anything else -->
+          <div
+            class="flex items-start gap-3 rounded-lg bg-primary p-4 text-body-medium text-on-primary"
           >
-            <mat-icon>{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
-          @if (loginForm.password().errors()[0]; as error) {
-            <mat-error>{{ error.message }}</mat-error>
-          }
-        </mat-form-field>
+            <mat-icon class="shrink-0">science</mat-icon>
+            <div class="flex flex-col gap-1">
+              <p class="font-medium" i18n="@@login.demo.title">Estás en la demo de TutorIA</p>
+              <p i18n="@@login.demo.data">
+                Los datos son de ejemplo y lo que hagas se queda en tu navegador.
+              </p>
+              <p i18n="@@login.demo.tutor">
+                Aquí el tutor no usa inteligencia artificial: da respuestas predefinidas. En la
+                versión real, responde con IA a lo que escribe cada alumno.
+              </p>
+              <p i18n="@@login.demo.accounts">
+                Entra con una de las «Cuentas de demostración», debajo.
+              </p>
+            </div>
+          </div>
+        }
 
-        @if (failure(); as message) {
+        @if (sessionEndMessage(); as message) {
+          <!-- Why the user is here without having signed out: the redirect brings them back -->
           <p
-            role="alert"
-            class="mb-4 flex items-start gap-2 rounded-lg bg-error-container p-3 text-body-medium text-on-error-container"
+            role="status"
+            class="flex items-start gap-2 rounded-lg bg-info-container p-3 text-body-medium text-on-info-container"
           >
-            <mat-icon>error</mat-icon>
+            <mat-icon class="shrink-0">info</mat-icon>
             <span>{{ message }}</span>
           </p>
         }
 
-        <button matButton="filled" type="submit" [disabled]="loginForm().submitting()">
-          @if (loginForm().submitting()) {
-            <ng-container i18n="@@login.submitting">Entrando…</ng-container>
-          } @else {
-            <ng-container i18n="@@login.submit">Entrar</ng-container>
-          }
-        </button>
-      </form>
+        <form [formRoot]="loginForm" class="flex flex-col gap-1">
+          <mat-form-field>
+            <mat-label i18n="@@login.email">Correo</mat-label>
+            <input matInput type="email" autocomplete="username" [formField]="loginForm.email" />
+            @if (loginForm.email().errors()[0]; as error) {
+              <mat-error>{{ error.message }}</mat-error>
+            }
+          </mat-form-field>
 
-      <p class="text-body-small text-on-surface-variant" i18n="@@login.help">
-        ¿No tienes cuenta o has olvidado la contraseña? Pídesela a tu docente.
-      </p>
-    </div>
-  </mat-card>
+          <mat-form-field>
+            <mat-label i18n="@@login.password">Contraseña</mat-label>
+            <input
+              matInput
+              autocomplete="current-password"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              [formField]="loginForm.password"
+            />
+            <button
+              matIconButton
+              matSuffix
+              type="button"
+              aria-label="Mostrar contraseña"
+              i18n-aria-label="@@login.showPassword"
+              [attr.aria-pressed]="passwordVisible()"
+              (click)="togglePassword()"
+            >
+              <mat-icon>{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (loginForm.password().errors()[0]; as error) {
+              <mat-error>{{ error.message }}</mat-error>
+            }
+          </mat-form-field>
+
+          @if (failure(); as message) {
+            <p
+              role="alert"
+              class="mb-4 flex items-start gap-2 rounded-lg bg-error-container p-3 text-body-medium text-on-error-container"
+            >
+              <mat-icon>error</mat-icon>
+              <span>{{ message }}</span>
+            </p>
+          }
+
+          <button matButton="filled" type="submit" [disabled]="loginForm().submitting()">
+            @if (loginForm().submitting()) {
+              <ng-container i18n="@@login.submitting">Entrando…</ng-container>
+            } @else {
+              <ng-container i18n="@@login.submit">Entrar</ng-container>
+            }
+          </button>
+        </form>
+
+        <p class="text-body-small text-on-surface-variant" i18n="@@login.help">
+          ¿No tienes cuenta o has olvidado la contraseña? Pídesela a tu docente.
+        </p>
+      </div>
+    </mat-card>
+    @if (demoSite; as url) {
+      <!-- The public demo (7.4h3), another site: after the form in the tab order -->
+      <app-demo-tag [href]="url" class="absolute top-full right-6 sm:right-10" />
+    }
+  </div>
 
   @if (demoAccounts.length > 0) {
     <!-- Development only: a menu, so the accounts do not push the login card off centre -->
@@ -132,17 +139,6 @@
         }
       </mat-menu>
     </div>
-  }
-  @if (demoSite; as url) {
-    <!-- The public demo (7.4h3), another site: nothing of it in this build -->
-    <a
-      [href]="url"
-      class="inline-flex items-center gap-2 rounded-full bg-tertiary px-5 py-2.5 text-label-large text-on-tertiary shadow-md transition hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary motion-safe:hover:-translate-y-0.5"
-    >
-      <mat-icon class="size-5! text-[1.25rem]!" aria-hidden="true">play_circle</mat-icon>
-      <span i18n="@@login.tryDemo">Probar modo demo</span>
-      <span class="text-on-tertiary/80" i18n="@@login.tryDemoDetail">· sin cuenta</span>
-    </a>
   }
   <!-- No user menu before signing in: the language and the colour mode are chosen here -->
   <div class="absolute top-2 right-2 flex sm:top-4 sm:right-4">

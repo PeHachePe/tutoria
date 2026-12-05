@@ -235,10 +235,15 @@ describe('LoginPage', () => {
     await waitFor(() => expect(currentUrl()).toBe('/'));
   });
   describe('the public demo (7.4h3)', () => {
-    it('links to it from the real login', async () => {
+    it('links to it from the real login, after the form', async () => {
       await renderLogin();
 
-      expect(screen.getByRole('link', { name: /Probar modo demo/ }).getAttribute('href')).toBe(
+      const tag = screen.getByRole('link', { name: /Probar la demo/ });
+      expect(screen.getByRole('button', { name: 'Entrar' }).compareDocumentPosition(tag)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+
+      expect(screen.getByRole('link', { name: /Probar la demo/ }).getAttribute('href')).toBe(
         PUBLIC_DEMO_URL,
       );
       expect(screen.queryByText('Estás en la demo de TutorIA')).toBeNull();
@@ -254,7 +259,7 @@ describe('LoginPage', () => {
 
       expect(screen.getByText('Estás en la demo de TutorIA')).toBeTruthy();
       expect(screen.getByText(/el tutor no usa inteligencia artificial/)).toBeTruthy();
-      expect(screen.queryByRole('link', { name: /Probar modo demo/ })).toBeNull();
+      expect(screen.queryByRole('link', { name: /Probar la demo/ })).toBeNull();
     });
   });
 

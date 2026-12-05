@@ -23,6 +23,8 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { DemoRibbon } from '../demo-ribbon';
+import { DemoTag } from '../../auth/login-page/demo-tag';
+import { PUBLIC_DEMO_URL } from '../../core/public-demo';
 import { APP_PATHS } from '../../core/app-paths';
 import { PALETTE_OPTIONS, ThemeMode, ThemeService } from '../../core/theme-service';
 import type { AttemptStatus } from '../../data/attempt';
@@ -148,6 +150,7 @@ import { ShowcaseTable } from './showcase-table';
     CommonFailure,
     LiveChip,
     DemoRibbon,
+    DemoTag,
     LiveClass,
     AttemptEvolution,
     AttemptNowCard,
@@ -157,6 +160,7 @@ import { ShowcaseTable } from './showcase-table';
 export class ShowcasePage {
   /** The root leads to the home of the signed-in role, or to the login. */
   protected readonly homePath = APP_PATHS.root;
+  protected readonly demoUrl = PUBLIC_DEMO_URL;
   protected readonly theme = inject(ThemeService);
   protected readonly palettes = PALETTE_OPTIONS;
 

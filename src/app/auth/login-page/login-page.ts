@@ -18,6 +18,7 @@ import { afterSignInPath } from '../after-sign-in-path';
 import { AuthStore } from '../auth-store';
 import { DEMO_SITE_LINK, PUBLIC_DEMO } from '../../core/public-demo';
 import { DEMO_ACCOUNTS, DemoAccount } from '../demo-accounts';
+import { DemoTag } from './demo-tag';
 import { signInErrorMessage } from '../sign-in-error-message';
 import { focusFirstError } from '../../shared/focus-first-error';
 
@@ -29,6 +30,7 @@ import { focusFirstError } from '../../shared/focus-first-error';
 @Component({
   selector: 'app-login-page',
   imports: [
+    DemoTag,
     FormRoot,
     FormField,
     MatCard,

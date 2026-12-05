@@ -34,4 +34,29 @@ describe('DemoRibbon', () => {
       ),
     ).toBeTruthy();
   });
+
+  it('fades while the mouse is in its corner, to show what is under it', async () => {
+    const { container, fixture } = await render(DemoRibbon);
+    const ribbon = container as HTMLElement;
+    vi.spyOn(ribbon, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 560, 240, 240));
+    const moveTo = async (clientX: number, clientY: number) => {
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX, clientY }));
+      await fixture.whenStable();
+    };
+
+    await moveTo(100, 700);
+    expect(ribbon.classList).toContain('opacity-15');
+
+    await moveTo(600, 300);
+    expect(ribbon.classList).not.toContain('opacity-15');
+  });
+
+  it('stops following the mouse when it goes away', async () => {
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const { fixture } = await render(DemoRibbon);
+
+    fixture.destroy();
+
+    expect(remove).toHaveBeenCalledWith('mousemove', expect.any(Function));
+  });
 });
