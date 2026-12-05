@@ -3749,3 +3749,91 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Cifras agregadas (el porcentaje de voz por alumno o por grupo):** quedan para cuando haya datos de una prueba con alumnos.
 
 **Consecuencias:** la migración y la función `tutor` se despliegan en la nube con el 7.4h5. La prueba en el navegador con Supabase local y en Chrome (la voz y el arrastre desde otra ventana) se hace en el 7.4i5.
+
+## D-132 · La ficha del alumno, primera mejora larga, en el 7.4j (05/12/2026, propuesta)
+
+**Contexto:** cerrado el 7.4i1, se elige una de las mejoras largas de la priorización de `TRABAJO-FUTURO.md` (el grupo de las costosas) para hacerla antes que las otras cortas del 7.4i, en un paso largo que pueda avanzar sin el autor delante. Las candidatas eran la ficha del alumno, con los nombres de quien se atascó (8–12 h), y la mascota por toda la app, con una conversación general (6–10 h).
+
+**Decisión:**
+
+- **La ficha del alumno:** su contenido ya está descrito (D-054 y la fila del 4.2), sigue el patrón de las pantallas del docente, sale de datos que el detalle, En vivo y el histórico ya calculan, y se construye y se prueba con los datos simulados sin decisiones de producto abiertas. La mascota con conversación general pide decidir antes de qué habla, con qué límites y cómo convive con el tutor, y sigue en `TRABAJO-FUTURO.md`.
+- **Con las dos filas juntas:** la ficha (4.2) y los nombres de quien se atascó en un bloque (4.4), que enlazan a ella.
+- **Una letra propia, el 7.4j:** la serie del 7.4i es la de las cinco mejoras cortas (D-130); así no cambia la numeración del 7.4i2 al 7.4i5 ni las referencias de la bitácora del 7.4i1. Se hace justo después del 7.4i1, y las mejoras largas que se elijan más adelante seguirían con el 7.4k y siguientes.
+- **Su prueba del autor, en el 7.4i5,** con las demás mejoras, como dice D-130.
+
+**Alternativas:**
+
+- **La mascota por toda la app primero:** igual de interesante, pero con más decisiones de producto que tomar con el autor delante.
+- **Numerarla 7.4i5 y renumerar la prueba conjunta:** cambiaría filas, decisiones y la bitácora ya escrita del 7.4i1.
+
+**Consecuencias:** el 7.4i5 prueba también la ficha. Sus e2e van a `E2E-PENDIENTES.md` para el 7.4g.
+
+## D-133 · La ficha del alumno: un grupo cada vez, cuatro secciones y la RLS de siempre (05/12/2026, propuesta)
+
+**Contexto:** el 7.4j construye la ficha del alumno (D-132, ficha 14) sin el autor delante. Hay que decidir qué enseña, cómo se organiza cuando el alumno está en varios grupos y de dónde salen sus datos sin abrir un acceso nuevo a lo de una persona.
+
+**Decisión:**
+
+- **Para dos decisiones fuera de clase:** si el alumno gana autonomía (la gráfica de sus pistas y una frase que la lee) y de qué hablar con él (su progreso, lo que destaca y cada ejercicio hasta su intento). Es una pantalla de consulta, sin tiempo real: lo que pasa ahora está en En vivo.
+- **Un grupo cada vez,** con el mismo selector del histórico cuando hay varios: los bloques son de una asignatura y mezclarlos no se lee. Sin `?grupo=` en la URL, el grupo de este curso en el que hizo algo más tarde; sin ninguno, el que elige `pickGroup()`.
+- **Cuatro secciones:** «Progreso» (cuántos superó y entregó, la barra de estados de En vivo y su leyenda en texto), «Evolución» (las pistas por ejercicio de cada bloque empezado, con la gráfica de barras del histórico y, debajo, cuántos superó; una frase compara el primer bloque con el último con la tolerancia del histórico, `TREND_TOLERANCE`), «Lo que destaca» (atascos, entregas con mucho texto traído de fuera y pocas ejecuciones, la pista de nivel 3, las llamadas al profesor y las prácticas, cada hecho con sus ejercicios enlazados) y «Bloque a bloque» (cada ejercicio con su estado, pistas, nivel, ejecuciones, tiempo y fechas, y el enlace a su intento).
+- **Las mismas reglas que el histórico (D-046, D-073):** de cada asignación, el intento que cuenta (`countedAttempt()`), y una asignación entra si el alumno la ve hoy o trabajó en ella. Las prácticas posteriores se cuentan aparte («+2 prácticas») y no suman en las cifras.
+- **Sin función nueva en la base:** la ficha lee con tres consultas lo que el docente ya puede leer (el usuario, sus matrículas con los grupos, bloques y ejercicios, y sus intentos con sus eventos incrustados), y la RLS de siempre (`teaches_group`, `teaches_student`, `can_read_attempt`) decide qué llega: un docente solo ve los grupos que imparte, y la administración, todos. Una función pura (`studentRecordOf`) arma la ficha igual en los dos servicios de datos. Si no queda ningún grupo, la ficha dice que no lo encuentra (`not_found`), como el detalle de un intento ajeno.
+- **Solo describe (D-054):** nada la compara con la media de la clase ni con otros alumnos, las frases dicen hechos con su número («Se atascó en una prueba en 2 ejercicios») y la de la evolución describe la serie sin calificar al alumno. El tiempo fuera de la ventana no se suma en la ficha: en la página de una persona se leería como vigilarla; sigue en cada intento, donde tiene su contexto. El porcentaje de preguntas dictadas espera a tener datos (D-131).
+
+**Alternativas:**
+
+- **Todos los grupos a la vez:** mezclaría bloques de asignaturas distintas en una misma gráfica.
+- **Una función o una vista SQL para la ficha:** daría lo mismo con más superficie que revisar y probar con pgTAP; leer bajo la RLS de siempre no abre nada nuevo y no necesita fila nueva en la matriz.
+- **Comparar con la clase o etiquetar la evolución** («mejora», «necesita ayuda»): es lo que D-054 descarta.
+- **Ficha en un grupo del que el alumno ya salió:** quitar a un alumno solo se puede en una clase abierta (D-082) y es un acto del propio docente (una baja o un grupo equivocado); los grupos de cursos pasados conservan su matrícula, así que la ficha de un curso cerrado sigue ahí. Abrirla también a quien salió pediría un acceso nuevo (`teaches_student` y las matrículas se leen por las actuales) para lo más sensible de la app, el retrato de una persona, y sus intentos sueltos ya se leen desde el histórico y el detalle (`can_read_attempt` va por la asignación).
+
+**Consecuencias:** la ficha sale con los datos simulados y con Supabase sin migración propia; la prueba con Supabase local va en el 7.4i5. Un alumno que ya no está matriculado en un grupo no tiene ficha en él; si pasó a otro grupo del mismo docente, la tiene en el nuevo.
+
+**Aprobación:** tras el cierre del paso, el autor confirmó que la ficha no suma el tiempo fuera de la ventana (en la página de una persona se leería como vigilarla) y delegó en el agente las otras dos preguntas abiertas, que se resolvieron con la opción que ya estaba construida: sin ficha en un grupo del que el alumno salió (arriba, en las alternativas) y el nombre de En vivo hacia el intento (D-135). El resto de la decisión espera a su prueba en el 7.4i5.
+
+## D-134 · El histórico devuelve quién se atascó, no cuántos (05/12/2026, propuesta)
+
+**Contexto:** «Bloque a bloque» del histórico decía cuántos alumnos se atascaron en un bloque o un ejercicio (`group_work_stats` devolvía `stuck_students`, un número). La fila del 4.4 pide los nombres, con un enlace a la ficha de cada uno.
+
+**Decisión:** la migración `20261205130000_group_stuck_students.sql` rehace `group_work_stats` con `stuck_student_ids uuid[]` en lugar del número, con los mismos permisos, y el servicio pone los nombres con los del alumnado que ya trae el histórico, en orden alfabético; uno que no está entre ellos se omite. El número se saca de la lista, así que las cifras no cambian. Bajo cada bloque, una línea «Se atascaron en alguna prueba:» con los nombres enlazados a su ficha en el mismo grupo; en los ejercicios sigue el número.
+
+**Alternativas:**
+
+- **Una función aparte con los nombres:** otra consulta para algo que la misma función ya calcula.
+- **Devolver los nombres desde SQL:** repetiría lo que el histórico ya tiene, y el nombre de un alumno se lee siempre de `app_user` bajo su RLS.
+
+**Consecuencias:** el pgTAP de `group_work_stats` comprueba los ids (22 tests) y los tipos se escribieron a mano, a falta de Docker: `db:types`, `db:reset` y `db:test` van al 7.4i5, y la migración se aplica en la nube con el 7.4h5.
+
+## D-135 · Cómo se llega a la ficha y cómo se vuelve (05/12/2026, propuesta)
+
+**Contexto:** el nombre del alumno tiene que llevar a la ficha desde el detalle del intento, En vivo y el histórico, y desde la ficha se abre el detalle de cada intento, que tiene que saber volver.
+
+**Decisión:**
+
+- **En vivo:** el nombre sigue abriendo el intento, que es lo que se busca en clase, y al lado un botón de icono («Ficha de …», con su `matTooltip`) lleva a la ficha; sin intento, el nombre lleva a la ficha. La cola «A quién atender» no cambia.
+- **Detalle del intento:** el nombre del `h1` es un enlace a la ficha en el grupo del intento.
+- **Histórico:** los nombres de quien se atascó (D-134) y la cabecera de cada fila de «Alumnado» llevan a la ficha con `?grupo=`.
+- **El detalle bajo la ficha:** `/docente/alumnos/:alumno/:intento`, una ruta plana con `data: { from: 'student' }`, porque `withComponentInputBinding()` no hereda los parámetros de la ruta madre. Dice «Volver a la ficha», y sus enlaces a los otros intentos del alumno se quedan bajo la misma ficha. Lo mismo para el histórico: esos enlaces llevaban al detalle de En vivo y ahora se quedan bajo el histórico.
+- **`/docente/alumnos` sin alumno** lleva al histórico, donde está la lista.
+
+**Alternativas:**
+
+- **El nombre de En vivo a la ficha:** en clase el docente busca el intento, y un clic de más en cada consulta pesa más que en la ficha, que se mira fuera de clase.
+- **Una lista de alumnos propia:** el histórico ya la tiene, con su progreso.
+
+**Consecuencias:** que el nombre de En vivo siga abriendo el intento quedó como pregunta abierta y, tras el cierre, el autor lo delegó en el agente, que lo mantuvo por el motivo de arriba (D-133). La ficha se carga perezosa dentro del área del docente. Sus e2e (llegar desde cada sitio y volver) van a `E2E-PENDIENTES.md` para el 7.4g.
+
+## D-136 · Dos piezas compartidas: la gráfica de barras y la lista de enlaces (05/12/2026, propuesta)
+
+**Contexto:** la evolución de la ficha es la misma gráfica que la del histórico con otros datos, y los nombres de quien se atascó y los ejercicios de «Lo que destaca» son listas de enlaces que se leen como una frase.
+
+**Decisión:**
+
+- **`BarChart` (`teacher/bar-chart/`):** la gráfica del histórico sale de `HintChart` a una pieza que recibe las barras ya calculadas (título, valor, altura, color, texto para el lector de pantalla y nota). HTML con Tailwind y una lista ordenada, sin librerías ni SVG; los dos gráficos la usan. La nota de cada barra del histórico pasa a dos mensajes («1 alumno» y «N alumnos») en lugar de una ICU, porque ahora llega como texto ya formado.
+- **`LinkList` (`shared/link-list/`):** une enlaces como lo hace el idioma («Ana, Bruno y Carla», con `Intl.ListFormat`), cada uno con su ruta, sus parámetros y su idioma.
+- Las dos están en el muestrario `/dev/ui`, con las piezas de la ficha.
+
+**Alternativas:** copiar la gráfica en la ficha, o unir los nombres con comas a mano: dos versiones de lo mismo, y la lista sin la «y» final de cada idioma.
+
+**Consecuencias:** un cambio en la gráfica se ve a la vez en el histórico y en la ficha.
