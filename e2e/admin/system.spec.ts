@@ -180,11 +180,17 @@ test.describe('sistema', () => {
     await page.keyboard.press('Enter');
     await expect(fallback(page, 1).getByRole('textbox', { name: 'Modelo' })).toHaveValue(second);
     await expect(fallback(page, 1).getByRole('textbox', { name: 'Modelo' })).toBeFocused();
+    // Each removal waits for the focus to settle: it moves after the render, and an Enter before
+    // that lands on the field it moves to
+    const fallbacks = provider(page).getByRole('group', { name: /^Respaldo / });
     for (let left = SEED_FALLBACKS - 1; left > 0; left--) {
       await page.getByRole('button', { name: 'Quitar el respaldo 1' }).focus();
       await page.keyboard.press('Enter');
+      await expect(fallbacks).toHaveCount(left - 1);
+      if (left > 1) {
+        await expect(fallback(page, 1).getByRole('textbox', { name: 'Modelo' })).toBeFocused();
+      }
     }
-    await expect(provider(page).getByRole('group', { name: /^Respaldo / })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Añadir un respaldo' })).toBeFocused();
   });
 

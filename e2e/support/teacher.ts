@@ -74,13 +74,11 @@ export function blocksUrl(group?: string): string {
     : APP_PATHS.teacher.blocks;
 }
 
-/** The history of a group and, optionally, a block. */
-export function historyUrl(group?: string, block?: string): string {
-  const query = new URLSearchParams();
-  if (group) query.set(TEACHER_PARAMS.group, group);
-  if (block) query.set(TEACHER_PARAMS.block, block);
-  const search = query.toString();
-  return search ? `${APP_PATHS.teacher.history}?${search}` : APP_PATHS.teacher.history;
+/** The history of a group or, without it, of the one the screen opens with (since 7.4d, no block). */
+export function historyUrl(group?: string): string {
+  return group
+    ? `${APP_PATHS.teacher.history}?${TEACHER_PARAMS.group}=${group}`
+    : APP_PATHS.teacher.history;
 }
 
 /** The live panel of a group and, optionally, a block (or the whole group with `all`). */

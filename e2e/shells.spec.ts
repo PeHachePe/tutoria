@@ -173,7 +173,8 @@ test.describe('docente', () => {
     await expect(menu.getByRole('heading', { name: 'Administración' })).toHaveCount(0);
 
     await menu.getByRole('link', { name: 'Histórico' }).click();
-    await expect(page).toHaveTitle('Histórico · TutorIA');
+    // With the class in front once it has loaded (7.4d): «1.º DAW A · Histórico · TutorIA»
+    await expect(page).toHaveTitle(/Histórico · TutorIA$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Histórico' })).toBeFocused();
   });
 

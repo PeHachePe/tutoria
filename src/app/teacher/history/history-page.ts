@@ -26,12 +26,12 @@ import { CreateClassButton } from '../teacher-guide/create-class-button';
 const EMPTY_HISTORY: GroupHistory = { students: 0, progress: [], blocks: [], deadlines: [] };
 
 /**
- * The history of a group (/docente/historico?grupo=&bloque=, ficha 09, D-073): what already
- * happened, for two decisions out of class (D-068). Whether the group gains autonomy: the chart of
- * hints, block by block, and the sentence that reads it. What to go over: the chosen block, with its
- * figures, its due date and who missed it (D-054), and its exercises one by one. Nothing ranks
- * anybody: lists of people go by name. Its state is its own (no store, 4.5): two resources, and
- * picking a block asks the server nothing.
+ * The history of a group (/docente/historico?grupo=, ficha 09, D-073): what already happened, for
+ * two decisions out of class (D-068). Whether the group gains autonomy: the chart of hints, block
+ * by block, and the sentence that reads it. What to go over: every block with its figures, its
+ * exercises and its due dates with who missed them (D-054), and each student block by block down
+ * to their attempts. Nothing ranks anybody: lists of people go by name. Its state is its own (no
+ * store, 4.5): two resources.
  */
 @Component({
   selector: 'app-history-page',

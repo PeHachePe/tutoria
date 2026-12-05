@@ -35,7 +35,12 @@ const PERCENT = 100;
         </li>
       }
     </ul>
-    <ol class="flex justify-center-safe gap-3 overflow-x-auto p-1" [attr.aria-label]="label">
+    <!-- Focusable, as it scrolls sideways on a phone and the keyboard has to reach it -->
+    <ol
+      tabindex="0"
+      class="flex justify-center-safe gap-3 overflow-x-auto rounded-md p-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+      [attr.aria-label]="label"
+    >
       @for (bar of bars(); track bar.id) {
         <li class="flex min-w-16 max-w-40 flex-1 flex-col items-center gap-1 pb-1">
           <!-- The title goes first, as it names the value, though it is drawn under the bar -->

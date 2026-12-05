@@ -202,6 +202,7 @@ test.describe('banco de ejercicios', () => {
     let menu = await openActions(page, 'Contar números pares');
     await expect(menu.getByRole('menuitem')).toHaveText([
       /Editar/,
+      /Probar como alumno/,
       /Duplicar/,
       /Asignar a un bloque…/,
       /Archivar/,
@@ -212,6 +213,7 @@ test.describe('banco de ejercicios', () => {
     menu = await openActions(page, 'Quitar los repetidos');
     await expect(menu.getByRole('menuitem')).toHaveText([
       /Ver/,
+      /Probar como alumno/,
       /Duplicar/,
       /Asignar a un bloque…/,
     ]);
