@@ -11,7 +11,12 @@ import {
 import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { MatListOption, MatSelectionList } from '@angular/material/list';
+import {
+  MatListItemLine,
+  MatListItemTitle,
+  MatListOption,
+  MatSelectionList,
+} from '@angular/material/list';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 
 import type { Exercise } from '../../data/exercise';
@@ -65,6 +70,8 @@ const SKELETON_ROWS = [1, 2, 3, 4];
     MatInput,
     MatSelectionList,
     MatListOption,
+    MatListItemTitle,
+    MatListItemLine,
     MatSlideToggle,
     DifficultyChip,
     LoadError,
@@ -74,7 +81,7 @@ const SKELETON_ROWS = [1, 2, 3, 4];
   template: `
     <h2 mat-dialog-title i18n="@@addExercises.title">Añadir ejercicios</h2>
     <mat-dialog-content>
-      <div class="flex flex-col gap-3 sm:min-w-xl" [attr.aria-busy]="bank.isLoading()">
+      <div class="flex flex-col gap-3" [attr.aria-busy]="bank.isLoading()">
         <p class="text-body-medium text-on-surface-variant" i18n="@@addExercises.to">
           A «{{ data.blockTitle }}», al final del bloque.
         </p>
@@ -137,13 +144,16 @@ const SKELETON_ROWS = [1, 2, 3, 4];
                 [lines]="row.elsewhere && !row.assigned ? 3 : 2"
               >
                 <span matListItemTitle [attr.lang]="row.lang">{{ row.title }}</span>
-                <span matListItemLine class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <app-difficulty-chip [difficulty]="row.difficulty" />
-                  @if (row.assigned) {
-                    <span i18n="@@addExercises.assigned">Ya está en el bloque</span>
-                  } @else {
-                    <code class="font-mono">{{ row.functionName }}()</code>
-                  }
+                <!-- The row inside the line: Material makes the line itself a block -->
+                <span matListItemLine>
+                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <app-difficulty-chip [difficulty]="row.difficulty" />
+                    @if (row.assigned) {
+                      <span i18n="@@addExercises.assigned">Ya está en el bloque</span>
+                    } @else {
+                      <code class="font-mono">{{ row.functionName }}()</code>
+                    }
+                  </span>
                 </span>
                 <!-- Unscoped text of a three-line item is the only line Material lets wrap (up to
                      two lines): the blocks it is in are often longer than the dialog is wide -->

@@ -469,8 +469,12 @@ export class ShowcasePage {
     this.dialogResult.set(confirmed ? 'Ejercicio entregado' : 'Entrega cancelada');
   }
 
-  /** Changing the key creates the loading skeleton again, to replay its wait. */
-  protected readonly loadingKey = signal(0);
+  private readonly loadingKey = signal(0);
+  /**
+   * A list of one loading keyed by its number: a new key creates the skeleton again, to replay its
+   * wait. Tracked by a field, as by identity Angular takes the re-creation for a mistake (NG0956).
+   */
+  protected readonly loadings = computed(() => [{ id: this.loadingKey() }]);
   protected readonly sampleError = new DataError('network');
   protected readonly retries = signal(0);
 

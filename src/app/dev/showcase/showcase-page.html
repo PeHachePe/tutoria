@@ -619,7 +619,7 @@
         <button matButton="outlined" class="self-start" (click)="replayLoading()">
           Repetir la carga
         </button>
-        @for (key of [loadingKey()]; track key) {
+        @for (loading of loadings(); track loading.id) {
           <app-loading-skeleton label="Cargando el ejemplo…">
             <div class="flex flex-col gap-3 rounded-xl border border-outline-variant p-4">
               <app-skeleton class="h-6 w-3/4 max-w-80" />

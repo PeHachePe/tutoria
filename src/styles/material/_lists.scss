@@ -14,5 +14,21 @@
 
   .mat-mdc-list-item {
     padding-block: 8px;
+
+    // Material sets each text line on a baseline of its own (pseudo-elements of a fixed height and
+    // negative margins), made for items of a fixed height: here they only add space. The title
+    // wraps, so the item grows with it. Nested this deep to outweigh the rules of each line count.
+    .mdc-list-item__content {
+      .mdc-list-item__primary-text,
+      .mdc-list-item__secondary-text {
+        margin-block: 0;
+        white-space: normal;
+
+        &::before,
+        &::after {
+          display: none;
+        }
+      }
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import type { MatDialog, MatDialogRef } from '@angular/material/dialog';
 
 import type { TryoutExercise } from './tryout-exercise';
@@ -13,13 +13,18 @@ import { TRYOUT_HEADING_ID, TryoutWorkspace } from './tryout-workspace';
   selector: 'app-exercise-tryout-dialog',
   imports: [TryoutWorkspace],
   template: `
-    @for (run of [run()]; track run) {
+    @for (attempt of attempts(); track attempt.id) {
       <app-tryout-workspace (startAgain)="startAgain()" />
     }
   `,
 })
 export class ExerciseTryoutDialog {
-  protected readonly run = signal(0);
+  private readonly run = signal(0);
+  /**
+   * A list of one try keyed by its number: a new key re-creates the workspace, which is the point.
+   * Tracked by a field, as by identity Angular takes the re-creation for a mistake (NG0956).
+   */
+  protected readonly attempts = computed(() => [{ id: this.run() }]);
 
   protected startAgain(): void {
     this.run.update((run) => run + 1);
