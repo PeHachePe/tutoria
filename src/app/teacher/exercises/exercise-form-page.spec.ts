@@ -534,6 +534,7 @@ describe('ExerciseFormPage', () => {
     it('fills the form for the teacher to review, without saving it', async () => {
       await renderForm('/docente/ejercicios/nuevo');
       const create = vi.spyOn(MockExerciseService.prototype, 'create');
+      const firstArguments = screen.getByRole('textbox', { name: 'Argumentos' });
 
       const outcome = await run({
         language: 'en',
@@ -557,6 +558,9 @@ describe('ExerciseFormPage', () => {
       });
       expect(create).not.toHaveBeenCalled();
       expect(field('Nombre de la función').value).toBe('countWords');
+      // The test already there is filled in place, as a person would, not re-created
+      expect(screen.getByRole('textbox', { name: 'Argumentos' })).toBe(firstArguments);
+      expect(field('Argumentos').value).toBe('"a b"');
       expect(text(screen.getByRole('combobox', { name: 'Asignaturas' }))).toBe(
         'Programación básica',
       );

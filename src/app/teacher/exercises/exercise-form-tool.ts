@@ -124,8 +124,9 @@ export interface FormFill {
 
 /**
  * The model with what the agent wrote: the texts go to the tab of their language, which becomes
- * the original, and the rest keeps its value. Each test is a new object (Signal Forms follows them
- * by identity).
+ * the original, and the rest keeps its value. The tests are filled by position, as a person would:
+ * Signal Forms follows each row by a key it keeps in the object, which a spread copies, so a row
+ * that was there keeps its field and its inputs, and only the rows added are new.
  */
 export function fillFormModel(model: ExerciseFormModel, fill: FormFill): ExerciseFormModel {
   const sourceLocale = fill.language ?? model.sourceLocale;
@@ -148,7 +149,8 @@ export function fillFormModel(model: ExerciseFormModel, fill: FormFill): Exercis
     maxRepeatedFailures: fill.maxRepeatedFailures ?? model.maxRepeatedFailures,
     maxIdleMinutes: fill.maxIdleMinutes ?? model.maxIdleMinutes,
     tests:
-      fill.tests?.map((test) => ({
+      fill.tests?.map((test, index) => ({
+        ...model.tests[index],
         input: test.arguments,
         expected: test.expected,
         isHidden: test.hidden ?? false,

@@ -29,21 +29,23 @@ import { SupabaseTutorService } from './supabase-tutor-service';
 describe('provideSupabaseData', () => {
   const fetchSpy = vi.fn<typeof fetch>(() => Promise.resolve(Response.json([])));
 
-  beforeEach(() => {
-    vi.stubGlobal('fetch', fetchSpy);
-    TestBed.configureTestingModule({
-      providers: [
-        provideSupabaseData({
-          url: 'https://data.supabase.test',
-          publishableKey: 'sb_publishable_test',
-        }),
-      ],
-    });
-  });
+  beforeEach(() => vi.stubGlobal('fetch', fetchSpy));
 
   afterEach(() => vi.unstubAllGlobals());
 
+  /**
+   * Each test creates a client, and Auth warns of a second one under the same storage key, which
+   * comes from the project's host: each test has a project of its own.
+   */
+  function provideProject(url: string): void {
+    TestBed.configureTestingModule({
+      providers: [provideSupabaseData({ url, publishableKey: 'sb_publishable_test' })],
+    });
+  }
+
   it('provides the Supabase version of each data service', () => {
+    provideProject('https://services.supabase.test');
+
     expect(TestBed.inject(AuthService)).toBeInstanceOf(SupabaseAuthService);
     expect(TestBed.inject(ExerciseService)).toBeInstanceOf(SupabaseExerciseService);
     expect(TestBed.inject(AttemptService)).toBeInstanceOf(SupabaseAttemptService);
@@ -58,6 +60,7 @@ describe('provideSupabaseData', () => {
   });
 
   it('creates one client for the project, with the publishable key', async () => {
+    provideProject('https://data.supabase.test');
     const client = TestBed.inject(SUPABASE_CLIENT);
 
     expect(client).toBeInstanceOf(SupabaseClient);

@@ -5,13 +5,14 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { HeadingFocus } from './heading-focus';
 
-@Component({ template: '<main><h1>Primera</h1></main>' })
+// Each page has its own selector: with the same template and none, two get the same id (NG0912)
+@Component({ selector: 'app-first-page', template: '<main><h1>Primera</h1></main>' })
 class FirstPage {}
 
-@Component({ template: '<main><h1 tabindex="0">Segunda</h1></main>' })
+@Component({ selector: 'app-second-page', template: '<main><h1 tabindex="0">Segunda</h1></main>' })
 class SecondPage {}
 
-@Component({ template: '<main><p>Sin encabezado</p></main>' })
+@Component({ selector: 'app-no-heading-page', template: '<main><p>Sin encabezado</p></main>' })
 class NoHeadingPage {}
 
 describe('HeadingFocus', () => {
