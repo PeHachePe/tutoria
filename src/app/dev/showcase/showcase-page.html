@@ -580,10 +580,11 @@
         [blocks]="historyBlocks"
         [deadlines]="deadlineSample"
         [students]="historyStudents"
+        groupId="sample"
       />
     </div>
     <div class="rounded-2xl bg-panel p-4">
-      <app-student-table [blocks]="historyBlocks" [progress]="progressSample" />
+      <app-student-table [blocks]="historyBlocks" [progress]="progressSample" groupId="sample" />
     </div>
     <div class="rounded-2xl bg-panel p-4">
       <app-deadline-reminder [deadline]="reminderSample" [students]="historyStudents" />
@@ -606,6 +607,29 @@
       Añadir una ejecución
     </button>
     <app-attempt-evolution [runs]="evolution()" [liveSince]="evolutionSince" />
+  </section>
+
+  <section aria-labelledby="student-sample-title" class="flex flex-col gap-3">
+    <h2 id="student-sample-title" class="text-title-large">Ficha del alumno</h2>
+    <p class="text-body-medium text-on-surface-variant">
+      Las piezas de la ficha de un alumno (7.4j): su progreso con la barra del panel en vivo, la
+      gráfica de sus pistas por ejercicio bloque a bloque (la misma gráfica de barras del
+      histórico), lo que destaca de cómo trabaja, con sus ejercicios enlazados, y la tabla de cada
+      bloque con sus ejercicios. En «Histórico», los nombres de quien se atascó y del alumnado
+      también llevan a su ficha.
+    </p>
+    <div class="rounded-2xl bg-panel p-4">
+      <app-progress-summary [group]="studentGroup" />
+    </div>
+    <div class="rounded-2xl bg-panel p-4">
+      <app-student-chart [blocks]="studentGroup.blocks" />
+    </div>
+    <div class="rounded-2xl bg-panel p-4">
+      <app-student-patterns [group]="studentGroup" [studentId]="studentId" />
+    </div>
+    <div class="rounded-2xl bg-panel p-4">
+      <app-student-blocks [group]="studentGroup" [studentId]="studentId" />
+    </div>
   </section>
 
   <section aria-labelledby="demo-ribbon-title" class="flex flex-col gap-3">

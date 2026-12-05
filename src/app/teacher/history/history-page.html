@@ -77,7 +77,12 @@
           Bloque a bloque
         </h2>
         <div class="rounded-2xl bg-panel p-4">
-          <app-block-table [blocks]="started()" [deadlines]="deadlines()" [students]="students()" />
+          <app-block-table
+            [blocks]="started()"
+            [deadlines]="deadlines()"
+            [students]="students()"
+            [groupId]="group()?.id"
+          />
         </div>
       </section>
 
@@ -94,7 +99,7 @@
           El alumnado, bloque a bloque
         </h2>
         <div class="rounded-2xl bg-panel p-4">
-          <app-student-table [blocks]="started()" [progress]="progress()" />
+          <app-student-table [blocks]="started()" [progress]="progress()" [groupId]="group()?.id" />
         </div>
       </section>
     } @else {

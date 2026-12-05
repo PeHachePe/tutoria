@@ -2,7 +2,14 @@ import { TestBed } from '@angular/core/testing';
 
 import type { Database } from './database.types';
 import { SupabaseStatsService } from './supabase-stats-service';
-import { blockRow, exerciseRow, FakeSupabaseServer, provideFakeSupabase } from './supabase-testing';
+import {
+  blockRow,
+  eventRow,
+  exerciseRow,
+  FakeSupabaseServer,
+  provideFakeSupabase,
+  subjectRow,
+} from './supabase-testing';
 
 type Functions = Database['public']['Functions'];
 type WorkRow = Functions['group_work_stats']['Returns'][number];
@@ -21,7 +28,7 @@ function workRow(overrides: Partial<WorkRow> = {}): WorkRow {
     hints: 12,
     solved: 15,
     median_seconds: 540,
-    stuck_students: 2,
+    stuck_student_ids: [],
     ...overrides,
   };
 }
@@ -133,7 +140,7 @@ describe('SupabaseStatsService', () => {
       hints: 12,
       solved: 15,
       medianSeconds: 540,
-      stuckStudents: 2,
+      stuck: [],
     });
     expect(history.blocks[0].exercises).toEqual([
       expect.objectContaining({
@@ -151,6 +158,27 @@ describe('SupabaseStatsService', () => {
     expect(history.blocks[1]).toMatchObject({ assignments: 0, attempts: 0, exercises: [] });
   });
 
+  it('names who got stuck with the names of the students, by name', async () => {
+    answer(
+      [{ ...blockRow(), exercise_assignment: [] }],
+      [workRow({ stuck_student_ids: ['u-bea', 'u-new', 'u-ana'] })],
+      [],
+      [
+        studentRow(),
+        studentRow({ student_id: 'u-bea', student_name: 'Bea Gil' }),
+        studentRow({ student_id: 'u-other', student_name: 'Carla Ruiz' }),
+      ],
+    );
+
+    const [stats] = (await service.groupHistory('daw')).blocks;
+
+    // A student enrolled between the requests has no name yet
+    expect(stats.stuck).toEqual([
+      { id: 'u-ana', name: 'Ana López' },
+      { id: 'u-bea', name: 'Bea Gil' },
+    ]);
+  });
+
   it('gives a block without figures, created meanwhile, everything at zero', async () => {
     answer([{ ...blockRow(), exercise_assignment: [{ id: 'a-1', exercise: exerciseRow() }] }]);
 
@@ -166,7 +194,7 @@ describe('SupabaseStatsService', () => {
       hints: 0,
       solved: 0,
       medianSeconds: null,
-      stuckStudents: 0,
+      stuck: [],
       exercises: [],
     });
   });
@@ -340,6 +368,113 @@ describe('SupabaseStatsService', () => {
       server.offline();
 
       await expect(service.latestGroupId()).rejects.toMatchObject({ kind: 'network' });
+    });
+  });
+
+  describe('studentRecord', () => {
+    const groupRow = {
+      class_group: {
+        id: 'daw',
+        label: null,
+        school_class: { name: '1.º DAW A', school_year: '2026/27' },
+        subject: subjectRow(),
+        class_block: [blockRow({ id: 'b2', position: 2 }), blockRow({ id: 'b1', position: 1 })],
+        exercise_assignment: [
+          {
+            id: 'x2',
+            block_id: 'b2',
+            position: 1,
+            is_hidden: false,
+            due_at: '2026-11-06 22:59:00+00',
+            exercise: exerciseRow({ id: 'e2' }),
+          },
+          {
+            id: 'x1',
+            block_id: 'b1',
+            position: 1,
+            is_hidden: false,
+            due_at: null,
+            exercise: exerciseRow({ id: 'e1' }),
+          },
+        ],
+      },
+    };
+    const attemptRow = {
+      id: 'attempt-1',
+      assignment_id: 'x1',
+      number: 1,
+      status: 'submitted',
+      started_at: '2026-11-02 09:00:00+00',
+      updated_at: '2026-11-02 09:30:00+00',
+      finished_at: '2026-11-02 09:30:00+00',
+      process_event: [
+        eventRow({ attempt_id: 'attempt-1', type: 'hint_requested', detail: { level: 2 } }),
+        eventRow({ attempt_id: 'attempt-1', type: 'paste', detail: { length: 80 } }),
+      ],
+    };
+
+    function answerRecord(user: unknown, groups: unknown[] = [groupRow]): void {
+      server
+        .on('GET', '/rest/v1/app_user', { body: user })
+        .on('GET', '/rest/v1/enrollment', { body: groups })
+        .on('GET', '/rest/v1/attempt', { body: [attemptRow] });
+    }
+
+    it('reads the student, their groups and their attempts with the rules of the mock data', async () => {
+      answerRecord({ id: 'u-hugo', name: 'Hugo Sánchez', role: 'student' });
+
+      const record = await service.studentRecord('u-hugo');
+
+      expect(record.student).toEqual({ id: 'u-hugo', name: 'Hugo Sánchez' });
+      const [group] = record.groups;
+      expect(group).toMatchObject({
+        id: 'daw',
+        name: '1.º DAW A',
+        label: null,
+        schoolYear: '2026/27',
+        subject: { id: subjectRow().id },
+        lastAt: '2026-11-02T09:30:00.000Z',
+      });
+      expect(group.blocks.map(({ block }) => block.id)).toEqual(['b1', 'b2']);
+      expect(group.blocks[1].exercises[0]).toMatchObject({
+        assignmentId: 'x2',
+        dueAt: '2026-11-06T22:59:00.000Z',
+        attempt: null,
+      });
+      expect(group.blocks[0].exercises[0].attempt).toMatchObject({
+        id: 'attempt-1',
+        status: 'submitted',
+        startedAt: '2026-11-02T09:00:00.000Z',
+        finishedAt: '2026-11-02T09:30:00.000Z',
+        hints: 1,
+        hintLevel: 2,
+        pastedChars: 80,
+      });
+    });
+
+    it('asks for that student only, and for their attempts at assignments', async () => {
+      answerRecord({ id: 'u-hugo', name: 'Hugo Sánchez', role: 'student' });
+
+      await service.studentRecord('u-hugo');
+
+      expect(server.sentTo('GET', '/rest/v1/app_user')[0].params.get('id')).toBe('eq.u-hugo');
+      expect(server.sentTo('GET', '/rest/v1/enrollment')[0].params.get('user_id')).toBe(
+        'eq.u-hugo',
+      );
+      const [attempts] = server.sentTo('GET', '/rest/v1/attempt');
+      expect(attempts.params.get('user_id')).toBe('eq.u-hugo');
+      expect(attempts.params.get('assignment_id')).toBe('not.is.null');
+      // Without the code of the attempts
+      expect(attempts.params.get('select')).not.toContain('current_code');
+    });
+
+    it.each([
+      ['a student the RLS hides', null],
+      ['a user who is not a student', { id: 'u-marta', name: 'Marta', role: 'teacher' }],
+    ])('does not find %s', async (_, user) => {
+      answerRecord(user, []);
+
+      await expect(service.studentRecord('u-x')).rejects.toMatchObject({ kind: 'not_found' });
     });
   });
 });

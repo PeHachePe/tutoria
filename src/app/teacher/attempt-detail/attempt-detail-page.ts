@@ -27,6 +27,11 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
  */
 /** The value of `from` in the data of the route of the detail under the history (7.4d). */
 export const DETAIL_FROM_HISTORY = 'history';
+/** The value of `from` in the data of the route of the detail under the page of a student (7.4j). */
+export const DETAIL_FROM_STUDENT = 'student';
+
+/** Where the detail was opened from, which says where it goes back to. */
+export type DetailOrigin = typeof DETAIL_FROM_HISTORY | typeof DETAIL_FROM_STUDENT;
 
 @Component({
   selector: 'app-attempt-detail-page',
@@ -54,13 +59,42 @@ export class AttemptDetailPage {
 
   /** From the route, by `withComponentInputBinding()`. */
   readonly attemptId = input.required<string>();
-  /** From the data of the route: opened from the history, it goes back there (7.4d). */
-  readonly from = input<typeof DETAIL_FROM_HISTORY>();
+  /**
+   * From the data of the route: opened from the history (7.4d) or from the page of a student
+   * (7.4j), it goes back there; otherwise, to the live panel.
+   */
+  readonly from = input<DetailOrigin>();
+  /** From the route under the page of a student (7.4j). */
+  readonly studentId = input<string>();
+  /** The route under the page of a student always gives it (7.4j). */
+  private readonly student = computed(() => this.studentId() as string);
 
-  protected readonly fromHistory = computed(() => this.from() === DETAIL_FROM_HISTORY);
-  protected readonly backPath = computed(() =>
-    this.fromHistory() ? APP_PATHS.teacher.history : APP_PATHS.teacher.live,
-  );
+  protected readonly origins = { history: DETAIL_FROM_HISTORY, student: DETAIL_FROM_STUDENT };
+
+  protected readonly backPath = computed(() => {
+    switch (this.from()) {
+      case DETAIL_FROM_HISTORY:
+        return APP_PATHS.teacher.history;
+      case DETAIL_FROM_STUDENT:
+        return APP_PATHS.teacher.student(this.student());
+      default:
+        return APP_PATHS.teacher.live;
+    }
+  });
+
+  /** The other attempts of the student open under the same page, so they go back to the same place. */
+  protected readonly attemptPathOf = computed((): ((attemptId: string) => string) => {
+    switch (this.from()) {
+      case DETAIL_FROM_HISTORY:
+        return APP_PATHS.teacher.historyAttempt;
+      case DETAIL_FROM_STUDENT: {
+        const studentId = this.student();
+        return (attemptId) => APP_PATHS.teacher.studentAttempt(studentId, attemptId);
+      }
+      default:
+        return APP_PATHS.teacher.attempt;
+    }
+  });
 
   private readonly detail = resource({
     params: () => this.attemptId(),

@@ -16,6 +16,8 @@ export const SEGMENTS = {
     /** The blocks of a group and what is assigned in them (4.3b). */
     blocks: 'bloques',
     groups: 'grupos',
+    /** The page of a student (7.4j): `alumnos/:studentId`. */
+    students: 'alumnos',
   },
   admin: { area: 'admin', users: 'usuarios', system: 'sistema' },
 } as const;
@@ -46,6 +48,11 @@ export const APP_PATHS = {
     exercise: (exerciseId: string) => `/${teacher.area}/${teacher.exercises}/${exerciseId}`,
     blocks: `/${teacher.area}/${teacher.blocks}`,
     groups: `/${teacher.area}/${teacher.groups}`,
+    /** The page of a student of the groups of the user (7.4j). */
+    student: (studentId: string) => `/${teacher.area}/${teacher.students}/${studentId}`,
+    /** The detail of an attempt opened from the page of its student: it goes back there. */
+    studentAttempt: (studentId: string, attemptId: string) =>
+      `/${teacher.area}/${teacher.students}/${studentId}/${attemptId}`,
   },
   admin: {
     users: `/${admin.area}/${admin.users}`,

@@ -1,6 +1,14 @@
 <header class="flex flex-col gap-2" [appGuideAnchor]="anchors.detailHeader">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <h1 class="text-headline-medium">{{ view().student.name }}</h1>
+    <!-- The name leads to the page of the student, in the group of the attempt (7.4j) -->
+    <h1 class="text-headline-medium">
+      <a
+        class="text-primary underline-offset-4 hover:underline"
+        [routerLink]="studentPath()"
+        [queryParams]="studentQuery()"
+        >{{ view().student.name }}</a
+      >
+    </h1>
     <app-status-chip [status]="view().attempt.status" [testCount]="now().lastRun ?? undefined" />
     @if (isLive()) {
       <span class="flex items-center gap-1.5 text-label-large text-on-surface-variant">

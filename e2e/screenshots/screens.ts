@@ -129,6 +129,13 @@ export const SCREENS: readonly Screen[] = [
     path: '/docente/historico?grupo=20000000-0000-4000-8000-000000000001',
     user: 'teacher',
   },
+  // The page of Hugo in 1.º DAW A, basic programming: his progress, his hints block by block, what
+  // stands out (stuck once, the top hint) and every exercise down to its attempt (7.4j)
+  {
+    code: '14-ficha-alumno',
+    path: '/docente/alumnos/10000000-0000-4000-8000-000000000012?grupo=20000000-0000-4000-8000-000000000001',
+    user: 'teacher',
+  },
   // The accounts of the seed, by name: the administration first, with «Tú» (5.1b)
   { code: '10-usuarios', path: '/admin/usuarios', user: 'admin' },
   // The groups of Marta, with 1.º DAW A in basic programming open and its students (5.2b)

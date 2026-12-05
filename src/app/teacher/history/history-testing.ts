@@ -1,4 +1,5 @@
 import type { ClassBlock } from '../../data/exercise';
+import type { LiveStudent } from '../../data/live-service';
 import type { BlockStats, DeadlineStats, ExerciseStats } from '../../data/stats-service';
 
 /** A block of the history tests, titled as its id. */
@@ -27,7 +28,7 @@ export function blockStats(id: string, changes: Partial<BlockStats> = {}): Block
     hints: 20,
     solved: 30,
     medianSeconds: 600,
-    stuckStudents: 0,
+    stuck: [],
     exercises: [],
     ...changes,
   };
@@ -43,7 +44,7 @@ export function exerciseStats(title: string, changes: Partial<ExerciseStats> = {
     hints: 10,
     solved: 15,
     medianSeconds: 600,
-    stuckStudents: 0,
+    stuck: [],
     ...changes,
   };
 }
@@ -64,4 +65,12 @@ export function deadlineStats(
     missing: [],
     ...changes,
   };
+}
+
+/** `count` students by name, «Alumno 1» onwards: who got stuck in a block. */
+export function someStudents(count: number): LiveStudent[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `s${index + 1}`,
+    name: `Alumno ${index + 1}`,
+  }));
 }

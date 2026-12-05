@@ -1,8 +1,9 @@
+import { provideRouter } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 
 import type { BlockStats, DeadlineStats } from '../../data/stats-service';
 import { BlockTable } from './block-table';
-import { blockStats, deadlineStats, exerciseStats } from './history-testing';
+import { blockStats, deadlineStats, exerciseStats, someStudents } from './history-testing';
 
 function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -29,7 +30,7 @@ describe('BlockTable', () => {
         hints: 54,
         solved: 48,
         medianSeconds: 720,
-        stuckStudents: 6,
+        stuck: someStudents(6),
       }),
       blockStats('Tema 2', {
         firstAt: '2026-10-13T08:05:00.000Z',
@@ -52,6 +53,25 @@ describe('BlockTable', () => {
     expect(row('Tema 2')).toEqual(['13 oct', '23 de 24', '42 %', '0,0', '—', 'Nadie']);
   });
 
+  it('names who got stuck in a block, each with a link to their page', async () => {
+    await render(BlockTable, {
+      inputs: {
+        blocks: [blockStats('Tema 1', { stuck: someStudents(2) })],
+        deadlines: [],
+        students: 24,
+        groupId: 'g1',
+      },
+      providers: [provideRouter([])],
+    });
+
+    expect(text(screen.getByText('Se atascaron en alguna prueba:').closest('p'))).toBe(
+      'Se atascaron en alguna prueba: Alumno 1 y Alumno 2',
+    );
+    expect(screen.getByRole('link', { name: 'Alumno 2' }).getAttribute('href')).toBe(
+      '/docente/alumnos/s2?grupo=g1',
+    );
+  });
+
   it('leaves the dates out of a block without them', async () => {
     const { row } = await setup([blockStats('Tema 1', { firstAt: null, lastAt: null })]);
 
@@ -62,7 +82,12 @@ describe('BlockTable', () => {
     const { table, row } = await setup([
       blockStats('Tema 1', {
         exercises: [
-          exerciseStats('Contar pares', { solved: 24, hints: 26, attempts: 24, stuckStudents: 3 }),
+          exerciseStats('Contar pares', {
+            solved: 24,
+            hints: 26,
+            attempts: 24,
+            stuck: someStudents(3),
+          }),
           exerciseStats('Tabla', { activeStudents: 12, solved: 6, medianSeconds: null }),
         ],
       }),

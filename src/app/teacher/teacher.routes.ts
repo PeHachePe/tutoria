@@ -1,13 +1,17 @@
 import { Routes } from '@angular/router';
 
-import { SEGMENTS } from '../core/app-paths';
+import { APP_PATHS, SEGMENTS } from '../core/app-paths';
 import { provideFormFieldDefaults } from '../core/form-field-defaults';
 import { STAFF_GUIDE } from '../core/guide/staff-guide-token';
 import { provideLocalizedPaginator } from '../core/i18n/localized-paginator-intl';
 import { provideSnackBarDefaults } from '../core/snack-bar-defaults';
 import { unsavedChangesGuard } from '../core/unsaved-changes-guard';
 import { StaffLayout } from '../shared/staff-layout/staff-layout';
-import { AttemptDetailPage, DETAIL_FROM_HISTORY } from './attempt-detail/attempt-detail-page';
+import {
+  AttemptDetailPage,
+  DETAIL_FROM_HISTORY,
+  DETAIL_FROM_STUDENT,
+} from './attempt-detail/attempt-detail-page';
 import { BlocksPage } from './blocks/blocks-page';
 import { ExerciseBankPage } from './exercises/exercise-bank-page';
 import { ExerciseFormPage } from './exercises/exercise-form-page';
@@ -64,6 +68,26 @@ export const teacherRoutes: Routes = [
             component: AttemptDetailPage,
             providers: [LiveStore],
             data: { from: DETAIL_FROM_HISTORY },
+          },
+        ],
+      },
+      {
+        // The page of a student (7.4j), lazy: it is reached from a name, not from the menu
+        path: SEGMENTS.teacher.students,
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: APP_PATHS.teacher.history },
+          {
+            path: ':studentId',
+            title: $localize`:@@route.student.title:Ficha del alumno`,
+            loadComponent: () => import('./student-record/student-page').then((m) => m.StudentPage),
+          },
+          {
+            // The detail of one of their attempts, with its own store: it goes back to the page
+            path: ':studentId/:attemptId',
+            title: $localize`:@@route.attempt.title:Detalle del intento`,
+            component: AttemptDetailPage,
+            providers: [LiveStore],
+            data: { from: DETAIL_FROM_STUDENT },
           },
         ],
       },

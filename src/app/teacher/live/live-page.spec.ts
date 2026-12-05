@@ -100,7 +100,8 @@ describe('LivePage', () => {
     within(table())
       .getAllByRole('row')
       .slice(1)
-      .map((row) => text(within(row).getAllByRole('cell')[0]));
+      // The name is the first link of its cell: the second one, an icon, leads to their page
+      .map((row) => text(within(within(row).getAllByRole('cell')[0]).getAllByRole('link')[0]));
 
   it('names the group and the block in the title, with the subject over it', async () => {
     await renderPage();

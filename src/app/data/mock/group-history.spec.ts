@@ -168,7 +168,7 @@ describe('groupHistoryOf', () => {
         hints: 0,
         solved: 0,
         medianSeconds: null,
-        stuckStudents: 0,
+        stuck: [],
         exercises: [
           {
             assignmentId: 'x1',
@@ -178,7 +178,7 @@ describe('groupHistoryOf', () => {
             hints: 0,
             solved: 0,
             medianSeconds: null,
-            stuckStudents: 0,
+            stuck: [],
           },
         ],
       });
@@ -201,16 +201,14 @@ describe('groupHistoryOf', () => {
       ).blocks;
 
       expect(
-        stats.exercises.map(
-          ({ assignmentId, attempts, hints, solved, medianSeconds, stuckStudents }) => [
-            assignmentId,
-            attempts,
-            hints,
-            solved,
-            medianSeconds,
-            stuckStudents,
-          ],
-        ),
+        stats.exercises.map(({ assignmentId, attempts, hints, solved, medianSeconds, stuck }) => [
+          assignmentId,
+          attempts,
+          hints,
+          solved,
+          medianSeconds,
+          stuck.length,
+        ]),
       ).toEqual([
         ['x2', 2, 2, 1, 120, 1],
         ['x1', 1, 0, 1, 60, 0],
@@ -320,7 +318,7 @@ describe('groupHistoryOf', () => {
           GROUP,
         ).blocks;
 
-        expect(stats.stuckStudents).toBe(1);
+        expect(stats.stuck).toEqual([{ id: 's1', name: 'Bea' }]);
       });
 
       it('uses the threshold of each exercise and counts a student once', () => {
@@ -337,7 +335,22 @@ describe('groupHistoryOf', () => {
           GROUP,
         ).blocks;
 
-        expect(stats.stuckStudents).toBe(1);
+        expect(stats.stuck).toEqual([{ id: 's1', name: 'Bea' }]);
+      });
+
+      it('names them by name', () => {
+        const bea = attempt('s1', 'x1', 'tests_failed');
+        const ana = attempt('s2', 'x1', 'tests_failed');
+
+        const [stats] = groupHistoryOf(
+          tables({
+            attempts: [bea, ana],
+            events: [...failures(bea.id, 3), ...failures(ana.id, 3)],
+          }),
+          GROUP,
+        ).blocks;
+
+        expect(stats.stuck.map(({ name }) => name)).toEqual(['Ana', 'Bea']);
       });
     });
   });
@@ -524,12 +537,12 @@ describe('groupHistoryOf', () => {
     it('counts its 24 students and what they did in each block', () => {
       expect(history.students).toBe(24);
       expect(
-        started.map(({ attempts, hints, solved, medianSeconds, stuckStudents }) => [
+        started.map(({ attempts, hints, solved, medianSeconds, stuck }) => [
           attempts,
           hints,
           solved,
           medianSeconds,
-          stuckStudents,
+          stuck.length,
         ]),
       ).toEqual([
         [48, 54, 48, 720, 6],

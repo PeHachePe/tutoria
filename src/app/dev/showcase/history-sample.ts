@@ -1,4 +1,5 @@
 import type { ClassBlock } from '../../data/exercise';
+import type { LiveStudent } from '../../data/live-service';
 import type {
   BlockStats,
   DeadlineStats,
@@ -8,6 +9,13 @@ import type {
 
 /** Students of the sample group of the history. */
 export const SAMPLE_HISTORY_STUDENTS = 24;
+
+/** Who got stuck in the first block, by name, each to their page (7.4j). */
+const SAMPLE_STUCK: readonly LiveStudent[] = [
+  { id: 'a', name: 'Aya Benali' },
+  { id: 'h', name: 'Hugo Martín' },
+  { id: 'l', name: 'Lucía Martín' },
+];
 
 function block(id: string, title: string): ClassBlock {
   return {
@@ -38,7 +46,7 @@ function exercises(id: string, attempts: number, hints: number): ExerciseStats[]
     hints: Math.ceil(hints / 2),
     solved: Math.ceil(attempts / 2),
     medianSeconds: 600,
-    stuckStudents: position === 1 && id === 't1' ? 3 : 0,
+    stuck: position === 1 && id === 't1' ? SAMPLE_STUCK : [],
   }));
 }
 
@@ -59,7 +67,7 @@ export const SAMPLE_HISTORY_BLOCKS: readonly BlockStats[] = [
   hints: hints as number,
   solved: attempts as number,
   medianSeconds: 600,
-  stuckStudents: id === 't1' ? 3 : 0,
+  stuck: id === 't1' ? SAMPLE_STUCK : [],
   exercises: exercises(id as string, attempts as number, hints as number),
 }));
 

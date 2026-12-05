@@ -68,7 +68,10 @@ describe('app routes', () => {
           useValue: { listGroups: () => Promise.resolve([]), watch: () => () => undefined },
         },
         { provide: BlockService, useValue: { listGroups: () => Promise.resolve([]) } },
-        { provide: StatsService, useValue: {} },
+        {
+          provide: StatsService,
+          useValue: { studentRecord: () => Promise.reject(new DataError('not_found')) },
+        },
         { provide: AdminService, useValue: { listUsers: () => Promise.resolve([]) } },
         {
           provide: GroupService,
@@ -109,6 +112,9 @@ describe('app routes', () => {
     ['teacher', '/docente', 'Sesión en vivo', 'Sesión en vivo · TutorIA'],
     ['teacher', '/docente/en-vivo/abc', 'Detalle del intento', 'Detalle del intento · TutorIA'],
     ['teacher', '/docente/historico', 'Histórico', 'Histórico · TutorIA'],
+    ['teacher', '/docente/alumnos', 'Histórico', 'Histórico · TutorIA'],
+    ['teacher', '/docente/alumnos/abc', 'Ficha del alumno', 'Ficha del alumno · TutorIA'],
+    ['teacher', '/docente/alumnos/abc/def', 'Detalle del intento', 'Detalle del intento · TutorIA'],
     ['teacher', '/docente/ejercicios', 'Ejercicios', 'Ejercicios · TutorIA'],
     ['teacher', '/docente/ejercicios/nuevo', 'Nuevo ejercicio', 'Nuevo ejercicio · TutorIA'],
     ['teacher', '/docente/grupos', 'Grupos y matrícula', 'Grupos · TutorIA'],

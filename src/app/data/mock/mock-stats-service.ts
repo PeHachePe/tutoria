@@ -1,13 +1,17 @@
 import { inject, Service } from '@angular/core';
 
 import { DataError } from '../data-error';
-import { type GroupHistory, StatsService } from '../stats-service';
+import { type GroupHistory, StatsService, type StudentRecord } from '../stats-service';
+import { studentRecordOf } from '../student-record';
 import { groupHistoryOf } from './group-history';
-import { canManageGroup } from './mock-access';
+import { canManageGroup, classOfGroup, enrolledGroupIds, findRow, now } from './mock-access';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
 
-/** The history of a group over MockDb (ficha 09): its teacher or the administration read it. */
+/**
+ * The history of a group over MockDb (ficha 09) and the page of a student (ficha 14): its teacher or
+ * the administration read them.
+ */
 @Service({ autoProvided: false })
 export class MockStatsService extends StatsService {
   private readonly db = inject(MockDb);
@@ -22,6 +26,59 @@ export class MockStatsService extends StatsService {
         throw new DataError('not_found');
       }
       return groupHistoryOf(tables, groupId);
+    });
+  }
+
+  /**
+   * As the row level security: a teacher reads a student enrolled in a group they teach, and of
+   * them only those groups (D-062); the administration, any student and all their groups.
+   */
+  studentRecord(studentId: string): Promise<StudentRecord> {
+    return this.network.request(() => {
+      const user = this.db.requireUser('teacher', 'admin');
+      const tables = this.db.tables();
+      const student = tables.users.find(
+        (candidate) => candidate.id === studentId && candidate.role === 'student',
+      );
+      const enrolled = enrolledGroupIds(tables, studentId);
+      const groups = tables.groups.filter(
+        (group) => enrolled.has(group.id) && canManageGroup(user, group),
+      );
+      if (!student || (user.role !== 'admin' && groups.length === 0)) {
+        throw new DataError('not_found');
+      }
+      const assignments = tables.assignments.filter((assignment) =>
+        groups.some((group) => group.id === assignment.groupId),
+      );
+      const assignmentIds = new Set(assignments.map(({ id }) => id));
+      const attempts = tables.attempts.filter(
+        (attempt) =>
+          attempt.userId === studentId && assignmentIds.has(attempt.assignmentId as string),
+      );
+      const attemptIds = new Set(attempts.map(({ id }) => id));
+      return studentRecordOf({
+        student: { id: student.id, name: student.name },
+        groups: groups.map((group) => {
+          const schoolClass = classOfGroup(tables, group);
+          return {
+            id: group.id,
+            name: schoolClass.name,
+            label: group.label,
+            schoolYear: schoolClass.schoolYear,
+            subject: findRow(tables.subjects, group.subjectId),
+            blocks: tables.classBlocks.filter((block) => block.groupId === group.id),
+            assignments: assignments
+              .filter((assignment) => assignment.groupId === group.id)
+              .map((assignment) => ({
+                ...assignment,
+                exercise: findRow(tables.exercises, assignment.exerciseId),
+              })),
+          };
+        }),
+        attempts,
+        events: tables.events.filter((event) => attemptIds.has(event.attemptId)),
+        now: now(),
+      });
     });
   }
 

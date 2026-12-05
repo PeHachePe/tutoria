@@ -46,6 +46,10 @@ export function groupHistoryOf(tables: MockTables, groupId: string): GroupHistor
   const events = eventsByAttempt(tables.events);
   const exercises = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]));
 
+  /** Those of `ids` by name, once each: the students of an answer go so (7.4j). */
+  const studentsAmong = (ids: readonly string[]): LiveStudent[] =>
+    students.filter((student) => ids.includes(student.id));
+
   /** The figures of some attempts, each with the exercise whose threshold says who got stuck. */
   const statsOf = (entries: readonly CountedEntry[]): WorkStats => ({
     attempts: entries.length,
@@ -61,14 +65,14 @@ export function groupHistoryOf(tables: MockTables, groupId: string): GroupHistor
           : [],
       ),
     ),
-    stuckStudents: new Set(
+    stuck: studentsAmong(
       entries
         .filter(
           ({ attempt, exercise }) =>
             longestFailureStreak(events.get(attempt.id) ?? []) >= exercise.maxRepeatedFailures,
         )
         .map(({ attempt }) => attempt.userId),
-    ).size,
+    ),
   });
 
   const blockStats = blocks.map((block): BlockStats => {

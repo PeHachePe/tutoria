@@ -18,6 +18,8 @@ describe('APP_PATHS', () => {
   it('builds the paths with an id', () => {
     expect(APP_PATHS.student.exercise('42')).toBe('/alumno/ejercicio/42');
     expect(APP_PATHS.teacher.attempt('7')).toBe('/docente/en-vivo/7');
+    expect(APP_PATHS.teacher.student('h')).toBe('/docente/alumnos/h');
+    expect(APP_PATHS.teacher.studentAttempt('h', '7')).toBe('/docente/alumnos/h/7');
   });
 
   it('keeps the query parameters of the student screens', () => {

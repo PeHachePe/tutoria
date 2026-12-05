@@ -11,7 +11,7 @@ describe('HintChart', () => {
     return {
       list,
       items: within(list).getAllByRole('listitem'),
-      bars: within(list).getAllByTestId('hint-bar'),
+      bars: within(list).getAllByTestId('chart-bar'),
     };
   }
 

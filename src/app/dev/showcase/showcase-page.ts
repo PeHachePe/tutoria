@@ -71,6 +71,10 @@ import { DeadlineReminder } from '../../teacher/blocks/deadline-reminder';
 import { BlockTable } from '../../teacher/history/block-table';
 import { HintChart } from '../../teacher/history/hint-chart';
 import { StudentTable } from '../../teacher/history/student-table';
+import { ProgressSummary } from '../../teacher/student-record/progress-summary';
+import { StudentBlocks } from '../../teacher/student-record/student-blocks';
+import { StudentChart } from '../../teacher/student-record/student-chart';
+import { StudentPatterns } from '../../teacher/student-record/student-patterns';
 import {
   nextRun,
   sampleRuns,
@@ -91,6 +95,7 @@ import { SAMPLE_OVERVIEW, SAMPLE_STRIP } from './live-class-sample';
 import { ShowcaseDialog } from './showcase-dialog';
 import { ShowcaseForm } from './showcase-form';
 import { ShowcaseTable } from './showcase-table';
+import { SAMPLE_STUDENT_GROUP, SAMPLE_STUDENT_ID } from './student-record-sample';
 
 /** Development-only page (/dev/ui) with the Material components and Tailwind pieces the app uses. */
 @Component({
@@ -146,6 +151,10 @@ import { ShowcaseTable } from './showcase-table';
     HintChart,
     BlockTable,
     StudentTable,
+    ProgressSummary,
+    StudentChart,
+    StudentPatterns,
+    StudentBlocks,
     DeadlineReminder,
     CommonFailure,
     LiveChip,
@@ -198,6 +207,8 @@ export class ShowcasePage {
   protected readonly deadlineSample = [SAMPLE_DEADLINE];
   protected readonly reminderSample = SAMPLE_DEADLINE;
   protected readonly progressSample = SAMPLE_PROGRESS;
+  protected readonly studentGroup = SAMPLE_STUDENT_GROUP;
+  protected readonly studentId = SAMPLE_STUDENT_ID;
 
   protected readonly barSample: readonly BarSegment[] = [
     { status: 'not_started', count: 3, names: 'Sin empezar: Iker, Lía y Max' },

@@ -74,6 +74,7 @@ async function renderTable(rows: readonly LiveRow[] = ROWS, options: Options = {
       blockId,
       inClass,
       pageKey: 'all',
+      groupId: 'g1',
     },
     providers: [provideRouter([]), { provide: LOCALE_ID, useValue: locale }],
   });
@@ -91,7 +92,10 @@ function bodyRows(table: HTMLElement): HTMLElement[] {
 }
 
 function names(table: HTMLElement): string[] {
-  return bodyRows(table).map((row) => text(within(row).getAllByRole('cell')[0]));
+  // The name is the first link of its cell: the second one, an icon, leads to their page
+  return bodyRows(table).map((row) =>
+    text(within(within(row).getAllByRole('cell')[0]).getAllByRole('link')[0]),
+  );
 }
 
 /** The cards, which are the list items with a name. */
@@ -137,8 +141,9 @@ describe('LiveTable', () => {
       'Última actividad',
       'Observaciones',
     ]);
+    // «badge» is the icon, hidden, of the link to their page
     expect(ana).toEqual([
-      'Ana',
+      'Anabadge',
       expect.stringMatching(/^1\. /),
       'error Con fallos · 4/5, 4 de 5 pruebas superadas',
       '1 (nivel 2)',
@@ -150,6 +155,13 @@ describe('LiveTable', () => {
     expect(cai).toEqual(['Cai', '', 'radio_button_unchecked Sin empezar', '', '', '']);
     expect(within(table).getByRole('link', { name: 'Ana' }).getAttribute('href')).toBe(
       '/docente/en-vivo/a1',
+    );
+    // Their page, from an icon next to the name or, without an attempt, from the name
+    expect(within(table).getByRole('link', { name: 'Ficha de Ana' }).getAttribute('href')).toBe(
+      '/docente/alumnos/ana?grupo=g1',
+    );
+    expect(within(table).getByRole('link', { name: 'Cai' }).getAttribute('href')).toBe(
+      '/docente/alumnos/cai?grupo=g1',
     );
   });
 

@@ -73,6 +73,7 @@ describe('ShowcasePage', () => {
       'Ahora',
       'Cómo lo resolvió',
       'Evolución',
+      'Ficha del alumno',
       'Demo pública',
       'Carga, vacío y error',
     ]);
@@ -317,11 +318,29 @@ describe('ShowcasePage', () => {
       '[aria-labelledby="history-sample-title"]',
     ) as HTMLElement;
 
-    expect(section.querySelectorAll('[data-testid="hint-bar"]')).toHaveLength(5);
+    expect(section.querySelectorAll('[data-testid="chart-bar"]')).toHaveLength(5);
     expect(section.querySelectorAll('caption')).toHaveLength(2);
     expect(section.textContent).toContain('14 en las últimas 24 horas');
     expect(section.textContent).toContain('Hugo Martín (falta 1 de 3)');
     expect(section.textContent).toContain('22 de 24 lo han entregado todo');
+  });
+
+  it('shows the pieces of the student page (7.4j)', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const section = element.querySelector(
+      '[aria-labelledby="student-sample-title"]',
+    ) as HTMLElement;
+
+    expect(section.textContent).toContain('5 de 9 ejercicios superados');
+    expect(section.querySelectorAll('[data-testid="chart-bar"]')).toHaveLength(3);
+    expect(section.textContent).toContain('Se atascó en una prueba en 1 ejercicio');
+    expect(within(section).getByRole('table')).toBeTruthy();
+    const history = element.querySelector(
+      '[aria-labelledby="history-sample-title"]',
+    ) as HTMLElement;
+    expect(
+      within(history).getAllByRole('link', { name: 'Aya Benali' })[0].getAttribute('href'),
+    ).toBe('/docente/alumnos/a?grupo=sample');
   });
 
   it('shows the pieces of the attempt detail, and grows the evolution with a run more', async () => {

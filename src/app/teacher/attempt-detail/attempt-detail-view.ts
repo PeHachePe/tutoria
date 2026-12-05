@@ -16,7 +16,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 
-import { APP_PATHS } from '../../core/app-paths';
+import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import { PageReloader } from '../../core/page-reloader';
 import type { Attempt } from '../../data/attempt';
@@ -103,6 +103,19 @@ export class AttemptDetailView {
   private readonly list = viewChild(AttemptTimelineList);
 
   readonly view = input.required<AttemptView>();
+  /**
+   * Where another attempt of the student opens: under the same page as this one, so it goes back
+   * to the same place (7.4j); the live panel by default.
+   */
+  readonly attemptPathOf = input<(attemptId: string) => string>(APP_PATHS.teacher.attempt);
+
+  /** The page of the student (7.4j), in the group of the attempt. */
+  protected readonly studentPath = computed(() =>
+    APP_PATHS.teacher.student(this.view().student.id),
+  );
+  protected readonly studentQuery = computed(() => ({
+    [TEACHER_PARAMS.group]: this.view().groupId,
+  }));
 
   /** The clock of the panel, which ticks: how long ago the latest help was. */
   protected readonly clock = this.store.now;
@@ -220,7 +233,7 @@ export class AttemptDetailView {
   }
 
   protected attemptPath(attempt: AttemptRef): string {
-    return APP_PATHS.teacher.attempt(attempt.id);
+    return this.attemptPathOf()(attempt.id);
   }
 
   /**

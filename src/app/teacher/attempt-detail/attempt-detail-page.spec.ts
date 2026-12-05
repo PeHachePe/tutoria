@@ -25,7 +25,7 @@ import {
   testInteraction,
   testSnapshot,
 } from '../live/live-testing';
-import { AttemptDetailPage, DETAIL_FROM_HISTORY } from './attempt-detail-page';
+import { AttemptDetailPage, DETAIL_FROM_HISTORY, DETAIL_FROM_STUDENT } from './attempt-detail-page';
 
 function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -374,6 +374,41 @@ describe('AttemptDetailPage', () => {
     const [first, second] = within(attempts).getAllByRole('link');
     expect(first.getAttribute('href')).toBe('/docente/en-vivo/a1?grupo=g1&bloque=b1');
     expect(second.getAttribute('aria-current')).toBe('page');
+  });
+
+  it.each([
+    [DETAIL_FROM_HISTORY, '/docente/historico/a1?grupo=g1'],
+    [DETAIL_FROM_STUDENT, '/docente/alumnos/ana/a1?grupo=g1'],
+  ])('keeps the other attempts under the page it was opened from (%s)', async (from, path) => {
+    const practice = testAttempt('a2', 'ana', { number: 2, updatedAt: ago(1) });
+    service.details = () =>
+      Promise.resolve(testDetail({ attempt: practice, events: [], interactions: [] }));
+    service.snapshots = () =>
+      Promise.resolve(testSnapshot({ attempts: [ATTEMPT, practice], events: [] }));
+    const { fixture } = await renderPage('/?grupo=g1', 'a2', false, from);
+    fixture.componentRef.setInput('studentId', 'ana');
+    await fixture.whenStable();
+
+    const attempts = screen.getByRole('navigation', {
+      name: 'Intentos del alumno en este ejercicio',
+    });
+    expect(within(attempts).getAllByRole('link')[0].getAttribute('href')).toBe(path);
+  });
+
+  it('goes back to the page of the student when opened from there, which the name also opens', async () => {
+    const { fixture } = await renderPage('/?grupo=g1', 'a1', false, DETAIL_FROM_STUDENT);
+    fixture.componentRef.setInput('studentId', 'ana');
+    await fixture.whenStable();
+
+    expect(screen.queryByRole('link', { name: 'Volver al histórico' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Volver a la ficha' }).getAttribute('href')).toBe(
+      '/docente/alumnos/ana?grupo=g1',
+    );
+    expect(
+      within(screen.getByRole('heading', { level: 1 }))
+        .getByRole('link', { name: 'Ana' })
+        .getAttribute('href'),
+    ).toBe('/docente/alumnos/ana?grupo=g1');
   });
 
   it('links the attempts loaded with the detail, though the panel follows another block', async () => {

@@ -1070,7 +1070,7 @@ export type Database = {
           is_block: boolean;
           median_seconds: number;
           solved: number;
-          stuck_students: number;
+          stuck_student_ids: string[];
           students: number;
         }[];
       };

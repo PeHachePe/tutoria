@@ -12,7 +12,7 @@ import type { AssignedGroup } from '../../data/exercise';
 import { type BlockStats, type GroupHistory, StatsService } from '../../data/stats-service';
 import { LOADING_INDICATOR_DELAY_MS } from '../../shared/skeleton/loading-skeleton';
 import { HistoryPage } from './history-page';
-import { blockStats, deadlineStats } from './history-testing';
+import { blockStats, deadlineStats, someStudents } from './history-testing';
 
 const DAW: AssignedGroup = {
   id: 'g1',
@@ -43,7 +43,7 @@ function seriesHistory(changes: Partial<GroupHistory> = {}): GroupHistory {
         attempts: 48,
         solved: 48,
         medianSeconds: 720,
-        stuckStudents: 6,
+        stuck: someStudents(6),
       }),
       blockStats('Tema 2', { hints: 27, attempts: 48 }),
       blockStats('Tema 3', {

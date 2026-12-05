@@ -4,7 +4,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 
-import { APP_PATHS } from '../../core/app-paths';
+import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import type { AttemptStatus } from '../../data/attempt';
 import { blockTitle, exerciseText } from '../../data/localized-text';
@@ -27,8 +27,8 @@ interface ExerciseEntry {
  * «El alumnado, bloque a bloque» in the history (ficha 09, D-073): each student by name and, in each
  * started block, how many of its exercises they solved, to see who falls behind. A solved block is a
  * tick alone, so what is pending stands out; a started one opens the list of its exercises, each to
- * the detail of its attempt. It describes, never ranks (D-054): the order is the name, and each cell
- * says a count, not a verdict.
+ * the detail of its attempt. Each name leads to the page of the student (7.4j). It describes, never
+ * ranks (D-054): the order is the name, and each cell says a count, not a verdict.
  */
 @Component({
   selector: 'app-student-table',
@@ -82,7 +82,12 @@ interface ExerciseEntry {
                 scope="row"
                 class="sticky start-0 whitespace-nowrap bg-panel px-3 py-1 text-start font-normal"
               >
-                {{ row.name }}
+                <a
+                  class="text-primary underline-offset-2 hover:underline"
+                  [routerLink]="row.path"
+                  [queryParams]="pageQuery()"
+                  >{{ row.name }}</a
+                >
               </th>
               @for (cell of row.cells; track cell.blockId) {
                 <td class="px-1 py-0.5 text-center">
@@ -161,6 +166,10 @@ export class StudentTable {
   readonly blocks = input.required<readonly BlockStats[]>();
   /** Each student by name: the rows. */
   readonly progress = input.required<readonly StudentProgress[]>();
+  /** The group shown: the page of a student opens in it. */
+  readonly groupId = input<string>();
+
+  protected readonly pageQuery = computed(() => ({ [TEACHER_PARAMS.group]: this.groupId() }));
 
   protected readonly columns = computed(() =>
     this.blocks().map((stats) => {
@@ -177,6 +186,7 @@ export class StudentTable {
       return {
         id: student.id,
         name: student.name,
+        path: APP_PATHS.teacher.student(student.id),
         cells: blocks.map((stats, index) => {
           const entries: ExerciseEntry[] = stats.exercises.map((exercise) => {
             const attempt = byAssignment.get(exercise.assignmentId);

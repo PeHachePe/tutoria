@@ -43,6 +43,17 @@ describe('StudentTable', () => {
     ).getAllByRole('cell');
   }
 
+  it('leads from the name of each student to their page, in the same group', async () => {
+    await render(StudentTable, {
+      inputs: { blocks: BLOCKS, progress: PROGRESS, groupId: 'g1' },
+      providers: [provideRouter([])],
+    });
+
+    expect(screen.getByRole('link', { name: 'Bruno Gil' }).getAttribute('href')).toBe(
+      '/docente/alumnos/s2?grupo=g1',
+    );
+  });
+
   it('has a row per student by name and a column per block', async () => {
     const table = await setup();
 

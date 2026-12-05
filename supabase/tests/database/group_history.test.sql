@@ -6,7 +6,7 @@
 -- of 1.º DAW A and the administration is ...001.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 create function pg_temp.sign_in(user_id uuid) returns void language plpgsql as $$
 begin
@@ -29,7 +29,7 @@ select is(
   'with the students enrolled now'
 );
 select results_eq(
-  $$ select s.attempts, s.active_students, s.hints, s.solved, s.median_seconds, s.stuck_students
+  $$ select s.attempts, s.active_students, s.hints, s.solved, s.median_seconds, cardinality(s.stuck_student_ids)
      from group_work_stats('20000000-0000-4000-8000-000000000001') s
      where s.is_block and s.attempts > 0 $$,
   $$ values (48, 24, 54, 48, 720, 6), (48, 24, 27, 46, 540, 1), (23, 23, 8, 20, 540, 0),
@@ -37,11 +37,25 @@ select results_eq(
   'the blocks started count as the mock data, with 0 as the median of a block without submissions'
 );
 select results_eq(
-  $$ select s.assignments, s.attempts, s.hints, s.solved, s.stuck_students
+  $$ select s.assignments, s.attempts, s.hints, s.solved, cardinality(s.stuck_student_ids)
      from group_work_stats('20000000-0000-4000-8000-000000000001') s
      where s.id = 'a0000000-0000-4000-8000-000000000006' $$,
   $$ values (2, 0, 0, 0, 0) $$,
   'the final review, hidden and without attempts, has its 2 assignments and everything at zero'
+);
+-- Step 7.4j: who got stuck, by id, for the history to name them with a link to their page.
+select is(
+  (select s.stuck_student_ids
+   from group_work_stats('20000000-0000-4000-8000-000000000001') s
+   where s.id = 'a0000000-0000-4000-8000-000000000001'),
+  (select array_agg(e.user_id order by e.user_id)
+   from enrollment e
+   where e.group_id = '20000000-0000-4000-8000-000000000001'
+     and e.user_id = any (
+       (select s.stuck_student_ids
+        from group_work_stats('20000000-0000-4000-8000-000000000001') s
+        where s.id = 'a0000000-0000-4000-8000-000000000001'))),
+  'who got stuck goes by id, sorted and once each, and all of them are enrolled in the group'
 );
 select results_eq(
   $$ select s.attempts, s.solved, s.median_seconds

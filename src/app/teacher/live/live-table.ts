@@ -1,6 +1,8 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { MatPaginator, type PageEvent } from '@angular/material/paginator';
 import { MatSort, MatSortHeader, type Sort } from '@angular/material/sort';
 import {
@@ -15,9 +17,10 @@ import {
   MatRowDef,
   MatTable,
 } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 
-import { APP_PATHS } from '../../core/app-paths';
+import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import type { AttemptStatus } from '../../data/attempt';
 import type { ClassBlock } from '../../data/exercise';
@@ -111,6 +114,9 @@ const COLUMN_NAMES: Record<Column, string> = {
     StatusChip,
     LiveChip,
     FlashOnChange,
+    MatIconButton,
+    MatIcon,
+    MatTooltip,
   ],
   templateUrl: './live-table.html',
   // Its own width decides between table and cards, not the window's: the side menu takes room
@@ -128,6 +134,10 @@ export class LiveTable {
   readonly caption = input.required<string>();
   /** The blocks of the group, to name the one of an exercise. */
   readonly blocks = input.required<readonly ClassBlock[]>();
+  /** The group followed: the page of a student opens in it (7.4j). */
+  readonly groupId = input<string>();
+
+  protected readonly studentQuery = computed(() => ({ [TEACHER_PARAMS.group]: this.groupId() }));
   /** The block shown, or null with the whole class. */
   readonly blockId = input.required<string | null>();
   /** The clock of the panel, for «hace 5 min». */
@@ -211,6 +221,14 @@ export class LiveTable {
 
   protected attemptPath(attemptId: string): string {
     return APP_PATHS.teacher.attempt(attemptId);
+  }
+
+  protected studentPath(studentId: string): string {
+    return APP_PATHS.teacher.student(studentId);
+  }
+
+  protected studentLabel(name: string): string {
+    return $localize`:@@live.studentPage:Ficha de ${name}:name:`;
   }
 
   protected trackRow(_index: number, item: TableItem): string {
