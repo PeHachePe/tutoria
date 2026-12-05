@@ -1,6 +1,6 @@
 // Reads docs/ (and the dates of the git commits) into the one object the diary renders.
 // Nothing comes from outside the repository: no event log, no environment of the author.
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -272,13 +272,31 @@ function readPrompts(read) {
     });
 }
 
+/**
+ * The hour a working day starts: a commit before it belongs to the night before. The nights of the
+ * project end by half past six and the mornings start after seven, so a session past midnight
+ * counts on the day it began.
+ */
+const WORKDAY_START_HOUR = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The working day of a commit, from its «yyyy-mm-dd hh» in its own time zone. */
+export function workday(stamp) {
+  const [date, hour] = stamp.split(' ');
+  if (Number(hour) >= WORKDAY_START_HOUR) return date;
+  return new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+}
+
 function readCommitsPerDay(root) {
   const perDay = {};
   try {
-    for (const day of execSync('git log --date=short --format=%ad', { cwd: root, encoding: 'utf8' })
-      .trim()
-      .split('\n'))
-      perDay[day] = (perDay[day] || 0) + 1;
+    // The date and hour of each commit in the time zone it was made in, whatever machine reads it;
+    // without a shell, as cmd on Windows would read the % of the format
+    const log = execFileSync('git', ['log', '--date=format:%Y-%m-%d %H', '--format=%ad'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    for (const day of log.trim().split('\n').map(workday)) perDay[day] = (perDay[day] || 0) + 1;
   } catch {
     // Without git (an exported copy), the calendar of commits is simply empty.
   }

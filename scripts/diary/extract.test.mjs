@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { OUTSIDE_PLAN, parseHours, parseNumber, parseSpanishDate, phaseOf } from './extract.mjs';
+import {
+  OUTSIDE_PLAN,
+  parseHours,
+  parseNumber,
+  parseSpanishDate,
+  phaseOf,
+  workday,
+} from './extract.mjs';
 
 describe('parseNumber', () => {
   it('reads Spanish thousands and decimals', () => {
     assert.equal(parseNumber('1.234,5'), 1234.5);
     assert.equal(parseNumber('19,53'), 19.53);
+  });
+});
+
+describe('workday', () => {
+  it('keeps the date of a commit from 7 on', () => {
+    assert.equal(workday('2026-12-04 07'), '2026-12-04');
+    assert.equal(workday('2026-12-04 23'), '2026-12-04');
+  });
+
+  it('gives a commit before 7 to the night before', () => {
+    assert.equal(workday('2026-12-05 00'), '2026-12-04');
+    assert.equal(workday('2026-12-05 06'), '2026-12-04');
+  });
+
+  it('crosses the start of a month and of a year', () => {
+    assert.equal(workday('2026-12-01 03'), '2026-11-30');
+    assert.equal(workday('2027-01-01 01'), '2026-12-31');
   });
 });
 
