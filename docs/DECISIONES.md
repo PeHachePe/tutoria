@@ -3704,3 +3704,48 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Sin chip en el acceso real:** el alumnado no llegaría a la demo por error, pero quien recibe el enlace de la app no la encontraría; los datos de la demo no tocan los reales.
 
 **Consecuencias:** la comprobación de la demo publicada queda para el 7.4h5. Subir las migraciones (`db push`) y las URL de Auth (`config push`).
+
+## D-130 · Cinco mejoras de trabajo futuro antes del diario (05/12/2026, propuesta)
+
+**Contexto:** el plazo de la PEC3 se amplía unos días, del 05/12 al 08/12/2026. Quedaban el 7.4h4 (el diario), el 7.4g (los e2e finales) y el 7.4h5 (la versión 1.0), y `TRABAJO-FUTURO.md` tenía, en su priorización, un primer grupo de mejoras interesantes y gratis.
+
+**Decisión:**
+
+- **Entran las cinco más cortas del primer grupo,** todas de ★★★ y de ≈ 6 a 9,5 h en total: arrastrar y soltar cuenta como pegado, guardar si una pregunta fue hablada o escrita (`channel`), el «modo examen», cambiar la contraseña en el primer acceso y «¿Te ha ayudado?» bajo cada pista. Las cinco dan datos o control al docente, o cierran un hueco de seguridad de las cuentas.
+- **En cuatro subpasos, del 7.4i1 al 7.4i4, entre el 7.4h3 y el 7.4h4,** cada uno en su sesión y con su cierre, como el resto. Van juntas solo las dos que registran cómo escribe y pregunta el alumno (el pegado por arrastre y `channel`, ≈ 2 h entre las dos); las otras tres tocan cada una varias capas (migración, RLS o Auth, función del tutor, pantallas de los dos perfiles), y en una sola sesión el contexto se resumiría a mitad de camino y cada una perdería su revisión y su commit propios. La numeración nueva no cambia la que ya existe ni las referencias de la bitácora. El 7.4g sigue después del 7.4h4, así que sus e2e cubren también lo que añaden.
+- **Sus filas pasan de `TRABAJO-FUTURO.md` a `PENDIENTES.md`,** con el nombre de su subpaso. Del «modo examen» solo se hace el interruptor por grupo: los límites gestionables completos siguen como trabajo futuro.
+- **La prueba a fondo, al final y junta:** cada subpaso se da por bueno al revisar el cambio, con sus tests unitarios y `npm run check` en verde, y la prueba del autor en el navegador, con Supabase local (con Docker), y lo que solo se ve en Chrome se hace de una vez en un quinto subpaso, el 7.4i5, antes del diario.
+- **Las mejoras que se añadan más adelante siguen el mismo camino:** cada vez que se elijan, se crean sus subpasos en el plan, con el mismo traslado de filas.
+
+**Alternativas:**
+
+- **Todo el primer grupo (≈ 16 a 27 h):** no cabe en tres días junto al diario, los e2e, la versión 1.0, la memoria y el vídeo. Guardar el código de cada ejecución (5 a 8 h) es lo que más pesa.
+- **Una mejora por subpaso (cinco):** la del pegado por arrastre es de media hora y comparte zona con `channel`; juntas ahorran una sesión.
+- **Las cinco en una sola sesión:** ≈ 6 a 9,5 h seguidas, con el contexto resumido a mitad y una sola revisión para todo.
+- **Solo la de media hora:** deja fuera datos formativos que la memoria puede evaluar.
+- **Dejarlo todo para después de la PEC4:** como se había previsto, pero con el plazo ampliado hay tiempo para lo más valioso.
+
+**Consecuencias:** quedan ≈ 13,5 a 17 h de código hasta la entrega, sin contar la memoria y el vídeo de la PEC3. Si falta tiempo, lo primero que se recorta es la vista «Libro» del 7.4h4.
+
+## D-131 · Cuatro canales para cada pregunta, y el arrastre como un pegado más (05/12/2026, propuesta)
+
+**Contexto:** el 7.4i1 recoge dos filas de trabajo futuro que registran cómo trabaja el alumno: el texto que se arrastra y se suelta en el editor no contaba como pegado (solo `input.paste`), y el servidor no distinguía una pregunta dicha de una escrita (D-066), que es un dato para el docente y para la evaluación de la memoria.
+
+**Decisión:**
+
+- **El arrastre es un pegado con su origen:** CodeMirror marca como `input.drop` el texto que llega de fuera del editor y como `move.drop` el que se mueve dentro. El primero se registra como el evento `paste` de siempre con `via: 'drop'`, sin migración (el detalle es `jsonb`), así que suma en todo lo que cuenta pegados (el resumen, el filtro «Pegados y salidas», los patrones de En vivo) y la línea temporal lo dice aparte: «Soltó N caracteres arrastrados». El segundo no cuenta, y lo que ya estaba en el código tampoco, como con los pegados.
+- **Cuatro canales, no dos:** en el código hay cuatro formas de preguntar, y juntarlas falsearía el dato. `typed` (escrita en el campo), `dictated` (dictada con el micrófono del campo, o pasada al campo con «Corregir» de la llamada), `call` (dicha en la llamada) y `shortcut` (la pregunta que escribe la app: «Pregúntale al tutor» y las sugerencias del chat). Una pregunta con alguna parte dictada es dictada aunque se retoque a mano; al vaciar el campo se empieza de nuevo. El `TutorStore` lo sigue con el borrador, que sobrevive al campo al plegar el tutor.
+- **En la base, un tipo y una columna:** `tutor_channel` y `tutor_interaction.channel`, que solo puede tener una pregunta (una restricción de la tabla y la función `record_tutor_interaction`). Las pistas, las intervenciones y las preguntas anteriores no tienen.
+- **Opcional en la petición:** una página cargada antes del cambio sigue preguntando sin canal, y su pregunta se guarda sin él, como las antiguas. La función solo rechaza un canal que no es de la lista o uno en algo que no es una pregunta.
+- **El docente lo ve junto a la pregunta:** una etiqueta con icono bajo la pregunta del alumno en la línea temporal («Escrita», «Dictada», «En la llamada», «Desde un atajo»), y el lector de pantalla dice «Dijo:» o «Escribió:» según el canal. Debajo de la respuesta del tutor parecía que hablaba de ella.
+- **El alumno lo sabe:** «Datos registrados» dice que se guarda cómo hizo cada pregunta y cuándo arrastra texto.
+- **El seed toma las columnas de todas las filas:** antes, las de la primera; una pregunta con canal después de una pista sin él se quedaba sin columna. Lo que una fila no tiene va como `null`.
+
+**Alternativas:**
+
+- **Un evento `drop` propio:** habría que contarlo en cada sitio que cuenta pegados, con una migración del tipo de evento, para algo que el docente lee igual que un pegado.
+- **Solo «hablada» o «escrita»:** la llamada y el dictado son usos distintos de la voz, y una pregunta que escribe la app no la escribió el alumno.
+- **El canal obligatorio:** rechazaría las preguntas de las páginas abiertas durante el despliegue.
+- **Cifras agregadas (el porcentaje de voz por alumno o por grupo):** quedan para cuando haya datos de una prueba con alumnos.
+
+**Consecuencias:** la migración y la función `tutor` se despliegan en la nube con el 7.4h5. La prueba en el navegador con Supabase local y en Chrome (la voz y el arrastre desde otra ventana) se hace en el 7.4i5.
