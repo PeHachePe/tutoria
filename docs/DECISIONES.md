@@ -3837,3 +3837,71 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Alternativas:** copiar la gráfica en la ficha, o unir los nombres con comas a mano: dos versiones de lo mismo, y la lista sin la «y» final de cada idioma.
 
 **Consecuencias:** un cambio en la gráfica se ve a la vez en el histórico y en la ficha.
+
+## D-137 · La mascota por toda la app, segunda mejora larga, en el 7.4k (05/12/2026, propuesta)
+
+**Contexto:** cerrado el 7.4j, se elige la otra mejora larga que D-132 dejó en `TRABAJO-FUTURO.md`: la mascota flotante que acompaña al alumno por toda la app, con una conversación general fuera del ejercicio (6–10 h). D-132 la dejó para después porque antes había que decidir con el autor de qué habla esa conversación, con qué límites y cómo convive con el tutor del ejercicio.
+
+**Decisión:**
+
+- **Una letra propia, el 7.4k, justo después del 7.4j,** como la ficha del alumno: no cambia la numeración del 7.4i2 al 7.4i5 ni las referencias ya escritas.
+- **Tres subpasos, de lo que se ve a lo que lo sostiene:**
+  - 7.4k1, la mascota fuera del ejercicio con la conversación general simulada, su ajuste y el móvil: el autor valida el producto con los datos simulados antes de tocar la base;
+  - 7.4k2, el servidor: la tabla sin intento, su RLS, la función `tutor`, el prompt, los límites y la batería de elusión;
+  - 7.4k3, una sola mascota que pasa de una conversación a otra al entrar y salir del ejercicio.
+- **Las decisiones de producto, en el plan del 7.4k1,** con el autor delante, y escritas en la ficha de pantalla antes de construirla.
+- **Su prueba del autor, en el 7.4i5,** con las demás mejoras (D-130, D-132), y sus e2e, en `E2E-PENDIENTES.md` para el 7.4g.
+- **El modo examen del 7.4i2 apaga también la conversación general** del alumno que está en un grupo con el tutor apagado: si no, serviría para preguntar durante el examen.
+
+**Alternativas:**
+
+- **Un subpaso de diseño sin código, como el 6.2a:** las decisiones se toman igual al aprobar el plan del 7.4k1, con el autor delante, y quedan en su ficha y en estas decisiones.
+- **El servidor primero:** el autor no vería el producto hasta el final, y una decisión de producto que cambie al verlo obligaría a rehacer la tabla o el prompt.
+- **Un solo paso de 6–10 h:** demasiado para validarlo de una vez y no deja ver el producto antes de tocar la base.
+
+**Consecuencias:** el 7.4i5 prueba también la mascota, y el 7.4i2 tiene en cuenta la conversación general. Las filas de la mejora pasan de `TRABAJO-FUTURO.md` a `PENDIENTES.md`, una por subpaso.
+
+## D-138 · La conversación general: de qué habla, quién la ve y con qué límites (05/12/2026)
+
+**Contexto:** el 7.4k1 saca la mascota del ejercicio a toda el área del alumno con una conversación general sin intento (D-137). Antes de construirla había que decidir de qué habla, quién la ve, cuánto cuesta, dónde sale y cómo convive con el tutor del ejercicio.
+
+**Decisión** (aprobada por el autor tal como se recomendaba):
+
+- **De qué habla:** de la app, del progreso del alumno y de dudas generales de JavaScript, con los ejemplos del catálogo de sintaxis (D-049). Nunca da código de un ejercicio: si el alumno pregunta por uno, le ofrece abrirlo, donde el tutor tiene las pistas graduadas y el docente lo ve. Fuera de tema, lo reconduce con amabilidad.
+- **Quién la ve:** solo el alumno, y sale en «Datos registrados». La bienvenida lo dice («Esta conversación solo la ves tú»), para que pregunte sin miedo. El validador de siempre impide que dé la solución.
+- **Una sola conversación por alumno,** que no se corta; el modelo ve las 10 últimas interacciones, como en el ejercicio.
+- **Los mismos límites que el tutor del ejercicio y el mismo contador** (6 por minuto y 60 al día): la cuota del proveedor es una.
+- **Dónde:** en toda el área del alumno, nunca en el acceso ni en las áreas del docente y la administración. En el móvil, abajo a la derecha con un hueco al final de la página, y abierta a pantalla completa.
+- **Ocultarla:** «Mostrar la mascota fuera de los ejercicios», activado por defecto y guardado en la cuenta. Oculta, no hay conversación general.
+- **Sin proactividad con IA fuera del ejercicio:** gastaría cuota sin un motivo. Solo una bienvenida fija la primera vez, «¿Te ayudo a elegir ejercicio?».
+- **Voz:** «Escuchar» y «Dictar» con la voz activada; la llamada, solo en el ejercicio.
+- **Una sola mascota** (7.4k3): en el ejercicio es su tutor, que se sigue pudiendo fijar; fuera, la conversación general. Dentro del ejercicio no se abre la general: su tutor ya responde lo de la app con las mismas herramientas.
+
+**Alternativas:**
+
+- **Que hable solo de la app, o de cualquier tema:** lo primero deja fuera la duda de «¿cómo era un for?» que el alumno tiene antes de abrir un ejercicio; lo segundo gasta la cuota del aula en cualquier cosa.
+- **Que la vean sus docentes en la ficha del alumno (7.4j):** la conversación no es de ningún grupo ni ejercicio, y saberse leído frena las preguntas que más ayudan («no entiendo nada de bucles»).
+- **Un cupo aparte, más pequeño:** dos contadores que explicar al alumno, para la misma cuota.
+- **La mascota en la barra superior del móvil:** en 320 px no cabe sin quitar otro botón (WCAG 1.4.10).
+
+**Consecuencias:** la ficha 15. El modo examen del 7.4i2 apaga también la conversación general (D-137). La llamada fuera del ejercicio y la mascota del docente, a trabajo futuro.
+
+**Aprobación:** el autor, en el plan del 7.4k1.
+
+## D-139 · Un mismo `TutorStore` para las dos conversaciones (05/12/2026, propuesta)
+
+**Contexto:** el panel del tutor, su campo, el bocadillo y la voz leen `TutorStore`, que estaba atado al intento. La conversación general necesita casi todo lo suyo: los turnos, las respuestas que llegan, las herramientas con sus botones y «Deshacer», las reacciones y «Escuchar».
+
+**Decisión:**
+
+- **`TutorStore` con el intento opcional:** provisto en el área del alumno, sin `AttemptStore`, es la conversación general (`TutorService.conversation()` y `converse()`); en la pantalla del ejercicio, su ruta provee otro con el intento, que tapa al del área dentro de ella. `general` dice cuál es.
+- **Lo que solo tiene el ejercicio** no existe en la general: sin pistas (`requestHint()` no envía nada y el nivel es 0), sin intervenciones, sin código ni marcas, nunca en solo lectura. El panel oculta el medidor, «Pedir pista» y la oferta de una pista bajo una negativa.
+- **La conversación general en el contrato:** `GeneralTutorRequest` (la pregunta, su canal, el idioma y los resultados de las consultas, sin intento ni código) y `GeneralInteraction` (una interacción sin intento ni nivel).
+- **La mascota flotante del área,** un componente propio (`FloatingTutor`), con el panel, el bocadillo y la bienvenida. En el 7.4k3 la usará también la pantalla del ejercicio, que hoy lleva su propia copia.
+
+**Alternativas:**
+
+- **Un `GeneralTutorStore` aparte:** repetiría el envío, las consultas en dos vueltas, las acciones, las reacciones y el anuncio, y el panel necesitaría una abstracción común para leer de los dos.
+- **Un panel propio para la conversación general:** dos plantillas de la misma conversación, que se separarían con cada cambio.
+
+**Consecuencias:** `docs/PLAN.md` §4.5 (`TutorStore`). El 7.4k2 implementa `conversation()` y `converse()` en Supabase; hasta entonces, la versión de Supabase responde que no están disponibles.

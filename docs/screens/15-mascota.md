@@ -1,0 +1,89 @@
+# 15 · La mascota por toda el área del alumno
+
+Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) · D-137 a D-140
+
+## Objetivo
+
+Que el alumno tenga a mano al tutor también fuera de un ejercicio, para preguntar por sus ejercicios, por la app o por una duda general de JavaScript, sin que le dé nunca el código de un ejercicio (RF-05).
+
+## Datos
+
+- `TutorStore` provisto en el área del alumno (`student.routes.ts`), con la conversación general: sin intento, sin código y sin pistas graduadas (D-139). La pantalla del ejercicio provee el suyo, con el intento, que la tapa dentro.
+- `TutorService.converse()` envía cada pregunta, con el idioma de la interfaz, y `TutorService.conversation()` carga lo hablado: una sola conversación por alumno, que no se corta (D-138).
+- Las herramientas del área (2.5e): `getMyProgress`, `searchExercises`, `getSettings`, `openExercise`, `navigate` y `updateSettings`. Las del ejercicio (marcar líneas, señalar, ejecutar, tocar el código) no existen aquí.
+- `SettingsStore.mascotEverywhere`: el ajuste «Mostrar la mascota fuera de los ejercicios», guardado en la cuenta (7.4h2), como `mascotWelcomeSeen`, si ya vio la bienvenida.
+- `TutorSpeaker` también en el área: «Escuchar» y «Dictar» con la voz activada; la llamada, solo en el ejercicio.
+- El tutor simulado responde con frases fijas por tema y usa las herramientas como en el ejercicio (`scriptedTools`). El real, en el 7.4k2.
+
+## Contenido y disposición
+
+Boceto, en escritorio, con el catálogo debajo:
+
+```
+┌───────────────────────────────────────────────────────────┐
+│ TutorIA  Ejercicios                       ?  ◐  ES  (L)    │
+├───────────────────────────────────────────────────────────┤
+│  Ejercicios                                               │
+│  [ Programación · 1.º DAW A ]                             │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐   ┌────────────┐  │
+│  │ Bucles   │ │ Vectores │ │ Cadenas  │   │ 🐶 Tutor  – │  │
+│  └──────────┘ └──────────┘ └──────────┘   │ ¡Hola, Lucía!│  │
+│                                           │ Pregúntame  │  │
+│                                           │ por tus     │  │
+│                                           │ ejercicios… │  │
+│                                           │ [¿Qué me    │  │
+│                                           │  queda?]    │  │
+│                                           │ [Pregunta…] │  │
+│                                           └────────────┘  │
+│                                                   (🐶)    │
+└───────────────────────────────────────────────────────────┘
+```
+
+- **La mascota plegada:** abajo a la derecha, como en el ejercicio (ficha 04): un botón redondo con la mascota, que abre el panel encima. Con una respuesta sin ver, el punto y el bocadillo con sus primeras palabras.
+- **El panel:** el mismo del tutor del ejercicio, 24rem de ancho, con la cabecera «Tutor» y «Minimizar el tutor». Sin medidor de nivel, «Pedir pista», llamada ni «Fijar»: aquí no hay pistas ni columna.
+- **Sin conversación:** la mascota grande, «¡Hola, Lucía!», «Pregúntame por tus ejercicios, por la app o por una duda de JavaScript. Esta conversación solo la ves tú.» y tres preguntas sugeridas: «¿Qué me queda por hacer?», «Ponme uno de bucles» y «¿Cómo se escribe un bucle for?».
+- **Conversación:** abajo, junto al campo, como en cualquier chat, con el saludo arriba, más pequeño y sin la mascota, que pasa a la cabecera: una conversación corta no deja el panel en blanco y una larga lo aparta al desplazarse. Como la del ejercicio: burbujas, separador de día, código del catálogo de sintaxis con «Copiar», lo que hizo con sus herramientas con sus botones («Abrir el ejercicio», «Ir a los ajustes», «Tema oscuro» con «Deshacer»), «Copiar» y, con la voz, «Escuchar».
+- **La bienvenida, la primera vez:** con la mascota plegada y sin conversación, un bocadillo fijo, sin IA: «¿Te ayudo a elegir ejercicio?», que abre el panel; abrir la mascota o «Cerrar el aviso» lo quitan para siempre (se guarda en la cuenta). Espera al aviso de los datos (RF-07) y a la bienvenida de la ayuda guiada y su recorrido: nunca dos a la vez.
+- **Móvil:** la mascota, más pequeña (3rem), abajo a la derecha; el contenido de la página deja un hueco al final de su altura, para que lo último nunca quede debajo. Abierta, el panel ocupa toda la pantalla, con «Minimizar el tutor».
+- **En el ejercicio:** la mascota general no está; está la del tutor del ejercicio (ficha 04), que en el móvil es la pestaña «Tutor». El 7.4k3 hará que sea la misma, y en el móvil seguirá siendo la pestaña.
+
+## Interacciones
+
+- **Abrir y minimizar:** la mascota abre el panel con el foco en la pregunta; «Minimizar el tutor», la mascota o Esc lo pliegan y el foco vuelve a la mascota.
+- **Preguntar:** Intro o enviar; Mayús + Intro, nueva línea; las sugerencias, de un clic.
+- **Herramientas:** las consultas, al momento («Ha consultado tu progreso»); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor.
+- **Pedir la solución de un ejercicio:** la broma de siempre y una invitación a abrirlo, donde el tutor tiene las pistas.
+- **Ocultarla:** el ajuste «Mostrar la mascota fuera de los ejercicios» de Ajustes › Mascota. Oculta, no hay conversación general; la del ejercicio sigue.
+
+## Estados
+
+- **Cargando, error al cargar, respondiendo y respuesta fallida:** los del tutor del ejercicio (ficha 04).
+- **Vacío:** la bienvenida con sus sugerencias.
+- **Oculta** (ajuste): ni mascota ni hueco al final de la página.
+
+## Accesibilidad
+
+- La mascota es un botón «Abrir el tutor» / «Cerrar el tutor», con `aria-expanded` y `aria-controls`, y con un punto, «Abrir el tutor, respuesta nueva».
+- El panel es la región «Tutor», como en el ejercicio; plegado, la respuesta nueva se anuncia una vez en su propia región `polite`.
+- Va después del contenido de la página en el orden del teclado, y nunca roba el foco. Lo que recibe el foco o se desplaza a la vista queda por encima de ella, nunca debajo (WCAG 2.4.11).
+- axe sin infracciones en claro y oscuro, plegada, abierta, con conversación y con la bienvenida.
+
+## Criterios de aceptación
+
+- [ ] En el catálogo, Ajustes y «Datos registrados» sale la mascota; en el ejercicio, solo la de su tutor.
+- [ ] «¿Qué me queda por hacer?» responde con los datos del alumno; «Ponme uno de bucles» deja «Abrir el ejercicio», que lo abre; «pon el modo oscuro» lo aplica con «Deshacer».
+- [ ] Pedir la solución recibe la broma y no da código; una duda de sintaxis recibe el ejemplo del catálogo.
+- [ ] La conversación sigue al recargar y al volver de un ejercicio.
+- [ ] Con el ajuste desactivado no hay mascota, y se recuerda en la cuenta.
+- [ ] En el móvil no tapa nada al final de la página, y abierta ocupa la pantalla.
+- [ ] La bienvenida sale una sola vez.
+
+## Fuera de alcance
+
+- El servidor (tabla, RLS, función, prompt, límites y batería de elusión): 7.4k2. Hasta entonces, con Supabase la conversación general falla con su aviso.
+- Una sola mascota que pasa de una conversación a otra al entrar y salir del ejercicio: 7.4k3.
+- La llamada fuera del ejercicio y la mascota para el docente o la administración: trabajo futuro.
+
+## Pulido pendiente
+
+Se rellena si se agota el tiempo de la pantalla.
