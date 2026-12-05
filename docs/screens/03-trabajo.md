@@ -105,6 +105,8 @@ Que el alumno resuelva un ejercicio en una sola pantalla: lee el enunciado y los
 - [x] «Resalta la línea 2» marca esa línea con su nota, y la marca se va al editar; «mira el ejemplo 2» lo destaca; en el móvil, la pestaña cambia (2.5e).
 - [x] «Aplicar» corrige un `retrun`, marca la línea, deja el foco en el editor y Ctrl + Z lo deshace; «Poner la función en el editor» escribe el esqueleto; la entrega pedida al tutor abre su diálogo (2.5f, con datos simulados; con Supabase local, pendiente de la validación del autor).
 
+- **Llamar al profesor (7.4h3, D-129):** en la barra del código, tras «Entregar», solo con el intento abierto. Pide el motivo en un menú («No entiendo el enunciado», «Mi código falla y no sé por qué», «Lo que me dice el tutor no me ayuda», «Otra cosa») y pasa a «Has llamado al profesor · Ya no hace falta», que se anuncia y sigue al recargar. El tutor flotante, con la cabecera en una línea y sin la ayuda de Intro.
+
 ## Fuera de alcance
 
 - El chat tiene su propia ficha (04), que describe también las reacciones flotantes (1.8).

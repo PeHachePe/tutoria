@@ -137,6 +137,8 @@ Ya cumplidos en el 4.1 y el 4.1b, y que siguen valiendo:
 - [x] Con Supabase local, la pantalla carga los datos reales y, con dos navegadores, lo que hace el alumno llega solo (probado por el autor; e2e en el 7.1).
 - [x] La pestaña del detalle dice de quién es el intento y qué ejercicio.
 
+- **Llamadas (7.4h3, D-129):** quien llama va el primero en «A quién atender», con «Te ha llamado: <motivo>» y el chip «Te ha llamado» (mano levantada), hasta que la retira, entrega o se marca atendido; también con el ejercicio ya superado. El detalle del intento lo muestra en su línea («Llamó al profesor · …», «Ya no necesita al profesor»).
+
 ## Fuera de alcance
 
 - El detalle del intento (ficha 07).

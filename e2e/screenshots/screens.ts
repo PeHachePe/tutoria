@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import type { USERS } from '../support/session';
+import { switchUser, USERS } from '../support/session';
 import { ASSIGNMENTS, exercisePath, runButton, writeCode } from '../support/workspace';
 
 /** A finished screen for `npm run screenshots` (5.6): the code of its ficha, its URL and its user. */
@@ -43,6 +43,34 @@ async function runWithConsole(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 }
 
+/** 1.º DAW A in basic programming, where Lucía works. */
+const DAW_BASIC_GROUP = '20000000-0000-4000-8000-000000000001';
+
+/**
+ * Lucía calls the teacher from an exercise she is working on, and the teacher opens the live panel
+ * of her group (7.4h3): the call goes first in «A quién atender», in class.
+ */
+async function callTheTeacher(page: Page): Promise<void> {
+  await switchUser(page, USERS.student);
+  await page.goto(exercisePath(ASSIGNMENTS.passed));
+  // On the phone the code is in the «Código» tab, which shows once the page has loaded
+  const tab = page.getByRole('tab', { name: /^Código/ });
+  const call = page.getByRole('button', { name: 'Llamar al profesor' });
+  // Each size captures again: from the second on, the call of the first is still waiting
+  const waiting = page.getByRole('button', { name: 'Ya no hace falta' });
+  await tab.or(call).or(waiting).first().waitFor();
+  if (await tab.isVisible()) await tab.click();
+  await call.or(waiting).first().waitFor();
+  if (await call.isVisible()) {
+    await call.click();
+    await page.getByRole('menuitem', { name: 'No entiendo el enunciado' }).click();
+    await waiting.waitFor();
+  }
+  await switchUser(page, USERS.teacher);
+  await page.goto(`/docente/en-vivo?grupo=${DAW_BASIC_GROUP}`);
+  await page.getByText('Te ha llamado: no entiende el enunciado').waitFor();
+}
+
 /**
  * Screens with their step closed. Each screen step adds its entry when it closes, so the
  * screenshots of a delivery only show finished screens.
@@ -67,7 +95,8 @@ export const SCREENS: readonly Screen[] = [
   },
   { code: '05-ajustes', path: '/alumno/ajustes', user: 'studentHalfway' },
   { code: '05b-datos', path: '/alumno/datos', user: 'studentHalfway' },
-  { code: '06-en-vivo', path: '/docente/en-vivo', user: 'teacher' },
+  // In class, with a call to the teacher first in the queue (7.4h3)
+  { code: '06-en-vivo', path: '/docente/en-vivo', user: 'teacher', prepare: callTheTeacher },
   // An attempt of the seed with failed runs, hints answered by the tutor and the submission
   {
     code: '07-detalle',

@@ -3682,3 +3682,22 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Solo en los Ajustes del alumno:** el docente y la administración no tienen esa página.
 
 **Consecuencias:** el diálogo queda listo para que el primer acceso pida cambiarla (trabajo futuro). Comprobar la actual cuenta como un intento de entrada para el límite de Auth.
+
+## D-129 · La llamada al profesor y la demo pública, aparte (05/12/2026, propuesta)
+
+**Contexto:** el 7.4h3 recoge dos filas de `PENDIENTES.md`: la mano levantada que la cola «A quién atender» no podía deducir (4.1) y una versión que cualquiera pueda probar sin cuenta ni gasto de IA (7.4e).
+
+**Decisión:**
+
+- **La llamada es un evento del proceso,** `help_requested` con su motivo de una lista cerrada (`statement`, `failing`, `tutor`, `other`) y `help_cancelled`, que el navegador registra como los demás. Es el primer motivo de la cola (D-068) mientras no se retira, se entrega o se marca atendido, también con el ejercicio ya superado.
+- **Llamar mueve el intento:** En vivo carga los intentos de la última hora, así que un disparador `BEFORE INSERT` (y lo mismo en los datos simulados) pone `updated_at` a ahora; al ir antes del evento, Realtime manda el intento primero y la llamada no se pierde.
+- **La demo es otro proyecto de Vercel,** `tutoria-demo`, del mismo repositorio: con `TUTORIA_DEMO=1`, `npm run build:vercel` construye la configuración `demo-public` (los datos simulados de `demo`, la cinta «DEMO» y un aviso en el acceso de que el tutor da respuestas predefinidas y la versión real usa IA).
+- **La app real enlaza a la demo** con un chip «Probar modo demo» en el acceso, y pasa a `tutoria-aula.vercel.app`.
+
+**Alternativas:**
+
+- **Un modo demo dentro de la app real:** un solo despliegue, pero llevaría los datos simulados y el tutor de ejemplo al paquete de producción y mezclaría las dos fuentes de datos en tiempo de ejecución.
+- **La llamada en una tabla propia:** más consultas y otra política de RLS para lo mismo que ya da el flujo de eventos.
+- **Sin chip en el acceso real:** el alumnado no llegaría a la demo por error, pero quien recibe el enlace de la app no la encontraría; los datos de la demo no tocan los reales.
+
+**Consecuencias:** la comprobación de la demo publicada queda para el 7.4h5. Subir las migraciones (`db push`) y las URL de Auth (`config push`).

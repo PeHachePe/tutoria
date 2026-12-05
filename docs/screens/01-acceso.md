@@ -66,6 +66,8 @@ Que cualquier usuario entre con su correo y su contraseña y llegue al inicio de
 - [x] En desarrollo, cada acceso rápido entra con su cuenta; en producción no aparecen.
 - [x] Responsive a 375, 768 y 1280 px, sin scroll horizontal ni vertical; axe sin infracciones en claro y oscuro.
 
+- **Demo pública (7.4h3, D-129):** en la app real, bajo la tarjeta, el chip «Probar modo demo · sin cuenta» abre `tutoria-demo.vercel.app`. En la demo, un aviso («Estás en la demo de TutorIA»: datos de ejemplo y un tutor con respuestas predefinidas, no con IA) y la cinta «DEMO» en la esquina, que el lector de pantalla lee entera.
+
 ## Fuera de alcance
 
 - Recuperar la contraseña y el registro público: las cuentas las gestiona el administrador (paso 5.x).
