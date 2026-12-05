@@ -38,7 +38,8 @@ insert into victim values
   ('test', $$exercise_id = '40000000-0000-4000-8000-000000000009'$$),
   ('tutor_interaction', $$attempt_id in (select id from attempt where user_id = '10000000-0000-4000-8000-000000000011')$$),
   ('tutor_pending_query', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
-  ('user_guide_state', $$user_id = '10000000-0000-4000-8000-000000000011'$$);
+  ('user_guide_state', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
+  ('user_preferences', $$user_id = '10000000-0000-4000-8000-000000000011'$$);
 
 -- What the seed leaves empty.
 insert into staff_request (user_id, kind) values ('10000000-0000-4000-8000-000000000002', 'check');
@@ -47,6 +48,7 @@ insert into student_request (user_id, kind) values ('10000000-0000-4000-8000-000
 insert into tutor_pending_query (request_id, user_id, calls)
   values (gen_random_uuid(), '10000000-0000-4000-8000-000000000011', '[]');
 insert into user_guide_state (user_id) values ('10000000-0000-4000-8000-000000000011');
+insert into user_preferences (user_id) values ('10000000-0000-4000-8000-000000000011');
 
 -- What each actor may do with the rows of the victim.
 create temporary table expected (
@@ -136,7 +138,11 @@ insert into expected values
   ('user_guide_state',     'select', 'no', 'no',     'no',         'no',         'no'),
   ('user_guide_state',     'insert', 'no', 'no',     'no',         'no',         'no'),
   ('user_guide_state',     'update', 'no', 'no',     'no',         'no',         'no'),
-  ('user_guide_state',     'delete', 'no', 'no',     'no',         'no',         'no');
+  ('user_guide_state',     'delete', 'no', 'no',     'no',         'no',         'no'),
+  ('user_preferences',     'select', 'no', 'no',     'no',         'no',         'no'),
+  ('user_preferences',     'insert', 'no', 'no',     'no',         'no',         'no'),
+  ('user_preferences',     'update', 'no', 'no',     'no',         'no',         'no'),
+  ('user_preferences',     'delete', 'no', 'no',     'no',         'no',         'no');
 
 -- The tables of `public`.
 create temporary view public_table as
