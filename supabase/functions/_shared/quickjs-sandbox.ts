@@ -11,8 +11,12 @@ import {
   TEST_TIME_LIMIT_MS,
 } from '../../../src/app/data/code-runner/run-limits.ts';
 import {
+  appendLog,
+  type ConsoleLogs,
   decodeRunValue,
   type EncodedValue,
+  formatLog,
+  MAX_LOG_LINE_CHARS,
   type RunLoadError,
   type RunOutcome,
   type RunRequest,
@@ -59,8 +63,26 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
  * value encoded as `encodeRunValue()` does (`EncodedValue`) and normalized as the mock runner does
  * (`normalizeOutput()`): functions and symbols are `undefined`, a `bigint` is its text, a date its
  * JSON, and a value that contains itself is a `TypeError`.
+ *
+ * It also sets up `console` (7.4h1): each call writes a line with `formatLog()`, the same function
+ * as the mock runner, and hands it to `push`, a function of the host that only it can reach. The
+ * host keeps each line as it comes, so a test that runs out of time keeps what it wrote. The line
+ * is cut here, with `slice` taken before the student's code can change it, so it stays small.
  */
-const HELPERS = `(() => {
+const HELPERS = `((push) => {
+  const formatLog = ${formatLog};
+  const apply = Reflect.apply;
+  const slice = String.prototype.slice;
+  const write = (...args) => {
+    let line;
+    try {
+      line = String(formatLog(args));
+    } catch (error) {
+      line = describe(error);
+    }
+    push(apply(slice, line, [0, ${MAX_LOG_LINE_CHARS + 1}]));
+  };
+  globalThis.console = { log: write, info: write, warn: write, error: write, debug: write };
   const skipped = (value) => ['undefined', 'function', 'symbol'].includes(typeof value);
   const encode = (value, ancestors) => {
     if (skipped(value)) return { t: 'undefined' };
@@ -101,7 +123,7 @@ const HELPERS = `(() => {
     }
     return JSON.stringify(outcome);
   };
-})()`;
+})`;
 
 type Loaded =
   | { readonly fn: QuickJSHandle }
@@ -143,21 +165,34 @@ export class QuickJsSandbox implements CodeSandbox {
     runtime.setMaxStackSize(this.limits.stackBytes);
     runtime.setInterruptHandler(() => this.clock() > deadline);
     const context = runtime.newContext();
+    // The test that is running, by position, or none while the code loads
+    let current: number | undefined;
+    const logs: (ConsoleLogs | undefined)[] = [];
+    let loadLogs: ConsoleLogs | undefined;
+    const logged = () => ({
+      ...(loadLogs ? { loadLogs } : {}),
+      // Dense, so a test that wrote nothing is `undefined` and not a hole
+      ...(logs.length > 0 ? { logs: Array.from(logs) } : {}),
+    });
     let call: QuickJSHandle | undefined;
     try {
-      call = context.unwrapResult(context.evalCode(HELPERS));
+      call = this.helpers(context, (line) => {
+        if (current === undefined) loadLogs = appendLog(loadLogs, line);
+        else logs[current] = appendLog(logs[current], line);
+      });
       const loaded = load(context, request);
-      if ('loadError' in loaded) return { outcomes: [], loadError: loaded.loadError };
-      if ('timedOut' in loaded) return { outcomes: [] };
+      if ('loadError' in loaded) return { outcomes: [], loadError: loaded.loadError, ...logged() };
+      if ('timedOut' in loaded) return { outcomes: [], ...logged() };
       try {
         const outcomes: (TestOutcome | undefined)[] = [];
-        for (const input of request.inputs) {
+        for (const [index, input] of request.inputs.entries()) {
           const start = this.clock();
           if (start >= runEnd) break;
           deadline = Math.min(start + this.limits.testTimeMs, runEnd);
+          current = index;
           outcomes.push(this.callTest(context, call, loaded.fn, input));
         }
-        return { outcomes };
+        return { outcomes, ...logged() };
       } finally {
         loaded.fn.dispose();
       }
@@ -166,6 +201,23 @@ export class QuickJsSandbox implements CodeSandbox {
       context.dispose();
       runtime.dispose();
     }
+  }
+
+  /** The function that calls each test, with `console` writing each line to `log`. */
+  private helpers(context: QuickJSContext, log: (line: string) => void): QuickJSHandle {
+    const push = context.newFunction('push', (line) => {
+      // Only a student who changed `String` or `Reflect` could send anything else: it is dropped
+      if (context.typeof(line) !== 'string') return;
+      const length = context.getProp(line, 'length');
+      const chars = context.getNumber(length);
+      length.dispose();
+      if (chars <= MAX_LOG_LINE_CHARS + 1) log(context.getString(line));
+    });
+    const factory = context.unwrapResult(context.evalCode(HELPERS));
+    const result = context.callFunction(factory, context.undefined, push);
+    factory.dispose();
+    push.dispose();
+    return context.unwrapResult(result);
   }
 
   /** The outcome of a test, or `undefined` if it ran out of time. */

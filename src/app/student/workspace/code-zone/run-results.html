@@ -49,6 +49,13 @@
     </p>
   }
 
+  @if (result().loadLogs; as loadLogs) {
+    <ng-container
+      [ngTemplateOutlet]="consoleLines"
+      [ngTemplateOutletContext]="{ $implicit: loadLogs, onLoad: true }"
+    />
+  }
+
   @if (result().loadError; as loadError) {
     <div class="flex flex-col gap-2 rounded-lg bg-error-container p-3 text-on-error-container">
       @if (loadError.kind === 'missing_function') {
@@ -104,7 +111,7 @@
           <mat-icon class="shrink-0" [class]="states[example.state].colour">{{
             states[example.state].icon
           }}</mat-icon>
-          <div class="flex min-w-0 flex-col gap-0.5">
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
             <!-- The shortcut beside the call, away from the corner of the floating mascot (6.2d) -->
             <div class="flex items-center gap-1">
               <p class="min-w-0 font-mono text-body-medium break-all">
@@ -160,6 +167,12 @@
                 }
               </p>
             </div>
+            @if (example.logs; as logs) {
+              <ng-container
+                [ngTemplateOutlet]="consoleLines"
+                [ngTemplateOutletContext]="{ $implicit: logs, onLoad: false }"
+              />
+            }
           </div>
         </li>
       }
@@ -200,6 +213,29 @@
     }
   }
 </div>
+
+<!-- What the code wrote with console (7.4h1), as the browser console would show it -->
+<ng-template #consoleLines let-logs let-onLoad="onLoad">
+  <div class="flex min-w-0 flex-col gap-1 text-body-small">
+    <p class="flex items-center gap-1 text-on-surface-variant">
+      <mat-icon class="size-4! shrink-0 text-[1rem]!" aria-hidden="true">terminal</mat-icon>
+      @if (onLoad) {
+        <span i18n="@@runResults.consoleOnLoad">Consola, al cargar el código:</span>
+      } @else {
+        <span i18n="@@runResults.console">Consola:</span>
+      }
+    </p>
+    <pre
+      class="max-h-40 overflow-auto rounded-md bg-surface-container px-2 py-1 font-mono whitespace-pre-wrap break-all text-on-surface"
+      tabindex="0"
+      >{{ logs.lines.join('\n') }}</pre>
+    @if (logs.truncated) {
+      <p class="text-on-surface-variant" i18n="@@runResults.consoleTruncated">
+        Solo se muestran las {{ maxLogLines }} primeras líneas.
+      </p>
+    }
+  </div>
+</ng-template>
 
 <ng-template #value let-value>
   @if (value.block) {

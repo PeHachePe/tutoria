@@ -112,6 +112,62 @@ describe('RunResults', () => {
   });
 });
 
+describe('RunResults console (7.4h1)', () => {
+  it('shows what each example wrote, and what loading the code wrote before them', async () => {
+    await renderResults({
+      status: 'tests_failed',
+      loadLogs: { lines: ['cargado'], truncated: false },
+      results: [
+        {
+          testId: 't1',
+          passed: false,
+          timeout: true,
+          input: [[1]],
+          expected: 1,
+          logs: { lines: ['0', '1'], truncated: false },
+        },
+        { testId: 't2', passed: true, timeout: false, input: [[]], expected: 0, actual: 0 },
+      ],
+    });
+
+    expect(screen.getByText('Consola, al cargar el código:')).toBeTruthy();
+    expect(screen.getByText('cargado')).toBeTruthy();
+    expect(screen.getAllByText('Consola:')).toHaveLength(1);
+    expect(screen.getByText(/^0\s+1$/).tagName).toBe('PRE');
+    expect(screen.queryByText(/Solo se muestran/)).toBeNull();
+  });
+
+  it('says when only the first lines are there', async () => {
+    await renderResults({
+      status: 'passed',
+      results: [
+        {
+          testId: 't1',
+          passed: true,
+          timeout: false,
+          input: [[1]],
+          expected: 1,
+          actual: 1,
+          logs: { lines: ['1'], truncated: true },
+        },
+      ],
+    });
+
+    expect(screen.getByText('Solo se muestran las 20 primeras líneas.')).toBeTruthy();
+  });
+
+  it('shows what loading wrote also when the code does not load', async () => {
+    await renderResults({
+      status: 'tests_failed',
+      results: [{ testId: 't1', passed: false, timeout: false }],
+      loadError: { kind: 'invalid_code', message: 'ReferenceError: x is not defined' },
+      loadLogs: { lines: ['antes'], truncated: false },
+    });
+
+    expect(screen.getByText('antes')).toBeTruthy();
+  });
+});
+
 describe('RunResults folding', () => {
   const FAILED: RunResult = {
     status: 'tests_failed',

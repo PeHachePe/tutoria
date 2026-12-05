@@ -1,6 +1,10 @@
 import { assert, assertEquals, assertRejects } from '@std/assert';
 
-import type { RunRequest } from '../../../src/app/data/code-runner/run-result.ts';
+import {
+  MAX_LOG_LINE_CHARS,
+  MAX_LOG_LINES,
+  type RunRequest,
+} from '../../../src/app/data/code-runner/run-result.ts';
 import { DEFAULT_LIMITS, QuickJsSandbox } from './quickjs-sandbox.ts';
 
 /** Shorter limits, so the tests that run out of time take little. */
@@ -250,6 +254,84 @@ Deno.test('tampering with JSON only breaks or fakes its own values', async () =>
   ]);
   // The same as returning 6: the sandbox never had the expected value to fake
   assertEquals(faked.outcomes, [{ ok: true, value: 6 }]);
+});
+
+Deno.test(
+  'what each test writes with console comes out by test, as the browser writes it',
+  async () => {
+    const outcome = await run(
+      `console.log('cargado');
+    function sum(v) {
+      console.log('suma de', v, v.length);
+      if (v.length === 0) console.warn({ vacía: true, total: undefined }, NaN);
+      return v.length;
+    }`,
+      [[[1, 'a']], [[]]],
+    );
+
+    assertEquals(outcome.loadLogs, { lines: ['cargado'], truncated: false });
+    assertEquals(outcome.logs, [
+      { lines: ['suma de [1, "a"] 2'], truncated: false },
+      { lines: ['suma de [] 0', '{ vacía: true, total: undefined } NaN'], truncated: false },
+    ]);
+  },
+);
+
+Deno.test(
+  'a test that writes nothing has no logs, and a run that writes nothing neither',
+  async () => {
+    const quiet = await run('const sum = () => 0;', [[[]]]);
+    const some = await run('const sum = (v) => { if (v.length) console.info(1); return 0; };', [
+      [[]],
+      [[1]],
+    ]);
+
+    assertEquals(quiet, { outcomes: [{ ok: true, value: 0 }] });
+    assertEquals(some.logs, [undefined, { lines: ['1'], truncated: false }]);
+  },
+);
+
+Deno.test('a test that runs out of time keeps what it wrote', async () => {
+  const outcome = await run('function sum() { let i = 0; while (true) console.log(i++); }', [[[]]]);
+
+  assertEquals(outcome.outcomes, [undefined]);
+  assertEquals(outcome.logs?.[0]?.lines.slice(0, 3), ['0', '1', '2']);
+  assertEquals(outcome.logs?.[0]?.lines.length, MAX_LOG_LINES);
+  assertEquals(outcome.logs?.[0]?.truncated, true);
+});
+
+Deno.test('what loading writes stays, also when the code then fails to load', async () => {
+  const outcome = await run("console.log('antes'); missing();", [[[]]]);
+
+  assertEquals(outcome.loadLogs, { lines: ['antes'], truncated: false });
+  assertEquals(outcome.loadError?.kind, 'invalid_code');
+});
+
+Deno.test('a long line is cut, and tampering with String cannot make it longer', async () => {
+  const long = await run("const sum = () => { console.log('x'.repeat(5000)); return 0; };", [[[]]]);
+  const tampered = await run(
+    `String.prototype.slice = function () { return 'y'.repeat(5000); };
+    globalThis.String = () => 'y'.repeat(5000);
+    const sum = () => { console.log('a'); return 0; };`,
+    [[[]]],
+  );
+
+  assertEquals(long.logs?.[0]?.lines, [`${'x'.repeat(MAX_LOG_LINE_CHARS)}…`]);
+  assertEquals(tampered.outcomes, [{ ok: true, value: 0 }]);
+  assertEquals(tampered.logs?.[0]?.lines[0]?.length, MAX_LOG_LINE_CHARS + 1);
+});
+
+Deno.test('a value that cannot be written writes its error, and the test goes on', async () => {
+  const outcome = await run(
+    `const sum = () => {
+      console.log({ get boom() { throw new RangeError('no'); } });
+      return 1;
+    };`,
+    [[[]]],
+  );
+
+  assertEquals(outcome.outcomes, [{ ok: true, value: 1 }]);
+  assertEquals(outcome.logs, [{ lines: ['RangeError: no'], truncated: false }]);
 });
 
 Deno.test('a function name that is not an identifier is rejected', async () => {

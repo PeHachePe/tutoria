@@ -1,4 +1,11 @@
-import type { RunLoadError, RunRequest, TestOutcome } from '../../code-runner/run-result';
+import {
+  formatLog,
+  MAX_LOG_LINE_CHARS,
+  MAX_LOG_LINES,
+  type RunLoadError,
+  type RunRequest,
+  type TestOutcome,
+} from '../../code-runner/run-result';
 import { normalizeOutput } from './output-value';
 import type { RunMessage } from './run-protocol';
 
@@ -18,27 +25,47 @@ const FUNCTION_HEADER_LINES = 2;
  */
 export function runJob(request: RunRequest, post: (message: RunMessage) => void): void {
   post({ type: 'started' });
-  const loaded = loadFunction(request.code, request.functionName);
+  // The test that is running, or none while the code loads, and how many lines each one wrote
+  let test: number | undefined;
+  const written = new Map<number | undefined, number>();
+  const write = (...args: unknown[]) => {
+    const count = (written.get(test) ?? 0) + 1;
+    written.set(test, count);
+    if (count > MAX_LOG_LINES + 1) return;
+    let line: string;
+    try {
+      line = formatLog(args);
+    } catch (error) {
+      line = describeError(error);
+    }
+    const cut = line.slice(0, MAX_LOG_LINE_CHARS + 1);
+    post(test === undefined ? { type: 'log', line: cut } : { type: 'log', test, line: cut });
+  };
+  const console = { log: write, info: write, warn: write, error: write, debug: write };
+  const loaded = loadFunction(request.code, request.functionName, console);
   if ('error' in loaded) {
     post({ type: 'load_error', error: loaded.error });
     return;
   }
   post({ type: 'loaded' });
   request.inputs.forEach((input, index) => {
+    test = index;
     post({ type: 'result', index, outcome: callFunction(loaded.fn, input) });
   });
   post({ type: 'done' });
 }
 
-function loadFunction(code: string, functionName: string): Loaded {
+function loadFunction(code: string, functionName: string, console: object): Loaded {
   let found: unknown;
   try {
     // Mock data only: the student's own code, in their own browser and in a Worker the page ends
     // when it runs out of time. The line break keeps a final line comment from swallowing the lookup. The real
-    // runner sends it to an isolated sandbox (2.3).
+    // runner sends it to an isolated sandbox (2.3). Its `console` is a parameter, which hides the
+    // global one without changing it: in the tests and the explorer this runs in the page itself.
     found = new Function(
+      'console',
       `${code}\n;return typeof ${functionName} === 'function' ? ${functionName} : undefined;\n//# sourceURL=${SOURCE_NAME}`,
-    )();
+    )(console);
   } catch (error) {
     const message = describeError(error);
     const line = lineOf(error);

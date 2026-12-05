@@ -178,6 +178,44 @@ describe('MockCodeRunnerService', () => {
     });
   });
 
+  it('gives each visible test what the code wrote with console, and never a hidden one', async () => {
+    const result = await service.run(
+      ATTEMPT_ID,
+      "console.log('cargado');\nfunction sum(v) { console.log('v', v); return 0; }",
+    );
+
+    expect(result.loadLogs).toEqual({ lines: ['cargado'], truncated: false });
+    expect(result.results[0].logs).toEqual({ lines: ['v [1, 2, 3]'], truncated: false });
+    for (const test of result.results) {
+      expect(test.logs === undefined).toBe(test.input === undefined);
+    }
+  });
+
+  it('keeps the lines of a test that timed out, and those of loading only once', async () => {
+    script = (request, worker) => {
+      worker.emit({ type: 'started' });
+      worker.emit({ type: 'log', line: 'cargado' });
+      worker.emit({ type: 'loaded' });
+      for (const [index, input] of request.inputs.entries()) {
+        worker.emit({ type: 'log', test: index, line: JSON.stringify(input) });
+        if (JSON.stringify(input) === '[[5]]') return;
+        worker.emit({ type: 'result', index, outcome: { ok: true, value: 6 } });
+      }
+      worker.emit({ type: 'done' });
+    };
+    const running = service.run(ATTEMPT_ID, 'function sum(v) { /* endless with [5] */ }');
+
+    await vi.advanceTimersByTimeAsync(TEST_TIME_LIMIT_MS);
+    const result = await running;
+
+    expect(workers).toHaveLength(2);
+    expect(result.loadLogs).toEqual({ lines: ['cargado'], truncated: false });
+    expect(result.results[1]).toMatchObject({ timeout: true, logs: { lines: ['[[5]]'] } });
+    for (const test of result.results.filter(({ input }) => input !== undefined)) {
+      expect(test.logs?.lines).toEqual([JSON.stringify(test.input)]);
+    }
+  });
+
   it('uses a new Worker for each run', async () => {
     await service.run(ATTEMPT_ID, SAMPLE_CODE[3].partial);
     await service.run(ATTEMPT_ID, SAMPLE_CODE[3].solved);

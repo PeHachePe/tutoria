@@ -2,9 +2,11 @@ import { inject, Service } from '@angular/core';
 
 import type { RunResult } from '../attempt';
 import {
+  appendLog,
   buildRunResult,
   checkRunTests,
   runEventDetail,
+  type ConsoleLogs,
   type RunOutcome,
   type RunRequest,
   type SolutionCheck,
@@ -72,11 +74,15 @@ export class MockCodeRunnerService extends CodeRunnerService {
    * Runs the request in Workers and gathers what they report, with the limits of `execute`: a test
    * that runs out of time ends its Worker, and the next tests go on in a new one, which loads the
    * code again (so, unlike QuickJS, it starts without what the code kept from the earlier tests);
-   * the time of the run counts from the start of the first one.
+   * the time of the run counts from the start of the first one. What the code writes with `console`
+   * is kept line by line, so a test that runs out of time keeps it too; loading the code again
+   * writes its lines again, so only the first load counts.
    */
   private execute(request: RunRequest): Promise<RunOutcome> {
     return new Promise((resolve, reject) => {
       const outcomes: (TestOutcome | undefined)[] = [];
+      const logs: (ConsoleLogs | undefined)[] = [];
+      let loadLogs: ConsoleLogs | undefined;
       let worker: Worker;
       let runTimer: ReturnType<typeof setTimeout> | undefined;
       let testTimer: ReturnType<typeof setTimeout> | undefined;
@@ -87,7 +93,12 @@ export class MockCodeRunnerService extends CodeRunnerService {
       const finish = (outcome: RunOutcome) => {
         clearTimeout(runTimer);
         stopWorker();
-        resolve(outcome);
+        resolve({
+          ...outcome,
+          ...(loadLogs ? { loadLogs } : {}),
+          // Dense, so a test that wrote nothing is `undefined` and not a hole
+          ...(logs.length > 0 ? { logs: Array.from(logs) } : {}),
+        });
       };
       /** The test at `index` starts now; past the last one, nothing does. */
       const startTest = (index: number) => {
@@ -115,6 +126,13 @@ export class MockCodeRunnerService extends CodeRunnerService {
             case 'result':
               outcomes[first + data.index] = data.outcome;
               startTest(first + data.index + 1);
+              break;
+            case 'log':
+              if (data.test !== undefined) {
+                logs[first + data.test] = appendLog(logs[first + data.test], data.line);
+              } else if (first === 0) {
+                loadLogs = appendLog(loadLogs, data.line);
+              }
               break;
             case 'load_error':
               finish({ outcomes, loadError: data.error });

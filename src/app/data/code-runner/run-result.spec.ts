@@ -1,13 +1,17 @@
 import type { Test } from '../exercise';
 import {
+  appendLog,
   buildRunResult,
   checkRunTests,
   decodeRunResult,
   decodeRunValue,
   encodeRunResult,
   encodeRunValue,
+  formatLog,
   outputsEqual,
   MAX_CHECK_TESTS,
+  MAX_LOG_LINE_CHARS,
+  MAX_LOG_LINES,
   runEventDetail,
   type RunResult,
   solutionCheckOf,
@@ -145,6 +149,112 @@ describe('buildRunResult', () => {
 
   it('never passes an exercise without tests', () => {
     expect(buildRunResult([], { outcomes: [] }).status).toBe('tests_failed');
+  });
+});
+
+describe('buildRunResult with what the code wrote', () => {
+  const line = (text: string) => ({ lines: [text], truncated: false });
+
+  it('gives each visible test its logs, even when it timed out, and never a hidden one', () => {
+    const result = buildRunResult(TESTS, {
+      outcomes: [{ ok: true, value: 6 }, undefined, { ok: true, value: 5 }],
+      logs: [line('uno'), line('dos'), line('tres')],
+    });
+
+    expect(result.results.map((test) => test.logs)).toEqual([line('uno'), line('dos'), undefined]);
+    expect(result.results[2]).toEqual({ testId: 't3', passed: true, timeout: false });
+  });
+
+  it('gives the logs of the hidden tests to the teacher who checks a solution', () => {
+    const result = buildRunResult(
+      TESTS,
+      { outcomes: [], logs: [undefined, undefined, line('oculta')] },
+      { revealHidden: true },
+    );
+
+    expect(result.results[2].logs).toEqual(line('oculta'));
+    expect('logs' in result.results[0]).toBe(false);
+  });
+
+  it('keeps what loading wrote, also when the code then did not load', () => {
+    const loadLogs = line('cargado');
+    const loadError = { kind: 'missing_function' } as const;
+
+    expect(buildRunResult(TESTS, { outcomes: [], loadLogs }).loadLogs).toEqual(loadLogs);
+    expect(buildRunResult(TESTS, { outcomes: [], loadLogs, loadError }).loadLogs).toEqual(loadLogs);
+    expect('loadLogs' in buildRunResult(TESTS, { outcomes: [] })).toBe(false);
+  });
+});
+
+describe('appendLog', () => {
+  it('adds each line in order', () => {
+    expect(appendLog(appendLog(undefined, 'a'), 'b')).toEqual({
+      lines: ['a', 'b'],
+      truncated: false,
+    });
+  });
+
+  it('cuts a long line and ends it in an ellipsis', () => {
+    const long = 'x'.repeat(MAX_LOG_LINE_CHARS + 50);
+
+    expect(appendLog(undefined, long).lines).toEqual([`${'x'.repeat(MAX_LOG_LINE_CHARS)}…`]);
+    expect(appendLog(undefined, 'x'.repeat(MAX_LOG_LINE_CHARS)).lines[0]).toHaveLength(
+      MAX_LOG_LINE_CHARS,
+    );
+  });
+
+  it('only marks the lines past the limit', () => {
+    let logs = appendLog(undefined, '0');
+    for (let index = 1; index < MAX_LOG_LINES + 5; index++) logs = appendLog(logs, String(index));
+
+    expect(logs.lines).toHaveLength(MAX_LOG_LINES);
+    expect(logs.lines.at(-1)).toBe(String(MAX_LOG_LINES - 1));
+    expect(logs.truncated).toBe(true);
+  });
+});
+
+describe('formatLog', () => {
+  it('writes texts as they are and joins the arguments with a space', () => {
+    expect(formatLog(['suma', 3, true, null, undefined])).toBe('suma 3 true null undefined');
+    expect(formatLog([])).toBe('');
+  });
+
+  it('writes the numbers JSON would hide as the browser does', () => {
+    expect(formatLog([Number.NaN, -Infinity, -0, 10n])).toBe('NaN -Infinity -0 10n');
+  });
+
+  it('writes arrays and objects as in code, with the texts inside in quotes', () => {
+    expect(formatLog([[1, 'a', [undefined]], { a: 1, 'b c': 'x', ñu: [] }])).toBe(
+      '[1, "a", [undefined]] { a: 1, "b c": "x", ñu: [] }',
+    );
+    expect(formatLog([{}])).toBe('{}');
+  });
+
+  it('folds what is too deep, and a value inside itself', () => {
+    const loop: Record<string, unknown> = { name: 'loop' };
+    loop['self'] = loop;
+
+    expect(formatLog([[[[1]]], { a: { b: { c: 1 } } }])).toBe(
+      '[[[Array(1)]]] { a: { b: [Object] } }',
+    );
+    expect(formatLog([loop])).toBe('{ name: "loop", self: [Circular] }');
+  });
+
+  it('writes functions, symbols, dates, errors, maps and sets by what they are', () => {
+    function total() {
+      return 0;
+    }
+
+    expect(formatLog([total, () => 0, Symbol('s')])).toBe(
+      '[Function: total] [Function: anonymous] Symbol(s)',
+    );
+    expect(formatLog([new Date('2026-12-05T10:00:00.000Z'), new Date(Number.NaN)])).toBe(
+      '2026-12-05T10:00:00.000Z Invalid Date',
+    );
+    expect(formatLog([new RangeError('no')])).toBe('RangeError: no');
+    expect(formatLog([new Map([['a', 1]]), new Set([1, 2]), new Map(), new Set()])).toBe(
+      'Map(1) { "a" => 1 } Set(2) { 1, 2 } Map(0) {} Set(0) {}',
+    );
   });
 });
 

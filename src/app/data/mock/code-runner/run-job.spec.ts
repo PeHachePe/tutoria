@@ -1,4 +1,5 @@
 import type { RunRequest } from '../../code-runner/run-result';
+import { MAX_LOG_LINE_CHARS, MAX_LOG_LINES } from '../../code-runner/run-result';
 import type { RunMessage } from './run-protocol';
 import { runJob } from './run-job';
 
@@ -107,5 +108,54 @@ describe('runJob', () => {
 
     expect(run({ code: 'function total(v) { return 0; }' })[1]).toEqual(missing);
     expect(run({ code: 'const sum = 3;' })[1]).toEqual(missing);
+  });
+
+  it('posts what the code writes with console, by test, and what loading writes without one', () => {
+    const global = vi.spyOn(console, 'log');
+    const messages = run({
+      code: "console.log('cargado', [1]);\nfunction sum(v) { console.warn('v', v); console.error(v.length); return 0; }",
+    });
+
+    expect(messages).toEqual([
+      { type: 'started' },
+      { type: 'log', line: 'cargado [1]' },
+      { type: 'loaded' },
+      { type: 'log', test: 0, line: 'v [1, 2, 3]' },
+      { type: 'log', test: 0, line: '3' },
+      { type: 'result', index: 0, outcome: { ok: true, value: 0 } },
+      { type: 'log', test: 1, line: 'v []' },
+      { type: 'log', test: 1, line: '0' },
+      { type: 'result', index: 1, outcome: { ok: true, value: 0 } },
+      { type: 'done' },
+    ]);
+    // The code gets its own console: the one of the page writes nothing
+    expect(global).not.toHaveBeenCalled();
+  });
+
+  it('posts one line past the limit of each test, so the page knows there were more', () => {
+    const messages = run({
+      code: `function sum(v) { for (let i = 0; i < 100; i++) console.log(i); return 0; }`,
+    });
+
+    const logs = (test: number) =>
+      messages.filter((message) => message.type === 'log' && message.test === test);
+    expect(logs(0)).toHaveLength(MAX_LOG_LINES + 1);
+    expect(logs(1)).toHaveLength(MAX_LOG_LINES + 1);
+  });
+
+  it('cuts a long line, and writes the error of a value that cannot be written', () => {
+    const messages = run({
+      code: `function sum() {
+        console.log('x'.repeat(5000));
+        console.info({ get boom() { throw new RangeError('no'); } });
+        return 0;
+      }`,
+      inputs: [[]],
+    });
+
+    expect(messages.slice(2, 4)).toEqual([
+      { type: 'log', test: 0, line: 'x'.repeat(MAX_LOG_LINE_CHARS + 1) },
+      { type: 'log', test: 0, line: 'RangeError: no' },
+    ]);
   });
 });

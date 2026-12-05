@@ -14,6 +14,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 
 import type { RunResult, TestResult } from '../../../data/attempt';
+import { MAX_LOG_LINES } from '../../../data/code-runner/run-result';
 import { formatCall, formatValue, isMultilineText } from '../../../shared/format-value';
 import type { Pointer } from '../tutor-store';
 import { type FailingExample, failureQuestion, loadErrorQuestion } from './failure-question';
@@ -124,6 +125,7 @@ export class RunResults {
   readonly askTutor = output<string>();
 
   protected readonly states = STATES;
+  protected readonly maxLogLines = MAX_LOG_LINES;
   protected readonly bodyId = `app-run-results-body-${nextId++}`;
 
   /**
@@ -204,6 +206,7 @@ export class RunResults {
           actual: shown(result.actual),
           error: result.error,
           line: result.line,
+          logs: result.logs,
           // «Pregúntale al tutor», only for an example that ran and failed: what it asks, and a name
           // that tells its row apart («… por qué falla el ejemplo 2»)
           shortcut: isFailing(state)

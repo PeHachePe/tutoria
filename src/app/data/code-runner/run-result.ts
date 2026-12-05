@@ -23,6 +23,8 @@ export interface TestResult {
   readonly expected?: unknown;
   /** Keeps `undefined`, `NaN` and `±Infinity` (D-030). */
   readonly actual?: unknown;
+  /** What the test wrote with `console.log` and its kin, if anything: visible tests only. */
+  readonly logs?: ConsoleLogs;
 }
 
 /**
@@ -44,6 +46,8 @@ export interface RunResult {
   /** One per test, in their order; with a load error, all failed and without details. */
   readonly results: readonly TestResult[];
   readonly loadError?: RunLoadError;
+  /** What loading the code wrote with `console`, if anything: the calls left at the top to try it. */
+  readonly loadLogs?: ConsoleLogs;
 }
 
 /** What the sandbox needs to know of a test, and of the exercise (`Test` fits it). */
@@ -76,6 +80,89 @@ export interface RunOutcome {
   /** By test position; missing for each test that did not end in time. */
   readonly outcomes: readonly (TestOutcome | undefined)[];
   readonly loadError?: RunLoadError;
+  /**
+   * What each test wrote with `console`, by test position; missing for a test that wrote nothing.
+   * A test that runs out of time keeps what it wrote: an endless loop shows how it went.
+   */
+  readonly logs?: readonly (ConsoleLogs | undefined)[];
+  /** What loading the code wrote with `console`, also when it then fails to load. */
+  readonly loadLogs?: ConsoleLogs;
+}
+
+// What the student's code writes with `console` (7.4h1) -------------------------------------------
+
+/** Lines kept of each test, and of loading the code: enough to follow a few turns of a loop. */
+export const MAX_LOG_LINES = 20;
+
+/** Characters kept of each line; a longer one ends in «…». */
+export const MAX_LOG_LINE_CHARS = 200;
+
+/**
+ * What a test, or loading the code, wrote with `console.log`, `info`, `warn`, `error` or `debug`,
+ * one line per call, in order.
+ */
+export interface ConsoleLogs {
+  readonly lines: readonly string[];
+  /** It wrote more than `MAX_LOG_LINES` lines: only the first ones are here. */
+  readonly truncated: boolean;
+}
+
+/** The logs with one more line, cut to `MAX_LOG_LINE_CHARS`; past `MAX_LOG_LINES`, only marked. */
+export function appendLog(logs: ConsoleLogs | undefined, line: string): ConsoleLogs {
+  const lines = logs?.lines ?? [];
+  if (lines.length >= MAX_LOG_LINES) return { lines, truncated: true };
+  const cut = line.length > MAX_LOG_LINE_CHARS ? `${line.slice(0, MAX_LOG_LINE_CHARS)}…` : line;
+  return { lines: [...lines, cut], truncated: false };
+}
+
+/**
+ * The line `console.log(...args)` writes, close enough to the browser console for a beginner: a
+ * text as it is, the rest as written in code (`[1, 2]`, `{ a: 1, b: "x" }`), keeping `undefined`
+ * and `NaN`, which JSON would hide. Self-contained, using nothing from outside: the sandbox of the
+ * server runs its source (`toString()`) inside QuickJS, and the mock runner calls it in the Worker.
+ */
+export function formatLog(args: readonly unknown[]): string {
+  // Deeper than this, a value is only its kind, as the browser console folds it
+  const maxDepth = 2;
+  const identifier = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
+  const ancestors: unknown[] = [];
+  const show = (value: unknown, depth: number, nested: boolean): string => {
+    if (typeof value === 'string') return nested ? JSON.stringify(value) : value;
+    if (typeof value === 'bigint') return `${value}n`;
+    if (typeof value === 'function') return `[Function: ${value.name || 'anonymous'}]`;
+    if (Object.is(value, -0)) return '-0';
+    if (typeof value !== 'object' || value === null) return String(value);
+    if (ancestors.includes(value)) return '[Circular]';
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
+    }
+    if (value instanceof Error) return `${value.name}: ${value.message}`;
+    let kind = 'Object';
+    if (Array.isArray(value)) kind = `Array(${value.length})`;
+    else if (value instanceof Map) kind = `Map(${value.size})`;
+    else if (value instanceof Set) kind = `Set(${value.size})`;
+    if (depth >= maxDepth) return `[${kind}]`;
+    ancestors.push(value);
+    const inner = (item: unknown) => show(item, depth + 1, true);
+    let text: string;
+    if (Array.isArray(value)) {
+      text = `[${Array.from(value, inner).join(', ')}]`;
+    } else if (value instanceof Map) {
+      const entries = Array.from(value, ([key, item]) => `${inner(key)} => ${inner(item)}`);
+      text = entries.length === 0 ? `${kind} {}` : `${kind} { ${entries.join(', ')} }`;
+    } else if (value instanceof Set) {
+      const items = Array.from(value, inner);
+      text = items.length === 0 ? `${kind} {}` : `${kind} { ${items.join(', ')} }`;
+    } else {
+      const fields = Object.entries(value).map(
+        ([key, item]) => `${identifier.test(key) ? key : JSON.stringify(key)}: ${inner(item)}`,
+      );
+      text = fields.length === 0 ? '{}' : `{ ${fields.join(', ')} }`;
+    }
+    ancestors.pop();
+    return text;
+  };
+  return args.map((arg) => show(arg, 0, false)).join(' ');
 }
 
 /** How a result is built. */
@@ -97,24 +184,27 @@ export function buildRunResult(
   outcome: RunOutcome,
   { revealHidden = false }: RunResultOptions = {},
 ): RunResult {
-  const { loadError } = outcome;
+  const { loadError, loadLogs } = outcome;
+  const logged = loadLogs ? { loadLogs } : {};
   if (loadError) {
     return {
       status: 'tests_failed',
       results: tests.map((test) => ({ testId: test.id, passed: false, timeout: false })),
       loadError,
+      ...logged,
     };
   }
   const results = tests.map((test, index) =>
-    testResult(test, outcome.outcomes.at(index), revealHidden),
+    testResult(test, outcome.outcomes.at(index), outcome.logs?.at(index), revealHidden),
   );
   const passed = results.length > 0 && results.every((result) => result.passed);
-  return { status: passed ? 'passed' : 'tests_failed', results };
+  return { status: passed ? 'passed' : 'tests_failed', results, ...logged };
 }
 
 function testResult(
   test: RunTest,
   outcome: TestOutcome | undefined,
+  logs: ConsoleLogs | undefined,
   revealHidden: boolean,
 ): TestResult {
   const result = {
@@ -122,8 +212,14 @@ function testResult(
     passed: outcome?.ok === true && outputsEqual(outcome.value, test.expectedOutput),
     timeout: outcome === undefined,
   };
+  // A hidden test's logs stay hidden too: `console.log(n)` would show its input
   if (test.isHidden && !revealHidden) return result;
-  const details = { ...result, input: test.input, expected: test.expectedOutput };
+  const details = {
+    ...result,
+    input: test.input,
+    expected: test.expectedOutput,
+    ...(logs ? { logs } : {}),
+  };
   if (!outcome) return details;
   if (outcome.ok) return { ...details, actual: outcome.value };
   const { error, line } = outcome;

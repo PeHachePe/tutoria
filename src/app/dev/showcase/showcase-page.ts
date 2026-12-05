@@ -298,9 +298,10 @@ export class ShowcasePage {
   /** The results panel of the workspace (step 1.5) in its cases, with exercise 3. */
   protected readonly runSamples: readonly { title: string; result: RunResult }[] = [
     {
-      title: 'Con fallos: valor, error y tiempo agotado',
+      title: 'Con fallos: valor, error, tiempo agotado y consola',
       result: {
         status: 'tests_failed',
+        loadLogs: { lines: ['sum([1, 2]) → 3'], truncated: false },
         results: [
           {
             testId: 's1',
@@ -310,7 +311,15 @@ export class ShowcasePage {
             expected: 6,
             actual: 6,
           },
-          { testId: 's2', passed: false, timeout: false, input: [[]], expected: 0, actual: NaN },
+          {
+            testId: 's2',
+            passed: false,
+            timeout: false,
+            input: [[]],
+            expected: 0,
+            actual: NaN,
+            logs: { lines: ['total: undefined', 'n: undefined'], truncated: false },
+          },
           {
             testId: 's3',
             passed: false,
@@ -319,7 +328,14 @@ export class ShowcasePage {
             expected: 5,
             error: "TypeError: Cannot read properties of undefined (reading 'length')",
           },
-          { testId: 's4', passed: false, timeout: true, input: [[-2, 2, 10]], expected: 10 },
+          {
+            testId: 's4',
+            passed: false,
+            timeout: true,
+            input: [[-2, 2, 10]],
+            expected: 10,
+            logs: { lines: ['i = 0', 'i = 0', 'i = 0'], truncated: true },
+          },
           { testId: 's5', passed: false, timeout: true },
         ],
       },
