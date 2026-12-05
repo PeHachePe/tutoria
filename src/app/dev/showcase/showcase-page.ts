@@ -22,6 +22,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { DemoRibbon } from '../demo-ribbon';
 import { APP_PATHS } from '../../core/app-paths';
 import { PALETTE_OPTIONS, ThemeMode, ThemeService } from '../../core/theme-service';
 import type { AttemptStatus } from '../../data/attempt';
@@ -146,6 +147,7 @@ import { ShowcaseTable } from './showcase-table';
     DeadlineReminder,
     CommonFailure,
     LiveChip,
+    DemoRibbon,
     LiveClass,
     AttemptEvolution,
     AttemptNowCard,
@@ -201,6 +203,7 @@ export class ShowcasePage {
     { status: 'submitted', count: 4, names: 'Entregado: Teo, Uxue y 2 más' },
   ];
   protected readonly chipSamples: readonly LiveReason[] = [
+    { kind: 'called', reason: 'failing', since: 0 },
     { kind: 'hints_exhausted', since: 0 },
     { kind: 'hint_rush', hints: 3, since: 0 },
     { kind: 'away' },

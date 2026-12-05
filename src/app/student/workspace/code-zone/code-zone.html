@@ -236,6 +236,10 @@
           <span i18n="@@workspace.submit">Entregar</span>
         }
       </button>
+      @if (store.editable() && !preview()) {
+        <span class="ms-auto"></span>
+        <app-call-teacher />
+      }
     </div>
   }
 }

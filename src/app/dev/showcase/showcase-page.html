@@ -608,6 +608,14 @@
     <app-attempt-evolution [runs]="evolution()" [liveSince]="evolutionSince" />
   </section>
 
+  <section aria-labelledby="demo-ribbon-title" class="flex flex-col gap-3">
+    <h2 id="demo-ribbon-title" class="text-title-large">Cinta de la demo pública</h2>
+    <!-- A transformed box holds the fixed ribbon, as the corner of the window does in the demo -->
+    <div class="relative h-24 w-64 transform-gpu overflow-hidden rounded-xl bg-panel shadow-sm">
+      <app-demo-ribbon />
+    </div>
+  </section>
+
   <section aria-labelledby="states-title" class="flex flex-col gap-3">
     <h2 id="states-title" class="text-title-large">Carga, vacío y error</h2>
     <p class="text-body-medium text-on-surface-variant">

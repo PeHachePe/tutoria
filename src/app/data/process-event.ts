@@ -21,7 +21,15 @@ export type ProcessEvent =
   | ProcessEventBase<'paste', { readonly length: number }>
   | ProcessEventBase<'focus_lost', null>
   /** `awayMs`: how long the student was out of the window, since its `focus_lost`. */
-  | ProcessEventBase<'focus_gained', { readonly awayMs: number }>;
+  | ProcessEventBase<'focus_gained', { readonly awayMs: number }>
+  /** The student called the teacher from the workspace, with why (7.4h3). */
+  | ProcessEventBase<'help_requested', { readonly reason: HelpReason }>
+  /** The student no longer needs the teacher they called. */
+  | ProcessEventBase<'help_cancelled', null>;
+
+/** Why a student calls the teacher: a closed list, with nothing to moderate (7.4h3). */
+export const HELP_REASONS = ['statement', 'failing', 'tutor', 'other'] as const;
+export type HelpReason = (typeof HELP_REASONS)[number];
 
 export type ProcessEventType = ProcessEvent['type'];
 
@@ -35,7 +43,7 @@ export interface RunDetail {
 /** The only events the browser records: the server records the rest (2.8). */
 export type ClientProcessEvent = Extract<
   ProcessEvent,
-  { type: 'paste' | 'focus_lost' | 'focus_gained' }
+  { type: 'paste' | 'focus_lost' | 'focus_gained' | 'help_requested' | 'help_cancelled' }
 >;
 
 /** Omit applied to each member of a union, so every `type` keeps its own `detail`. */

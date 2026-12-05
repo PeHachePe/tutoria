@@ -9,6 +9,16 @@ function text(element: Element): string {
 
 describe('LiveReasonText', () => {
   it.each<[AttentionReason, string]>([
+    [{ kind: 'called', reason: 'statement', since: 0 }, 'Te ha llamado: no entiende el enunciado'],
+    [
+      { kind: 'called', reason: 'failing', since: 0 },
+      'Te ha llamado: su código falla y no sabe por qué',
+    ],
+    [
+      { kind: 'called', reason: 'tutor', since: 0 },
+      'Te ha llamado: lo que le dice el tutor no le ayuda',
+    ],
+    [{ kind: 'called', reason: 'other', since: 0 }, 'Te ha llamado'],
     [{ kind: 'hints_exhausted', since: 0 }, 'Ya tuvo la pista de nivel 3 y sigue fallando'],
     [
       { kind: 'stuck_failures', failures: 4, askedForHints: true, since: 0 },
@@ -37,7 +47,13 @@ describe('LiveReasonText', () => {
 
 describe('LiveChip', () => {
   it.each<[LiveReason, string, string, string]>([
-    [{ kind: 'hints_exhausted', since: 0 }, 'front_hand', 'Sin más pistas', 'bg-warning-container'],
+    [
+      { kind: 'called', reason: 'failing', since: 0 },
+      'front_hand',
+      'Te ha llamado',
+      'bg-warning-container',
+    ],
+    [{ kind: 'hints_exhausted', since: 0 }, 'lightbulb', 'Sin más pistas', 'bg-warning-container'],
     [
       { kind: 'stuck_failures', failures: 4, askedForHints: true, since: 0 },
       'replay',

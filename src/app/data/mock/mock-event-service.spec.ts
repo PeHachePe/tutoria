@@ -50,6 +50,26 @@ describe('MockEventService', () => {
     expect(stored[0].id).not.toBe(stored[1].id);
   });
 
+  it('moves the attempt of a call, as Supabase does, and no other (7.4h3)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-12-05T09:00:00.000Z'));
+    const updatedOf = (id: string) => db.tables().attempts.find((a) => a.id === id)!.updatedAt;
+    const others = db.tables().attempts.filter((a) => a.id !== ownAttemptId);
+
+    await service.send([
+      {
+        attemptId: ownAttemptId,
+        type: 'help_requested',
+        timestamp: '2026-12-05T09:00:00.000Z',
+        detail: { reason: 'statement' },
+      },
+    ]);
+
+    expect(updatedOf(ownAttemptId)).toBe('2026-12-05T09:00:00.000Z');
+    expect(others.every((a) => updatedOf(a.id) === a.updatedAt)).toBe(true);
+    vi.useRealTimers();
+  });
+
   it("rejects the whole batch if an event belongs to another student's attempt", async () => {
     const before = db.tables().events;
 

@@ -23,6 +23,7 @@ export type LiveReasonKind = LiveReason['kind'];
 export type LiveTone = 'help' | 'review' | 'perseverance' | 'neutral';
 
 export const REASON_TONES: Record<LiveReasonKind, LiveTone> = {
+  called: 'help',
   hints_exhausted: 'help',
   stuck_failures: 'help',
   chat_stuck: 'help',
@@ -37,7 +38,8 @@ export const REASON_TONES: Record<LiveReasonKind, LiveTone> = {
 
 /** Material Symbols of each chip, so it never says it only with its colour. */
 export const REASON_ICONS: Record<LiveReasonKind, string> = {
-  hints_exhausted: 'front_hand',
+  called: 'front_hand',
+  hints_exhausted: 'lightbulb',
   stuck_failures: 'replay',
   chat_stuck: 'forum',
   hint_rush: 'fast_forward',
@@ -66,6 +68,28 @@ export const TONE_CLASSES: Record<LiveTone, string> = {
   template: `
     @let r = reason();
     @switch (r.kind) {
+      @case ('called') {
+        @switch (r.reason) {
+          @case ('statement') {
+            <ng-container i18n="@@live.reason.called.statement"
+              >Te ha llamado: no entiende el enunciado</ng-container
+            >
+          }
+          @case ('failing') {
+            <ng-container i18n="@@live.reason.called.failing"
+              >Te ha llamado: su código falla y no sabe por qué</ng-container
+            >
+          }
+          @case ('tutor') {
+            <ng-container i18n="@@live.reason.called.tutor"
+              >Te ha llamado: lo que le dice el tutor no le ayuda</ng-container
+            >
+          }
+          @default {
+            <ng-container i18n="@@live.reason.called.other">Te ha llamado</ng-container>
+          }
+        }
+      }
       @case ('hints_exhausted') {
         <ng-container i18n="@@live.reason.hintsExhausted"
           >Ya tuvo la pista de nivel 3 y sigue fallando</ng-container
@@ -110,6 +134,9 @@ export class LiveReasonText {
     </span>
     @let r = reason();
     @switch (r.kind) {
+      @case ('called') {
+        <ng-container i18n="@@live.chip.called">Te ha llamado</ng-container>
+      }
       @case ('hints_exhausted') {
         <ng-container i18n="@@live.chip.hintsExhausted">Sin más pistas</ng-container>
       }

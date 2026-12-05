@@ -335,6 +335,12 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     },
     {
       screen: 'workspace',
+      anchor: A.callTeacher,
+      title: $localize`:@@guide.student.beacon.callTeacher.title:Llamar al profesor`,
+      text: $localize`:@@guide.student.beacon.callTeacher.text:Avisa a tu docente para que se acerque, y dile para qué. Te verá el primero en su lista hasta que te atienda o pulses «Ya no hace falta».`,
+    },
+    {
+      screen: 'workspace',
       anchor: A.runResults,
       title: $localize`:@@guide.student.beacon.results.title:Los resultados`,
       text: $localize`:@@guide.student.beacon.results.text:Qué pruebas pasan y, de las que fallan, qué esperaban y qué devolvió tu código. De las ocultas solo sabrás si las superas.`,

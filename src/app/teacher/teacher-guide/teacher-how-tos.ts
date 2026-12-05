@@ -564,7 +564,7 @@ const LIVE: readonly GuideTask[] = [
         anchor: A.liveQueue,
         optional: true,
         title: $localize`:@@guide.teacher.attend.queue.title:Necesitan atención`,
-        text: $localize`:@@guide.teacher.attend.queue.text:Quién lleva rato atascado o ha pedido muchas pistas, primero quien más espera. Solo sale en directo.`,
+        text: $localize`:@@guide.teacher.attend.queue.text:Quién te ha llamado desde su pantalla, quién lleva rato atascado o ha pedido muchas pistas, primero quien más espera. Solo sale en directo.`,
       },
       {
         anchor: A.liveTable,

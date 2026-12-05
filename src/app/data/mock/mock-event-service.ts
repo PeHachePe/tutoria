@@ -23,6 +23,18 @@ export class MockEventService extends EventService {
         }
       }
       const stored: ProcessEvent[] = events.map((event) => ({ ...event, id: crypto.randomUUID() }));
+      // A call moves its attempt, as in Supabase, for the live panel to follow it (7.4h3)
+      const called = new Set(
+        events
+          .filter((event) => event.type === 'help_requested' || event.type === 'help_cancelled')
+          .map((event) => event.attemptId),
+      );
+      if (called.size > 0) {
+        const updatedAt = new Date().toISOString();
+        this.db.update('attempts', (rows) =>
+          rows.map((row) => (called.has(row.id) ? { ...row, updatedAt } : row)),
+        );
+      }
       this.db.update('events', (rows) => [...rows, ...stored]);
     });
   }

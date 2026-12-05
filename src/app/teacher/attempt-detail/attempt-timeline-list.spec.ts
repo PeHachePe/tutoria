@@ -149,6 +149,26 @@ describe('AttemptTimelineList', () => {
     ]);
   });
 
+  it('tells the calls to the teacher, with their reason, and when they were taken back', async () => {
+    await render(AttemptTimelineList, {
+      inputs: {
+        entries: [
+          { ...base('cancelled', ago(2)), kind: 'call', reason: null },
+          { ...base('called', ago(4)), kind: 'call', reason: 'statement' },
+        ] satisfies TimelineEntry[],
+        label: 'Línea temporal',
+      },
+    });
+    const items = within(screen.getByRole('list', { name: 'Línea temporal' }))
+      .getAllByRole('listitem')
+      .map(text);
+
+    expect(items).toEqual([
+      expect.stringMatching(/Ya no necesita al profesor$/),
+      expect.stringMatching(/Llamó al profesor · no entiende el enunciado$/),
+    ]);
+  });
+
   it('is a list in reverse order', async () => {
     await renderList();
 

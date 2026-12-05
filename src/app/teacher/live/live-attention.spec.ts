@@ -35,6 +35,39 @@ describe('attentionReason', () => {
     expect(reason([])).toBeNull();
   });
 
+  describe('a call to the teacher (7.4h3)', () => {
+    it('says the student called, why and since when', () => {
+      const events = [e.run('a1', ago(9), ['t1']), e.helpRequested('a1', ago(2), 'statement')];
+
+      expect(reason(events)).toEqual({ kind: 'called', reason: 'statement', since: ago(2) });
+    });
+
+    it('ends when the student takes it back, and a new call comes back', () => {
+      const cancelled = [e.helpRequested('a1', ago(5)), e.helpCancelled('a1', ago(4))];
+
+      expect(reason(cancelled)).toBeNull();
+      expect(reason([...cancelled, e.helpRequested('a1', ago(1), 'other')])).toEqual({
+        kind: 'called',
+        reason: 'other',
+        since: ago(1),
+      });
+    });
+
+    it('goes before every other reason', () => {
+      const failing = [4, 3, 2].map((minutes) => e.run('a1', ago(minutes), ['t1']));
+
+      expect(reason([...failing, e.helpRequested('a1', ago(1))])?.kind).toBe('called');
+    });
+
+    it('waits with every test passed too, but not once submitted', () => {
+      const call = [e.run('a1', ago(3)), e.helpRequested('a1', ago(1))];
+
+      expect(reason(call, [], 'passed')?.kind).toBe('called');
+      expect(reason(call, [], 'in_progress')?.kind).toBe('called');
+      expect(reason(call, [], 'submitted')).toBeNull();
+    });
+  });
+
   it('says the hints ran out when a run fails after the last hint level', () => {
     const events = [e.hint('a1', ago(9), 3), e.run('a1', ago(8), ['t1']), e.run('a1', ago(6))];
 
@@ -148,6 +181,7 @@ describe('attentionReason', () => {
 
     it('lists the reasons in that order', () => {
       expect(ATTENTION_ORDER).toEqual([
+        'called',
         'hints_exhausted',
         'stuck_failures',
         'chat_stuck',

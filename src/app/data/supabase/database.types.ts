@@ -1372,7 +1372,9 @@ export type Database = {
         | 'proactive_intervention'
         | 'paste'
         | 'focus_lost'
-        | 'focus_gained';
+        | 'focus_gained'
+        | 'help_requested'
+        | 'help_cancelled';
       staff_request_kind: 'check' | 'translate' | 'tutor' | 'ai_check';
       student_request_kind: 'run' | 'tutor';
       tutor_trigger: 'question' | 'hint' | 'proactive';
@@ -1507,6 +1509,8 @@ export const Constants = {
         'paste',
         'focus_lost',
         'focus_gained',
+        'help_requested',
+        'help_cancelled',
       ],
       staff_request_kind: ['check', 'translate', 'tutor', 'ai_check'],
       student_request_kind: ['run', 'tutor'],

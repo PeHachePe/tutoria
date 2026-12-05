@@ -1,7 +1,8 @@
 import type { Attempt } from '../../data/attempt';
 import type { StuckThresholds, Test } from '../../data/exercise';
-import type { ProcessEvent } from '../../data/process-event';
+import type { HelpReason, ProcessEvent } from '../../data/process-event';
 import { isStuckMessage, MAX_HINT_LEVEL, type TutorInteraction } from '../../data/tutor';
+import { pendingCall } from '../../shared/pending-call';
 import { failingStreaks, failureStreak } from '../../shared/proactive-reason';
 
 /** Messages in a row telling the tutor they do not know how to go on (D-068). */
@@ -16,6 +17,8 @@ export const HINT_RUSH_COUNT = 3;
  * which the teacher solves by coming to look: leaving the window or stopping are not.
  */
 export type AttentionReason =
+  /** Called the teacher from the workspace, and has not taken it back (7.4h3). */
+  | { readonly kind: 'called'; readonly reason: HelpReason; readonly since: number }
   /** Reached the last hint level and keeps failing: the tutor has nothing more to give. */
   | { readonly kind: 'hints_exhausted'; readonly since: number }
   /** The same test fails again and again; `askedForHints` tells avoiding help apart. */
@@ -34,6 +37,7 @@ export type AttentionKind = AttentionReason['kind'];
 
 /** The order of the queue, and of the reasons of one student. */
 export const ATTENTION_ORDER: readonly AttentionKind[] = [
+  'called',
   'hints_exhausted',
   'stuck_failures',
   'chat_stuck',
@@ -42,7 +46,8 @@ export const ATTENTION_ORDER: readonly AttentionKind[] = [
 
 /**
  * Why the student of an attempt needs the teacher, or null: the first reason that holds in
- * `ATTENTION_ORDER`, only for an attempt in progress or with failed tests. `events` and
+ * `ATTENTION_ORDER`: a call to the teacher in any attempt not submitted, the rest only in one in
+ * progress or with failed tests. `events` and
  * `interactions` are those of the attempt.
  */
 export function attentionReason(
@@ -51,9 +56,10 @@ export function attentionReason(
   interactions: readonly TutorInteraction[],
   thresholds: Pick<StuckThresholds, 'maxRepeatedFailures'>,
 ): AttentionReason | null {
-  if (attempt.status !== 'in_progress' && attempt.status !== 'tests_failed') {
-    return null;
-  }
+  // A call waits in any attempt still open, all tests passed included: the student asks for it
+  if (attempt.status === 'submitted') return null;
+  const call = called(events);
+  if (call || attempt.status === 'passed') return call;
   const sorted = [...events].sort((a, b) => eventTime(a) - eventTime(b));
   return (
     hintsExhausted(attempt, sorted) ??
@@ -74,6 +80,11 @@ export function failingTest(events: readonly ProcessEvent[], tests: readonly Tes
     }
   }
   return best?.test ?? null;
+}
+
+function called(events: readonly ProcessEvent[]): AttentionReason | null {
+  const call = pendingCall(events);
+  return call ? { kind: 'called', reason: call.detail.reason, since: eventTime(call) } : null;
 }
 
 function hintsExhausted(
@@ -140,6 +151,6 @@ function hintRush(sorted: readonly ProcessEvent[]): AttentionReason | null {
     : null;
 }
 
-function eventTime(event: ProcessEvent): number {
+function eventTime(event: Pick<ProcessEvent, 'timestamp'>): number {
   return Date.parse(event.timestamp);
 }

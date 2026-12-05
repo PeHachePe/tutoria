@@ -38,6 +38,7 @@ export const STUDENT_ANCHORS = {
   runResults: 'run-results',
   resultsAskTutor: 'results-ask-tutor',
   submit: 'submit',
+  callTeacher: 'call-teacher',
   submitDialog: 'submit-dialog',
   submittedNote: 'submitted-note',
   practiseAgain: 'practise-again',

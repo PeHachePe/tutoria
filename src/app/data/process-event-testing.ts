@@ -1,4 +1,4 @@
-import type { ProcessEvent } from './process-event';
+import type { HelpReason, ProcessEvent } from './process-event';
 import type { ProactiveReason } from './tutor';
 
 /** Test helpers: process events of one attempt, at a time given in milliseconds. */
@@ -37,4 +37,8 @@ export const testEvents = {
     ({ ...base(attemptId, at), type: 'focus_lost', detail: null }) satisfies ProcessEvent,
   focusGained: (attemptId: string, at: number, awayMs = 60_000) =>
     ({ ...base(attemptId, at), type: 'focus_gained', detail: { awayMs } }) satisfies ProcessEvent,
+  helpRequested: (attemptId: string, at: number, reason: HelpReason = 'failing') =>
+    ({ ...base(attemptId, at), type: 'help_requested', detail: { reason } }) satisfies ProcessEvent,
+  helpCancelled: (attemptId: string, at: number) =>
+    ({ ...base(attemptId, at), type: 'help_cancelled', detail: null }) satisfies ProcessEvent,
 };

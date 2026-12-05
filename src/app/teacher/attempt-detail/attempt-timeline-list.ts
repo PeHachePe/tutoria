@@ -9,6 +9,7 @@ import { FLASH_MS } from '../live/flash-on-change';
 import { RUN_GROUP_MIN, type TimelineEntry } from './attempt-timeline';
 import { formatDuration } from '../../shared/format-duration';
 import { proactiveReasonLabel } from '../../shared/proactive-reason-label';
+import { helpReasonLabel } from '../help-reason-label';
 
 /** What the tutor did with each of its tools, as the teacher reads it (2.5e, 2.5f). */
 const TOOL_LABELS: Record<string, string> = {
@@ -43,6 +44,7 @@ const ICONS = {
   paste: 'content_paste',
   away: 'visibility_off',
   submit: 'send',
+  call: 'front_hand',
 } as const;
 
 function iconOf(entry: TimelineEntry): string {
@@ -212,6 +214,17 @@ function toolsText(actions: readonly ToolRequest[]): string {
                         >
                       }
                     }
+                    @case ('call') {
+                      @if (entry.reason) {
+                        <ng-container i18n="@@detail.entry.call"
+                          >Llamó al profesor · {{ helpReason(entry.reason) }}</ng-container
+                        >
+                      } @else {
+                        <ng-container i18n="@@detail.entry.callCancelled"
+                          >Ya no necesita al profesor</ng-container
+                        >
+                      }
+                    }
                     @default {
                       <!-- submit -->
                       <ng-container i18n="@@detail.entry.submit">Entregó el ejercicio</ng-container>
@@ -297,6 +310,7 @@ export class AttemptTimelineList {
 
   protected readonly RUN_GROUP_MIN = RUN_GROUP_MIN;
   protected readonly reasonLabel = proactiveReasonLabel;
+  protected readonly helpReason = helpReasonLabel;
 
   readonly entries = input.required<readonly TimelineEntry[]>();
   /** The accessible name of the list. */

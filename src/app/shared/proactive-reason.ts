@@ -19,7 +19,14 @@ export type AttemptEvent =
       readonly detail: { readonly silent: boolean; readonly reason?: ProactiveReason };
     }
   | {
-      readonly type: 'submit' | 'hint_requested' | 'paste' | 'focus_lost' | 'focus_gained';
+      readonly type:
+        | 'submit'
+        | 'hint_requested'
+        | 'paste'
+        | 'focus_lost'
+        | 'focus_gained'
+        | 'help_requested'
+        | 'help_cancelled';
       readonly timestamp: string;
     };
 
@@ -74,13 +81,18 @@ export interface Breakthrough {
 
 const MINUTE_MS = 60_000;
 
-/** Events that show the student is working. `focus_lost` and `proactive_intervention` do not. */
+/**
+ * Events that show the student is working, calling the teacher included. `focus_lost` and
+ * `proactive_intervention` do not.
+ */
 const ACTIVITY_EVENTS: ReadonlySet<AttemptEvent['type']> = new Set([
   'run',
   'submit',
   'hint_requested',
   'paste',
   'focus_gained',
+  'help_requested',
+  'help_cancelled',
 ]);
 
 /** The attempts the tutor helps: a passed one only gets congratulated. */

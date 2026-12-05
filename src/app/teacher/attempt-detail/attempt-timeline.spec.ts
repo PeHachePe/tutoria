@@ -135,6 +135,20 @@ describe('attemptTimeline', () => {
     ]);
   });
 
+  it('tells the calls to the teacher and when they were taken back (7.4h3)', () => {
+    const entries = attemptTimeline(
+      attempt,
+      [e.helpRequested('a1', ago(20), 'tutor'), e.helpCancelled('a1', ago(10))],
+      [],
+      exercise,
+    );
+
+    expect(inOrder(entries)).toEqual([
+      expect.objectContaining({ kind: 'call', reason: 'tutor', at: ago(20) }),
+      expect.objectContaining({ kind: 'call', reason: null, at: ago(10) }),
+    ]);
+  });
+
   it('marks the long silences between two entries', () => {
     const entries = attemptTimeline(
       attempt,
@@ -272,6 +286,7 @@ describe('timelineCategory', () => {
     ['proactive', 'tutor'],
     ['paste', 'browser'],
     ['away', 'browser'],
+    ['call', 'other'],
   ])('puts %s in %s', (kind, category) => {
     expect(timelineCategory({ kind } as TimelineEntry)).toBe(category);
   });

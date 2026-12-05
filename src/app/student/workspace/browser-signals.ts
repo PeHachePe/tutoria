@@ -1,7 +1,7 @@
-import { DestroyRef, inject, Service } from '@angular/core';
+import { DestroyRef, inject, Service, signal } from '@angular/core';
 
 import { EventLogger } from '../../core/event-logger';
-import type { NewProcessEvent } from '../../data/process-event';
+import type { HelpReason, NewProcessEvent } from '../../data/process-event';
 import { AttemptStore } from './attempt-store';
 
 /**
@@ -34,6 +34,9 @@ export class BrowserSignals {
   private leaveTimer: ReturnType<typeof setTimeout> | undefined;
   /** What it recorded in this visit, which the proactive tutor reads with what was loaded (2.7). */
   private readonly recorded: NewProcessEvent[] = [];
+  /** The calls to the teacher of this visit, which the workspace draws (7.4h3). */
+  private readonly callsState = signal<readonly NewProcessEvent[]>([]);
+  readonly calls = this.callsState.asReadonly();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.leaveTimer));
@@ -53,6 +56,30 @@ export class BrowserSignals {
       type: 'paste',
       timestamp: isoTime(Date.now()),
       detail: { length },
+    });
+  }
+
+  /** The student calls the teacher, with why: sent at once, for the queue of the live panel. */
+  callTeacher(reason: HelpReason): void {
+    const attemptId = this.openAttemptId();
+    if (!attemptId) return;
+    this.recordCall({
+      attemptId,
+      type: 'help_requested',
+      timestamp: isoTime(Date.now()),
+      detail: { reason },
+    });
+  }
+
+  /** The student no longer needs the teacher they called. */
+  cancelCall(): void {
+    const attemptId = this.openAttemptId();
+    if (!attemptId) return;
+    this.recordCall({
+      attemptId,
+      type: 'help_cancelled',
+      timestamp: isoTime(Date.now()),
+      detail: null,
     });
   }
 
@@ -103,6 +130,12 @@ export class BrowserSignals {
       timestamp: isoTime(absence.since),
       detail: null,
     });
+  }
+
+  private recordCall(event: NewProcessEvent): void {
+    this.callsState.update((calls) => [...calls, event]);
+    this.record(event);
+    void this.logger.flush();
   }
 
   private record(event: NewProcessEvent): void {

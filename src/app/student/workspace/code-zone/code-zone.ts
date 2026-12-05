@@ -1,3 +1,4 @@
+import { CallTeacher } from './call-teacher';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -88,6 +89,7 @@ export const CODE_ZONE_ID = 'code-zone';
     SaveIndicator,
     RunResults,
     SignInAgain,
+    CallTeacher,
   ],
   templateUrl: './code-zone.html',
   host: {

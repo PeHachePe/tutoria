@@ -104,7 +104,7 @@ const LIVE: readonly GuideBeacon[] = [
     screen: 'live',
     anchor: A.liveQueue,
     title: $localize`:@@guide.teacher.beacon.liveQueue.title:Necesitan atención`,
-    text: $localize`:@@guide.teacher.beacon.liveQueue.text:Quién lleva rato atascado o ha pedido muchas pistas, primero quien más tiempo espera. «Atendido» lo quita de la lista.`,
+    text: $localize`:@@guide.teacher.beacon.liveQueue.text:Quién te ha llamado, quién lleva rato atascado o ha pedido muchas pistas, primero quien más tiempo espera. «Atendido» lo quita de la lista.`,
   },
   {
     screen: 'live',

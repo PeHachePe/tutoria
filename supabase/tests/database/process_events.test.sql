@@ -3,7 +3,7 @@
 -- submitted (...009); attempt ...001 is Lucía's.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(17);
 
 create function pg_temp.sign_in(user_id uuid) returns void language plpgsql as $$
 begin
@@ -32,6 +32,29 @@ select is(
   now(),
   'nor after it reached the database, whose arrival time the client cannot fake'
 );
+select lives_ok(
+  $$ insert into process_event (attempt_id, type, detail) values
+     ('70000000-0000-4000-8000-000000000014', 'help_requested', '{"reason": "failing"}'),
+     ('70000000-0000-4000-8000-000000000014', 'help_cancelled', 'null') $$,
+  'a student calls the teacher from their open attempt, and takes it back (7.4h3)'
+);
+select is(
+  (select updated_at from attempt where id = '70000000-0000-4000-8000-000000000014'),
+  now(),
+  'a call moves its attempt, for the live panel to follow it'
+);
+select throws_ok(
+  $$ insert into process_event (attempt_id, type, detail) values
+     ('70000000-0000-4000-8000-000000000014', 'help_requested', '{"reason": "come now"}') $$,
+  '23514', null,
+  'the reason of a call is one of the list of the app'
+);
+select throws_ok(
+  $$ insert into process_event (attempt_id, type, detail) values
+     ('70000000-0000-4000-8000-000000000009', 'help_requested', '{"reason": "other"}') $$,
+  '42501', null,
+  'nor in a submitted one'
+);
 select throws_ok(
   $$ insert into process_event (attempt_id, type, detail) values
      ('70000000-0000-4000-8000-000000000014', 'paste', jsonb_build_object('length', repeat('9', 200))) $$,
@@ -50,7 +73,7 @@ select throws_ok(
   'an attempt takes no more than 300 browser events in a minute'
 );
 
--- 2 850 more that arrived an hour ago: with the 102 above, near the 3 000 an attempt takes
+-- 2 850 more that arrived an hour ago: with the 104 above, near the 3 000 an attempt takes
 reset role;
 insert into process_event (attempt_id, type, detail, received_at)
 select '70000000-0000-4000-8000-000000000014', 'focus_lost', 'null', now() - interval '1 hour'

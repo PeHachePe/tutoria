@@ -73,6 +73,7 @@ describe('ShowcasePage', () => {
       'Ahora',
       'Cómo lo resolvió',
       'Evolución',
+      'Cinta de la demo pública',
       'Carga, vacío y error',
     ]);
   });
@@ -256,7 +257,7 @@ describe('ShowcasePage', () => {
       section.querySelector('app-live-class + div app-live-bar')?.querySelectorAll('span'),
     ).toHaveLength(4);
     expect(section.textContent).toContain('Para explicar a todos');
-    expect(section.querySelectorAll('app-live-chip')).toHaveLength(5);
+    expect(section.querySelectorAll('app-live-chip')).toHaveLength(6);
   });
 
   it('shows the card of a call in its five states (6.1c)', () => {

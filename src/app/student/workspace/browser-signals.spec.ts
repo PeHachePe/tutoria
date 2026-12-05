@@ -173,6 +173,44 @@ describe('BrowserSignals', () => {
     });
   });
 
+  describe('calls to the teacher (7.4h3)', () => {
+    it('records a call with its reason and sends it at once', () => {
+      signals.callTeacher('statement');
+
+      const call = {
+        attemptId: 'attempt-1',
+        type: 'help_requested',
+        timestamp: at(0),
+        detail: { reason: 'statement' },
+      };
+      expect(log).toHaveBeenCalledWith(call);
+      expect(flush).toHaveBeenCalledTimes(1);
+      expect(signals.calls()).toEqual([call]);
+    });
+
+    it('records the student taking it back, and sends it at once too', () => {
+      signals.callTeacher('other');
+      vi.advanceTimersByTime(60_000);
+      signals.cancelCall();
+
+      expect(signals.calls()).toEqual([
+        expect.objectContaining({ type: 'help_requested' }),
+        { attemptId: 'attempt-1', type: 'help_cancelled', timestamp: at(60_000), detail: null },
+      ]);
+      expect(flush).toHaveBeenCalledTimes(2);
+      expect(signals.events('attempt-1')).toEqual(signals.calls());
+    });
+
+    it('records nothing without an attempt open for changes', () => {
+      editable.set(false);
+      signals.callTeacher('failing');
+      signals.cancelCall();
+
+      expect(log).not.toHaveBeenCalled();
+      expect(signals.calls()).toEqual([]);
+    });
+  });
+
   describe('what it recorded, for the proactive tutor (2.7)', () => {
     it('gives the events of each attempt, in the order it recorded them', () => {
       signals.pasted(40);

@@ -18,6 +18,10 @@ export function describeEvent(event: ProcessEvent): string {
       return 'Sale de la ventana';
     case 'focus_gained':
       return `Vuelve tras ${describeDuration(event.detail.awayMs)}`;
+    case 'help_requested':
+      return `Llama al profesor · ${event.detail.reason}`;
+    case 'help_cancelled':
+      return 'Cancela la llamada al profesor';
   }
 }
 

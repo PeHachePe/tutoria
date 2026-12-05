@@ -25,6 +25,11 @@ describe('describeEvent', () => {
     [{ ...base, type: 'focus_gained', detail: { awayMs: 59_600 } }, 'Vuelve tras 1 min'],
     [{ ...base, type: 'focus_gained', detail: { awayMs: 80_000 } }, 'Vuelve tras 1 min 20 s'],
     [{ ...base, type: 'focus_gained', detail: { awayMs: 3_600_000 } }, 'Vuelve tras 60 min'],
+    [
+      { ...base, type: 'help_requested', detail: { reason: 'statement' } },
+      'Llama al profesor · statement',
+    ],
+    [{ ...base, type: 'help_cancelled', detail: null }, 'Cancela la llamada al profesor'],
   ])('describes %o', (event, text) => {
     expect(describeEvent(event)).toBe(text);
   });

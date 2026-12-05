@@ -1,6 +1,6 @@
 import type { Attempt } from '../../data/attempt';
 import type { LiveExercise } from '../../data/live-service';
-import type { ProcessEvent } from '../../data/process-event';
+import type { HelpReason, ProcessEvent } from '../../data/process-event';
 import type { HintLevel, ProactiveReason, TutorInteraction } from '../../data/tutor';
 import { formatCall } from '../../shared/format-value';
 
@@ -66,6 +66,8 @@ export type TimelineEntry = EntryBase &
     /** Out of the window for `ms`, or null while the return has not been recorded. */
     | { readonly kind: 'away'; readonly ms: number | null }
     | { readonly kind: 'submit' }
+    /** Called the teacher with this reason (7.4h3), or took it back with null. */
+    | { readonly kind: 'call'; readonly reason: HelpReason | null }
   );
 
 export type TimelineCategory = 'tests' | 'tutor' | 'browser' | 'other';
@@ -79,6 +81,7 @@ const CATEGORIES: Record<TimelineEntry['kind'], TimelineCategory> = {
   proactive: 'tutor',
   paste: 'browser',
   away: 'browser',
+  call: 'other',
 };
 
 /** The filter of the timeline an entry belongs to. */
@@ -202,6 +205,16 @@ export function attemptTimeline(
         break;
       case 'submit':
         drafts.push({ id: event.id, kind: 'submit', at, eventIds: [event.id] });
+        break;
+      case 'help_requested':
+      case 'help_cancelled':
+        drafts.push({
+          id: event.id,
+          kind: 'call',
+          at,
+          eventIds: [event.id],
+          reason: event.type === 'help_requested' ? event.detail.reason : null,
+        });
         break;
     }
   }
