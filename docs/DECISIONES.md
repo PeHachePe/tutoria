@@ -3608,3 +3608,21 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Dejar la fila del final además del botón:** repite la misma entrada dos veces.
 
 **Consecuencias:** `HelpButton` escucha el teclado del documento y conoce el estado de los diálogos y de la visita guiada; `HelpPanel` ya no recibe datos al abrirse. Sin cambios en el servidor.
+
+## D-125 · El tutor flotante, siempre igual, y la respuesta desde su principio (05/12/2026, propuesta)
+
+**Contexto:** desde el 7.4b, el tutor flotante abierto subía y se acortaba cuando aparecían los resultados de las pruebas, para no taparlos. Revisado sobre capturas a 1280 × 840 y en tableta (768 × 1024): en la ventana ancha dejaba 181 px a la conversación (cortaba hasta el saludo) y un hueco vacío de unos 160 px sobre los resultados, cuyas filas van a la izquierda y el panel no tapaba; en la tableta apenas encogía (25 px) y, al subir, tapaba la columna «Devuelve» de los ejemplos. Además, la conversación está invertida para quedarse abajo mientras crece una respuesta, así que una respuesta más alta que ella se veía por su final y había que subir a buscar su principio.
+
+**Decisión:**
+
+- **El panel flotante tiene siempre el mismo tamaño y sitio,** pegado sobre la mascota (`h-[min(34rem,calc(100dvh-12rem))]`), haya resultados o no. Revisa lo del 7.4b.
+- **Una respuesta se ve desde su principio:** cuando una respuesta termina, o cuando el panel se abre con una, si su principio está fuera de la vista (por arriba o por abajo), la conversación se desplaza para dejarlo arriba. Si está a la vista, no se mueve. Lo hace un `afterRenderEffect` de `TutorPanel` que lee la última respuesta entera del store; mide con `offsetTop` encadenado hasta la conversación, que no cuenta la animación de entrada de cada turno.
+- **Un efecto y no métodos:** las respuestas llegan por al menos seis vías en cuatro ficheros (el campo, una pista, las acciones, el atajo de los resultados, la llamada, que es un servicio sin DOM que no espera la respuesta) y el panel se dibuja de nuevo cada vez que se abre. Un solo efecto en la frontera con el DOM las cubre todas.
+
+**Alternativas:**
+
+- **Subir el panel justo lo que ocupen los resultados, midiendo el DOM:** sigue encogiendo la conversación en las ventanas bajas, y los resultados de la ventana ancha no estaban tapados.
+- **Solo CSS, con `scroll-snap`:** engancha también mientras el alumno se desplaza a mano y no distingue una respuesta nueva de una antigua.
+- **Métodos imperativos en cada vía,** con un `afterNextRender` en cada una: seis sitios que mantener, y la llamada no tiene DOM ni espera la respuesta.
+
+**Consecuencias:** `WorkspaceLayout` pierde `floatingPanelSize`. La conversación es `relative` y cada respuesta lleva `data-answer` con su identificador. Si el panel tapa una parte de los resultados en una ventana baja, el alumno puede fijarlo a la derecha o minimizarlo. Sin cambios en el servidor.
