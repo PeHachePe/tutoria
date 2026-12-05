@@ -146,6 +146,17 @@ describe('AuthStore', () => {
 
       expect(task).not.toHaveBeenCalled();
     });
+
+    it('then does what the browser does without a user, and not after it is removed (7.4h2)', async () => {
+      const task = vi.fn(() => expect(store.signedIn()).toBe(false));
+      const remove = store.afterSignOut(task);
+
+      await store.signOut();
+      remove();
+      await store.signOut();
+
+      expect(task).toHaveBeenCalledOnce();
+    });
   });
 
   describe('the session changing elsewhere', () => {
@@ -172,6 +183,15 @@ describe('AuthStore', () => {
       expect(router.parseUrl(router.url).queryParams).toEqual({
         redirect: '/alumno/ejercicio/1?tab=code',
       });
+    });
+
+    it('does what the browser does without a user when the session ends in another tab', () => {
+      const task = vi.fn();
+      store.afterSignOut(task);
+
+      service.sessionListener?.(null);
+
+      expect(task).toHaveBeenCalledOnce();
     });
 
     it('remembers why the session ended, until the user signs in again', async () => {

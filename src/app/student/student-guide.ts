@@ -143,7 +143,7 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     {
       anchor: A.userMenu,
       title: $localize`:@@guide.student.beacon.menu.title:Tu menú`,
-      text: $localize`:@@guide.student.beacon.menu.text:Tu nombre, tus ajustes, tus datos registrados y «Cerrar sesión».`,
+      text: $localize`:@@guide.student.beacon.menu.text:Tu nombre, tus ajustes, tus datos registrados, «Cambiar la contraseña» y «Cerrar sesión».`,
     },
     // Catalog
     {
@@ -1296,7 +1296,7 @@ export function studentGuide(): GuideProfile {
       {
         anchor: A.userMenu,
         title: $localize`:@@guide.student.welcome.menu.title:Tu menú`,
-        text: $localize`:@@guide.student.welcome.menu.text:Tus ajustes (la mascota, las reacciones, la voz del tutor), tus datos registrados y «Cerrar sesión».`,
+        text: $localize`:@@guide.student.welcome.menu.text:Tus ajustes (la mascota, las reacciones, la voz del tutor), tus datos registrados, «Cambiar la contraseña» y «Cerrar sesión».`,
       },
       // Then the page, ending where the work starts: its last globe offers the first step
       {

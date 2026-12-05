@@ -116,7 +116,7 @@ export function studentSettings() {
   const setters: { [Key in keyof StudentSettings]: (value: StudentSettings[Key]) => void } = {
     theme: (mode) => theme.setMode(mode),
     palette: (palette) => theme.setPalette(palette),
-    language: (locale) => language.setLocale(locale),
+    language: (locale) => void language.setLocale(locale),
     reactions: (mode) => store.setReactions(mode),
     animatedEmojis: (on) => store.setReactionEmojis(on),
     proactive: (on) => store.setProactive(on),

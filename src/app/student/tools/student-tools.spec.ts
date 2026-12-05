@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
 import { AuthStore } from '../../auth/auth-store';
+import { FakeAuthService } from '../../auth/auth-testing';
+import { AuthService } from '../../data/auth-service';
 import { LanguageService } from '../../core/i18n/language-service';
 import { ThemeService, type ThemeMode, type ThemePalette } from '../../core/theme-service';
 import { type AppTool, runTool } from '../../core/tools/app-tool';
@@ -78,6 +80,7 @@ describe('studentTools', () => {
       providers: [
         provideRouter([]),
         { provide: AuthStore, useValue: { userId } },
+        { provide: AuthService, useValue: new FakeAuthService() },
         { provide: ExerciseService, useValue: { listAssigned } },
         { provide: LanguageService, useValue: { locale: 'es', setLocale } },
         {

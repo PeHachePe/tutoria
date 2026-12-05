@@ -2,6 +2,8 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { AuthStore } from '../../auth/auth-store';
+import { FakeAuthService } from '../../auth/auth-testing';
+import { AuthService } from '../../data/auth-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
 import type { Attempt, AttemptHistory } from '../../data/attempt';
 import { AttemptService } from '../../data/attempt-service';
@@ -103,6 +105,7 @@ describe('TutorSpeaker', () => {
         TutorSpeaker,
         provideFakeSpeech(fake),
         { provide: AuthStore, useValue: { userId: signal('u1') } },
+        { provide: AuthService, useValue: new FakeAuthService() },
         {
           provide: AttemptStore,
           useValue: { attempt, readonly: computed(() => submitted()), codeTooLong: signal(false) },

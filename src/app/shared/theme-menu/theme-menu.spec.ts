@@ -2,13 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
+import { provideSessionOf } from '../../auth/auth-testing';
 import { ThemeService } from '../../core/theme-service';
 import { ThemeMenu } from './theme-menu';
 
 describe('ThemeMenu', () => {
   async function renderMenu() {
     localStorage.clear();
-    await render(ThemeMenu);
+    // As on the login: nobody signed in, so the choice stays in the browser
+    await render(ThemeMenu, { providers: [provideSessionOf(null)] });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Cambiar el tema' }));
     return user;

@@ -41,7 +41,7 @@ const BARS: readonly GuideBeacon[] = [
   {
     anchor: A.userMenu,
     title: $localize`:@@guide.teacher.beacon.userMenu.title:Tu menú`,
-    text: $localize`:@@guide.teacher.beacon.userMenu.text:Con qué cuenta has entrado y «Cerrar sesión».`,
+    text: $localize`:@@guide.teacher.beacon.userMenu.text:Con qué cuenta has entrado, «Cambiar la contraseña» y «Cerrar sesión».`,
   },
   {
     anchor: A.navLive,

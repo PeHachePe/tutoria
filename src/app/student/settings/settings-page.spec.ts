@@ -6,18 +6,20 @@ import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { of } from 'rxjs';
 
-import { FakeAuthService } from '../../auth/auth-testing';
+import { FakeAuthService, userWith } from '../../auth/auth-testing';
 import { AuthService } from '../../data/auth-service';
 import { AuthStore } from '../../auth/auth-store';
 import { LanguageService } from '../../core/i18n/language-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
 import { ThemeService } from '../../core/theme-service';
+import { ChangePassword } from '../../shared/change-password/change-password';
 import { MASCOT_ACCESSORIES } from '../../shared/mascot/mascot-accessories';
 import { NARROW_SETTINGS_QUERY, sampleReaction, SettingsPage, voiceRegion } from './settings-page';
 import { SettingsStore } from './settings-store';
 
 describe('SettingsPage', () => {
   const setLocale = vi.fn();
+  const openChangePassword = vi.fn();
   let fake: FakeSpeechService;
 
   beforeEach(() => {
@@ -41,7 +43,11 @@ describe('SettingsPage', () => {
           },
         },
         provideFakeSpeech(fake),
-        { provide: AuthStore, useValue: { userId: signal('u1') } },
+        {
+          provide: AuthStore,
+          useValue: { userId: signal('u1'), user: signal({ ...userWith('student'), id: 'u1' }) },
+        },
+        { provide: ChangePassword, useValue: { open: openChangePassword } },
         { provide: AuthService, useValue: new FakeAuthService() },
         { provide: LanguageService, useValue: { locale: 'es', setLocale } },
         {
@@ -386,5 +392,24 @@ describe('SettingsPage', () => {
     expect(
       await privacy.findByRole('button', { name: 'Solicitar la baja de mis datos' }),
     ).toBeTruthy();
+  });
+
+  it('says which account it is and changes its password (7.4h2)', async () => {
+    const { user } = await renderPage();
+
+    const account = within(screen.getByRole('region', { name: 'Cuenta' }));
+    expect(account.getByText(/Entras con student@tutoria\.test\./)).toBeTruthy();
+    await user.click(account.getByRole('button', { name: 'Cambiar la contraseña' }));
+
+    expect(openChangePassword).toHaveBeenCalled();
+  });
+
+  it('leaves the email empty without a user', async () => {
+    TestBed.overrideProvider(AuthStore, {
+      useValue: { userId: signal(undefined), user: signal(null) },
+    });
+    await renderPage();
+
+    expect(screen.getByText(/Entras con \./)).toBeTruthy();
   });
 });

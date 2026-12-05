@@ -4,14 +4,17 @@ import { TestBed } from '@angular/core/testing';
 import { LOCALE_STORAGE_KEY } from './locale';
 import { LanguageService } from './language-service';
 import { PageReloader } from '../page-reloader';
+import { AccountPreferences } from '../preferences/account-preferences';
 
 describe('LanguageService', () => {
   const reload = vi.fn();
+  const account = { save: vi.fn(), flush: vi.fn(() => Promise.resolve()) };
 
   function create(localeId?: string): LanguageService {
     TestBed.configureTestingModule({
       providers: [
         { provide: PageReloader, useValue: { reload } },
+        { provide: AccountPreferences, useValue: account },
         ...(localeId ? [{ provide: LOCALE_ID, useValue: localeId }] : []),
       ],
     });
@@ -20,6 +23,7 @@ describe('LanguageService', () => {
 
   afterEach(() => {
     reload.mockReset();
+    account.save.mockReset();
     localStorage.clear();
   });
 
@@ -35,19 +39,22 @@ describe('LanguageService', () => {
     expect(create('fr').locale).toBe('es');
   });
 
-  it('saves the new language and reloads the page in it', () => {
+  it('saves the new language, also in the account, and reloads the page in it once saved', async () => {
     const language = create();
 
-    language.setLocale('en');
+    await language.setLocale('en');
 
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+    expect(account.save).toHaveBeenCalledWith({ locale: 'en' });
+    expect(account.flush).toHaveBeenCalled();
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('does nothing when the language is already the current one', () => {
-    create('en').setLocale('en');
+  it('does nothing when the language is already the current one', async () => {
+    await create('en').setLocale('en');
 
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+    expect(account.save).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
   });
 });

@@ -19,6 +19,7 @@ import { AuthStore } from './auth/auth-store';
 import { provideAppErrorHandler } from './core/app-error-handler';
 import { AppTitleStrategy } from './core/app-title-strategy';
 import { HeadingFocus } from './core/heading-focus';
+import { PreferencesSync } from './core/preferences/preferences-sync';
 import { reloadOnStaleChunk } from './core/stale-chunk-reload';
 import { ThemeService } from './core/theme-service';
 
@@ -47,8 +48,14 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       inject(HeadingFocus);
     }),
-    // Restore the session before the first navigation, so the role guards decide synchronously
-    provideAppInitializer(() => inject(AuthStore).restore()),
+    // Restore the session before the first navigation, so the role guards decide synchronously, and
+    // apply the preferences of its account (7.4h2)
+    provideAppInitializer(() => {
+      const preferences = inject(PreferencesSync);
+      return inject(AuthStore)
+        .restore()
+        .then(() => preferences.restored());
+    }),
     // Self-hosted Material Symbols (material-symbols package), not the Google Fonts icon font
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
   ],

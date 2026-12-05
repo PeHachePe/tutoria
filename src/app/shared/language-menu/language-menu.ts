@@ -69,6 +69,6 @@ export class LanguageMenu {
   protected readonly code = this.locale.toUpperCase();
 
   protected setLocale(locale: AppLocale): void {
-    this.language.setLocale(locale);
+    void this.language.setLocale(locale);
   }
 }

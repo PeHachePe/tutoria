@@ -18,6 +18,8 @@ import type { SpeechRate, SpeechVoice } from '../../core/speech/speech-service';
 import { isNoveltyVoice } from '../../core/speech/voice-quality';
 import { PALETTE_OPTIONS, ThemeMode, ThemePalette, ThemeService } from '../../core/theme-service';
 import type { Intensity, ReactionKind } from '../../data/tutor';
+import { AuthStore } from '../../auth/auth-store';
+import { ChangePassword } from '../../shared/change-password/change-password';
 import { Mascot } from '../../shared/mascot/mascot';
 import type { Reaction, ReactionMode } from '../../shared/reactions/reaction';
 import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
@@ -132,6 +134,9 @@ export class SettingsPage {
   private readonly theme = inject(ThemeService);
   private readonly language = inject(LanguageService);
   protected readonly voice = inject(StudentVoice);
+  private readonly password = inject(ChangePassword);
+  private readonly user = inject(AuthStore).user;
+  protected readonly email = computed(() => this.user()?.email ?? '');
 
   /** Too narrow for some choices side by side. BreakpointObserver is already an Observable (4.8). */
   protected readonly narrow = toSignal(
@@ -199,8 +204,12 @@ export class SettingsPage {
     this.theme.setPalette(palette);
   }
 
+  protected changePassword(): void {
+    void this.password.open();
+  }
+
   protected setLocale(locale: AppLocale): void {
-    this.language.setLocale(locale);
+    void this.language.setLocale(locale);
   }
 
   protected setVoice(on: boolean): void {

@@ -30,6 +30,10 @@
     <mat-divider />
   }
 
+  <button mat-menu-item type="button" (click)="changePassword()">
+    <mat-icon>password</mat-icon>
+    <span i18n="@@userMenu.changePassword">Cambiar la contraseña</span>
+  </button>
   <button mat-menu-item type="button" [appGuideAnchor]="signOutAnchor" (click)="signOut()">
     <mat-icon>logout</mat-icon>
     <span i18n="@@userMenu.signOut">Cerrar sesión</span>

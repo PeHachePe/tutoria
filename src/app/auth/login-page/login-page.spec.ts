@@ -11,6 +11,7 @@ import { AuthStore } from '../auth-store';
 import { FakeAuthService, userWith } from '../auth-testing';
 import { DEMO_ACCOUNTS, DemoAccount } from '../demo-accounts';
 import { LoginPage } from './login-page';
+import { PageReloader } from '../../core/page-reloader';
 
 @Component({ template: '<h1>Destino</h1>' })
 class Target {}
@@ -110,6 +111,22 @@ describe('LoginPage', () => {
     await user.click(submitButton());
 
     await waitFor(() => expect(currentUrl()).toBe('/alumno/ajustes'));
+  });
+
+  it('opens the page in the language of the account when it is another (7.4h2)', async () => {
+    const open = vi.fn();
+    const user = await renderLogin({
+      redirect: '/alumno/ajustes',
+      providers: [{ provide: PageReloader, useValue: { open, reload: vi.fn() } }],
+    });
+    service.preferences.mockResolvedValue({ locale: 'ca' });
+
+    await fillIn(user, 'lucia.martin@tutoria.test', 'tutoria');
+    await user.click(submitButton());
+
+    await waitFor(() => expect(open).toHaveBeenCalledWith('/alumno/ajustes'));
+    expect(currentUrl()).not.toBe('/alumno/ajustes');
+    localStorage.clear();
   });
 
   it('ignores a redirect outside the app', async () => {

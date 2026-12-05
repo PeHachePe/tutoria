@@ -2,7 +2,10 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { AuthStore } from '../../auth/auth-store';
-import { SettingsStore, settingKey } from './settings-store';
+import { FakeAuthService } from '../../auth/auth-testing';
+import { AccountPreferences } from '../../core/preferences/account-preferences';
+import { AuthService } from '../../data/auth-service';
+import { SETTING_NAMES, SettingsStore, settingKey } from './settings-store';
 
 describe('SettingsStore', () => {
   let userId: ReturnType<typeof signal<string | undefined>>;
@@ -11,7 +14,10 @@ describe('SettingsStore', () => {
   beforeEach(() => {
     userId = signal<string | undefined>('u1');
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthStore, useValue: { userId } }],
+      providers: [
+        { provide: AuthStore, useValue: { userId } },
+        { provide: AuthService, useValue: new FakeAuthService() },
+      ],
     });
     store = TestBed.inject(SettingsStore);
   });
@@ -160,5 +166,44 @@ describe('SettingsStore', () => {
 
     userId.set('u2');
     expect(store.interruptBySpeaking()).toBe(false);
+  });
+
+  describe('in the account (7.4h2)', () => {
+    let auth: FakeAuthService;
+    let account: AccountPreferences;
+
+    beforeEach(() => {
+      auth = TestBed.inject(AuthService) as FakeAuthService;
+      account = TestBed.inject(AccountPreferences);
+    });
+
+    it('saves each choice in the account too', async () => {
+      store.setVoice(true);
+      store.setTutorVoice('monica');
+      await account.flush();
+
+      expect(auth.savePreferences).toHaveBeenLastCalledWith({ voice: true, tutorVoice: 'monica' });
+    });
+
+    it('follows those of the account, which win over the browser', async () => {
+      localStorage.setItem(settingKey('reactions', 'u1'), 'off');
+      auth.preferences.mockResolvedValue({ reactions: 'reduced', readAloud: true });
+
+      await account.load();
+
+      expect(store.reactions()).toBe('reduced');
+      expect(store.readAloud()).toBe(true);
+      // What the account does not have, from the browser
+      expect(store.proactive()).toBe(true);
+    });
+
+    it('tells only the settings this browser keeps for the user', () => {
+      localStorage.setItem(settingKey('speechRate', 'u1'), 'fast');
+
+      const saved = SETTING_NAMES.filter((name) => store.savedValueOf(name) !== null);
+
+      expect(saved).toEqual(['speechRate']);
+      expect(store.savedValueOf('speechRate')).toBe('fast');
+    });
   });
 });

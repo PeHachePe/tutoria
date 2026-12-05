@@ -33,6 +33,7 @@ export class AuthStore {
   private readonly sessionEndState = signal<SessionEnd | null>(null);
   /** Not state: nothing is drawn from it, so a plain set instead of a signal. */
   private readonly beforeSignOutTasks = new Set<() => Promise<void>>();
+  private readonly afterSignOutTasks = new Set<() => void>();
   /** Signing in or out here: the changes of session it causes are not news from elsewhere. */
   private changingSession = false;
   private watching = false;
@@ -87,6 +88,17 @@ export class AuthStore {
   }
 
   /**
+   * Registers what the browser does once nobody is signed in, here or in another tab, such as taking
+   * back its own preferences (7.4h2). Returns the function that removes it.
+   */
+  afterSignOut(task: () => void): () => void {
+    this.afterSignOutTasks.add(task);
+    return () => {
+      this.afterSignOutTasks.delete(task);
+    };
+  }
+
+  /**
    * Waits for the work registered with beforeSignOut() and then forgets the user, even if that work
    * or the server fail: the device must not stay signed in.
    */
@@ -98,7 +110,7 @@ export class AuthStore {
     } catch {
       // Nothing else to do: the local session is gone either way.
     } finally {
-      this.userState.set(null);
+      this.forgetUser();
       this.changingSession = false;
     }
   }
@@ -130,12 +142,17 @@ export class AuthStore {
     }
   }
 
+  private forgetUser(): void {
+    this.userState.set(null);
+    for (const task of this.afterSignOutTasks) task();
+  }
+
   private sessionChanged(userId: string | null): void {
     if (this.changingSession || userId === (this.userState()?.id ?? null)) return;
     if (userId === null) {
       // Signed out in another tab, or expired without renewal: back here after signing in again
       const returnUrl = this.router.url;
-      this.userState.set(null);
+      this.forgetUser();
       this.sessionEndState.set('ended');
       void this.router.navigateByUrl(loginRedirect(this.router, returnUrl));
     } else {

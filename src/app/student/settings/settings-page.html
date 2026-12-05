@@ -2,7 +2,7 @@
   <header class="flex flex-col gap-1">
     <h1 class="text-headline-medium" i18n="@@settings.heading">Ajustes</h1>
     <p class="text-body-large text-on-surface-variant" i18n="@@settings.intro">
-      Los cambios se aplican y se guardan al momento en este navegador.
+      Los cambios se aplican al momento y se guardan en tu cuenta, para cualquier equipo.
     </p>
   </header>
 
@@ -456,6 +456,23 @@
       </section>
     }
   </div>
+
+  <!-- Account (7.4h2): the same dialog as the user menu -->
+  <section
+    aria-labelledby="settings-account"
+    class="flex flex-col items-start gap-3 rounded-2xl bg-panel p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+  >
+    <div class="flex flex-col gap-1">
+      <h2 id="settings-account" class="text-title-large" i18n="@@settings.account">Cuenta</h2>
+      <p class="text-body-medium text-on-surface-variant" i18n="@@settings.account.text">
+        Entras con {{ email() }}. Tu contraseña es solo tuya: cámbiala si alguien más la sabe.
+      </p>
+    </div>
+    <button matButton="outlined" type="button" (click)="changePassword()">
+      <mat-icon>password</mat-icon>
+      <ng-container i18n="@@settings.account.password">Cambiar la contraseña</ng-container>
+    </button>
+  </section>
 
   <!-- Privacy (RF-07) -->
   <section

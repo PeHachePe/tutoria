@@ -1,5 +1,7 @@
 import { DOCUMENT, inject, Service, signal } from '@angular/core';
 
+import { AccountPreferences } from './preferences/account-preferences';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type ThemePalette = 'green' | 'blue' | 'violet' | 'terracotta';
@@ -53,13 +55,15 @@ const COLOR_SCHEMES: Record<ThemeMode, string> = {
 };
 
 /**
- * Light, dark or system appearance and the colour palette, saved in localStorage for the whole
- * browser and applied to <html> without reloading. The inline script of index.html applies both
- * before the app starts, so the page does not flash in other colours.
+ * Light, dark or system appearance and the colour palette, applied to <html> without reloading.
+ * They are saved in the account of the signed-in user (7.4h2, D-127) and in localStorage, whose copy
+ * the inline script of index.html applies before the app starts, so the page does not flash in other
+ * colours. Without a user, they are the browser's.
  */
 @Service()
 export class ThemeService {
   private readonly root = inject(DOCUMENT).documentElement;
+  private readonly account = inject(AccountPreferences);
 
   private readonly modeState = signal<ThemeMode>(readSavedMode());
 
@@ -74,6 +78,26 @@ export class ThemeService {
   }
 
   setMode(mode: ThemeMode): void {
+    this.useMode(mode);
+    this.account.save({ themeMode: mode });
+  }
+
+  setPalette(palette: ThemePalette): void {
+    this.usePalette(palette);
+    this.account.save({ palette });
+  }
+
+  /**
+   * Applies and keeps in this browser those of an account when its user signs in, or those of the
+   * browser when they sign out, without saving them in the account; a value that is not a mode or
+   * a palette leaves it as it is.
+   */
+  adopt(mode: string | null | undefined, palette: string | null | undefined): void {
+    if (isThemeMode(mode)) this.useMode(mode);
+    if (isThemePalette(palette)) this.usePalette(palette);
+  }
+
+  private useMode(mode: ThemeMode): void {
     this.modeState.set(mode);
     this.apply(mode);
     try {
@@ -83,7 +107,7 @@ export class ThemeService {
     }
   }
 
-  setPalette(palette: ThemePalette): void {
+  private usePalette(palette: ThemePalette): void {
     this.paletteState.set(palette);
     this.applyPalette(palette);
     try {
@@ -112,8 +136,8 @@ function readSavedPalette(): ThemePalette {
   }
 }
 
-function isThemePalette(value: string | null): value is ThemePalette {
-  return value !== null && PALETTES.includes(value);
+function isThemePalette(value: string | null | undefined): value is ThemePalette {
+  return !!value && PALETTES.includes(value);
 }
 
 function readSavedMode(): ThemeMode {
@@ -125,6 +149,6 @@ function readSavedMode(): ThemeMode {
   }
 }
 
-function isThemeMode(value: string | null): value is ThemeMode {
-  return value !== null && THEME_MODES.includes(value);
+function isThemeMode(value: string | null | undefined): value is ThemeMode {
+  return !!value && THEME_MODES.includes(value);
 }

@@ -9,11 +9,12 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../auth/auth-store';
 import { APP_PATHS } from '../../core/app-paths';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
+import { ChangePassword } from '../change-password/change-password';
 import type { NavLink } from '../nav-link';
 
 /**
- * Account menu of the shells: who is signed in and "Cerrar sesión", and each shell may add its own
- * links on top. The colour mode and the language have their own buttons in the bar, as in the login
+ * Account menu of the shells: who is signed in, "Cambiar la contraseña" (7.4h2) and "Cerrar
+ * sesión", and each shell may add its own links on top. The colour mode and the language have their own buttons in the bar, as in the login
  * (ThemeMenu and LanguageMenu, step 1.1d).
  */
 @Component({
@@ -34,12 +35,17 @@ import type { NavLink } from '../nav-link';
 export class UserMenu {
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly password = inject(ChangePassword);
 
   readonly links = input<readonly NavLink[]>([]);
 
   protected readonly user = this.auth.user;
   protected readonly anchor = GUIDE_ANCHORS.userMenu;
   protected readonly signOutAnchor = GUIDE_ANCHORS.menuSignOut;
+
+  protected changePassword(): void {
+    void this.password.open();
+  }
 
   protected async signOut(): Promise<void> {
     await this.auth.signOut();

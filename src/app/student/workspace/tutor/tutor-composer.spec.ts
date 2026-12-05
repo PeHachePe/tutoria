@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { AuthStore } from '../../../auth/auth-store';
+import { AuthService } from '../../../data/auth-service';
+import { FakeAuthService } from '../../../auth/auth-testing';
 import type { RecognitionPlace } from '../../../core/speech/speech-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../../core/speech/speech-testing';
 import { settingKey } from '../../settings/settings-store';
@@ -45,6 +47,7 @@ async function renderComposer({
   const view = await render(TutorComposer, {
     providers: [
       { provide: AuthStore, useValue: { userId: signal('u1') } },
+      { provide: AuthService, useValue: new FakeAuthService() },
       {
         provide: TutorStore,
         useValue: {

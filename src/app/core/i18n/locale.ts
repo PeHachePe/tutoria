@@ -47,6 +47,15 @@ export function saveLocale(locale: AppLocale): void {
   }
 }
 
+/** Without a language chosen, the next visit picks the one of the browser. */
+export function forgetLocale(): void {
+  try {
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
+  } catch {
+    // Storage unavailable: nothing was saved either.
+  }
+}
+
 export function isAppLocale(value: string | null | undefined): value is AppLocale {
   return LOCALES.some((locale) => locale === value);
 }

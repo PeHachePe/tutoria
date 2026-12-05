@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 import { provideSessionOf, restoreSession } from '../../auth/auth-testing';
 import { AuthService } from '../../data/auth-service';
+import { ChangePassword } from '../change-password/change-password';
 import type { NavLink } from '../nav-link';
 import { UserMenu } from './user-menu';
 
@@ -54,5 +55,14 @@ describe('UserMenu', () => {
 
     expect(TestBed.inject(AuthService).signOut).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('changes the password of the account (7.4h2)', async () => {
+    const user = await renderMenu();
+    const open = vi.spyOn(TestBed.inject(ChangePassword), 'open').mockResolvedValue();
+
+    await user.click(screen.getByRole('menuitem', { name: /Cambiar la contraseña/ }));
+
+    expect(open).toHaveBeenCalled();
   });
 });

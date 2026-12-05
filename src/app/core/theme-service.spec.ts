@@ -1,16 +1,22 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { AccountPreferences } from './preferences/account-preferences';
 import { PALETTE_STORAGE_KEY, THEME_STORAGE_KEY, ThemeService } from './theme-service';
 
 describe('ThemeService', () => {
   let root: HTMLElement;
+  const account = { save: vi.fn() };
 
   function create(): ThemeService {
     return TestBed.inject(ThemeService);
   }
 
   beforeEach(() => {
+    account.save.mockReset();
+    TestBed.configureTestingModule({
+      providers: [{ provide: AccountPreferences, useValue: account }],
+    });
     localStorage.clear();
     root = TestBed.inject(DOCUMENT).documentElement;
     root.style.colorScheme = '';
@@ -138,5 +144,37 @@ describe('ThemeService', () => {
       expect(root.style.colorScheme).toBe('light');
       expect(root.dataset['palette']).toBe('blue');
     });
+  });
+
+  it('saves each choice in the account of the user too (7.4h2)', () => {
+    const theme = create();
+
+    theme.setMode('dark');
+    theme.setPalette('blue');
+
+    expect(account.save.mock.calls).toEqual([[{ themeMode: 'dark' }], [{ palette: 'blue' }]]);
+  });
+
+  it('adopts those of an account, or of the browser, without saving them in the account', () => {
+    const theme = create();
+
+    theme.adopt('dark', 'violet');
+
+    expect(theme.mode()).toBe('dark');
+    expect(root.style.colorScheme).toBe('dark');
+    expect(theme.palette()).toBe('violet');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(localStorage.getItem(PALETTE_STORAGE_KEY)).toBe('violet');
+    expect(account.save).not.toHaveBeenCalled();
+  });
+
+  it('keeps what it has when an account brings something that is not a mode or a palette', () => {
+    const theme = create();
+
+    theme.adopt('sepia', undefined);
+    theme.adopt(undefined, 'pink');
+
+    expect(theme.mode()).toBe('system');
+    expect(theme.palette()).toBe('green');
   });
 });

@@ -1,4 +1,10 @@
-import { LOCALE_STORAGE_KEY, pickLocale, readSavedLocale, saveLocale } from './locale';
+import {
+  forgetLocale,
+  LOCALE_STORAGE_KEY,
+  pickLocale,
+  readSavedLocale,
+  saveLocale,
+} from './locale';
 
 describe('pickLocale', () => {
   it('keeps the saved language', () => {
@@ -37,6 +43,14 @@ describe('saved language', () => {
     expect(readSavedLocale()).toBe('en');
   });
 
+  it('is forgotten, so the browser picks it again', () => {
+    saveLocale('en');
+
+    forgetLocale();
+
+    expect(readSavedLocale()).toBeNull();
+  });
+
   it('is null when nothing is saved', () => {
     expect(readSavedLocale()).toBeNull();
   });
@@ -51,5 +65,9 @@ describe('saved language', () => {
 
     expect(readSavedLocale()).toBeNull();
     expect(() => saveLocale('ca')).not.toThrow();
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    expect(() => forgetLocale()).not.toThrow();
   });
 });

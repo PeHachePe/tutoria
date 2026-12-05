@@ -2,6 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { AuthStore } from '../../auth/auth-store';
+import { FakeAuthService } from '../../auth/auth-testing';
+import { AuthService } from '../../data/auth-service';
 import { SpeechLoader } from '../../core/speech/speech-loader';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
 import { SettingsStore } from './settings-store';
@@ -19,7 +21,11 @@ describe('StudentVoice', () => {
 
   function setup(loader = provideFakeSpeech(fake)) {
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthStore, useValue: { userId: signal('u1') } }, loader],
+      providers: [
+        { provide: AuthStore, useValue: { userId: signal('u1') } },
+        { provide: AuthService, useValue: new FakeAuthService() },
+        loader,
+      ],
     });
     settings = TestBed.inject(SettingsStore);
     voice = TestBed.inject(StudentVoice);

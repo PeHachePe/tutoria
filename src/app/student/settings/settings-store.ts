@@ -1,10 +1,12 @@
-import { inject, linkedSignal, Service, type WritableSignal } from '@angular/core';
+import { inject, linkedSignal, Service, type Signal, type WritableSignal } from '@angular/core';
 
 import { AuthStore } from '../../auth/auth-store';
+import { AccountPreferences } from '../../core/preferences/account-preferences';
 import { SPEECH_RATES, type SpeechRate } from '../../core/speech/speech-service';
+import type { UserPreferences } from '../../data/user-preferences';
 import { REACTION_MODES, type ReactionMode } from '../../shared/reactions/reaction';
 
-/** Name of each setting in localStorage, before the user id. */
+/** Name of each setting in localStorage, before the user id; in the account, the key itself. */
 const STORAGE_KEYS = {
   reactions: 'tutoria.reactions',
   reactionEmojis: 'tutoria.reaction-emojis',
@@ -20,7 +22,10 @@ const STORAGE_KEYS = {
   interruptBySpeaking: 'tutoria.interrupt-by-speaking',
 } as const;
 
-export type SettingName = keyof typeof STORAGE_KEYS;
+export type SettingName = keyof typeof STORAGE_KEYS & keyof UserPreferences;
+
+/** Every setting, as PreferencesSync takes them to an account that has none yet. */
+export const SETTING_NAMES = Object.keys(STORAGE_KEYS) as SettingName[];
 
 /** Where a user's setting is kept: each user of the browser has their own. */
 export function settingKey(setting: SettingName, userId: string): string {
@@ -28,7 +33,8 @@ export function settingKey(setting: SettingName, userId: string): string {
 }
 
 /**
- * The student's settings (4.5, ficha 05), remembered per user in this browser: how the tutor's
+ * The student's settings (4.5, ficha 05), saved in their account (7.4h2, D-127), which wins, and per
+ * user in this browser, which serves until the account answers or without it: how the tutor's
  * reactions show (1.8), whether the tutor may speak first (it does from step 6.2) and the mascot's
  * accessories, and the voice (2.11): whether it is on, the tutor's voice (none until the student
  * chooses one), its speed, whether new answers are read aloud and whether the student was told where
@@ -38,6 +44,7 @@ export function settingKey(setting: SettingName, userId: string): string {
 @Service()
 export class SettingsStore {
   private readonly userId = inject(AuthStore).userId;
+  private readonly account = inject(AccountPreferences);
 
   private readonly reactionsState = this.setting<ReactionMode>('reactions', (saved) =>
     toReactionMode(saved),
@@ -79,6 +86,21 @@ export class SettingsStore {
   readonly readAloud = this.readAloudState.asReadonly();
   readonly audioNoticeSeen = this.audioNoticeSeenState.asReadonly();
   readonly interruptBySpeaking = this.interruptBySpeakingState.asReadonly();
+
+  private readonly states: Record<SettingName, Signal<string | boolean | null>> = {
+    reactions: this.reactionsState,
+    reactionEmojis: this.reactionEmojisState,
+    proactive: this.proactiveState,
+    mascotHeadset: this.mascotHeadsetState,
+    mascotBowTie: this.mascotBowTieState,
+    mascotBoneCursor: this.mascotBoneCursorState,
+    voice: this.voiceState,
+    tutorVoice: this.tutorVoiceState,
+    speechRate: this.speechRateState,
+    readAloud: this.readAloudState,
+    audioNoticeSeen: this.audioNoticeSeenState,
+    interruptBySpeaking: this.interruptBySpeakingState,
+  };
 
   setReactions(mode: ReactionMode): void {
     this.update('reactions', this.reactionsState, mode);
@@ -129,23 +151,39 @@ export class SettingsStore {
     this.update('interruptBySpeaking', this.interruptBySpeakingState, on);
   }
 
-  /** Read again for each user who signs in; a choice without a user lasts until the page closes. */
+  /**
+   * The value of a setting this browser keeps for the signed-in user, or null if it keeps none: to
+   * take it to an account that has none yet (PreferencesSync).
+   */
+  savedValueOf(name: SettingName): string | boolean | null {
+    return read(this.userId(), name) === null ? null : this.states[name]();
+  }
+
+  /**
+   * Read again for each user who signs in and when their account answers, which wins over the
+   * browser; a choice without a user lasts until the page closes.
+   */
   private setting<T>(name: SettingName, parse: (saved: string | null) => T): WritableSignal<T> {
-    return linkedSignal(() => parse(read(this.userId(), name)));
+    return linkedSignal(() => {
+      const inAccount = this.account.saved()?.[name];
+      return parse(inAccount === undefined ? read(this.userId(), name) : String(inAccount));
+    });
   }
 
   private flag(name: SettingName, byDefault: boolean): WritableSignal<boolean> {
     return this.setting(name, (saved) => (saved === null ? byDefault : saved === 'true'));
   }
 
-  private update<T extends string | boolean | null>(
+  /** Always with a value: the voice of the tutor, the only one that starts as null, once chosen. */
+  private update<T extends string | boolean>(
     name: SettingName,
-    state: WritableSignal<T>,
+    state: WritableSignal<T> | WritableSignal<T | null>,
     value: T,
   ): void {
     state.set(value);
     const userId = this.userId();
     if (!userId) return;
+    this.account.save({ [name]: value });
     try {
       localStorage.setItem(settingKey(name, userId), String(value));
     } catch {

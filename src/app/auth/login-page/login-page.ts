@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 
 import { APP_NAME } from '../../core/app-title-strategy';
 import { provideFormFieldDefaults } from '../../core/form-field-defaults';
+import { PreferencesSync } from '../../core/preferences/preferences-sync';
 import { LanguageMenu } from '../../shared/language-menu/language-menu';
 import { Mascot } from '../../shared/mascot/mascot';
 import { ThemeMenu } from '../../shared/theme-menu/theme-menu';
@@ -52,6 +53,7 @@ import { focusFirstError } from '../../shared/focus-first-error';
 export class LoginPage {
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly preferences = inject(PreferencesSync);
 
   /**
    * `?redirect=` (REDIRECT_PARAM), set by the role guard: the page to come back to. The router binds
@@ -105,8 +107,11 @@ export class LoginPage {
             this.failure.set(signInErrorMessage(result.error));
             return undefined;
           }
-          // Still submitting until the next page shows, so the button keeps saying "Entrando…"
-          await this.router.navigateByUrl(afterSignInPath(this.redirect()));
+          // Still submitting until the next page shows, so the button keeps saying "Entrando…". With
+          // the account in another language, the page loads there in it (7.4h2)
+          const target = afterSignInPath(this.redirect());
+          if (await this.preferences.signedIn(target)) return undefined;
+          await this.router.navigateByUrl(target);
           return undefined;
         },
         // Focus management: move the focus to the first invalid field
