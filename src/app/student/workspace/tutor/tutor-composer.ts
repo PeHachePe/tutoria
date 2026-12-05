@@ -27,6 +27,7 @@ import { AudioNotice } from './audio-notice';
 import { listenErrorMessage } from './listen-error-message';
 import { MAX_QUESTION_LENGTH } from './question-limit';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
+import { SEND_KEY } from '../../../shared/keyboard-shortcuts';
 
 /** Silence that ends the dictation: the student has finished saying the question (2.11). */
 export const DICTATION_SILENCE_MS = 8000;
@@ -65,6 +66,7 @@ const COUNTER_FROM = 400;
 })
 export class TutorComposer {
   protected readonly anchors = GUIDE_ANCHORS;
+  protected readonly sendKey = SEND_KEY;
   protected readonly store = inject(TutorStore);
   protected readonly maxCodeLength = MAX_CODE_LENGTH;
   /** Only on the student's screen: its presence is what offers the voice. */

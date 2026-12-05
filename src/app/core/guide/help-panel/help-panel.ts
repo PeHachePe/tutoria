@@ -1,11 +1,20 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialogClose, MatDialogContent, MatDialogRef } from '@angular/material/dialog';
 import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 
 import { keyboardShortcuts } from '../../../shared/keyboard-shortcuts';
 import { Mascot } from '../../../shared/mascot/mascot';
@@ -16,6 +25,10 @@ import type { GuideTask } from '../guide-task';
 
 /** The id of the title, which names the dialog (`ariaLabelledBy` of HelpButton). */
 export const HELP_PANEL_TITLE_ID = 'help-panel-title';
+
+/** The buttons that open the view of the shortcuts and leave it, which get the focus back. */
+const SHORTCUTS_GO_ID = 'help-shortcuts-go';
+const SHORTCUTS_BACK_ID = 'help-shortcuts-back';
 
 /** A task as a row of the panel: done, or why it is not possible yet. */
 interface TaskRow {
@@ -44,6 +57,7 @@ interface TaskRow {
     MatPrefix,
     MatInput,
     MatProgressBar,
+    MatTooltip,
     Mascot,
   ],
   templateUrl: './help-panel.html',
@@ -53,10 +67,18 @@ export class HelpPanel {
   private readonly dialogRef = inject(MatDialogRef<HelpPanel>);
 
   protected readonly titleId = HELP_PANEL_TITLE_ID;
+  protected readonly goId = SHORTCUTS_GO_ID;
+  protected readonly backId = SHORTCUTS_BACK_ID;
+  /** Its name and its tooltip: the arrow alone says nothing. */
+  protected readonly backLabel = $localize`:@@helpPanel.shortcuts.back:Volver a la ayuda`;
   protected readonly query = signal('');
   protected readonly shortcuts = keyboardShortcuts(inject(IS_MAC));
-  protected readonly shortcutsShown = signal(false);
+  /** The view of the shortcuts instead of the help, from its top (7.4h1). */
+  protected readonly showingShortcuts = signal(false);
+  /** How far the help was scrolled, to go back there. */
+  private helpScrollTop = 0;
   private readonly injector = inject(Injector);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
   protected readonly firstSteps = this.guide.firstSteps;
   protected readonly firstStepRows = computed(() =>
@@ -121,13 +143,37 @@ export class HelpPanel {
   }
 
   /**
-   * Unfolded, the shortcuts come up into view: they open under the last row of the panel, and the
-   * keyboard has nothing further down to scroll to them.
+   * The shortcuts take the place of the help, from their top, with the focus on their title. The
+   * help keeps where it was, to go back there.
    */
-  protected toggleShortcuts(section: HTMLElement): void {
-    this.shortcutsShown.update((shown) => !shown);
-    if (!this.shortcutsShown()) return;
-    afterNextRender(() => section.scrollIntoView({ block: 'start' }), { injector: this.injector });
+  protected openShortcuts(): void {
+    this.helpScrollTop = this.scroller().scrollTop;
+    this.switchView(true, (scroller) => {
+      scroller.scrollTo({ top: 0 });
+      this.focus(HELP_PANEL_TITLE_ID);
+    });
+  }
+
+  /** Back to the help as it was, with the focus on the button that opened the shortcuts. */
+  protected closeShortcuts(): void {
+    this.switchView(false, (scroller) => {
+      scroller.scrollTo({ top: this.helpScrollTop });
+      this.focus(SHORTCUTS_GO_ID);
+    });
+  }
+
+  private switchView(shortcuts: boolean, then: (scroller: HTMLElement) => void): void {
+    this.showingShortcuts.set(shortcuts);
+    afterNextRender(() => then(this.scroller()), { injector: this.injector });
+  }
+
+  /** What scrolls in the panel: its content, under the header, always in the template. */
+  private scroller(): HTMLElement {
+    return this.host.querySelector('mat-dialog-content') as HTMLElement;
+  }
+
+  private focus(id: string): void {
+    this.host.querySelector<HTMLElement>(`#${id}`)?.focus();
   }
 
   protected hideFirstSteps(): void {

@@ -22,6 +22,10 @@ const PRACTISE = guideTask('Practicar de nuevo', {
 });
 const TOUR = guideTask('Conocer tus ejercicios', { tourOf: 'catalog', screen: 'catalog' });
 
+function text(element: Element): string {
+  return element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
 describe('HelpPanel', () => {
   let guide: FakeGuideStore;
   let close: ReturnType<typeof vi.fn>;
@@ -216,49 +220,63 @@ describe('HelpPanel', () => {
     });
   });
 
-  describe('keyboard shortcuts', () => {
-    let scrollIntoView: ReturnType<typeof vi.fn<Element['scrollIntoView']>>;
+  describe('keyboard shortcuts (7.4h1)', () => {
+    const scroller = () => document.querySelector('mat-dialog-content') as HTMLElement;
+    let scrollTo: ReturnType<typeof vi.fn<(options: ScrollToOptions) => void>>;
 
     beforeEach(() => {
       // jsdom has no layout
-      scrollIntoView = vi.fn<Element['scrollIntoView']>();
-      Element.prototype.scrollIntoView = scrollIntoView;
+      scrollTo = vi.fn<(options: ScrollToOptions) => void>();
+      Element.prototype.scrollTo = scrollTo as unknown as Element['scrollTo'];
     });
 
     afterEach(() => {
-      delete (Element.prototype as Partial<Element>).scrollIntoView;
+      delete (Element.prototype as Partial<Element>).scrollTo;
     });
 
-    it('are folded, and unfold grouped by where they work, in view', async () => {
+    it('take the place of the help from their top, grouped by where they work', async () => {
       await renderPanel();
-      const toggle = screen.getByRole('button', { name: 'Ver los atajos' });
+      Object.defineProperty(scroller(), 'scrollTop', { value: 640, configurable: true });
 
-      expect(region('Atajos de teclado')).toBeTruthy();
-      expect(toggle.getAttribute('aria-expanded')).toBe('false');
       expect(screen.queryByRole('term')).toBeNull();
 
-      await userEvent.click(toggle);
+      await userEvent.click(screen.getByRole('button', { name: 'Atajos de teclado' }));
 
-      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      const title = screen.getByRole('heading', { level: 2, name: 'Atajos de teclado' });
+      await vi.waitFor(() => expect(document.activeElement).toBe(title));
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+      expect(screen.queryByRole('heading', { name: '¿Cómo se hace…?' })).toBeNull();
       expect(
-        screen.getByRole('heading', { level: 4, name: 'En el editor de código' }),
+        screen.getByRole('heading', { level: 3, name: 'En el editor de código' }),
       ).toBeTruthy();
-      expect(screen.getAllByRole('term')[0].textContent?.trim()).toBe('Ctrl + Intro');
-      expect(screen.getAllByRole('definition')[0].textContent?.trim()).toBe('Ejecutar las pruebas');
+      expect(screen.getAllByRole('term').map(text).slice(0, 2)).toEqual(['?', 'Ctrl + Intro']);
+      expect(screen.getAllByRole('definition')[1].textContent?.trim()).toBe('Ejecutar las pruebas');
+      expect(screen.queryByRole('button', { name: 'Atajos de teclado' })).toBeNull();
       expect(close).not.toHaveBeenCalled();
-      await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }));
-      expect(scrollIntoView.mock.contexts[0]).toBe(region('Atajos de teclado'));
+    });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Ocultar los atajos' }));
+    it('go back to the help where it was, with the focus on what opened them', async () => {
+      await renderPanel();
+      Object.defineProperty(scroller(), 'scrollTop', { value: 640, configurable: true });
+      await userEvent.click(screen.getByRole('button', { name: 'Atajos de teclado' }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Volver a la ayuda' }));
+
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Atajos de teclado' }),
+        ),
+      );
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 640 });
+      expect(screen.getByRole('heading', { level: 2, name: 'Ayuda' })).toBeTruthy();
       expect(screen.queryByRole('term')).toBeNull();
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
     });
 
     it('name the keys of a Mac on a Mac', async () => {
       await renderPanel(undefined, undefined, true);
-      await userEvent.click(screen.getByRole('button', { name: 'Ver los atajos' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Atajos de teclado' }));
 
-      expect(screen.getAllByRole('term')[0].textContent?.trim()).toBe('⌘ + Intro');
+      expect(screen.getAllByRole('term')[1].textContent?.trim()).toBe('⌘ + Intro');
     });
   });
 });

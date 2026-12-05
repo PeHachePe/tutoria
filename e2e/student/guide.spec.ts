@@ -302,13 +302,23 @@ test.describe('ayuda guiada del alumno', () => {
         await page.setViewportSize({ width, height });
         const panel = await openHelp(page);
         await expectNoAxeViolations(page, `panel a ${name}`);
-        // The shortcuts (7.1d), unfolded with the keyboard: they come up into view
-        await panel.getByRole('button', { name: 'Ver los atajos' }).press('Enter');
+        // The shortcuts (7.1d) are a view of the panel (7.4h1), opened with the keyboard: the dialog
+        // takes the name of its title, and the focus goes there
+        await panel.getByRole('button', { name: 'Atajos de teclado' }).press('Enter');
+        const shortcuts = page.getByRole('dialog', { name: 'Atajos de teclado' });
+        await expect(shortcuts.getByRole('heading', { level: 2 })).toBeFocused();
         await expect(
-          panel.getByRole('heading', { name: 'En el editor de código' }),
+          shortcuts.getByRole('heading', { name: 'En el editor de código' }),
         ).toBeInViewport();
         await expectNoAxeViolations(page, `panel con los atajos a ${name}`);
-        await page.keyboard.press('Escape');
+        // Its arrow goes back to the help, with the focus on the button that opened the shortcuts
+        await shortcuts.getByRole('button', { name: 'Volver a la ayuda' }).press('Enter');
+        await expect(panel).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Atajos de teclado' })).toBeFocused();
+        // Not with Escape: its tooltip is open with the focus by keyboard, and the first Escape is
+        // for the tooltip (WCAG 1.4.13)
+        await panel.getByRole('button', { name: 'Cerrar la ayuda' }).click();
+        await expect(panel).toBeHidden();
 
         await startFromPanel(page, 'submit');
         await followUntil(page, 'Entregar');

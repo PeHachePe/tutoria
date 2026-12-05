@@ -1,13 +1,41 @@
 <div class="flex items-center gap-3 px-4 pt-3 pb-1 sm:px-6">
-  <app-mascot class="size-11 shrink-0" [mood]="celebrating() ? 'joy' : 'idle'" />
-  <h2
-    [id]="titleId"
-    tabindex="-1"
-    class="flex-1 text-title-large outline-none"
-    i18n="@@helpPanel.title"
-  >
-    Ayuda
+  @if (showingShortcuts()) {
+    <button
+      matIconButton
+      type="button"
+      class="-ms-2"
+      [id]="backId"
+      [attr.aria-label]="backLabel"
+      [matTooltip]="backLabel"
+      (click)="closeShortcuts()"
+    >
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+  } @else {
+    <app-mascot class="size-11 shrink-0" [mood]="celebrating() ? 'joy' : 'idle'" />
+  }
+  <h2 [id]="titleId" tabindex="-1" class="flex-1 text-title-large outline-none">
+    @if (showingShortcuts()) {
+      <ng-container i18n="@@helpPanel.shortcuts.title">Atajos de teclado</ng-container>
+    } @else {
+      <ng-container i18n="@@helpPanel.title">Ayuda</ng-container>
+    }
   </h2>
+  @if (!showingShortcuts()) {
+    <!-- The shortcuts of the app (7.1d), in a view of their own (7.4h1) -->
+    <button
+      matIconButton
+      type="button"
+      [id]="goId"
+      aria-label="Atajos de teclado"
+      i18n-aria-label="@@helpPanel.shortcuts.go"
+      matTooltip="Atajos de teclado"
+      i18n-matTooltip="@@helpPanel.shortcuts.goTooltip"
+      (click)="openShortcuts()"
+    >
+      <mat-icon>keyboard</mat-icon>
+    </button>
+  }
   <button
     matIconButton
     type="button"
@@ -20,191 +48,177 @@
 </div>
 
 <mat-dialog-content>
-  <!-- Material styles the content itself, so the layout goes in a box of our own (4.8) -->
-  <div class="flex flex-col gap-6 pb-2">
-    <!-- What helps right here first: two tiles of the same size, or one as wide as the panel -->
-    <section class="flex flex-col gap-2" aria-labelledby="help-this-screen">
-      <h3 id="help-this-screen" class="eyebrow" i18n="@@helpPanel.thisScreen">Esta pantalla</h3>
-      @if (guide.screenTour() || guide.hasBeacons()) {
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
-          @if (guide.screenTour(); as tour) {
-            <button
-              type="button"
-              class="flex flex-col items-start gap-1 rounded-2xl bg-secondary-container p-3 text-start text-on-secondary-container outline-offset-2 hover:bg-secondary-container/80 focus-visible:outline-2 focus-visible:outline-primary"
-              (click)="startScreenTour(tour)"
-            >
-              <mat-icon aria-hidden="true">tour</mat-icon>
-              <span class="text-title-small" i18n="@@helpPanel.screenTour"
-                >Recorrer esta pantalla</span
-              >
-              <span class="text-body-small" i18n="@@helpPanel.screenTour.hint"
-                >Cada pieza, una a una</span
-              >
-            </button>
-          }
-          @if (guide.hasBeacons()) {
-            <button
-              type="button"
-              class="flex flex-col items-start gap-1 rounded-2xl bg-secondary-container p-3 text-start text-on-secondary-container outline-offset-2 hover:bg-secondary-container/80 focus-visible:outline-2 focus-visible:outline-primary"
-              (click)="toggleBeacons()"
-            >
-              <mat-icon aria-hidden="true">ads_click</mat-icon>
-              @if (guide.beaconsShown()) {
-                <span class="text-title-small" i18n="@@helpPanel.hideBeacons"
-                  >Ocultar la ayuda de esta pantalla</span
+  @if (showingShortcuts()) {
+    <!-- One grid for every group, so the keys of all of them take one column -->
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-4 px-3 pb-2">
+      @for (group of shortcuts; track group.title) {
+        <div class="col-span-2 grid grid-cols-subgrid gap-y-1">
+          <h3 class="col-span-2 text-title-small">{{ group.title }}</h3>
+          <dl class="col-span-2 grid grid-cols-subgrid items-baseline gap-y-1.5">
+            @for (shortcut of group.shortcuts; track shortcut.action) {
+              <dt>
+                <kbd
+                  class="rounded-md border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-label-medium whitespace-nowrap"
+                  >{{ shortcut.keys }}</kbd
                 >
-              } @else {
-                <span class="text-title-small" i18n="@@helpPanel.showBeacons"
-                  >Ayuda de esta pantalla</span
-                >
-              }
-              <span class="text-body-small" i18n="@@helpPanel.showBeacons.hint"
-                >Un punto junto a cada pieza</span
-              >
-            </button>
-          }
+              </dt>
+              <dd class="text-body-medium">{{ shortcut.action }}</dd>
+            }
+          </dl>
         </div>
       }
-      <button matButton type="button" class="self-start" (click)="showWelcome()">
-        <mat-icon>replay</mat-icon>
-        <span i18n="@@helpPanel.welcome">Ver la bienvenida</span>
-      </button>
-    </section>
-
-    @if (celebrating()) {
-      <section
-        class="flex flex-col gap-3 rounded-2xl bg-success-container p-4 text-on-success-container"
-        aria-labelledby="help-first-steps-done"
-      >
-        <h3 id="help-first-steps-done" class="text-title-medium" i18n="@@helpPanel.firstSteps.done">
-          ¡Ya sabes lo básico!
-        </h3>
-        <p class="text-body-medium" i18n="@@helpPanel.firstSteps.doneText">
-          Has hecho los primeros pasos. Aquí debajo tienes todo lo demás, para cuando lo necesites.
-        </p>
-        <button
-          matButton="filled"
-          type="button"
-          class="self-end"
-          (click)="hideFirstSteps()"
-          i18n="@@helpPanel.firstSteps.doneOk"
-        >
-          Entendido
-        </button>
-      </section>
-    } @else if (guide.firstStepsShown()) {
-      <section class="flex flex-col gap-2" aria-labelledby="help-first-steps">
-        <div class="flex items-baseline justify-between gap-2">
-          <h3 id="help-first-steps" class="eyebrow" i18n="@@helpPanel.firstSteps">
-            Primeros pasos
-          </h3>
-          <span class="text-label-large text-on-surface-variant" i18n="@@helpPanel.firstSteps.count"
-            >{{ firstSteps().done }} de {{ firstSteps().total }}</span
-          >
-        </div>
-        <mat-progress-bar
-          class="rounded-full"
-          mode="determinate"
-          [value]="percent()"
-          aria-label="Primeros pasos hechos"
-          i18n-aria-label="@@helpPanel.firstSteps.progress"
-        />
-        <ul class="flex flex-col">
-          @for (row of firstStepRows(); track row.task.id) {
-            <li>
-              <ng-container
-                [ngTemplateOutlet]="taskButton"
-                [ngTemplateOutletContext]="{ row, compact: true }"
-              />
-            </li>
-          }
-        </ul>
-        <button
-          matButton
-          type="button"
-          class="self-end"
-          (click)="hideFirstSteps()"
-          i18n="@@helpPanel.firstSteps.hide"
-        >
-          Ya sé usarla
-        </button>
-      </section>
-    }
-
-    <section class="flex flex-col gap-2" aria-labelledby="help-how-to">
-      <h3 id="help-how-to" class="eyebrow" i18n="@@helpPanel.howTo">¿Cómo se hace…?</h3>
-      <mat-form-field subscriptSizing="dynamic" class="w-full">
-        <mat-label i18n="@@helpPanel.filter">Busca una tarea</mat-label>
-        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
-        <input
-          matInput
-          type="search"
-          autocomplete="off"
-          [value]="query()"
-          (input)="onQuery($event)"
-        />
-      </mat-form-field>
-      @if (howToRows().length > 0) {
-        <ul class="flex flex-col">
-          @for (row of howToRows(); track row.task.id) {
-            <li>
-              <ng-container
-                [ngTemplateOutlet]="taskButton"
-                [ngTemplateOutletContext]="{ row, compact: false }"
-              />
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="px-3 py-2 text-body-medium text-on-surface-variant" i18n="@@helpPanel.noMatch">
-          Ninguna tarea coincide con «{{ query().trim() }}».
-        </p>
-      }
-    </section>
-
-    <!-- The shortcuts of the app (7.1d): folded, as they are looked up now and then -->
-    <section #shortcutsSection class="flex flex-col gap-2" aria-labelledby="help-shortcuts">
-      <h3 id="help-shortcuts" class="eyebrow" i18n="@@helpPanel.shortcuts">Atajos de teclado</h3>
-      <button
-        matButton
-        type="button"
-        class="self-start"
-        aria-controls="help-shortcuts-list"
-        [attr.aria-expanded]="shortcutsShown()"
-        (click)="toggleShortcuts(shortcutsSection)"
-      >
-        <mat-icon>{{ shortcutsShown() ? 'expand_less' : 'keyboard' }}</mat-icon>
-        @if (shortcutsShown()) {
-          <span i18n="@@helpPanel.shortcuts.hide">Ocultar los atajos</span>
-        } @else {
-          <span i18n="@@helpPanel.shortcuts.show">Ver los atajos</span>
-        }
-      </button>
-      <!-- One grid for every group, so the keys of all of them take one column -->
-      <div
-        id="help-shortcuts-list"
-        class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-4 px-3"
-        [hidden]="!shortcutsShown()"
-      >
-        @for (group of shortcuts; track group.title) {
-          <div class="col-span-2 grid grid-cols-subgrid gap-y-1">
-            <h4 class="col-span-2 text-title-small">{{ group.title }}</h4>
-            <dl class="col-span-2 grid grid-cols-subgrid items-baseline gap-y-1.5">
-              @for (shortcut of group.shortcuts; track shortcut.action) {
-                <dt>
-                  <kbd
-                    class="rounded-md border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-label-medium whitespace-nowrap"
-                    >{{ shortcut.keys }}</kbd
+    </div>
+  } @else {
+    <!-- Material styles the content itself, so the layout goes in a box of our own (4.8) -->
+    <div class="flex flex-col gap-6 pb-2">
+      <!-- What helps right here first: two tiles of the same size, or one as wide as the panel -->
+      <section class="flex flex-col gap-2" aria-labelledby="help-this-screen">
+        <h3 id="help-this-screen" class="eyebrow" i18n="@@helpPanel.thisScreen">Esta pantalla</h3>
+        @if (guide.screenTour() || guide.hasBeacons()) {
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
+            @if (guide.screenTour(); as tour) {
+              <button
+                type="button"
+                class="flex flex-col items-start gap-1 rounded-2xl bg-secondary-container p-3 text-start text-on-secondary-container outline-offset-2 hover:bg-secondary-container/80 focus-visible:outline-2 focus-visible:outline-primary"
+                (click)="startScreenTour(tour)"
+              >
+                <mat-icon aria-hidden="true">tour</mat-icon>
+                <span class="text-title-small" i18n="@@helpPanel.screenTour"
+                  >Recorrer esta pantalla</span
+                >
+                <span class="text-body-small" i18n="@@helpPanel.screenTour.hint"
+                  >Cada pieza, una a una</span
+                >
+              </button>
+            }
+            @if (guide.hasBeacons()) {
+              <button
+                type="button"
+                class="flex flex-col items-start gap-1 rounded-2xl bg-secondary-container p-3 text-start text-on-secondary-container outline-offset-2 hover:bg-secondary-container/80 focus-visible:outline-2 focus-visible:outline-primary"
+                (click)="toggleBeacons()"
+              >
+                <mat-icon aria-hidden="true">ads_click</mat-icon>
+                @if (guide.beaconsShown()) {
+                  <span class="text-title-small" i18n="@@helpPanel.hideBeacons"
+                    >Ocultar la ayuda de esta pantalla</span
                   >
-                </dt>
-                <dd class="text-body-medium">{{ shortcut.action }}</dd>
-              }
-            </dl>
+                } @else {
+                  <span class="text-title-small" i18n="@@helpPanel.showBeacons"
+                    >Ayuda de esta pantalla</span
+                  >
+                }
+                <span class="text-body-small" i18n="@@helpPanel.showBeacons.hint"
+                  >Un punto junto a cada pieza</span
+                >
+              </button>
+            }
           </div>
         }
-      </div>
-    </section>
-  </div>
+        <button matButton type="button" class="self-start" (click)="showWelcome()">
+          <mat-icon>replay</mat-icon>
+          <span i18n="@@helpPanel.welcome">Ver la bienvenida</span>
+        </button>
+      </section>
+
+      @if (celebrating()) {
+        <section
+          class="flex flex-col gap-3 rounded-2xl bg-success-container p-4 text-on-success-container"
+          aria-labelledby="help-first-steps-done"
+        >
+          <h3
+            id="help-first-steps-done"
+            class="text-title-medium"
+            i18n="@@helpPanel.firstSteps.done"
+          >
+            ¡Ya sabes lo básico!
+          </h3>
+          <p class="text-body-medium" i18n="@@helpPanel.firstSteps.doneText">
+            Has hecho los primeros pasos. Aquí debajo tienes todo lo demás, para cuando lo
+            necesites.
+          </p>
+          <button
+            matButton="filled"
+            type="button"
+            class="self-end"
+            (click)="hideFirstSteps()"
+            i18n="@@helpPanel.firstSteps.doneOk"
+          >
+            Entendido
+          </button>
+        </section>
+      } @else if (guide.firstStepsShown()) {
+        <section class="flex flex-col gap-2" aria-labelledby="help-first-steps">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 id="help-first-steps" class="eyebrow" i18n="@@helpPanel.firstSteps">
+              Primeros pasos
+            </h3>
+            <span
+              class="text-label-large text-on-surface-variant"
+              i18n="@@helpPanel.firstSteps.count"
+              >{{ firstSteps().done }} de {{ firstSteps().total }}</span
+            >
+          </div>
+          <mat-progress-bar
+            class="rounded-full"
+            mode="determinate"
+            [value]="percent()"
+            aria-label="Primeros pasos hechos"
+            i18n-aria-label="@@helpPanel.firstSteps.progress"
+          />
+          <ul class="flex flex-col">
+            @for (row of firstStepRows(); track row.task.id) {
+              <li>
+                <ng-container
+                  [ngTemplateOutlet]="taskButton"
+                  [ngTemplateOutletContext]="{ row, compact: true }"
+                />
+              </li>
+            }
+          </ul>
+          <button
+            matButton
+            type="button"
+            class="self-end"
+            (click)="hideFirstSteps()"
+            i18n="@@helpPanel.firstSteps.hide"
+          >
+            Ya sé usarla
+          </button>
+        </section>
+      }
+
+      <section class="flex flex-col gap-2" aria-labelledby="help-how-to">
+        <h3 id="help-how-to" class="eyebrow" i18n="@@helpPanel.howTo">¿Cómo se hace…?</h3>
+        <mat-form-field subscriptSizing="dynamic" class="w-full">
+          <mat-label i18n="@@helpPanel.filter">Busca una tarea</mat-label>
+          <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+          <input
+            matInput
+            type="search"
+            autocomplete="off"
+            [value]="query()"
+            (input)="onQuery($event)"
+          />
+        </mat-form-field>
+        @if (howToRows().length > 0) {
+          <ul class="flex flex-col">
+            @for (row of howToRows(); track row.task.id) {
+              <li>
+                <ng-container
+                  [ngTemplateOutlet]="taskButton"
+                  [ngTemplateOutletContext]="{ row, compact: false }"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="px-3 py-2 text-body-medium text-on-surface-variant" i18n="@@helpPanel.noMatch">
+            Ninguna tarea coincide con «{{ query().trim() }}».
+          </p>
+        }
+      </section>
+    </div>
+  }
 </mat-dialog-content>
 
 <!-- One row: a button that starts the task, or that says why it cannot start yet -->

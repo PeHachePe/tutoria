@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 
+import { HELP_KEY, isTypingTarget } from '../../../shared/keyboard-shortcuts';
 import { GUIDE_ANCHORS, GuideAnchor } from '../guide-anchor';
 import { GuideStore } from '../guide-store';
 import { HELP_PANEL_TITLE_ID, HelpPanel } from '../help-panel/help-panel';
@@ -16,11 +17,12 @@ const PANEL_WIDTH = '26rem';
 /**
  * The single entry to the guided help (2.12, ficha 13), in the top bar of both layouts: it opens the
  * help panel and, while first steps are left, shows a dot and says how many are done. It also
- * starts the welcome of the area when it is due.
+ * starts the welcome of the area when it is due. `?` opens and closes it too, from anywhere (7.4h1).
  */
 @Component({
   selector: 'app-help-button',
   imports: [MatIconButton, MatIcon, MatTooltip, GuideAnchor],
+  host: { '(document:keydown)': 'onKeydown($event)' },
   template: `
     <!-- The dot goes on a box of its own: the styles of Material would win over it on the button -->
     <span class="relative inline-flex">
@@ -29,7 +31,7 @@ const PANEL_WIDTH = '26rem';
         type="button"
         [appGuideAnchor]="anchor"
         [attr.aria-label]="label()"
-        matTooltip="Ayuda"
+        matTooltip="Ayuda ({{ helpKey }})"
         i18n-matTooltip="@@helpButton.tooltip"
         (click)="open()"
       >
@@ -52,6 +54,7 @@ export class HelpButton {
   private readonly injector = inject(Injector);
 
   protected readonly anchor = GUIDE_ANCHORS.help;
+  protected readonly helpKey = HELP_KEY;
   protected readonly pending = this.guide.pendingFirstSteps;
   protected readonly label = computed(() => {
     const { done, total } = this.guide.firstSteps();
@@ -67,6 +70,21 @@ export class HelpButton {
     effect(() => {
       if (this.guide.welcomeDue()) untracked(() => void this.guide.startWelcome());
     });
+  }
+
+  /**
+   * `?` anywhere but where it writes. Control or ⌘ with it is another shortcut; Control and Alt
+   * together are AltGr, which some keyboards need to write it. It opens the panel and, pressed again,
+   * closes it; not over another dialog nor during a tour.
+   */
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key !== HELP_KEY || event.defaultPrevented || isTypingTarget(event.target)) return;
+    if (event.metaKey || event.ctrlKey !== event.altKey || this.guide.running()) return;
+    const top = this.dialog.openDialogs.at(-1);
+    if (top && !(top.componentInstance instanceof HelpPanel)) return;
+    event.preventDefault();
+    if (top) top.close();
+    else this.open();
   }
 
   protected open(): void {

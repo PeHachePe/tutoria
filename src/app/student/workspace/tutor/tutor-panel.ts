@@ -47,6 +47,7 @@ import { listenErrorMessage } from './listen-error-message';
 import { tutorErrorMessage } from './tutor-error-message';
 import { conversationFileName, conversationText } from './conversation-text';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
+import { ESCAPE } from '../../../shared/keyboard-shortcuts';
 
 /** Questions the empty chat suggests, so nobody has to think how to start. */
 const SUGGESTIONS = {
@@ -96,6 +97,7 @@ const SKELETON_BUBBLES = ['w-3/4 self-start', 'w-1/2 self-end', 'w-2/3 self-star
 })
 export class TutorPanel {
   protected readonly anchors = GUIDE_ANCHORS;
+  protected readonly escapeKey = ESCAPE;
   /** Phones: a tab of its own, which names it. */
   readonly compact = input(false);
   /**

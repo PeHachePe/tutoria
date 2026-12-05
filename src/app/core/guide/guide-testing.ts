@@ -20,6 +20,8 @@ export class FakeGuideStore {
   readonly hasBeacons = signal(false);
   readonly beaconsShown = signal(false);
   readonly welcomeDue = signal(false);
+  /** A tour or the beacons are on screen. */
+  readonly running = signal(false);
 
   readonly firstSteps = computed(() =>
     firstStepsProgress(this.firstStepTasks(), this.state(), this.facts()),

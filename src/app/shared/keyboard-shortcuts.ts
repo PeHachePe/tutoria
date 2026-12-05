@@ -22,7 +22,24 @@ export const CALL_KEYS = {
 } as const;
 
 /** The key that leaves, closes or drops, as printed on most keyboards. */
-const ESCAPE = 'Esc';
+export const ESCAPE = 'Esc';
+
+/** Opens the help (7.4h1), anywhere but in a text field. */
+export const HELP_KEY = '?';
+
+/** Sends the question to the tutor. */
+export const SEND_KEY = $localize`:@@shortcuts.tutor.send.keys:Intro`;
+
+/**
+ * Whether a key pressed there writes: a field, a list to choose from or the code editor, where `?`
+ * is a character and not a shortcut.
+ */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || target.matches('input, textarea, select'))
+  );
+}
 
 /**
  * Every shortcut of the app, for «Atajos de teclado» in the help panel (7.1d): only what the app
@@ -32,6 +49,15 @@ const ESCAPE = 'Esc';
 export function keyboardShortcuts(mac: boolean): readonly ShortcutGroup[] {
   const editor = editorKeys(mac);
   return [
+    {
+      title: $localize`:@@shortcuts.anywhere:En cualquier pantalla`,
+      shortcuts: [
+        {
+          keys: HELP_KEY,
+          action: $localize`:@@shortcuts.anywhere.help:Abrir o cerrar la ayuda, fuera de un campo de texto`,
+        },
+      ],
+    },
     {
       title: $localize`:@@shortcuts.editor:En el editor de código`,
       shortcuts: [
@@ -50,10 +76,7 @@ export function keyboardShortcuts(mac: boolean): readonly ShortcutGroup[] {
     {
       title: $localize`:@@shortcuts.tutor:Con el tutor`,
       shortcuts: [
-        {
-          keys: $localize`:@@shortcuts.tutor.send.keys:Intro`,
-          action: $localize`:@@shortcuts.tutor.send:Enviar la pregunta`,
-        },
+        { keys: SEND_KEY, action: $localize`:@@shortcuts.tutor.send:Enviar la pregunta` },
         {
           keys: $localize`:@@shortcuts.tutor.newLine.keys:Mayús + Intro`,
           action: $localize`:@@shortcuts.tutor.newLine:Empezar otra línea`,
