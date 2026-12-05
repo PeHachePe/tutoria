@@ -66,7 +66,7 @@ Que cualquier usuario entre con su correo y su contraseña y llegue al inicio de
 - [x] En desarrollo, cada acceso rápido entra con su cuenta; en producción no aparecen.
 - [x] Responsive a 375, 768 y 1280 px, sin scroll horizontal ni vertical; axe sin infracciones en claro y oscuro.
 
-- **Demo pública (7.4h3, D-129):** en la app real, una etiqueta de precio en el color primario cuelga de un cordel bajo la esquina derecha de la tarjeta («Gratis · Probar la demo · sin cuenta», algo inclinada, se endereza al pasar el ratón) y abre `tutoria-demo.vercel.app`; va detrás del formulario al tabular. En la demo, un aviso en el color primario («Estás en la demo de TutorIA»: datos de ejemplo y un tutor con respuestas predefinidas, no con IA), la insignia «DEMO» junto al nombre en la barra de cada perfil y la cinta «DEMO» de la esquina inferior izquierda, que el lector de pantalla lee entera (iteración 1 del 7.4h3).
+- **Demo pública (7.4h3, D-129):** en la app real, una etiqueta de precio en el color primario cuelga de un cordel bajo la esquina derecha de la tarjeta («Gratis · Probar la demo · sin cuenta», algo inclinada, se endereza al pasar el ratón) y abre `tutoria-demo.vercel.app`; va detrás del formulario al tabular. En la demo, un aviso en el color primario («Estás en la demo de TutorIA»: datos de ejemplo y un tutor con respuestas predefinidas, no con IA), la insignia «DEMO» junto al nombre en la barra de cada perfil y la cinta «DEMO» de la esquina inferior izquierda (no en las pantallas táctiles, donde basta la insignia), que el lector de pantalla lee entera (iteración 1 del 7.4h3).
 
 ## Fuera de alcance
 

@@ -35,6 +35,14 @@ describe('DemoRibbon', () => {
     ).toBeTruthy();
   });
 
+  it('draws no band on a touch screen, where the badge of the brand is enough', async () => {
+    const { container } = await render(DemoRibbon);
+
+    const band = (container as HTMLElement).querySelector('p');
+    expect(band?.classList).toContain('pointer-coarse:hidden');
+    expect(band?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('fades while the mouse is in its corner, to show what is under it', async () => {
     const { container, fixture } = await render(DemoRibbon);
     const ribbon = container as HTMLElement;
