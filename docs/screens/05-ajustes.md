@@ -8,14 +8,13 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
 
 ## Datos
 
-- Lee y escribe `SettingsStore` (reacciones, emojis 3D, proactividad, accesorios de la mascota), guardado por usuario en localStorage.
-- El tema y el color los lleva `ThemeService`, para todo el navegador, porque el acceso también los usa antes de saber quién entra.
-- El idioma, `LanguageService`: cambiarlo vuelve a cargar la página (D-023).
-- No lee nada del servidor: sin estados de carga, vacío ni error.
+- Lee y escribe `SettingsStore` (reacciones, emojis 3D, proactividad, accesorios de la mascota y voz).
+- El tema y el color los lleva `ThemeService`, y el idioma, `LanguageService`: cambiarlo vuelve a cargar la página (D-023).
+- Todo se guarda en la cuenta (tabla `user_preferences`, 7.4h2, D-127) y en `localStorage` como copia, que el acceso y `index.html` usan antes de saber quién entra. Las de la cuenta se leen al entrar, antes de la primera pantalla: la página no espera nada, sin estados de carga, vacío ni error.
 
 ## Contenido y disposición
 
-- Cabecera: `h1` «Ajustes» y «Los cambios se aplican y se guardan al momento en este navegador».
+- Cabecera: `h1` «Ajustes» y «Los cambios se aplican al momento y se guardan en tu cuenta, para cualquier equipo» (7.4h2).
 - Cuatro tarjetas en dos columnas desde 1024 px y en una sola por debajo:
   - **Apariencia:** tema (claro, oscuro, sistema), color (verde, azul, violeta y teja, cada uno con su muestra; 7.3, D-114) e idioma, con botones conmutadores; bajo el idioma, «Al cambiarlo, la página se vuelve a cargar». En el móvil, el color enseña solo las muestras y el nombre del elegido va junto a «Color».
   - **Mascota:** la mascota en vista previa en directo y tres interruptores: auriculares con micro, pajarita de cuadros (los dos activados por defecto) y puntero de hueso al pasar por encima.
@@ -30,7 +29,8 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
     - una nota: «Si usas un lector de pantalla, no necesitas activar la voz: ya te lee las respuestas».
 
     Todo esto va en una tarjeta propia, «Voz», a todo el ancho y justo debajo del tutor (7.0a): a la izquierda la voz del tutor; a la derecha la velocidad, leer las respuestas, interrumpir hablando, dónde se transcribe y la nota. Antes iba dentro de la tarjeta del tutor, que crecía tanto que «Reacciones del tutor», a su lado, se quedaba con media tarjeta vacía.
-- Abajo, a todo el ancho, **Privacidad**, con el enlace «Ver los datos registrados» y, bajo su texto, «Solicitar la baja de mis datos», la misma de «Datos registrados» (7.4e).
+- Abajo, a todo el ancho, **Cuenta** (7.4h2, D-128): «Entras con <correo>. Tu contraseña es solo tuya: cámbiala si alguien más la sabe», con «Cambiar la contraseña», el mismo diálogo que el menú de usuario (la actual, la nueva y su repetición).
+- Debajo, a todo el ancho, **Privacidad**, con el enlace «Ver los datos registrados» y, bajo su texto, «Solicitar la baja de mis datos», la misma de «Datos registrados» (7.4e).
 - Tema, color e idioma siguen también en la barra, como acceso rápido: el color, en el menú del tema, para todos los perfiles.
 - Sin prototipo en la memoria: sigue la paleta y las tarjetas del catálogo.
 
@@ -54,6 +54,8 @@ Solo el de con datos: la pantalla no lee nada que tarde.
 
 ## Criterios de aceptación
 
+- [x] Los ajustes, el tema, el color y el idioma siguen a la cuenta en otro navegador, y al cerrar sesión el navegador vuelve a los suyos (7.4h2).
+- [x] «Cambiar la contraseña» pide la actual y avisa si no es correcta (7.4h2).
 - [x] Cada ajuste se aplica al momento y sigue tras recargar, por usuario (otro alumno en el mismo navegador tiene los suyos).
 - [x] La mascota de la vista previa, la del tutor y la del catálogo llevan los accesorios elegidos.
 - [x] «Probar una reacción» respeta el modo y los emojis elegidos, y enseña las tres intensidades.
@@ -67,6 +69,5 @@ Solo el de con datos: la pantalla no lee nada que tarde.
 ## Fuera de alcance
 
 - La proactividad y la voz funcionando (pasos 6.2 y 6.1a a 6.1c).
-- Guardar los ajustes en el servidor para llevarlos a otro dispositivo.
 
 ## Pulido pendiente

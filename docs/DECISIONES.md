@@ -3643,3 +3643,42 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Subir la espera para todos:** en el Mac un fallo real tardaría el doble en verse, sin necesidad.
 
 **Consecuencias:** en Windows, un fallo real tarda hasta 10 s en saltar en vez de 5. Si el equipo de Windows cambia por uno rápido, basta con poner el factor a 1. Excluir de Defender la carpeta del proyecto y la caché de Playwright aceleraría más, pero es un ajuste de seguridad del equipo que no toca el repositorio.
+
+## D-127 · Las preferencias, en la cuenta (05/12/2026, propuesta)
+
+**Contexto:** el idioma, el tema y el color se guardaban en `localStorage` para todo el navegador, y los ajustes del alumno (reacciones, proactividad, mascota y voz), por usuario pero también solo en el navegador. En otro equipo se empezaba de cero y, en un ordenador compartido del aula, el siguiente alumno heredaba el idioma y los colores del anterior (fila del 7.4e en `PENDIENTES.md`).
+
+**Decisión:**
+
+- **Una tabla propia, `user_preferences`,** con una fila por usuario y las preferencias en un `jsonb`, como `user_guide_state` (D-080): los docentes leen las filas de `app_user` de su alumnado y la administración las de todos, y cómo le gusta a alguien la aplicación no es asunto de nadie más. La RLS deja a cada uno leer y escribir solo la suya, y a una cuenta desactivada, nada. Un `check` limita las claves, que cada valor sea un texto o un sí o un no, y el tamaño (2 KB); la aplicación ignora un valor que no conoce, así que una opción nueva no pide migración, y una preferencia nueva, sí.
+- **Se guarda lo que es de la persona, no lo que es del equipo:** el idioma, el tema y el color de los tres perfiles, y los doce ajustes de `SettingsStore` del alumno. El reparto de los paneles, el tutor flotante y el menú lateral plegado siguen en el navegador, porque dependen del tamaño de la pantalla.
+- **La cuenta manda y el navegador guarda una copia.** `AccountPreferences` lleva las de la cuenta y guarda cada cambio entero, un `upsert` detrás de otro para que gane el último; `ThemeService`, `LanguageService` y `SettingsStore` le pasan cada cambio, además de escribirlo en `localStorage` como antes, que sigue sirviendo a `index.html` para pintar sin parpadeo y sin sesión. `SettingsStore` deriva cada ajuste de la cuenta y, si no lo tiene, del navegador. Cambiar el idioma espera a que la cuenta lo tenga antes de recargar.
+- **`PreferencesSync` las aplica al entrar y al restaurar la sesión,** antes de la primera navegación: los colores, al momento; otro idioma, volviendo a cargar la página (en el acceso, directamente en la página de destino). La primera vez, una cuenta sin preferencias se queda con lo que el navegador tenía elegido, para que nadie pierda sus ajustes: el idioma solo si se había elegido.
+- **Al cerrar sesión, el navegador recupera lo suyo:** al entrar desde el acceso se guarda en `localStorage` el idioma, el tema y el color que tenía, y al salir se le devuelven (y el acceso se abre en su idioma si era otro). `AuthStore` gana `afterSignOut()`, la pareja de `beforeSignOut()`, que también corre cuando la sesión termina en otra pestaña.
+- **`AccountPreferences` busca la sesión solo cuando la necesita** (con el `Injector`): el tema y el idioma también sirven al acceso y a las páginas sin sesión.
+
+**Alternativas:**
+
+- **Columnas en `app_user`:** las leerían los docentes y la administración, y `app_user` solo deja a su dueño tocar `privacy_notice_seen_at` (2.1).
+- **Una columna por preferencia:** tipos más estrictos, pero una migración por cada ajuste nuevo y doce columnas que solo usa el alumno.
+- **Borrar el idioma y los colores al salir, sin guardar los del navegador:** más sencillo, pero quien elige el modo oscuro en el acceso de su casa lo perdería cada vez que sale.
+
+**Consecuencias:** una petición más al arrancar con sesión (las preferencias), antes de la primera pantalla. Si la sesión se cierra en otra pestaña, la que queda abierta conserva los colores de la cuenta hasta que se recarga; `localStorage` ya tiene los del navegador. Hay que aplicar la migración en la nube (`supabase db push`). Los datos simulados pasan a `SEED_VERSION` 23.
+
+## D-128 · Cada usuario cambia su contraseña dando la actual (05/12/2026, propuesta)
+
+**Contexto:** la contraseña la ponía y la restablecía solo la administración (D-072), y nadie podía cambiar la suya. La fila del 5.1a, rescatada de trabajo futuro en el 7.4e, lo pedía para todos los perfiles.
+
+**Decisión:**
+
+- **«Cambiar la contraseña» en el menú de usuario de los tres perfiles,** el único sitio que comparten (solo el alumno tiene Ajustes), y también en una tarjeta «Cuenta» de los Ajustes del alumno. Un diálogo con la actual, la nueva (de 8 a 64 caracteres, como en D-072) y su repetición, con Signal Forms; un solo botón muestra u oculta las tres, para compararlas.
+- **Hay que dar la actual,** para que un equipo que se deja con la sesión abierta no baste para quedarse con la cuenta. Supabase Auth cambia la contraseña de la sesión sin pedirla (la opción que lo exige no se puede fijar desde `config.toml`), así que `SupabaseAuthService.changePassword()` la comprueba antes entrando otra vez con ella (`signInWithPassword`, el mismo usuario: la sesión solo renueva sus tokens; si falla, la sesión sigue) y después llama a `updateUser`. Una actual incorrecta es `unauthorized`; una nueva igual a la actual o que Auth no admite, `invalid`; el límite de intentos de Auth, `rate_limited`. El formulario ya avisa antes de enviar si la nueva es igual a la actual o no coincide la repetición.
+- **Las demás sesiones siguen abiertas:** cerrarlas está en trabajo futuro, con el cierre al restablecer.
+
+**Alternativas:**
+
+- **Una Edge Function con la API de administración:** no la necesita, porque cada uno cambia la suya con su propia sesión, y sumaría un despliegue.
+- **No pedir la actual:** más corto, pero cualquiera con el equipo abierto podría cambiarla.
+- **Solo en los Ajustes del alumno:** el docente y la administración no tienen esa página.
+
+**Consecuencias:** el diálogo queda listo para que el primer acceso pida cambiarla (trabajo futuro). Comprobar la actual cuenta como un intento de entrada para el límite de Auth.
