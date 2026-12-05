@@ -151,7 +151,7 @@ describe('TutorSpeaker', () => {
   /** Asks and waits until the tutor has been asked. */
   async function ask(question = '¿Y ahora?') {
     const asked = answers.length;
-    void tutor.ask(question);
+    void tutor.ask(question, 'typed');
     await vi.waitFor(() => expect(answers).toHaveLength(asked + 1));
     return answers[asked];
   }

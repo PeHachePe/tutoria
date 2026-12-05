@@ -8,6 +8,7 @@ import type {
   ToolRequest,
 } from '../../../src/app/data/tutor/tutor-contract.ts';
 import type { AttemptEvent } from '../../../src/app/shared/proactive-reason.ts';
+import type { TutorChannel } from '../../../src/app/shared/tutor-channel.ts';
 import type { ProviderSetting } from '../_shared/provider-setting.ts';
 import { readProviderSetting } from '../_shared/supabase-provider-setting.ts';
 import type {
@@ -217,8 +218,10 @@ export class SupabaseAnswerStore implements AnswerStore {
       // The generated types do not know SQL arguments may be null: only an intervention has one
       answer_reason: answer.reason as string,
       asked_at: answer.askedAt,
+      // The generated types do not know SQL arguments may be null: only a question has one
+      asked_channel: answer.channel as TutorChannel,
     });
-    // Raised by record_tutor_interaction (20261122100000_proactive_reason.sql) and its unique
+    // Raised by record_tutor_interaction (20261205120000_tutor_channel.sql) and its unique
     // request id
     if (error?.code === '23505') return { status: 'duplicate' };
     if (error?.code === 'P0001') return { status: 'submitted' };

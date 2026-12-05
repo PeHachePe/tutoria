@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, viewChildren } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 
-import type { ToolRequest } from '../../data/tutor';
+import type { ToolRequest, TutorChannel } from '../../data/tutor';
 import { prefersReducedMotion } from '../../shared/reduced-motion';
 import { TutorMessage } from '../../shared/tutor-message/tutor-message';
 import { FLASH_MS } from '../live/flash-on-change';
@@ -42,6 +42,7 @@ const ICONS = {
   proactive: 'campaign',
   silent: 'notifications_off',
   paste: 'content_paste',
+  drop: 'drag_pan',
   away: 'visibility_off',
   submit: 'send',
   call: 'front_hand',
@@ -55,10 +56,20 @@ function iconOf(entry: TimelineEntry): string {
       return ICONS[entry.interaction.trigger];
     case 'proactive':
       return entry.silent ? ICONS.silent : ICONS.proactive;
+    case 'paste':
+      return entry.via === 'drop' ? ICONS.drop : ICONS.paste;
     default:
       return ICONS[entry.kind];
   }
 }
+
+/** How each question reached the tutor (7.4i1), with its icon, beside the question. */
+const CHANNELS: Record<TutorChannel, { readonly icon: string; readonly label: string }> = {
+  typed: { icon: 'keyboard', label: $localize`:@@detail.channel.typed:Escrita` },
+  dictated: { icon: 'mic', label: $localize`:@@detail.channel.dictated:Dictada` },
+  call: { icon: 'call', label: $localize`:@@detail.channel.call:En la llamada` },
+  shortcut: { icon: 'bolt', label: $localize`:@@detail.channel.shortcut:Desde un atajo` },
+};
 
 /** «ofreció ejecutar las pruebas, resaltó líneas del código»: what the tutor did with its tools. */
 function toolsText(actions: readonly ToolRequest[]): string {
@@ -198,10 +209,17 @@ function toolsText(actions: readonly ToolRequest[]): string {
                       }
                     }
                     @case ('paste') {
-                      <ng-container i18n="@@detail.entry.paste">{entry.length, plural,
-                        =1 {Pegó 1 carácter}
-                        other {Pegó {{ entry.length }} caracteres}
-                      }</ng-container>
+                      @if (entry.via === 'drop') {
+                        <ng-container i18n="@@detail.entry.drop">{entry.length, plural,
+                          =1 {Soltó 1 carácter arrastrado}
+                          other {Soltó {{ entry.length }} caracteres arrastrados}
+                        }</ng-container>
+                      } @else {
+                        <ng-container i18n="@@detail.entry.paste">{entry.length, plural,
+                          =1 {Pegó 1 carácter}
+                          other {Pegó {{ entry.length }} caracteres}
+                        }</ng-container>
+                      }
                     }
                     @case ('away') {
                       @if (entry.ms === null) {
@@ -257,9 +275,19 @@ function toolsText(actions: readonly ToolRequest[]): string {
                   <p
                     class="self-start rounded-2xl rounded-ss-sm bg-secondary-container px-3 py-2 text-body-medium whitespace-pre-line text-on-secondary-container"
                   >
-                    <span class="sr-only" i18n="@@detail.studentSaid">Escribió: </span
+                    <span class="sr-only">{{ saidLabel(interaction.channel) }}</span
                     >{{ interaction.studentMessage }}
                   </p>
+                  @if (interaction.channel; as channel) {
+                    <p
+                      class="flex items-center gap-1 self-start text-label-medium text-on-surface-variant"
+                    >
+                      <mat-icon class="size-4! text-[1rem]!" aria-hidden="true">{{
+                        channels[channel].icon
+                      }}</mat-icon>
+                      {{ channels[channel].label }}
+                    </p>
+                  }
                 }
                 <div
                   class="rounded-2xl rounded-ss-sm bg-surface-container-high px-3 py-2 text-body-medium"
@@ -311,6 +339,14 @@ export class AttemptTimelineList {
   protected readonly RUN_GROUP_MIN = RUN_GROUP_MIN;
   protected readonly reasonLabel = proactiveReasonLabel;
   protected readonly helpReason = helpReasonLabel;
+  protected readonly channels = CHANNELS;
+
+  /** What the screen reader hears before a question: said aloud or written (7.4i1). */
+  protected saidLabel(channel: TutorChannel | undefined): string {
+    return channel === 'dictated' || channel === 'call'
+      ? $localize`:@@detail.studentSpoke:Dijo: `
+      : $localize`:@@detail.studentSaid:Escribió: `;
+  }
 
   readonly entries = input.required<readonly TimelineEntry[]>();
   /** The accessible name of the list. */

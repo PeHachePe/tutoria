@@ -669,6 +669,7 @@ export type Database = {
         Row: {
           actions: NonNullable<Json>;
           attempt_id: string;
+          channel: Database['public']['Enums']['tutor_channel'] | null;
           created_at: string;
           elusion: boolean;
           emotion: Database['public']['Enums']['emotion'];
@@ -687,6 +688,7 @@ export type Database = {
         Insert: {
           actions?: NonNullable<Json>;
           attempt_id: string;
+          channel?: Database['public']['Enums']['tutor_channel'] | null;
           created_at?: string;
           elusion?: boolean;
           emotion: Database['public']['Enums']['emotion'];
@@ -704,6 +706,7 @@ export type Database = {
         Update: {
           actions?: NonNullable<Json>;
           attempt_id?: string;
+          channel?: Database['public']['Enums']['tutor_channel'] | null;
           created_at?: string;
           elusion?: boolean;
           emotion?: Database['public']['Enums']['emotion'];
@@ -1208,6 +1211,7 @@ export type Database = {
           answer_silent: boolean;
           answer_transcript: string;
           asked_at?: string;
+          asked_channel?: Database['public']['Enums']['tutor_channel'];
           asked_message: string;
           asked_trigger: Database['public']['Enums']['tutor_trigger'];
           target_attempt_id: string;
@@ -1377,6 +1381,7 @@ export type Database = {
         | 'help_cancelled';
       staff_request_kind: 'check' | 'translate' | 'tutor' | 'ai_check';
       student_request_kind: 'run' | 'tutor';
+      tutor_channel: 'typed' | 'dictated' | 'call' | 'shortcut';
       tutor_trigger: 'question' | 'hint' | 'proactive';
       user_role: 'student' | 'teacher' | 'admin';
       user_status: 'active' | 'disabled';
@@ -1514,6 +1519,7 @@ export const Constants = {
       ],
       staff_request_kind: ['check', 'translate', 'tutor', 'ai_check'],
       student_request_kind: ['run', 'tutor'],
+      tutor_channel: ['typed', 'dictated', 'call', 'shortcut'],
       tutor_trigger: ['question', 'hint', 'proactive'],
       user_role: ['student', 'teacher', 'admin'],
       user_status: ['active', 'disabled'],

@@ -71,6 +71,8 @@ describe('VoiceCall', () => {
   let submitted: ReturnType<typeof signal<boolean>>;
   let answers: ReturnType<typeof controlled>[];
   let asked: string[];
+  /** How each request said it arrived (7.4i1). */
+  let channels: (string | undefined)[];
   let fake: FakeSpeechService;
   let tutor: TutorStore;
   let settings: SettingsStore;
@@ -84,6 +86,7 @@ describe('VoiceCall', () => {
     submitted = signal(false);
     answers = [];
     asked = [];
+    channels = [];
     fake = new FakeSpeechService();
     fake.voiceList = [{ id: 'jorge', name: 'Jorge', lang: 'es-ES' }];
     TestBed.configureTestingModule({
@@ -108,8 +111,9 @@ describe('VoiceCall', () => {
         {
           provide: TutorService,
           useValue: {
-            ask: (request: { message?: string; kind: string }) => {
+            ask: (request: { message?: string; kind: string; channel?: string }) => {
               asked.push(request.message ?? request.kind);
+              channels.push(request.channel);
               const answer = controlled();
               answers.push(answer);
               return answer.events;
@@ -245,6 +249,7 @@ describe('VoiceCall', () => {
     await vi.advanceTimersByTimeAsync(1);
     await flush();
     expect(asked).toEqual(['Por qué falla el bucle']);
+    expect(channels).toEqual(['call']);
     expect(call.state()).toBe('thinking');
     expect(call.heard()).toBe('');
   });
@@ -318,7 +323,7 @@ describe('VoiceCall', () => {
     await answerWhole(answer, ' más.');
     fake.finish();
     await flush();
-    void tutor.ask('Escrita');
+    void tutor.ask('Escrita', 'typed');
     await flush();
     answers.at(-1)!.say('Vale. Y');
     await flush();
@@ -517,7 +522,7 @@ describe('VoiceCall', () => {
     it('says a written question and gives 10 s to answer it', async () => {
       await startCall();
       call.hold();
-      void tutor.ask('Escrita');
+      void tutor.ask('Escrita', 'typed');
       await flush();
       expect(call.state()).toBe('thinking');
       await answerWhole(answers.at(-1)!);
@@ -594,7 +599,7 @@ describe('VoiceCall', () => {
       await flush();
       expect(call.state()).toBe('standby');
       call.toggleHold();
-      void tutor.ask('Escrita');
+      void tutor.ask('Escrita', 'typed');
       await flush();
       answers.at(-1)!.say('Mira el bucle. Y');
       await flush();

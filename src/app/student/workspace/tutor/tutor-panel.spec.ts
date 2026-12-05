@@ -247,7 +247,11 @@ describe('TutorPanel', () => {
     await fixture.whenStable();
 
     expect(askTutor).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'question', message: '¿Por dónde empiezo?' }),
+      expect.objectContaining({
+        kind: 'question',
+        message: '¿Por dónde empiezo?',
+        channel: 'shortcut',
+      }),
     );
     expect(within(conversation()).getByText('¿Por dónde empiezo?')).toBeTruthy();
   });
@@ -391,7 +395,7 @@ describe('TutorPanel', () => {
     await fixture.whenStable();
 
     expect(askTutor).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'question', message: '¿Qué hago\nahora?' }),
+      expect.objectContaining({ kind: 'question', message: '¿Qué hago\nahora?', channel: 'typed' }),
     );
     expect((field as HTMLTextAreaElement).value).toBe('');
     expect(document.activeElement).toBe(field);
@@ -649,7 +653,7 @@ describe('TutorPanel', () => {
     registry.register(appTool(TUTOR_TOOL.openExercise, open), TestBed.inject(DestroyRef));
     const user = userEvent.setup();
 
-    await TestBed.inject(TutorStore).ask('Modo oscuro y el siguiente');
+    await TestBed.inject(TutorStore).ask('Modo oscuro y el siguiente', 'typed');
     await fixture.whenStable();
 
     const actions = screen.getByRole('list', { name: 'Lo que ha hecho el tutor' });

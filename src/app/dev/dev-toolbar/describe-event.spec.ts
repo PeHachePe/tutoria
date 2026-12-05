@@ -20,6 +20,7 @@ describe('describeEvent', () => {
       'Intervención proactiva (calla) · tras un rato sin actividad',
     ],
     [{ ...base, type: 'paste', detail: { length: 240 } }, 'Pegado de 240 caracteres'],
+    [{ ...base, type: 'paste', detail: { length: 40, via: 'drop' } }, 'Arrastre de 40 caracteres'],
     [{ ...base, type: 'focus_lost', detail: null }, 'Sale de la ventana'],
     [{ ...base, type: 'focus_gained', detail: { awayMs: 2_400 } }, 'Vuelve tras 2 s'],
     [{ ...base, type: 'focus_gained', detail: { awayMs: 59_600 } }, 'Vuelve tras 1 min'],

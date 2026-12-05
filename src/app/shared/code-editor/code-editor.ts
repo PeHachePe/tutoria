@@ -27,6 +27,7 @@ import {
 
 import { IS_MAC } from '../../core/is-mac';
 import type { Language } from '../../data/exercise';
+import type { PasteDetail } from '../../data/process-event';
 import { codeEditorTheme } from './code-editor-theme';
 import { CodeFormatter } from './code-formatter';
 import { editorKeys } from './editor-keys';
@@ -123,8 +124,11 @@ export class CodeEditor {
 
   /** The code after each change. */
   readonly codeChange = output<string>();
-  /** Length of the text the student pasted from outside the code (event `paste`, 2.8). */
-  readonly pasted = output<number>();
+  /**
+   * Text the student brought from outside the code (event `paste`, 2.8): pasted or, with `via`,
+   * dragged and dropped (7.4i1).
+   */
+  readonly pasted = output<PasteDetail>();
   /** Ctrl + Enter (or ⌘ + Enter): run the tests without leaving the editor. */
   readonly runShortcut = output();
 
@@ -302,10 +306,18 @@ export class CodeEditor {
     // The code changed: whatever kept it from being formatted may be fixed
     this.formatProblem.set(null);
     this.codeChange.emit(update.state.doc.toString());
-    // CodeMirror marks every paste, from the keyboard, the context menu or a phone (2.8).
-    const pastedLength = update.transactions
-      .filter((transaction) => transaction.isUserEvent('input.paste'))
-      .reduce((total, transaction) => total + pastedFromOutside(transaction), 0);
-    if (pastedLength > 0) this.pasted.emit(pastedLength);
+    // CodeMirror marks every paste, from the keyboard, the context menu or a phone (2.8), and text
+    // dropped from outside the editor as `input.drop`; moving text inside it is `move.drop` (7.4i1).
+    const pastedLength = broughtIn(update, 'input.paste');
+    if (pastedLength > 0) this.pasted.emit({ length: pastedLength });
+    const droppedLength = broughtIn(update, 'input.drop');
+    if (droppedLength > 0) this.pasted.emit({ length: droppedLength, via: 'drop' });
   }
+}
+
+/** Characters the transactions of one kind of user event brought from outside the code. */
+function broughtIn(update: ViewUpdate, userEvent: string): number {
+  return update.transactions
+    .filter((transaction) => transaction.isUserEvent(userEvent))
+    .reduce((total, transaction) => total + pastedFromOutside(transaction), 0);
 }

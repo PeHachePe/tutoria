@@ -42,12 +42,12 @@ const RECORDED: readonly DataItem[] = [
   {
     icon: 'chat',
     title: $localize`:@@myData.recorded.chat:La conversación con el tutor`,
-    detail: $localize`:@@myData.recorded.chat.detail:El texto de lo que le escribes y de lo que te responde, también si le pides la solución.`,
+    detail: $localize`:@@myData.recorded.chat.detail:El texto de lo que le preguntas y de lo que te responde, también si le pides la solución, y si la pregunta la escribiste, la dictaste, la hiciste en la llamada o con un atajo.`,
   },
   {
     icon: 'content_paste',
     title: $localize`:@@myData.recorded.paste:Cuándo pegas código`,
-    detail: $localize`:@@myData.recorded.paste.detail:Cuándo pegas texto en el editor y cuánto.`,
+    detail: $localize`:@@myData.recorded.paste.detail:Cuándo pegas o arrastras texto al editor y cuánto.`,
   },
   {
     icon: 'tab',

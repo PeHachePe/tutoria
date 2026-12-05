@@ -52,18 +52,19 @@ export function sqlLiteral(value, jsonb = false) {
 }
 
 /**
- * One multi-row insert, with the columns of the first row in snake_case. With a conflict key, the
+ * One multi-row insert, with the columns of every row in snake_case, in the order they first appear:
+ * a column a row lacks, such as `channel` of a hint (7.4i1), is null in it. With a conflict key, the
  * rows that already exist get the values of the insert.
  */
 export function insertStatement(table, rows, jsonbColumns = [], conflictKey = undefined) {
   if (rows.length === 0) {
     return `-- ${table}: no rows\n`;
   }
-  const keys = Object.keys(rows[0]);
+  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const columns = keys.map(toSnakeCase);
   const values = rows.map(
     (row) =>
-      `  (${keys.map((key, i) => sqlLiteral(row[key], jsonbColumns.includes(columns[i]))).join(', ')})`,
+      `  (${keys.map((key, i) => (key in row ? sqlLiteral(row[key], jsonbColumns.includes(columns[i])) : 'null')).join(', ')})`,
   );
   const insert = `insert into ${table} (${columns.join(', ')}) values\n${values.join(',\n')}`;
   if (!conflictKey) {

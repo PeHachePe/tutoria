@@ -1,7 +1,7 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 
 import { EventLogger } from '../../core/event-logger';
-import type { HelpReason, NewProcessEvent } from '../../data/process-event';
+import type { HelpReason, NewProcessEvent, PasteDetail } from '../../data/process-event';
 import { AttemptStore } from './attempt-store';
 
 /**
@@ -47,15 +47,15 @@ export class BrowserSignals {
     return this.recorded.filter((event) => event.attemptId === attemptId);
   }
 
-  /** The student pasted text from outside the code into the editor. */
-  pasted(length: number): void {
+  /** The student pasted, or dragged and dropped, text from outside the code into the editor. */
+  pasted(detail: PasteDetail): void {
     const attemptId = this.openAttemptId();
     if (!attemptId) return;
     this.record({
       attemptId,
       type: 'paste',
       timestamp: isoTime(Date.now()),
-      detail: { length },
+      detail,
     });
   }
 

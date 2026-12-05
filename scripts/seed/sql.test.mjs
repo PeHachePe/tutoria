@@ -70,6 +70,24 @@ describe('insertStatement', () => {
     );
   });
 
+  it('takes the columns of every row, null where a row lacks one, also a jsonb one', () => {
+    const sql = insertStatement(
+      'tutor_interaction',
+      [
+        { id: 'i1', trigger: 'hint' },
+        { id: 'i2', trigger: 'question', channel: 'dictated', actions: [] },
+      ],
+      ['actions'],
+    );
+
+    assert.equal(
+      sql,
+      'insert into tutor_interaction (id, trigger, channel, actions) values\n' +
+        "  ('i1', 'hint', null, null),\n" +
+        "  ('i2', 'question', 'dictated', '[]'::jsonb);\n",
+    );
+  });
+
   it('writes a comment for a table without rows', () => {
     assert.equal(insertStatement('attempt', []), '-- attempt: no rows\n');
   });

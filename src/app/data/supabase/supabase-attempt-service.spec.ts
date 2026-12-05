@@ -175,7 +175,17 @@ describe('SupabaseAttemptService', () => {
     server
       .on('GET', '/rest/v1/attempt', { body: attemptRow() })
       .on('GET', '/rest/v1/process_event', { body: [eventRow()] })
-      .on('GET', '/rest/v1/tutor_interaction', { body: [interactionRow()] });
+      .on('GET', '/rest/v1/tutor_interaction', {
+        body: [
+          interactionRow(),
+          interactionRow({
+            id: 'interaction-2',
+            trigger: 'question',
+            student_message: '¿Y ahora?',
+            channel: 'dictated',
+          }),
+        ],
+      });
 
     const { attempt, events, interactions } = await service.history('attempt-1');
 
@@ -204,6 +214,12 @@ describe('SupabaseAttemptService', () => {
         promptVersion: 'v1',
         createdAt: '2026-09-01T08:05:00.000Z',
       },
+      // How the question arrived (7.4i1)
+      expect.objectContaining({
+        id: 'interaction-2',
+        studentMessage: '¿Y ahora?',
+        channel: 'dictated',
+      }),
     ]);
     expect(server.sentTo('GET', '/rest/v1/process_event')[0].params.get('order')).toBe(
       'timestamp.asc',

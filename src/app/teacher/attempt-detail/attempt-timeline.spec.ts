@@ -133,6 +133,15 @@ describe('attemptTimeline', () => {
       expect.objectContaining({ kind: 'paste', length: 120 }),
       expect.objectContaining({ kind: 'submit', at: ago(10) }),
     ]);
+    expect(inOrder(entries)[0]).not.toHaveProperty('via');
+  });
+
+  it('tells text dragged and dropped apart from a paste (7.4i1)', () => {
+    const drop = { ...e.paste('a1', ago(20), 40), detail: { length: 40, via: 'drop' as const } };
+
+    expect(inOrder(attemptTimeline(attempt, [drop], [], exercise))).toEqual([
+      expect.objectContaining({ kind: 'paste', length: 40, via: 'drop' }),
+    ]);
   });
 
   it('tells the calls to the teacher and when they were taken back (7.4h3)', () => {

@@ -6,6 +6,7 @@ import { render, screen, waitFor } from '@testing-library/angular';
 import { CodeEditor } from './code-editor';
 import { IS_MAC } from '../../core/is-mac';
 import { CodeFormatter } from './code-formatter';
+import type { PasteDetail } from '../../data/process-event';
 
 interface Options {
   readonly initialCode?: string;
@@ -19,7 +20,7 @@ async function renderEditor({
   readonly = false,
 }: Options = {}) {
   const codeChange = vi.fn<(code: string) => void>();
-  const pasted = vi.fn<(length: number) => void>();
+  const pasted = vi.fn<(detail: PasteDetail) => void>();
   const runShortcut = vi.fn<() => void>();
   const result = await render(CodeEditor, {
     inputs: { initialCode, label: 'Código', placeholder, readonly },
@@ -64,8 +65,31 @@ describe('CodeEditor', () => {
       userEvent: 'input.paste',
     });
 
-    expect(pasted).toHaveBeenCalledExactlyOnceWith(19);
+    expect(pasted).toHaveBeenCalledExactlyOnceWith({ length: 19 });
     expect(codeChange).toHaveBeenCalledExactlyOnceWith('return 1;\nreturn 2;');
+  });
+
+  it('reports text dropped from outside the editor as a paste by dragging', async () => {
+    const { view, pasted } = await renderEditor({ initialCode: 'x' });
+
+    view.dispatch({ changes: { from: 1, insert: ' + y' }, userEvent: 'input.drop' });
+
+    expect(pasted).toHaveBeenCalledExactlyOnceWith({ length: 4, via: 'drop' });
+  });
+
+  it('reports nothing when text is dragged from one place of the code to another', async () => {
+    const { view, codeChange, pasted } = await renderEditor({ initialCode: 'ab' });
+
+    view.dispatch({
+      changes: [
+        { from: 0, to: 1 },
+        { from: 2, insert: 'a' },
+      ],
+      userEvent: 'move.drop',
+    });
+
+    expect(codeChange).toHaveBeenCalledExactlyOnceWith('ba');
+    expect(pasted).not.toHaveBeenCalled();
   });
 
   it('reports nothing as pasted when the text was already in the code, such as a copied line', async () => {

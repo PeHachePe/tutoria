@@ -274,7 +274,7 @@ export class VoiceCall {
     this.waiting = null;
     this.asked = true;
     performance.mark(CALL_MARKS.sent);
-    void this.tutor.ask(question);
+    void this.tutor.ask(question, 'call');
   }
 
   /** A new answer is said: the one the call asked, or a written question, a hint, «Escuchar». */

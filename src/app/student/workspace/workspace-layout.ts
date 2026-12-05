@@ -391,7 +391,7 @@ export class WorkspaceLayout {
     }
     const asked = { state: 'thinking' } as const;
     if (!this.tutorVisible()) this.foldedAsk.set(asked);
-    const answered = await this.tutor.ask(question);
+    const answered = await this.tutor.ask(question, 'shortcut');
     if (this.foldedAsk() === asked) this.foldedAsk.set(answered ? null : { state: 'failed' });
   }
 

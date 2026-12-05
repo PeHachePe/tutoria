@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -45,7 +45,14 @@ async function renderComposer({
   fake.place = place;
   const ask = vi.fn(() => Promise.resolve());
   const draft = signal('');
-  const setDraft = vi.fn((text: string) => draft.set(text));
+  // As the store: once dictated, until the field is emptied (7.4i1)
+  const dictated = signal(false);
+  const setDraft = vi.fn((text: string, isDictated = false) => {
+    draft.set(text);
+    if (text.trim() === '') dictated.set(false);
+    else if (isDictated) dictated.set(true);
+  });
+  const draftChannel = computed(() => (dictated() ? 'dictated' : 'typed'));
   const stopSpeaking = vi.fn();
   const view = await render(TutorComposer, {
     inputs: { compact },
@@ -60,6 +67,7 @@ async function renderComposer({
           ask,
           draft,
           setDraft,
+          draftChannel,
         },
       },
       provideFakeSpeech(fake),
@@ -204,7 +212,7 @@ describe('TutorComposer, dictating', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Enviar la pregunta' }));
     expect(view.fake.listening).toBe(false);
-    expect(view.ask).toHaveBeenCalledWith('¿Qué hago?');
+    expect(view.ask).toHaveBeenCalledWith('¿Qué hago?', 'dictated');
     expect(field().value).toBe('');
   });
 
@@ -397,6 +405,9 @@ describe('TutorComposer, dictating', () => {
     view.fixture.componentInstance.insert('por qué falla');
     view.fixture.detectChanges();
     expect(field().value).toBe('Una duda. Por qué falla');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar la pregunta' }));
+    expect(view.ask).toHaveBeenCalledWith('Una duda. Por qué falla', 'dictated');
   });
 
   describe('the question half written, kept in the store (2.7)', () => {
@@ -409,7 +420,7 @@ describe('TutorComposer, dictating', () => {
       expect(view.draft()).toBe('');
 
       await userEvent.type(field(), '¿Y ahora?{Enter}');
-      expect(view.ask).toHaveBeenCalled();
+      expect(view.ask).toHaveBeenCalledWith('¿Y ahora?', 'typed');
       expect(view.draft()).toBe('');
     });
 

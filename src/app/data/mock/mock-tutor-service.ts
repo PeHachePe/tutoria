@@ -71,7 +71,7 @@ export class MockTutorService extends TutorService {
     answer: ScriptedAnswer;
     interactionId: string | null;
   } {
-    const { attemptId, kind, message, reason, code, language, results } = request;
+    const { attemptId, kind, message, channel, reason, code, language, results } = request;
     checkRequest(request);
     const tables = this.db.tables();
     const attempt = findOwnAttempt(tables, this.db.requireUser(), attemptId);
@@ -117,8 +117,9 @@ export class MockTutorService extends TutorService {
       attemptId,
       trigger: kind,
       hintLevel: answer.hintLevel,
-      // Only a question carries a message (2.6)
+      // Only a question carries a message (2.6), and how it arrived (7.4i1)
       studentMessage: message ?? null,
+      ...(channel ? { channel } : {}),
       transcript: answer.text,
       emotion: answer.emotion,
       intensity: answer.intensity,
@@ -175,9 +176,17 @@ export class MockTutorService extends TutorService {
 }
 
 /** What the server turns down before anything else (2.6, 2.7). */
-function checkRequest({ kind, message, reason }: TutorRequest | TutorPreviewRequest): void {
+function checkRequest({
+  kind,
+  message,
+  channel,
+  reason,
+}: TutorRequest | TutorPreviewRequest): void {
   if (kind === 'question' && !message?.trim()) {
     throw new DataError('invalid', 'A question needs its message');
+  }
+  if (kind !== 'question' && channel !== undefined) {
+    throw new DataError('invalid', 'Only a question has a channel');
   }
   if ((kind === 'proactive') !== (reason !== undefined)) {
     throw new DataError('invalid', 'An intervention needs its reason, and only one has it');

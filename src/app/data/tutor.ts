@@ -2,6 +2,7 @@ import type { AppLocale } from '../core/i18n/locale';
 import type { CheckTest } from './code-runner/run-result';
 import type { TranslatableExercise } from './localized-text';
 import type { ProactiveReason } from '../shared/proactive-reason';
+import type { TutorChannel } from '../shared/tutor-channel';
 import type {
   Emotion,
   HintLevel,
@@ -39,6 +40,7 @@ export {
 } from './tutor/tutor-contract';
 // Shared with the server too, and with the teacher's panel
 export { PROACTIVE_REASONS, type ProactiveReason } from '../shared/proactive-reason';
+export { TUTOR_CHANNELS, type TutorChannel } from '../shared/tutor-channel';
 
 /** What the client sends to the tutor (2.6). */
 export interface TutorRequest {
@@ -51,6 +53,8 @@ export interface TutorRequest {
   readonly kind: TutorTrigger;
   /** Only for `question`. */
   readonly message?: string;
+  /** How the question arrived (7.4i1): only for `question`. */
+  readonly channel?: TutorChannel;
   /** Why the tutor steps in (2.7): only for `proactive`, and required. */
   readonly reason?: ProactiveReason;
   /** Current editor content, so the tutor always sees the latest code. */
@@ -110,6 +114,8 @@ export interface TutorInteraction {
   readonly hintLevel: HintLevel;
   /** What the student wrote or said; null for proactive interventions. */
   readonly studentMessage: string | null;
+  /** How the question arrived (7.4i1); none for hints, interventions and older questions. */
+  readonly channel?: TutorChannel;
   /** The tutor's answer. */
   readonly transcript: string;
   readonly emotion: Emotion;

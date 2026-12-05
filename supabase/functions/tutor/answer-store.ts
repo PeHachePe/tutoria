@@ -12,6 +12,7 @@ import type {
   ProactiveReason,
   ReasonThresholds,
 } from '../../../src/app/shared/proactive-reason.ts';
+import type { TutorChannel } from '../../../src/app/shared/tutor-channel.ts';
 import type { ProviderSetting } from '../_shared/provider-setting.ts';
 import type { ModelAnswer } from './model-answer.ts';
 
@@ -102,6 +103,8 @@ export interface NewAnswer {
   readonly rejected: number;
   /** Why the tutor stepped in: only for an intervention, and required (2.7). */
   readonly reason?: ProactiveReason;
+  /** How a question arrived (7.4i1): only for a question, and none from a page loaded before. */
+  readonly channel?: TutorChannel;
   /** When the request arrived: its process event takes this time, not that of the answer (D-090). */
   readonly askedAt: string;
 }

@@ -13,7 +13,7 @@ export function describeEvent(event: ProcessEvent): string {
     case 'proactive_intervention':
       return `Intervención proactiva${event.detail.silent ? ' (calla)' : ''} · ${proactiveReasonLabel(event.detail.reason)}`;
     case 'paste':
-      return `Pegado de ${event.detail.length} caracteres`;
+      return `${event.detail.via === 'drop' ? 'Arrastre' : 'Pegado'} de ${event.detail.length} caracteres`;
     case 'focus_lost':
       return 'Sale de la ventana';
     case 'focus_gained':

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/angular';
 
 import { ago, NOW, testInteraction } from '../live/live-testing';
+import type { TutorChannel } from '../../data/tutor';
 import type { TimelineEntry } from './attempt-timeline';
 import { AttemptTimelineList } from './attempt-timeline-list';
 
@@ -166,6 +167,44 @@ describe('AttemptTimelineList', () => {
     expect(items).toEqual([
       expect.stringMatching(/Ya no necesita al profesor$/),
       expect.stringMatching(/Llamó al profesor · no entiende el enunciado$/),
+    ]);
+  });
+
+  it('tells text dragged and dropped, and how each question arrived (7.4i1)', async () => {
+    const question = (id: string, at: number, channel: TutorChannel) => ({
+      ...base(id, at),
+      kind: 'tutor' as const,
+      interaction: testInteraction('a1', at, {
+        trigger: 'question',
+        studentMessage: `Pregunta ${id}`,
+        transcript: 'Mira el bucle.',
+        channel,
+      }),
+    });
+    await render(AttemptTimelineList, {
+      inputs: {
+        entries: [
+          question('shortcut', ago(1), 'shortcut'),
+          question('call', ago(2), 'call'),
+          question('dictated', ago(3), 'dictated'),
+          question('typed', ago(4), 'typed'),
+          { ...base('drop1', ago(5)), kind: 'paste', length: 1, via: 'drop' },
+          { ...base('drop', ago(6)), kind: 'paste', length: 40, via: 'drop' },
+        ] satisfies TimelineEntry[],
+        label: 'Línea temporal',
+      },
+    });
+    const items = within(screen.getByRole('list', { name: 'Línea temporal' }))
+      .getAllByRole('listitem')
+      .map(text);
+
+    expect(items).toEqual([
+      expect.stringMatching(/Escribió: Pregunta shortcut.*Desde un atajo ?Respuesta del tutor/),
+      expect.stringMatching(/Dijo: Pregunta call.*En la llamada ?Respuesta del tutor/),
+      expect.stringMatching(/Dijo: Pregunta dictated.*Dictada ?Respuesta del tutor/),
+      expect.stringMatching(/Escribió: Pregunta typed.*Escrita ?Respuesta del tutor/),
+      expect.stringMatching(/Soltó 1 carácter arrastrado$/),
+      expect.stringMatching(/Soltó 40 caracteres arrastrados$/),
     ]);
   });
 

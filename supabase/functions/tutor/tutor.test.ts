@@ -332,8 +332,27 @@ Deno.test('a question keeps what the student asked and answers in their language
   assertEquals(response.status, 200);
   assertEquals(store.recorded[0].studentMessage, 'What is a loop?');
   assertEquals(store.recorded[0].hintLevel, 1);
+  // A page loaded before 7.4i1 sends no channel: the question is kept without one
+  assertEquals(store.recorded[0].channel, undefined);
   assertStringIncludes(llm.requests[0][0].content, 'Respondes SIEMPRE en inglés (English)');
 });
+
+Deno.test(
+  'a question keeps how it arrived, and only a question has a channel (7.4i1)',
+  async () => {
+    const { handle, store } = setup();
+
+    const response = await handle(post({ kind: 'question', message: 'Hola', channel: 'call' }));
+
+    assertEquals(response.status, 200);
+    assertEquals(store.recorded[0].channel, 'call');
+    assertEquals((await handle(post({ kind: 'hint', channel: 'typed' }))).status, 400);
+    assertEquals(
+      (await handle(post({ kind: 'question', message: 'Hola', channel: 'shouted' }))).status,
+      400,
+    );
+  },
+);
 
 Deno.test('an answer without a reaction of the catalog leaves it out of meta', async () => {
   const { handle } = setup([JSON.stringify({ ...JSON.parse(GOOD), reaction: 'stone' })]);

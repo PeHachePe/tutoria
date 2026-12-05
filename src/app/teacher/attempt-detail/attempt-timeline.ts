@@ -62,7 +62,8 @@ export type TimelineEntry = EntryBase &
      * it chose to say nothing.
      */
     | { readonly kind: 'proactive'; readonly silent: boolean; readonly reason?: ProactiveReason }
-    | { readonly kind: 'paste'; readonly length: number }
+    /** Text brought from outside the code: pasted or, with `via`, dragged and dropped (7.4i1). */
+    | { readonly kind: 'paste'; readonly length: number; readonly via?: 'drop' }
     /** Out of the window for `ms`, or null while the return has not been recorded. */
     | { readonly kind: 'away'; readonly ms: number | null }
     | { readonly kind: 'submit' }
@@ -177,6 +178,7 @@ export function attemptTimeline(
           at,
           eventIds: [event.id],
           length: event.detail.length,
+          ...(event.detail.via ? { via: event.detail.via } : {}),
         });
         break;
       case 'focus_lost':

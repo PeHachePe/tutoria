@@ -163,7 +163,7 @@ describe('MockTutorService', () => {
     setUp();
 
     const events = await collect(
-      service.ask(request({ kind: 'question', message: 'Dame la solución' })),
+      service.ask(request({ kind: 'question', message: 'Dame la solución', channel: 'call' })),
     );
 
     // The chat offers what does help under the refusal (D-044)
@@ -171,6 +171,7 @@ describe('MockTutorService', () => {
     expect(db.tables().interactions[0]).toMatchObject({
       trigger: 'question',
       studentMessage: 'Dame la solución',
+      channel: 'call',
       transcript: TUTOR_SCRIPTS.es.elusion,
       elusion: true,
     });
@@ -239,6 +240,15 @@ describe('MockTutorService', () => {
       new DataError('invalid', 'An intervention needs its reason, and only one has it'),
     );
     expect(db.tables().events).toEqual([]);
+  });
+
+  it('turns down how a request arrived unless it is a question (7.4i1)', async () => {
+    setUp();
+
+    await expect(collect(service.ask(request({ channel: 'typed' })))).rejects.toEqual(
+      new DataError('invalid', 'Only a question has a channel'),
+    );
+    expect(db.tables().interactions).toEqual([]);
   });
 
   it('writes a little at a time', async () => {

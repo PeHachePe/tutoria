@@ -17,6 +17,7 @@ import {
   type TutorInteraction,
   type TutorRequest,
   type TutorEvent,
+  type TutorChannel,
   type TutorTrigger,
 } from '../../data/tutor';
 import type { ProcessEvent } from '../../data/process-event';
@@ -70,6 +71,8 @@ export interface TutorTurn {
   readonly reason?: ProactiveReason;
   /** What the student wrote; null for a hint or an intervention of the tutor. */
   readonly studentMessage: string | null;
+  /** How the question arrived (7.4i1): none for a hint, an intervention or an older question. */
+  readonly channel?: TutorChannel;
   /** The answer, which grows while it arrives. */
   readonly answer: string;
   /** Decided by the server (2.6): null until its `meta` arrives. */
@@ -136,6 +139,12 @@ export class TutorStore {
   readonly draft = this.draftState.asReadonly();
   /** A question half written: the tutor does not step in (2.7). Only text counts, not the focus. */
   readonly drafting = computed(() => this.draftState().trim() !== '');
+  /** Whether any part of the question being written was dictated. */
+  private readonly draftDictatedState = signal(false);
+  /** How the question being written would arrive if it were sent now (7.4i1). */
+  readonly draftChannel = computed<TutorChannel>(() =>
+    this.draftDictatedState() ? 'dictated' : 'typed',
+  );
 
   /** The answers on their way, with their actions: what `settled()` waits for. */
   private readonly inFlight = new Set<Promise<boolean>>();
@@ -236,9 +245,9 @@ export class TutorStore {
    * Asks a question in the student's words. True once its answer is whole in the conversation; false
    * if it was not sent, failed, the tutor kept quiet or another exercise was opened meanwhile.
    */
-  ask(message: string): Promise<boolean> {
+  ask(message: string, channel: TutorChannel): Promise<boolean> {
     const question = message.trim();
-    return question ? this.send('question', question) : Promise.resolve(false);
+    return question ? this.send('question', question, channel) : Promise.resolve(false);
   }
 
   /** Asks for a hint: the server raises the level (2.6). True once its answer is whole, as `ask()`. */
@@ -254,16 +263,22 @@ export class TutorStore {
     const failed = this.turnsState().find((turn) => turn.id === turnId);
     if (failed?.status !== 'failed') return;
     this.turnsState.update((turns) => turns.filter((turn) => turn.id !== turnId));
-    await this.send(failed.trigger, failed.studentMessage ?? undefined, turnId);
+    await this.send(failed.trigger, failed.studentMessage ?? undefined, failed.channel, turnId);
   }
 
   reload(): void {
     this.history.reload();
   }
 
-  /** What the question field holds: the composer tells it as the student writes or dictates. */
-  setDraft(text: string): void {
+  /**
+   * What the question field holds: the composer tells it as the student writes or dictates, and
+   * whether this change was dictated. Once a part is dictated, the question is dictated even if it
+   * is then retouched by hand; an empty field starts again (7.4i1).
+   */
+  setDraft(text: string, dictated = false): void {
     this.draftState.set(text);
+    if (text.trim() === '') this.draftDictatedState.set(false);
+    else if (dictated) this.draftDictatedState.set(true);
   }
 
   /**
@@ -416,18 +431,27 @@ export class TutorStore {
    * longer exists, so its late events change nothing. The id of the turn is the id of the request.
    * True once the answer is whole in the conversation.
    */
-  private send(kind: TutorTrigger, message?: string, id?: string): Promise<boolean> {
-    return this.track(this.sendNow(kind, message, id));
+  private send(
+    kind: TutorTrigger,
+    message?: string,
+    channel?: TutorChannel,
+    id?: string,
+  ): Promise<boolean> {
+    return this.track(this.sendNow(kind, message, channel, id));
   }
 
   private async sendNow(
     kind: TutorTrigger,
     message?: string,
+    channel?: TutorChannel,
     id: string = crypto.randomUUID(),
   ): Promise<boolean> {
     const attempt = this.attemptStore.attempt();
     if (!attempt || !this.canAsk()) return false;
-    this.turnsState.update((turns) => [...turns, newTurn(id, kind, message ?? null)]);
+    this.turnsState.update((turns) => [
+      ...turns,
+      { ...newTurn(id, kind, message ?? null), channel },
+    ]);
     const patch = (change: (turn: TutorTurn) => Partial<TutorTurn>) => this.patch(id, change);
 
     try {
@@ -436,6 +460,7 @@ export class TutorStore {
         attemptId: attempt.id,
         kind,
         message,
+        channel,
         code: attempt.currentCode,
         language: this.language,
       };
@@ -544,6 +569,7 @@ function pastTurn(interaction: TutorInteraction): TutorTurn {
     id: interaction.id,
     trigger: interaction.trigger,
     studentMessage: interaction.studentMessage,
+    channel: interaction.channel,
     answer: interaction.transcript,
     hintLevel: interaction.hintLevel,
     emotion: interaction.emotion,

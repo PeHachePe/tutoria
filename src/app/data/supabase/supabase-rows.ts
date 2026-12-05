@@ -164,6 +164,7 @@ export function toTutorInteraction(row: Row<'tutor_interaction'>): TutorInteract
     // Checks of the table keep both between 1 and 3
     hintLevel: row.hint_level as HintLevel,
     studentMessage: row.student_message,
+    ...(row.channel ? { channel: row.channel } : {}),
     transcript: row.transcript,
     emotion: row.emotion,
     intensity: row.intensity as Intensity,

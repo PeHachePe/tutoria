@@ -1395,7 +1395,7 @@ describe('WorkspacePage', () => {
         await userEvent.setup().click(shortcut());
         await fixture.whenStable();
         expect(ask).toHaveBeenCalledWith(
-          expect.objectContaining({ kind: 'question', message: QUESTION }),
+          expect.objectContaining({ kind: 'question', message: QUESTION, channel: 'shortcut' }),
         );
         expect(announced()).toContain('El tutor está pensando…');
         expect(screen.queryByRole('button', { name: /^Abrir el tutor: / })).toBeNull();

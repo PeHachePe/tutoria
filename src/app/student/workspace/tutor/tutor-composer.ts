@@ -98,11 +98,13 @@ export class TutorComposer {
           const { message } = field().value();
           if (!this.canSend()) return undefined;
           this.stopDictation();
+          // Read before the field empties, which starts it again
+          const channel = this.store.draftChannel();
           // As the Angular guide does after a submission: empty, and untouched again
           field().reset({ message: '' });
           this.store.setDraft('');
           // Not awaited: the field is free for the next question while the tutor answers
-          void this.store.ask(message);
+          void this.store.ask(message, channel);
           return undefined;
         },
       },
@@ -145,7 +147,8 @@ export class TutorComposer {
   insert(text: string): void {
     const message = appendDictation(this.model().message, text, MAX_QUESTION_LENGTH);
     this.model.update((value) => ({ ...value, message }));
-    this.keepDraft(message);
+    // Said in the call and sent from the field: a dictated question (7.4i1)
+    this.keepDraft(message, true);
   }
 
   /** Intro sends; with Mayús, or while an input method composes a character, it is a new line. */
@@ -217,7 +220,7 @@ export class TutorComposer {
     this.heardAny = true;
     const message = appendDictation(this.written, text, MAX_QUESTION_LENGTH);
     this.model.update((value) => ({ ...value, message }));
-    this.keepDraft(message);
+    this.keepDraft(message, true);
     if (final) this.written = message;
     this.silence.schedule(this.stopOnSilence);
   }
@@ -238,9 +241,12 @@ export class TutorComposer {
     if (!this.heardAny) this.nothingHeard.set(true);
   }
 
-  /** The store keeps what is written, for when the field comes back and for the proactive tutor (2.7). */
-  private keepDraft(message: string): void {
-    this.store.setDraft(message);
+  /**
+   * The store keeps what is written, for when the field comes back and for the proactive tutor (2.7),
+   * and whether any of it was dictated, for its channel (7.4i1).
+   */
+  private keepDraft(message: string, dictated = false): void {
+    this.store.setDraft(message, dictated);
   }
 
   private stopDictation(): void {

@@ -18,7 +18,7 @@ export type ProcessEvent =
       'proactive_intervention',
       { readonly silent: boolean; readonly reason: ProactiveReason }
     >
-  | ProcessEventBase<'paste', { readonly length: number }>
+  | ProcessEventBase<'paste', PasteDetail>
   | ProcessEventBase<'focus_lost', null>
   /** `awayMs`: how long the student was out of the window, since its `focus_lost`. */
   | ProcessEventBase<'focus_gained', { readonly awayMs: number }>
@@ -32,6 +32,15 @@ export const HELP_REASONS = ['statement', 'failing', 'tutor', 'other'] as const;
 export type HelpReason = (typeof HELP_REASONS)[number];
 
 export type ProcessEventType = ProcessEvent['type'];
+
+/**
+ * Text brought from outside the code into the editor: pasted or, with `via: 'drop'`, dragged and
+ * dropped (7.4i1). Without `via`, as every paste recorded before.
+ */
+export interface PasteDetail {
+  readonly length: number;
+  readonly via?: 'drop';
+}
 
 export interface RunDetail {
   readonly passed: number;

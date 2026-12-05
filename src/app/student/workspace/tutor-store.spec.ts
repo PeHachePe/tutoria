@@ -126,7 +126,7 @@ describe('TutorStore', () => {
     history.mockResolvedValue(
       historyOf(attemptOf('a1'), [
         interactionOf('a1', 'hint', 1, 'Pista uno'),
-        interactionOf('a1', 'question', 1, 'Respuesta'),
+        { ...interactionOf('a1', 'question', 1, 'Respuesta'), channel: 'dictated' },
         interactionOf('a1', 'hint', 2, 'Pista dos'),
       ]),
     );
@@ -140,6 +140,7 @@ describe('TutorStore', () => {
       ['hint', 'Pista dos', 'done'],
     ]);
     expect(store.turns()[1].studentMessage).toBe('¿Qué hago?');
+    expect(store.turns()[1].channel).toBe('dictated');
     expect(store.hintLevel()).toBe(2);
     expect(store.nextHintLevel()).toBe(3);
     expect(store.canAsk()).toBe(true);
@@ -170,13 +171,14 @@ describe('TutorStore', () => {
   it('asks a question with the current code and the language, and writes the answer as it arrives', async () => {
     await loaded();
 
-    expect(await store.ask('  ¿Por dónde empiezo?  ')).toBe(true);
+    expect(await store.ask('  ¿Por dónde empiezo?  ', 'dictated')).toBe(true);
 
     const request: TutorRequest = {
       requestId: store.turns()[0].id,
       attemptId: 'a1',
       kind: 'question',
       message: '¿Por dónde empiezo?',
+      channel: 'dictated',
       code: 'function sum(v) {}',
       language: 'es',
     };
@@ -186,6 +188,7 @@ describe('TutorStore', () => {
         id: expect.any(String),
         trigger: 'question',
         studentMessage: '¿Por dónde empiezo?',
+        channel: 'dictated',
         answer: 'Hola, ¿qué tal?',
         hintLevel: 1,
         emotion: 'joy',
@@ -218,7 +221,7 @@ describe('TutorStore', () => {
       yield { type: 'delta', text: '¡Bien!' };
     });
 
-    const asking = store.ask('¿Está bien?');
+    const asking = store.ask('¿Está bien?', 'typed');
     await vi.waitFor(() => expect(store.turns()[0]?.reaction).toBe('fire'));
     expect(store.reaction()).toBeNull();
 
@@ -238,7 +241,7 @@ describe('TutorStore', () => {
     });
     expect(store.upcomingReaction()).toBeNull();
 
-    const asking = store.ask('¿Y ahora?');
+    const asking = store.ask('¿Y ahora?', 'typed');
     await vi.waitFor(() => expect(store.turns()[0]?.reaction).toBe('rocket'));
     expect(store.upcomingReaction()).toEqual({
       id: store.turns()[0].id,
@@ -260,7 +263,7 @@ describe('TutorStore', () => {
       yield { type: 'delta', text: '¿Qué crees que hace falta?' };
     });
 
-    const asking = store.ask('Dame la solución');
+    const asking = store.ask('Dame la solución', 'typed');
     await vi.waitFor(() => expect(store.turns()[0]?.elusion).toBe(true));
     // Not while the answer is still arriving
     expect(store.offersHelp()).toBe(false);
@@ -270,7 +273,7 @@ describe('TutorStore', () => {
     expect(store.offersHelp()).toBe(true);
 
     // The next answer, an ordinary one, takes the offer away
-    await store.ask('Vale, ¿por dónde empiezo?');
+    await store.ask('Vale, ¿por dónde empiezo?', 'typed');
     expect(store.turns().at(-1)?.elusion).toBe(false);
     expect(store.offersHelp()).toBe(false);
   });
@@ -288,19 +291,19 @@ describe('TutorStore', () => {
   it('reacts as its emotion when the tutor chose no reaction', async () => {
     await loaded();
 
-    await store.ask('¿Y ahora?');
+    await store.ask('¿Y ahora?', 'typed');
 
     expect(store.reaction()).toEqual({ id: store.turns()[0].id, kind: 'hearts', intensity: 1 });
   });
 
   it('keeps the same reaction while the conversation goes on, so it plays once', async () => {
     await loaded();
-    await store.ask('Primera');
+    await store.ask('Primera', 'typed');
     const first = store.reaction();
     const rest = deferred<void>();
     ask.mockImplementationOnce(() => answer(['Segunda'], 1, { waitFor: rest.promise }));
 
-    const asking = store.ask('Segunda');
+    const asking = store.ask('Segunda', 'typed');
     await vi.waitFor(() => expect(store.answering()).toBe(true));
 
     expect(store.reaction()).toBe(first);
@@ -312,7 +315,7 @@ describe('TutorStore', () => {
     await loaded();
     ask.mockImplementationOnce(() => failing(new DataError('network')));
 
-    expect(await store.ask('¿Qué falla?')).toBe(false);
+    expect(await store.ask('¿Qué falla?', 'typed')).toBe(false);
 
     expect(store.reaction()).toBeNull();
     expect(store.latestAnswerId()).toBeNull();
@@ -321,7 +324,7 @@ describe('TutorStore', () => {
   it('ignores an empty question', async () => {
     await loaded();
 
-    expect(await store.ask('   ')).toBe(false);
+    expect(await store.ask('   ', 'typed')).toBe(false);
 
     expect(ask).not.toHaveBeenCalled();
   });
@@ -348,7 +351,7 @@ describe('TutorStore', () => {
     expect(store.answering()).toBe(true);
     expect(store.turns()[0]).toMatchObject({ status: 'answering', answer: '' });
     expect(store.canAsk()).toBe(false);
-    await store.ask('¿Y otra?');
+    await store.ask('¿Y otra?', 'typed');
     expect(ask).toHaveBeenCalledTimes(1);
 
     rest.resolve();
@@ -365,11 +368,12 @@ describe('TutorStore', () => {
       throw new DataError('network');
     });
 
-    await store.ask('¿Qué falla?');
+    await store.ask('¿Qué falla?', 'call');
 
     const [failed] = store.turns();
     expect(failed).toMatchObject({
       studentMessage: '¿Qué falla?',
+      channel: 'call',
       status: 'failed',
       answer: '',
       error: new DataError('network'),
@@ -381,7 +385,12 @@ describe('TutorStore', () => {
 
     // The same request again, so the server can give back an answer it had already recorded
     expect(ask).toHaveBeenLastCalledWith(
-      expect.objectContaining({ requestId: failed.id, kind: 'question', message: '¿Qué falla?' }),
+      expect.objectContaining({
+        requestId: failed.id,
+        kind: 'question',
+        message: '¿Qué falla?',
+        channel: 'call',
+      }),
     );
     expect(store.turns()).toHaveLength(1);
     expect(store.turns()[0].id).toBe(failed.id);
@@ -403,7 +412,7 @@ describe('TutorStore', () => {
 
   it('retries only a turn that failed', async () => {
     await loaded();
-    await store.ask('¿Qué falla?');
+    await store.ask('¿Qué falla?', 'typed');
 
     await store.retry(store.turns()[0].id);
     await store.retry('unknown');
@@ -415,7 +424,7 @@ describe('TutorStore', () => {
     await loaded();
     ask.mockImplementation(() => answer([], 1, { silent: true }));
 
-    expect(await store.ask('…')).toBe(false);
+    expect(await store.ask('…', 'typed')).toBe(false);
 
     expect(store.turns()).toEqual([]);
     expect(store.reaction()).toBeNull();
@@ -428,7 +437,7 @@ describe('TutorStore', () => {
       yield { type: 'delta', text: 'Sin final' };
     });
 
-    await store.ask('¿Y?');
+    await store.ask('¿Y?', 'typed');
 
     expect(store.turns()[0]).toMatchObject({ status: 'done', answer: 'Sin final' });
   });
@@ -437,7 +446,7 @@ describe('TutorStore', () => {
     await loaded();
     const rest = deferred<void>();
     ask.mockImplementation(() => answer(['Tarde'], 1, { waitFor: rest.promise }));
-    const asking = store.ask('¿Y esto?');
+    const asking = store.ask('¿Y esto?', 'typed');
     await vi.waitFor(() => expect(store.turns()).toHaveLength(1));
 
     attempt.set(attemptOf('a2'));
@@ -456,7 +465,7 @@ describe('TutorStore', () => {
 
     expect(store.canAsk()).toBe(false);
     expect(await store.requestHint()).toBe(false);
-    await store.ask('¿Hola?');
+    await store.ask('¿Hola?', 'typed');
     expect(ask).not.toHaveBeenCalled();
 
     codeTooLong.set(false);
@@ -476,7 +485,7 @@ describe('TutorStore', () => {
   it('waits for an attempt, and says when the conversation could not load', async () => {
     attempt.set(undefined);
     expect(store.canAsk()).toBe(false);
-    await store.ask('¿Hola?');
+    await store.ask('¿Hola?', 'typed');
     expect(ask).not.toHaveBeenCalled();
 
     history.mockRejectedValueOnce(new DataError('network'));
@@ -515,7 +524,7 @@ describe('TutorStore', () => {
       proactive.resolve();
       await stepping;
       // A question asked while it waited is waited for too
-      const asking = store.ask('¿Y ahora?');
+      const asking = store.ask('¿Y ahora?', 'typed');
       await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
       await Promise.resolve();
       expect(done).toBe(false);
@@ -616,7 +625,7 @@ describe('TutorStore', () => {
       const stepping = store.intervene('failures');
       await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
       // The student can still ask: the intervention is not seen yet
-      const asking = store.ask('¿Qué falla?');
+      const asking = store.ask('¿Qué falla?', 'typed');
       proactive.resolve();
 
       expect(await stepping).toBe(false);
@@ -737,7 +746,7 @@ describe('TutorStore', () => {
       await store.intervene('achievement');
       expect(store.reaction()).toEqual({ id: store.turns()[0].id, kind: 'party', intensity: 3 });
 
-      await store.ask('¿Y ahora?');
+      await store.ask('¿Y ahora?', 'typed');
       expect(store.reaction()).toEqual({ id: store.turns()[1].id, kind: 'party', intensity: 3 });
     });
   });
@@ -762,6 +771,22 @@ describe('TutorStore', () => {
 
     store.setDraft('   ');
     expect(store.drafting()).toBe(false);
+  });
+
+  it('knows whether the question being written was dictated, even if retouched by hand (7.4i1)', () => {
+    expect(store.draftChannel()).toBe('typed');
+
+    store.setDraft('¿Por qué falla', true);
+    expect(store.draftChannel()).toBe('dictated');
+
+    store.setDraft('¿Por qué falla la prueba?');
+    expect(store.draftChannel()).toBe('dictated');
+
+    store.setDraft('');
+    expect(store.draftChannel()).toBe('typed');
+
+    store.setDraft('Escrito');
+    expect(store.draftChannel()).toBe('typed');
   });
 
   describe('with the tools of the tutor (2.5e)', () => {
@@ -819,7 +844,7 @@ describe('TutorStore', () => {
         .mockImplementationOnce(() => answer(['Te quedan 3.']));
       await loaded();
 
-      await store.ask('¿Cuántos me quedan?');
+      await store.ask('¿Cuántos me quedan?', 'typed');
 
       expect(ask).toHaveBeenCalledTimes(2);
       const [first] = ask.mock.calls[0];
@@ -847,7 +872,7 @@ describe('TutorStore', () => {
       ask.mockImplementation(() => querying([{ name: 'getMyProgress', arguments: {} }]));
       await loaded();
 
-      await store.ask('¿Cuántos me quedan?');
+      await store.ask('¿Cuántos me quedan?', 'typed');
 
       expect(ask).toHaveBeenCalledTimes(2);
       expect(store.turns()[0].status).toBe('done');
@@ -864,7 +889,7 @@ describe('TutorStore', () => {
       );
       await loaded();
 
-      await store.ask('Hazlo todo');
+      await store.ask('Hazlo todo', 'typed');
 
       expect(store.marks()).toEqual([{ line: 2 }]);
       expect(store.turns()[0].actions.map((action) => action.status)).toEqual([
@@ -898,8 +923,8 @@ describe('TutorStore', () => {
           acting([{ name: 'openExercise', arguments: { exercise: 'next' } }]),
         );
       await loaded();
-      await store.ask('Uno');
-      await store.ask('Otro');
+      await store.ask('Uno', 'typed');
+      await store.ask('Otro', 'typed');
 
       await store.runAction(store.turns()[1].id, 0);
 
@@ -914,7 +939,7 @@ describe('TutorStore', () => {
         acting([{ name: 'openExercise', arguments: { exercise: 'next' } }]),
       );
       await loaded();
-      await store.ask('Ábrelo');
+      await store.ask('Ábrelo', 'typed');
       const turnId = store.turns()[0].id;
 
       await store.runAction(turnId, 0);
@@ -932,7 +957,7 @@ describe('TutorStore', () => {
         ]),
       );
       await loaded();
-      await store.ask('Modo oscuro');
+      await store.ask('Modo oscuro', 'typed');
       const turnId = store.turns()[0].id;
 
       await store.undoAction(turnId, 1);
@@ -951,7 +976,7 @@ describe('TutorStore', () => {
         acting([{ name: 'updateSettings', arguments: { theme: 'dark' } }]),
       );
       await loaded();
-      await store.ask('Modo oscuro');
+      await store.ask('Modo oscuro', 'typed');
       settings.mockImplementationOnce(() => {
         throw new ToolError('Storage is full');
       });
@@ -968,7 +993,7 @@ describe('TutorStore', () => {
       });
       await loaded();
 
-      await store.ask('Márcalo');
+      await store.ask('Márcalo', 'typed');
 
       expect(store.turns()[0]).toEqual(
         expect.objectContaining({ status: 'failed', actions: [], queried: [] }),

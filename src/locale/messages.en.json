@@ -293,9 +293,9 @@
     "myData.recorded.hints": "The hints you ask for",
     "myData.recorded.hints.detail": "How many and at what level.",
     "myData.recorded.chat": "The conversation with the tutor",
-    "myData.recorded.chat.detail": "The text of what you write and of what it answers, also if you ask for the solution.",
+    "myData.recorded.chat.detail": "The text of what you ask and of what it answers, also if you ask for the solution, and whether you wrote the question, dictated it, asked it in the call or with a shortcut.",
     "myData.recorded.paste": "When you paste code",
-    "myData.recorded.paste.detail": "When you paste text into the editor, and how much.",
+    "myData.recorded.paste.detail": "When you paste or drag text into the editor, and how much.",
     "myData.recorded.away": "When you leave the workspace",
     "myData.recorded.away.detail": "When you switch tab or window and how long you are away, but not where you go.",
     "settings.heading": "Settings",
@@ -2793,6 +2793,12 @@
     "live.reason.called.other": "Called you",
     "live.chip.called": "Called you",
     "guide.student.beacon.callTeacher.title": "Call the teacher",
-    "guide.student.beacon.callTeacher.text": "Let your teacher know you need them to come over, and why. They will see you first in their list until they attend to you or you press «No longer needed»."
+    "guide.student.beacon.callTeacher.text": "Let your teacher know you need them to come over, and why. They will see you first in their list until they attend to you or you press «No longer needed».",
+    "detail.entry.drop": "{VAR_PLURAL, plural, =1 {Dropped 1 dragged character} other {Dropped {INTERPOLATION} dragged characters}}",
+    "detail.channel.typed": "Typed",
+    "detail.channel.dictated": "Dictated",
+    "detail.channel.call": "In the call",
+    "detail.channel.shortcut": "From a shortcut",
+    "detail.studentSpoke": "Said: "
   }
 }

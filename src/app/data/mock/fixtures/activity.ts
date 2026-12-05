@@ -4,6 +4,7 @@ import {
   type HintLevel,
   MAX_HINT_LEVEL,
   type ProactiveReason,
+  type TutorChannel,
   type TutorInteraction,
 } from '../../tutor';
 import {
@@ -34,9 +35,15 @@ type Step =
   /** Runs the tests; `failing` are the positions of the tests that fail (from 3 or 4, the hidden ones). */
   | { readonly kind: 'run'; readonly failing: readonly number[] }
   | { readonly kind: 'hint' }
-  | { readonly kind: 'question'; readonly message: string; readonly elusion: boolean }
+  | {
+      readonly kind: 'question';
+      readonly message: string;
+      readonly elusion: boolean;
+      readonly channel: TutorChannel;
+    }
   | { readonly kind: 'proactive'; readonly reason: ProactiveReason; readonly silent: boolean }
-  | { readonly kind: 'paste'; readonly length: number }
+  /** Pasted or, with `via`, dragged and dropped (7.4i1). */
+  | { readonly kind: 'paste'; readonly length: number; readonly via?: 'drop' }
   | { readonly kind: 'away'; readonly minutes: number }
   | { readonly kind: 'submit' };
 
@@ -45,13 +52,19 @@ type Script = readonly Step[] | null;
 
 const run = (...failing: number[]): Step => ({ kind: 'run', failing });
 const hint: Step = { kind: 'hint' };
-const ask = (message: string, elusion = false): Step => ({ kind: 'question', message, elusion });
+const ask = (message: string, elusion = false, channel: TutorChannel = 'typed'): Step => ({
+  kind: 'question',
+  message,
+  elusion,
+  channel,
+});
 const proactive = (reason: ProactiveReason = 'failures', silent = false): Step => ({
   kind: 'proactive',
   reason,
   silent,
 });
 const paste = (length: number): Step => ({ kind: 'paste', length });
+const drop = (length: number): Step => ({ kind: 'paste', length, via: 'drop' });
 const away = (minutes: number): Step => ({ kind: 'away', minutes });
 const submit: Step = { kind: 'submit' };
 
@@ -298,7 +311,7 @@ const FEATURED_SCRIPTS: readonly (readonly Script[])[] = [
     [run(4), run(), submit],
     [run(), submit],
     [run(1), run(), submit],
-    [run(2), ask(QUESTIONS[2]), run(), submit],
+    [run(2), ask(QUESTIONS[2], false, 'dictated'), run(), submit],
     [run(), submit],
     [run(3), run(), submit],
     [run(1), run()],
@@ -319,7 +332,7 @@ const FEATURED_SCRIPTS: readonly (readonly Script[])[] = [
     [run(0), hint, run(0), hint, hint, run(), submit],
     [run(0, 1, 2), hint, run(2), hint, run(), submit],
     [run(3), hint, run(), submit],
-    [run(3), ask(QUESTIONS[1]), run(), submit],
+    [run(3), ask(QUESTIONS[1], false, 'call'), run(), submit],
     [run(4), run(), submit],
     [run(), submit],
     [run(), submit],
@@ -328,7 +341,7 @@ const FEATURED_SCRIPTS: readonly (readonly Script[])[] = [
   // Daniel: leaves the tab and pastes code often.
   [
     [away(5), paste(240), run(), submit],
-    [run(0, 1, 2, 3, 4), away(6), paste(310), run(), submit],
+    [run(0, 1, 2, 3, 4), away(6), drop(310), run(), submit],
     [run(1), away(3), run()],
     [paste(150), run(4), proactive('idle', true), run(4)],
     null,
@@ -588,6 +601,7 @@ function addAttempt({
           trigger: 'question',
           hintLevel: answerLevel(),
           studentMessage: step.message,
+          channel: step.channel,
           transcript: step.elusion ? PAST_SCRIPT.elusion : PAST_SCRIPT.hints[answerLevel()][turn()],
           emotion: step.elusion ? 'surprise' : 'joy',
           intensity: step.elusion ? 2 : 1,
@@ -622,7 +636,7 @@ function addAttempt({
           attemptId,
           type: 'paste',
           timestamp,
-          detail: { length: step.length },
+          detail: { length: step.length, ...(step.via ? { via: step.via } : {}) },
         });
         lastActivity = clock;
         break;

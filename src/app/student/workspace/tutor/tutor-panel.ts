@@ -325,8 +325,9 @@ export class TutorPanel {
     return tutorErrorMessage(turn.error);
   }
 
+  /** A question the app wrote for the student, from a suggestion. */
   protected ask(question: string): void {
-    void this.store.ask(question);
+    void this.store.ask(question, 'shortcut');
   }
 
   protected requestHint(): void {

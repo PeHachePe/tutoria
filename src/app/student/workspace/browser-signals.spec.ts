@@ -57,7 +57,7 @@ describe('BrowserSignals', () => {
 
   describe('pastes', () => {
     it('records the length of the pasted text', () => {
-      signals.pasted(120);
+      signals.pasted({ length: 120 });
 
       expect(log).toHaveBeenCalledExactlyOnceWith({
         attemptId: 'attempt-1',
@@ -67,12 +67,20 @@ describe('BrowserSignals', () => {
       });
     });
 
+    it('records text dragged and dropped with how it came (7.4i1)', () => {
+      signals.pasted({ length: 40, via: 'drop' });
+
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: 'paste', detail: { length: 40, via: 'drop' } }),
+      );
+    });
+
     it('records nothing without an attempt open for changes', () => {
       attempt.set(undefined);
-      signals.pasted(120);
+      signals.pasted({ length: 120 });
       attempt.set(attemptOf('attempt-1'));
       editable.set(false);
-      signals.pasted(120);
+      signals.pasted({ length: 120 });
 
       expect(log).not.toHaveBeenCalled();
     });
@@ -213,12 +221,12 @@ describe('BrowserSignals', () => {
 
   describe('what it recorded, for the proactive tutor (2.7)', () => {
     it('gives the events of each attempt, in the order it recorded them', () => {
-      signals.pasted(40);
+      signals.pasted({ length: 40 });
       signals.hidden();
       vi.advanceTimersByTime(MIN_AWAY_MS);
       signals.returned();
       attempt.set(attemptOf('attempt-2'));
-      signals.pasted(10);
+      signals.pasted({ length: 10 });
 
       expect(signals.events('attempt-1').map((event) => event.type)).toEqual([
         'paste',

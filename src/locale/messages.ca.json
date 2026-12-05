@@ -293,9 +293,9 @@
     "myData.recorded.hints": "Les pistes que demanes",
     "myData.recorded.hints.detail": "Quantes i de quin nivell.",
     "myData.recorded.chat": "La conversa amb el tutor",
-    "myData.recorded.chat.detail": "El text del que li escrius i del que et respon, també si li demanes la solució.",
+    "myData.recorded.chat.detail": "El text del que li preguntes i del que et respon, també si li demanes la solució, i si la pregunta la vas escriure, la vas dictar, la vas fer a la trucada o amb una drecera.",
     "myData.recorded.paste": "Quan enganxes codi",
-    "myData.recorded.paste.detail": "Quan enganxes text a l'editor i quant.",
+    "myData.recorded.paste.detail": "Quan enganxes o arrossegues text a l'editor i quant.",
     "myData.recorded.away": "Quan surts de la pantalla de treball",
     "myData.recorded.away.detail": "Quan canvies de pestanya o de finestra i quant de temps estàs fora, però no on vas.",
     "settings.heading": "Configuració",
@@ -2793,6 +2793,12 @@
     "live.reason.called.other": "T’ha cridat",
     "live.chip.called": "T’ha cridat",
     "guide.student.beacon.callTeacher.title": "Cridar el professor",
-    "guide.student.beacon.callTeacher.text": "Avisa el teu docent perquè s’acosti, i digues-li per a què. Et veurà el primer a la seva llista fins que t’atengui o premis «Ja no cal»."
+    "guide.student.beacon.callTeacher.text": "Avisa el teu docent perquè s’acosti, i digues-li per a què. Et veurà el primer a la seva llista fins que t’atengui o premis «Ja no cal».",
+    "detail.entry.drop": "{VAR_PLURAL, plural, =1 {Va deixar anar 1 caràcter arrossegat} other {Va deixar anar {INTERPOLATION} caràcters arrossegats}}",
+    "detail.channel.typed": "Escrita",
+    "detail.channel.dictated": "Dictada",
+    "detail.channel.call": "A la trucada",
+    "detail.channel.shortcut": "Des d’una drecera",
+    "detail.studentSpoke": "Va dir: "
   }
 }

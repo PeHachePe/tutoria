@@ -2,7 +2,7 @@
 -- with tests failed (attempt ...012); Lucía (...011) has exercise 8 passed (attempt ...008).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(27);
 
 set local role service_role;
 
@@ -41,6 +41,35 @@ select ok(
   (select student_message = '¿Y ahora?' from tutor_interaction
    where request_id = 'a0000000-0000-4000-8000-000000000002'),
   'a question keeps what the student asked'
+);
+select ok(
+  (select channel is null from tutor_interaction
+   where request_id = 'a0000000-0000-4000-8000-000000000002'),
+  'a question asked without a channel, from a page loaded before 7.4i1, keeps none'
+);
+
+-- How a question arrived (7.4i1): kept with it, and only a question has one
+select record_tutor_interaction('70000000-0000-4000-8000-000000000012',
+  'a0000000-0000-4000-8000-000000000091', 'question', 2::smallint, 'Dime', 'Mira el bucle.',
+  'joy', 1::smallint, false, 'v1', 'gemini-test', false, asked_channel => 'dictated');
+select is(
+  (select channel from tutor_interaction
+   where request_id = 'a0000000-0000-4000-8000-000000000091'),
+  'dictated'::tutor_channel,
+  'a question keeps how it arrived'
+);
+select throws_ok(
+  $$ select record_tutor_interaction('70000000-0000-4000-8000-000000000012',
+       'a0000000-0000-4000-8000-000000000092', 'hint', 2::smallint, null, 'x', 'joy', 1::smallint,
+       false, 'v1', 'm', false, asked_channel => 'typed') $$,
+  '22023', 'Only a question has a channel',
+  'only a question has a channel'
+);
+select throws_ok(
+  $$ update tutor_interaction set channel = 'typed'
+     where request_id = 'a0000000-0000-4000-8000-000000000001' $$,
+  '23514', null,
+  'the table keeps a channel off anything but a question'
 );
 
 -- The validator turned down both answers of the model: the student got the default (2.5)

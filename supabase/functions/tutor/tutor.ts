@@ -14,6 +14,7 @@ import {
 } from '../../../src/app/data/tutor/tutor-tools.ts';
 import { outputsEqual } from '../../../src/app/data/code-runner/run-result.ts';
 import { PROACTIVE_REASONS } from '../../../src/app/shared/proactive-reason.ts';
+import { TUTOR_CHANNELS } from '../../../src/app/shared/tutor-channel.ts';
 import type { CodeSandbox } from '../_shared/code-sandbox.ts';
 import type { StaffRequests } from '../_shared/staff-requests.ts';
 import type { StudentRequests } from '../_shared/student-requests.ts';
@@ -102,6 +103,8 @@ const askFields = {
   // Why the tutor steps in (2.7): the server checks it (D-065)
   reason: z.enum(PROACTIVE_REASONS).optional(),
   message: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
+  // How the question arrived (7.4i1): optional, so a page loaded before it still asks
+  channel: z.enum(TUTOR_CHANNELS).optional(),
   code: z.string().max(MAX_CODE_LENGTH),
   language: z.enum(TUTOR_LANGUAGES),
   // What the queries the model asked for gave, run by the app (2.5e)
@@ -127,17 +130,22 @@ const askFields = {
     .optional(),
 };
 
-// Only a question carries a message, and it needs one; only an intervention a reason (2.6, 2.7)
+// Only a question carries a message, and it needs one, and only a question a channel (7.4i1); only
+// an intervention a reason (2.6, 2.7)
 const asksRight = ({
   kind,
   message,
   reason,
+  channel,
 }: {
   kind: string;
   message?: string;
   reason?: string;
+  channel?: string;
 }) =>
-  (kind === 'question') === Boolean(message) && (kind === 'proactive') === (reason !== undefined);
+  (kind === 'question') === Boolean(message) &&
+  (kind === 'question' || channel === undefined) &&
+  (kind === 'proactive') === (reason !== undefined);
 
 const requestSchema = z.object({ ...askFields, attemptId: z.uuid() }).refine(asksRight);
 
@@ -201,7 +209,7 @@ export function createTutorHandler({
       if (!body.success) {
         return failure(
           400,
-          'Expected { requestId, attemptId, kind, reason?, message?, code, language, results? }',
+          'Expected { requestId, attemptId, kind, reason?, message?, channel?, code, language, results? }',
         );
       }
       const ask = body.data;
@@ -269,6 +277,7 @@ export function createTutorHandler({
         model,
         rejected,
         ...(ask.reason ? { reason: ask.reason } : {}),
+        ...(ask.channel ? { channel: ask.channel } : {}),
         askedAt: askedAt.toISOString(),
       });
       switch (outcome.status) {
