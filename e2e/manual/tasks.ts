@@ -1,5 +1,6 @@
 import { type Browser, type Page, test } from '@playwright/test';
 
+import { HIDE_DEV_ONLY_CSS } from '../support/dev-toolbar';
 import { startAs } from '../support/session';
 import { preparationFor } from './actions';
 import { type PanelList, type PanelTask, readPanel, startFromPanel } from './panel';
@@ -29,8 +30,6 @@ export interface ManualIndex {
 
 /** A desktop: the pieces of every width are in the manual with their tours. */
 const VIEWPORT = { width: 1280, height: 800 };
-/** The dev toolbar and the dev-only parts of a screen are not part of the app. */
-const DEV_ONLY = 'app-dev-toolbar, [data-dev-only] { display: none !important; }';
 const ACTION_TIMEOUT_MS = 10_000;
 /** The first load of a page, with several browsers at once, takes longer. */
 const LOAD_TIMEOUT_MS = 30_000;
@@ -133,7 +132,7 @@ export async function openAs(
       style.textContent = css;
       document.head.append(style);
     });
-  }, DEV_ONLY);
+  }, HIDE_DEV_ONLY_CSS);
   const page = await context.newPage();
   await before?.(page);
   await startAs(page, userId);

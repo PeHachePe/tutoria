@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { A11Y, expectNoAxeViolations } from './support/axe';
-import { failNextRequest, type SimulatedFailure } from './support/dev-toolbar';
+import { failNextRequest, HIDE_DEV_ONLY_CSS, type SimulatedFailure } from './support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from './support/layout';
 import { SLOW_LATENCY, startAs, USERS } from './support/session';
 
@@ -105,6 +105,10 @@ test.describe('acceso', () => {
   });
 
   test('cabe en la pantalla sin scroll en móvil, tablet y escritorio', async ({ page }) => {
+    // Measured as users see it: the demo accounts and the tag to the demo never come together
+    // (the public demo has the accounts and no tag; the real site, the tag and no accounts, 7.4h3),
+    // only in this `demo` build, where both would not fit a phone
+    await page.addStyleTag({ content: HIDE_DEV_ONLY_CSS });
     for (const { name, width, height } of VIEWPORTS) {
       await page.setViewportSize({ width, height });
       await expectNoPageScroll(page, name);

@@ -1,5 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
+/**
+ * Hides the dev toolbar and the dev-only parts of a screen (the demo accounts of the login), which
+ * are not part of the app: for the screenshots, the manual and what is measured as users see it.
+ */
+export const HIDE_DEV_ONLY_CSS = 'app-dev-toolbar, [data-dev-only] { display: none !important; }';
+
 /** The failures of «Fallar la siguiente petición», by the label the dev toolbar gives them. */
 export type SimulatedFailure =
   | 'Sin conexión'

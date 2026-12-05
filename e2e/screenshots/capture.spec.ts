@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
 
+import { HIDE_DEV_ONLY_CSS } from '../support/dev-toolbar';
 import { startAs, USERS } from '../support/session';
 import { SCREENS, type Screen } from './screens';
 
@@ -73,9 +74,7 @@ async function capture(
   await expectReady(page, `${screen.code} (${viewport.file}, ${colorScheme})`);
   await page.evaluate(() => document.fonts.ready);
   // The dev toolbar and the dev-only parts of a screen (the demo accounts of the login) are not part of the app
-  await page.addStyleTag({
-    content: 'app-dev-toolbar, [data-dev-only] { display: none !important; }',
-  });
+  await page.addStyleTag({ content: HIDE_DEV_ONLY_CSS });
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
 }
 
