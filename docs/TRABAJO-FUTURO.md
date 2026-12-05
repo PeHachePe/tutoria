@@ -2,6 +2,85 @@
 
 Ideas y mejoras que no entran en la versión 1.0, ordenadas por tema. Salieron de [PENDIENTES.md](PENDIENTES.md) en el 7.4a (D-115) y son la fuente del apartado de líneas futuras de la memoria. Cada fila dice desde qué paso viene y cuándo tendría sentido hacerla. Si una se hace, se borra de aquí y se cuenta en la bitácora de su paso.
 
+## Priorización (05/12/2026)
+
+Las filas de este documento, agrupadas por lo que aportan frente a lo que cuestan, para elegir qué hacer después de la PEC4. Son estimaciones del agente, no mediciones:
+
+- **Esfuerzo:** horas de trabajo con Claude Code, cerrando el paso como los demás (tests al 100 %, traducciones, bitácora).
+- **Modelo:** Sonnet 5.5 por defecto; Opus 5.5 cuando toca el modelo de datos, la RLS o la seguridad, o hay que diseñar; Haiku 5.5 solo para lo mecánico.
+- **Coste:** el de Claude, en equivalente de API con el modelo recomendado: poco (menos de 5 $), medio (de 5 a 20 $) y mucho (más de 20 $). Como referencia, el 7.4h1 (≈ 1 h en el plan, ≈ 3,5 h con sus iteraciones) costó unos 35 $ con Opus. «+ pago» es un gasto aparte, de un servicio externo.
+- **Interés:** ★★★ aporta a la evaluación del TFM, al uso real en un aula o a la seguridad; ★ es comodidad.
+
+### Recomendadas: mucho valor por poco esfuerzo
+
+| Qué (sección)                                                                              | Esfuerzo | Modelo | Coste | Interés |
+| ------------------------------------------------------------------------------------------ | -------- | ------ | ----- | ------- |
+| «¿Te ha ayudado?» bajo cada pista, como dato formativo (Tutor e IA)                        | 2–3 h    | Sonnet | poco  | ★★★     |
+| Guardar si una pregunta fue hablada o escrita, `channel` (Voz)                             | 1–2 h    | Sonnet | poco  | ★★★     |
+| «Modo examen»: apagar el tutor en un grupo, antes de los límites gestionables (Tutor e IA) | 1–2 h    | Sonnet | poco  | ★★★     |
+| Que el primer acceso pida cambiar la contraseña (Cuentas)                                  | 1–2 h    | Opus   | poco  | ★★★     |
+| Una espera corta entre pistas (Tutor e IA)                                                 | 1–2 h    | Sonnet | poco  | ★★      |
+| Practicar partiendo del código entregado (Ejercicios)                                      | 1–2 h    | Sonnet | poco  | ★★      |
+| «Léeme el enunciado y explícamelo» (Tutor e IA)                                            | 2–3 h    | Sonnet | poco  | ★★      |
+| El store en vivo lee el intento que no está en la foto (Rendimiento)                       | 1–2 h    | Sonnet | poco  | ★★      |
+| Guardar el código de cada ejecución y ver su evolución: filas del 4.2 y del 4.1e (Docente) | 5–8 h    | Opus   | medio | ★★★     |
+| Entrar con Google o Microsoft, con OAuth (Cuentas)                                         | 4–6 h    | Opus   | medio | ★★★     |
+
+### Grandes apuestas: mucho valor, mucho esfuerzo
+
+| Qué (sección)                                                                  | Esfuerzo | Modelo | Coste                                | Interés |
+| ------------------------------------------------------------------------------ | -------- | ------ | ------------------------------------ | ------- |
+| Varios lenguajes (Python, Java): las dos filas de lenguajes (Ejercicios)       | 20–30 h  | Opus   | mucho (+ pago si Java va con Judge0) | ★★★     |
+| Otros tipos de ejercicio: test, respuesta numérica, texto corto (Ejercicios)   | 12–18 h  | Opus   | mucho                                | ★★★     |
+| Ficha del alumno, con los nombres de quien se atascó (Docente)                 | 8–12 h   | Opus   | mucho                                | ★★★     |
+| La mascota por toda la app, con una conversación general (Tutor e IA)          | 6–10 h   | Opus   | mucho                                | ★★★     |
+| Límites del tutor gestionables por la administración y el docente (Tutor e IA) | 4–6 h    | Opus   | medio                                | ★★      |
+| Pruebas aleatorias con la solución de referencia (Ejercicios)                  | 6–10 h   | Opus   | medio                                | ★★      |
+| El tutor en el dispositivo, con Gemini Nano (Tutor e IA)                       | 10–15 h  | Opus   | mucho                                | ★★      |
+| WebMCP en las otras rutas del docente (Docente)                                | 4–6 h    | Opus   | medio                                | ★★      |
+| Órdenes habladas, resaltar la frase dicha y cancelación de eco (Voz)           | 6–8 h    | Opus   | medio                                | ★★      |
+| Marcar en los eventos lo que el tutor escribe en el código (Tutor e IA)        | 3–4 h    | Sonnet | medio                                | ★★      |
+| Asignar un bloque a una parte del grupo (Docente)                              | 8–12 h   | Opus   | mucho                                | ★★      |
+| Dos docentes en un grupo, codocencia (Docente)                                 | 10–15 h  | Opus   | mucho                                | ★★      |
+
+### Mejoras menores: poco esfuerzo, poco valor
+
+| Qué (sección)                                                       | Esfuerzo | Modelo | Coste          | Interés |
+| ------------------------------------------------------------------- | -------- | ------ | -------------- | ------- |
+| Medir `gemini-3.8-flash` con la batería (Tutor e IA)                | 0,5 h    | Sonnet | poco (+ pago)  | ★★      |
+| Un respaldo del tutor de otra empresa (Tutor e IA)                  | 1–2 h    | Sonnet | poco (+ pago)  | ★★      |
+| _Tool calling_ nativo frente al campo del JSON (Tutor e IA)         | 2–3 h    | Sonnet | medio (+ pago) | ★       |
+| El 6.1d: la respuesta frase a frase (Tutor e IA)                    | 3–4 h    | Opus   | medio          | ★       |
+| Contar la primera llamada de una consulta de datos (Tutor e IA)     | 1 h      | Sonnet | poco           | ★       |
+| La línea del `SyntaxError` en el ejecutor simulado (Ejercicios)     | 1–2 h    | Sonnet | poco           | ★       |
+| Síntesis de voz de pago en el servidor (Voz)                        | 2–3 h    | Sonnet | poco (+ pago)  | ★       |
+| Sonido de las reacciones (Voz)                                      | 2–4 h    | Sonnet | poco           | ★       |
+| Selector rápido de voz en el chat (Voz)                             | 1 h      | Sonnet | poco           | ★       |
+| «Reconocer la voz en este equipo», más a mano (Voz)                 | 1 h      | Sonnet | poco           | ★       |
+| Interruptor para que Control no corte al tutor (Voz)                | 1 h      | Sonnet | poco           | ★       |
+| Recetas de las reacciones en el servidor (Alumnado)                 | 3–4 h    | Sonnet | medio          | ★       |
+| Aligerar `public/reactions/` (Alumnado)                             | 0,5 h    | Haiku  | poco           | ★       |
+| Mejor calidad de los emojis animados (Alumnado)                     | 0,5–1 h  | Haiku  | poco           | ★       |
+| Volver al punto de la lista al salir de un ejercicio (Alumnado)     | 1–2 h    | Sonnet | poco           | ★       |
+| Ajustes para el docente y la administración (Docente)               | 3–5 h    | Sonnet | medio          | ★       |
+| Agrupar por clase los desplegables (Docente)                        | 1–2 h    | Sonnet | poco           | ★       |
+| Cerrar las sesiones al restablecer una contraseña (Cuentas)         | 1–2 h    | Opus   | poco           | ★       |
+| Siglas propias de cada asignatura (Cuentas)                         | 1–2 h    | Sonnet | poco           | ★       |
+| Matricular desde el alta a quien ya tiene cuenta (Cuentas)          | 2 h      | Sonnet | poco           | ★       |
+| Los recursos de ruta de Angular, cuando sean estables (Rendimiento) | 2–4 h    | Sonnet | medio          | ★       |
+
+### Solo si la app crece
+
+| Qué (sección)                                                          | Esfuerzo | Modelo | Coste |
+| ---------------------------------------------------------------------- | -------- | ------ | ----- |
+| Más de 1000 usuarios: la lista, paginada en el servidor (Cuentas)      | 3–4 h    | Sonnet | medio |
+| Fundir las políticas permisivas de la RLS (Rendimiento)                | 2–4 h    | Opus   | medio |
+| Realtime del panel filtrado por grupo (Rendimiento)                    | 3–5 h    | Opus   | medio |
+| `listGroups()` en una vista o una función de la base (Rendimiento)     | 2 h      | Sonnet | poco  |
+| Banco de miles de ejercicios: sin enunciados en la lista (Rendimiento) | 4–6 h    | Sonnet | medio |
+
+Fuera de la priorización: el ritmo de escritura (descartado del panel por D-068, solo como línea futura de la memoria) y la cabecera de una lista pegada (aceptada así).
+
 ## Ejercicios y ejecución
 
 | Desde | Qué                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Cuándo tendría sentido                          |
