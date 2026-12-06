@@ -81,14 +81,11 @@
    changes at once, with its own fade, as without them; only entering an exercise or leaving it (type
    `mascot-glide`) glides the mascot (`floating-mascot`) from where it was, and not for whoever asks
    for less motion. */
-::view-transition-old(root) {
-  display: none;
-}
-
 ::view-transition-group(*),
 ::view-transition-new(*),
 ::view-transition-old(*) {
   animation: none;
+  mix-blend-mode: normal;
 }
 
 @media (prefers-reduced-motion: no-preference) {
