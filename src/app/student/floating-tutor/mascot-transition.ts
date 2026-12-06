@@ -2,10 +2,7 @@ import type { ActivatedRouteSnapshot } from '@angular/router';
 
 import { SEGMENTS } from '../../core/app-paths';
 
-/** The name the one mascot carries for the browser, in `floating-tutor.html` and `animations.css`. */
-export const MASCOT_TRANSITION_NAME = 'floating-mascot';
-
-/** The type of the transitions where it glides, which `animations.css` animates. */
+/** The type of the transitions where the mascot glides, which `animations.css` animates. */
 export const MASCOT_GLIDE = 'mascot-glide';
 
 /** What the router passes on creating a view transition (its `ViewTransitionInfo`). */
