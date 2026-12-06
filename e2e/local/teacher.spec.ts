@@ -57,7 +57,10 @@ test.describe('el docente en vivo contra Supabase local', () => {
     await page.goto(liveUrl(GROUPS.basic, RESIT_BLOCK));
     await expectLiveLoaded(page);
     await page.getByRole('searchbox', { name: 'Buscar alumno' }).fill('Álex');
-    await page.getByRole('table').getByRole('link', { name: 'Álex Ruiz Moreno' }).click();
+    await page
+      .getByRole('table')
+      .getByRole('link', { name: 'Álex Ruiz Moreno', exact: true })
+      .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Álex Ruiz Moreno' })).toBeVisible();
 
     const question = '¿Por qué me sale NaN al sumar?';

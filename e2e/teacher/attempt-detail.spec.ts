@@ -160,7 +160,10 @@ test.describe('detalle del intento', () => {
     await startAs(page, USERS.teacher);
     await page.goto(liveUrl(GROUPS.web, BLOCKS.validation));
     await expectLiveLoaded(page);
-    await page.getByRole('table').getByRole('link', { name: 'Aya Benali Haddad' }).click();
+    await page
+      .getByRole('table')
+      .getByRole('link', { name: 'Aya Benali Haddad', exact: true })
+      .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Aya Benali Haddad' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`grupo=${GROUPS.web}`));
     await expect(page).toHaveURL(new RegExp(`bloque=${BLOCKS.validation}`));
