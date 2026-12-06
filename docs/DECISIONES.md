@@ -4016,3 +4016,28 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Alternativas:** un enlace a un correo, que pierde las versiones y las acciones y obliga a copiar a mano; o guardar siempre todo para depurar, que iría contra la privacidad de la conversación general (D-140).
 
 **Consecuencias:** el orden de los pasos de `docs/PLAN.md` (del 7.4k1 al 7.4k5) y su fila en `PENDIENTES.md`.
+
+## D-146 · Una sola mascota: el mismo componente, un estado del área y la respuesta vista en su conversación (06/12/2026)
+
+**Contexto:** el 7.4k1 y el 7.4k2 dejaron dos mascotas flotantes: la de la conversación general, en el layout del área (`FloatingTutor`), y una copia en la pantalla del ejercicio, cada una con su estado abierta o plegada. Al entrar en un ejercicio una desaparecía y salía la otra, plegada; al volver, una respuesta ya leída de la conversación general volvía a salir como nueva, porque la marca de «vista» vivía en el componente, que se crea otra vez.
+
+**Decisión** (el plan, aprobado por el autor tal como se recomendaba; el detalle técnico, por delegación):
+
+- **Un solo componente, `FloatingTutor`,** para las dos conversaciones: la del ejercicio usa el mismo, con lo suyo (la línea de la llamada con «Colgar», el «pensando» de «Pregúntale al tutor», «Fijar» y el ancla de la guía), y la conversación es el `TutorStore` que haya donde se dibuja. Misma esquina y mismo tamaño.
+- **Abierta o plegada, un signal del área (`MASCOT_OPEN`),** provisto en la ruta del alumno con un `InjectionToken`: la mascota general y la del ejercicio lo enlazan con `[(open)]`. No es un store nuevo de §4.5: es una bandera en memoria, sin acciones ni datos. La prueba del docente (4.3e), sin área, usa una propia.
+- **En el móvil, el ejercicio la pliega:** allí el tutor es su pestaña, y la mascota abierta ocuparía toda la pantalla al volver.
+- **La última respuesta vista, en el `TutorStore`** (`seenAnswerId`, `markAnswersSeen()`): cada conversación recuerda la suya. Al volver de un ejercicio, lo ya visto no sale como nuevo y lo que llegó dentro sí, con su punto y su bocadillo. Si la mascota se va abierta (al entrar en el ejercicio), lo que enseñaba cuenta como visto.
+- **El foco, solo si lo pide el alumno:** el panel enfoca su pregunta al dibujarse cuando lo abrió el alumno (la mascota, su bocadillo o «Hacer flotante»), nunca cuando entra abierto con la página (`autofocus` de `TutorPanel`): una mascota que entra abierta en un ejercicio no roba el foco.
+- **El panel dice en qué conversación está:** «Conversación general» o «Sobre este ejercicio» bajo «Tutor», como descripción de la región (`aria-describedby`): su nombre sigue siendo «Tutor», corto y estable.
+- **No parpadea entre páginas:** la página del ejercicio se funde por piezas sin la mascota (el fundido de una página también fundiría lo fijo de dentro).
+- **Con las barras de desplazamiento de Windows, se mueve con la cabecera:** entre el catálogo, que se desplaza, y el ejercicio, que no, todo lo alineado a la derecha se mueve unos 15 px, también los botones de la barra superior, y la mascota con ellos. Reservar siempre el sitio de la barra (`scrollbar-gutter: stable`) lo evitaba, pero dejaba en el ejercicio una franja vacía junto a la cabecera: se probó y se quitó. En macOS y en el móvil las barras no ocupan sitio y no se mueve nada.
+- **Las conversaciones siguen separadas:** la mascota del ejercicio no ve la general ni al revés. La del ejercicio la lee el docente con el intento; si viera la general, podría repetir allí lo que el alumno dijo creyendo que solo lo veía él (D-138), y la instrucción del ejercicio ganaría ruido y tokens sin ayudar más.
+
+**Alternativas:**
+
+- **Una mascota que no se destruye nunca, en el layout, que pide prestada la plantilla del ejercicio (portal):** sin cambio de componente, pero con un registro del área para la plantilla y dos caminos según haya área o no; el resultado visible es el mismo.
+- **El estado en `sessionStorage`:** sobreviviría a recargar, que no se pide, y sería una lectura más del almacenamiento.
+- **Un store nuevo para la mascota:** para una sola bandera, cambiaría la tabla de §4.5 sin necesidad.
+- **La línea del panel en el nombre de la región:** «Tutor Conversación general» como nombre de un punto de referencia es largo y cambiaría según la página.
+
+**Consecuencias:** la ficha 15 y la 04; `FloatingTutor`, `mascot-open.ts`, `WorkspaceLayout`, `StudentLayout`, `TutorPanel` y `TutorStore`. Su prueba del autor, en el 7.4i5, y su e2e, en `E2E-PENDIENTES.md`.

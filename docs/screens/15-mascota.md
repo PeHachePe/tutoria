@@ -1,6 +1,6 @@
 # 15 · La mascota por toda el área del alumno
 
-Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) · D-137 a D-145
+Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) · D-137 a D-146
 
 ## Objetivo
 
@@ -16,6 +16,7 @@ Que el alumno tenga a mano al tutor también fuera de un ejercicio, para pregunt
 - El tutor simulado responde con frases fijas por tema y usa las herramientas como en el ejercicio (`scriptedTools`). El real (7.4k2) es la función `tutor` con su instrucción `g2`, sobre la base que comparte con la v9 del ejercicio (D-141, D-143), y con la página en la que está el alumno, y guarda cada turno en `general_interaction`, que solo lee y borra su alumno (D-140). La aplicación muestra las 50 últimas interacciones; el modelo lee las 10 últimas.
 - `SettingsStore.mascotHistory`: «Guardar la conversación en tu cuenta», activado por defecto. Desactivado, el servidor no guarda nada y `SessionConversation` la guarda en el `sessionStorage` de la pestaña, por usuario, hasta cerrar la pestaña, el navegador o la sesión (D-140).
 - `TutorService.clearConversation()` borra toda la guardada; `TutorStore.clearConversation()`, también la de esta sesión.
+- `MASCOT_OPEN` (7.4k3, D-146): si la mascota está abierta, un signal del área que leen la mascota general y la del ejercicio. La última respuesta vista la guarda cada `TutorStore` (`seenAnswerId`), y la pregunta a medias, su borrador: los dos siguen mientras el alumno está en un ejercicio.
 
 ## Contenido y disposición
 
@@ -47,7 +48,8 @@ Boceto, en escritorio, con el catálogo debajo:
 - **Conversación:** abajo, junto al campo, como en cualquier chat, con el saludo arriba, más pequeño y sin la mascota, que pasa a la cabecera: una conversación corta no deja el panel en blanco y una larga lo aparta al desplazarse. Como la del ejercicio: burbujas, separador de día, código del catálogo de sintaxis con «Copiar», lo que hizo con sus herramientas con sus botones («Abrir el ejercicio», «Ir a los ajustes», «Tema oscuro» con «Deshacer»), «Copiar» y, con la voz, «Escuchar».
 - **La bienvenida, la primera vez:** con la mascota plegada y sin conversación, un bocadillo fijo, sin IA: «¿Te ayudo a elegir ejercicio?», que abre el panel; abrir la mascota o «Cerrar el aviso» lo quitan para siempre (se guarda en la cuenta). Espera al aviso de los datos (RF-07) y a la bienvenida de la ayuda guiada y su recorrido: nunca dos a la vez.
 - **Móvil:** la mascota, más pequeña (3rem), abajo a la derecha; el contenido de la página deja un hueco al final de su altura, para que lo último nunca quede debajo. Abierta, el panel ocupa toda la pantalla, con «Minimizar el tutor».
-- **En el ejercicio:** la mascota general no está; está la del tutor del ejercicio (ficha 04), que en el móvil es la pestaña «Tutor». El 7.4k3 hará que sea la misma, y en el móvil seguirá siendo la pestaña.
+- **Una sola mascota** (7.4k3, D-146): en el ejercicio, la misma mascota (`FloatingTutor`) abre el tutor de su intento cuando flota (ficha 04), en la misma esquina y del mismo tamaño, y queda abierta o plegada como estaba fuera; al salir, vuelve a la conversación general igual. Fijada a la derecha, es la columna del tutor, como siempre. En el móvil, dentro del ejercicio es la pestaña «Tutor» y la mascota vuelve plegada. La página del ejercicio aparece con su fundido, pero la mascota no. Con las barras de desplazamiento de Windows, se mueve de lado lo mismo que la cabecera entre una página que se desplaza y otra que no.
+- **En qué conversación está:** bajo «Tutor», una línea: «Conversación general» fuera de los ejercicios y «Sobre este ejercicio» dentro, también en la columna y en la pestaña; es la descripción de la región.
 
 ## Interacciones
 
@@ -87,10 +89,11 @@ Boceto, en escritorio, con el catálogo debajo:
 - [ ] «Datos registrados» dice que se guarda la conversación con la mascota, que solo la ve el alumno y dónde borrarla.
 - [ ] «¿Cuántos me quedan?» da las cifras de cada asignatura y el total, que cuadran con el catálogo, con lo listo para entregar primero; en el catálogo no ofrece «Ir a los ejercicios» (7.4k2, D-143).
 - [ ] «Llévame al más difícil» busca antes y ofrece abrir ese ejercicio (7.4k2, D-143).
+- [ ] Al entrar en un ejercicio y al salir, la mascota no parpadea, no se mueve (en Windows, solo lo que la cabecera) ni cambia de estado (abierta o plegada), y el panel dice en qué conversación está; en el móvil, el ejercicio tiene su pestaña «Tutor» (7.4k3).
+- [ ] Una pregunta sin enviar de la conversación general sigue al volver de un ejercicio, una respuesta que llega dentro sale al volver con su punto, y una ya vista no vuelve a salir como nueva (7.4k3).
 
 ## Fuera de alcance
 
-- Una sola mascota que pasa de una conversación a otra al entrar y salir del ejercicio: 7.4k3.
 - La llamada fuera del ejercicio y la mascota para el docente o la administración: trabajo futuro.
 
 ## Pulido pendiente
