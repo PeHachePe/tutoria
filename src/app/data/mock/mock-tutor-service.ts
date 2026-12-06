@@ -2,14 +2,15 @@ import { inject, Service } from '@angular/core';
 
 import { DataError } from '../data-error';
 import type { ProcessEvent } from '../process-event';
-import type {
-  GeneralInteraction,
-  GeneralTutorRequest,
-  ProactiveReason,
-  TutorEvent,
-  TutorInteraction,
-  TutorPreviewRequest,
-  TutorRequest,
+import {
+  GENERAL_CONVERSATION_SHOWN,
+  type GeneralInteraction,
+  type GeneralTutorRequest,
+  type ProactiveReason,
+  type TutorEvent,
+  type TutorInteraction,
+  type TutorPreviewRequest,
+  type TutorRequest,
 } from '../tutor';
 import { TutorService } from '../tutor-service';
 import { findOwnAttempt, findRow, now, requireOpenAttempt } from './mock-access';
@@ -42,11 +43,26 @@ export class MockTutorService extends TutorService {
     return this.answer(() => ({ answer: this.preview(request), interactionId: null }));
   }
 
-  /** The general conversation of the student signed in (7.4k, D-138): only theirs, oldest first. */
+  /**
+   * The general conversation of the student signed in (7.4k, D-138): only theirs, oldest first, its
+   * latest turns.
+   */
   conversation(): Promise<readonly GeneralInteraction[]> {
     return this.network.request(() => {
       const userId = this.db.requireUser('student').id;
-      return this.db.tables().generalInteractions[userId] ?? [];
+      return (this.db.tables().generalInteractions[userId] ?? []).slice(
+        -GENERAL_CONVERSATION_SHOWN,
+      );
+    });
+  }
+
+  /** «Borrar la conversación»: all of it, as the server deletes it (7.4k2, D-140). */
+  clearConversation(): Promise<void> {
+    return this.network.request(() => {
+      const userId = this.db.requireUser('student').id;
+      this.db.update('generalInteractions', (conversations) =>
+        Object.fromEntries(Object.entries(conversations).filter(([owner]) => owner !== userId)),
+      );
     });
   }
 
@@ -147,16 +163,19 @@ export class MockTutorService extends TutorService {
     return { answer, interactionId: interaction.id };
   }
 
-  /** Picks the answer of the general conversation and keeps it with its student. */
-  private recordGeneral({ message, channel, language, results }: GeneralTutorRequest): {
+  /**
+   * Picks the answer of the general conversation and keeps it with its student; nothing kept when the
+   * student chose not to, as the server (D-140): then the turns of the session come with it.
+   */
+  private recordGeneral({ message, channel, language, results, session }: GeneralTutorRequest): {
     answer: ScriptedAnswer;
     interactionId: string | null;
   } {
     if (!message.trim()) throw new DataError('invalid', 'A question needs its message');
     const userId = this.db.requireUser('student').id;
-    const previous = this.db.tables().generalInteractions[userId] ?? [];
-    const answer = scriptedGeneralAnswer({ message, previous, language, results });
-    if (answer.queries) return { answer, interactionId: null };
+    const kept = this.db.tables().generalInteractions[userId] ?? [];
+    const answer = scriptedGeneralAnswer({ message, previous: session ?? kept, language, results });
+    if (answer.queries || session) return { answer, interactionId: null };
     const interaction: GeneralInteraction = {
       id: crypto.randomUUID(),
       studentMessage: message,
@@ -171,7 +190,7 @@ export class MockTutorService extends TutorService {
     };
     this.db.update('generalInteractions', (conversations) => ({
       ...conversations,
-      [userId]: [...previous, interaction],
+      [userId]: [...kept, interaction],
     }));
     return { answer, interactionId: interaction.id };
   }

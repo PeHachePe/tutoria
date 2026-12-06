@@ -11,7 +11,7 @@ import { type AppTool, runTool } from '../../core/tools/app-tool';
 import type { AssignedExercise, AssignedGroup } from '../../data/exercise';
 import { ExerciseService } from '../../data/exercise-service';
 import { SettingsStore } from '../settings/settings-store';
-import { studentTools } from './student-tools';
+import { studentPageAt, studentTools } from './student-tools';
 
 const GROUP: AssignedGroup = {
   id: 'dam',
@@ -116,7 +116,7 @@ describe('studentTools', () => {
     expect(progress).toEqual({
       ok: true,
       result: expect.objectContaining({
-        total: expect.objectContaining({ assigned: 2, pending: 1, submitted: 1 }),
+        total: expect.objectContaining({ assigned: 2, passed: 1, submitted: 1, toPass: 1 }),
       }),
     });
     expect(listAssigned).toHaveBeenCalledWith('u1');
@@ -253,5 +253,15 @@ describe('studentTools', () => {
 
     await run('updateSettings', { reactions: 'off' });
     expect(store.reactions()).toBe('off');
+  });
+});
+
+describe('studentPageAt', () => {
+  it('names the page of the area at a URL, without its query, and none elsewhere', () => {
+    expect(studentPageAt('/alumno')).toBe('catalog');
+    expect(studentPageAt('/alumno?grupo=dam#top')).toBe('catalog');
+    expect(studentPageAt('/alumno/ajustes')).toBe('settings');
+    expect(studentPageAt('/alumno/datos')).toBe('data');
+    expect(studentPageAt('/alumno/ejercicio/a-1')).toBeUndefined();
   });
 });

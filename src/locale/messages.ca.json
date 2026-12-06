@@ -2851,6 +2851,17 @@
     "student.pattern.practice": "Va repetir per practicar {$ICU}",
     "6860858085210122568": "{VAR_PLURAL, plural, =1 {1 exercici ja lliurat:} other {{INTERPOLATION} exercicis ja lliurats:}}",
     "student.pattern.none": " Res a destacar: ni encallades, ni lliuraments amb molt de text portat de fora, ni crides al professor. ",
-    "route.student.title": "Fitxa de l'alumne"
+    "route.student.title": "Fitxa de l'alumne",
+    "myData.recorded.mascot": "La conversa amb la mascota fora dels exercicis",
+    "myData.recorded.mascot.detail": "El que li preguntes i el que et respon, i si li demanes la solució. Només la veus tu: el teu docent no la veu. A Configuració › Mascota la pots esborrar sencera o deixar de desar-la.",
+    "settings.mascot.history": "Desar la conversa al teu compte",
+    "settings.mascot.history.hint": "Activat, la conversa amb la mascota continua allà quan tornes o en un altre dispositiu, i només la veus tu. Desactivat, només dura mentre tinguis oberta aquesta pestanya: en tancar-la, en tancar el navegador o en tancar la sessió, es perd, i TutorIA no desa res. El que ja estava desat continua allà fins que l'esborris.",
+    "settings.mascot.clear": "Esborrar la conversa",
+    "settings.mascot.clear.hint": "Esborra tota la teva conversa amb la mascota, la desada i la d'aquesta sessió. Les converses amb el tutor de cada exercici no s'esborren.",
+    "settings.mascot.clear.confirm.title": "Vols esborrar tota la conversa amb la mascota?",
+    "settings.mascot.clear.confirm.text": "S'esborrarà tot el que heu parlat fora dels exercicis: el que està desat al teu compte i el d'aquesta sessió. No es pot desfer. Les converses amb el tutor de cada exercici no s'esborren.",
+    "settings.mascot.clear.confirm.button": "Esborrar-ho tot",
+    "settings.mascot.clear.done": "Conversa esborrada.",
+    "settings.mascot.clear.failed": "No s'ha pogut esborrar la conversa. Torna-ho a provar."
   }
 }

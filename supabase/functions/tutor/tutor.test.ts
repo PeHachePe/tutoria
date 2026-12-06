@@ -4,6 +4,7 @@ import type { ModelEndpoint, ProviderSetting } from '../_shared/provider-setting
 import type {
   AnswerStore,
   AttemptActivity,
+  GeneralStore,
   NewAnswer,
   RecordedAnswer,
   RecordOutcome,
@@ -129,6 +130,14 @@ class FakeStore implements AnswerStore {
   }
 }
 
+/** The general conversation, which these tests never reach: every request carries an attempt. */
+const NO_GENERAL: GeneralStore = {
+  accountOf: () => Promise.reject(new Error('Not the general conversation')),
+  recentTurns: () => Promise.reject(new Error('Not the general conversation')),
+  findGeneralAnswer: () => Promise.reject(new Error('Not the general conversation')),
+  recordGeneralAnswer: () => Promise.reject(new Error('Not the general conversation')),
+};
+
 /** The limits of the turns of a student: free, unless `wait` says how long to wait. */
 class FakeStudents implements StudentRequests {
   wait = 0;
@@ -183,6 +192,7 @@ function setup(answers: (string | Error)[] = [GOOD]) {
   const staff = new FakeStaff();
   const handle = createTutorHandler({
     store,
+    general: NO_GENERAL,
     students,
     staff,
     providerFor: (setting) => {

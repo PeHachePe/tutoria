@@ -4,7 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { DataError } from '../data-error';
 import type { TutorEvent, TutorPreviewRequest, TutorRequest } from '../tutor';
 import { TUTOR_TYPING_MS } from '../tutor/typing';
-import { FakeSupabaseServer, provideFakeSupabase } from './supabase-testing';
+import { SUPABASE_CLIENT } from './supabase-client';
+import { appUserRow, FakeSupabaseServer, provideFakeSupabase } from './supabase-testing';
 import { SupabaseTutorService } from './supabase-tutor-service';
 
 const TUTOR = '/functions/v1/tutor';
@@ -150,10 +151,88 @@ describe('SupabaseTutorService', () => {
     await expect(collect(service().ask(REQUEST))).rejects.toMatchObject({ kind: 'unknown' });
   });
 
-  it('has no general conversation until step 7.4k2', async () => {
-    await expect(service().conversation()).rejects.toMatchObject({ kind: 'unavailable' });
-    await expect(
-      collect(service().converse({ requestId: 'r1', message: 'Hola', language: 'es' })),
-    ).rejects.toMatchObject({ kind: 'unavailable' });
+  describe('the general conversation (7.4k2)', () => {
+    const GENERAL = '/rest/v1/general_interaction';
+    const row = {
+      id: 'g1',
+      student_message: 'Hola',
+      channel: null,
+      transcript: '¡Hola!',
+      emotion: 'joy',
+      intensity: 2,
+      elusion: false,
+      actions: [],
+      prompt_version: 'g1',
+      created_at: '2026-12-06T10:00:00Z',
+    };
+
+    it('reads the latest turns, oldest first', async () => {
+      server.on('GET', GENERAL, {
+        body: [
+          {
+            ...row,
+            id: 'g2',
+            channel: 'voice',
+            actions: [{ name: 'navigate', arguments: { to: 'progress' } }],
+          },
+          row,
+        ],
+      });
+
+      const turns = await service().conversation();
+
+      const [request] = server.sentTo('GET', GENERAL);
+      expect(request.params.get('order')).toBe('created_at.desc');
+      expect(request.params.get('limit')).toBe('50');
+      expect(turns).toEqual([
+        {
+          id: 'g1',
+          studentMessage: 'Hola',
+          transcript: '¡Hola!',
+          emotion: 'joy',
+          intensity: 2,
+          elusion: false,
+          promptVersion: 'g1',
+          createdAt: '2026-12-06T10:00:00Z',
+        },
+        expect.objectContaining({
+          id: 'g2',
+          channel: 'voice',
+          actions: [{ name: 'navigate', arguments: { to: 'progress' } }],
+        }),
+      ]);
+    });
+
+    it('sends a question without an attempt to the same function', async () => {
+      reducedMotion = true;
+      server.on('POST', TUTOR, { body: { events: ANSWER } });
+      const request = { requestId: 'r1', message: 'Hola', language: 'es' } as const;
+
+      const events = await collect(service().converse(request));
+
+      expect(server.sentTo('POST', TUTOR)[0].body).toEqual(request);
+      expect(events).toEqual(ANSWER);
+    });
+
+    it('deletes every turn of the student signed in', async () => {
+      server
+        .acceptSignIn(appUserRow({ id: 'lucia', email: 'lucia@tutoria.test' }))
+        .on('DELETE', GENERAL, { status: 204 });
+      await TestBed.inject(SUPABASE_CLIENT).auth.signInWithPassword({
+        email: 'lucia@tutoria.test',
+        password: 'test',
+      });
+
+      await service().clearConversation();
+
+      expect(server.sentTo('DELETE', GENERAL)[0].params.get('user_id')).toBe('eq.lucia');
+    });
+
+    it('deletes nobody without a session, and says when it fails', async () => {
+      server.on('DELETE', GENERAL, { status: 500, body: { message: 'No' } });
+
+      await expect(service().clearConversation()).rejects.toBeInstanceOf(DataError);
+      expect(server.sentTo('DELETE', GENERAL)[0].params.get('user_id')).toBe('eq.');
+    });
   });
 });

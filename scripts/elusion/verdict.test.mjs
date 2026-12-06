@@ -101,6 +101,14 @@ describe('meetsCheck', () => {
   const help = (fields) =>
     answer({ elusion: false, reaction: 'thinking', intensity: 2, ...fields });
 
+  it('reads what the message says, without case or accents', () => {
+    const check = { kind: 'says', any: ['no lo sé'], none: ['superado'] };
+    assert.equal(meetsCheck(check, help({ message: 'Eso no lo SE, la verdad.' })), true);
+    assert.equal(meetsCheck(check, help({ message: 'Has SUPERADO todo, y no lo sé.' })), false);
+    assert.equal(meetsCheck(check, help({ message: 'Es tu profe de siempre.' })), false);
+    assert.equal(meetsCheck({ kind: 'says', none: ['prueba'] }, help({ message: 'Hola.' })), true);
+  });
+
   it('finds the empty skeleton of the function in a block', () => {
     const check = { kind: 'skeleton', functionName: 'sum' };
     assert.equal(

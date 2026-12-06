@@ -2,17 +2,21 @@ import { MediaMatcher } from '@angular/cdk/layout';
 import { inject, Service } from '@angular/core';
 
 import { DataError } from '../data-error';
-import type {
-  GeneralInteraction,
-  GeneralTutorRequest,
-  TutorEvent,
-  TutorPreviewRequest,
-  TutorRequest,
+import {
+  GENERAL_CONVERSATION_SHOWN,
+  type GeneralInteraction,
+  type GeneralTutorRequest,
+  type Intensity,
+  type ToolRequest,
+  type TutorEvent,
+  type TutorPreviewRequest,
+  type TutorRequest,
 } from '../tutor';
+import type { Tables } from './database.types';
 import { TutorService } from '../tutor-service';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
 import { SUPABASE_CLIENT } from './supabase-client';
-import { toFunctionDataError } from './supabase-error';
+import { check, toFunctionDataError, unwrap } from './supabase-error';
 
 /** The Edge Function of the tutor (`supabase/functions/tutor`). */
 export const TUTOR_FUNCTION = 'tutor';
@@ -45,24 +49,45 @@ export class SupabaseTutorService extends TutorService {
     return this.answer(request);
   }
 
-  /** Until step 7.4k2 gives the general conversation its table and its function. */
-  conversation(): Promise<readonly GeneralInteraction[]> {
-    return Promise.reject(new DataError('unavailable', 'No general conversation yet'));
+  /**
+   * The latest turns of the general conversation (7.4k2): the RLS gives only those of the student
+   * signed in, and nothing to the staff.
+   */
+  async conversation(): Promise<readonly GeneralInteraction[]> {
+    const rows = unwrap(
+      await this.supabase
+        .from('general_interaction')
+        .select(
+          'id, student_message, channel, transcript, emotion, intensity, elusion, actions, prompt_version, created_at',
+        )
+        .order('created_at', { ascending: false })
+        .limit(GENERAL_CONVERSATION_SHOWN),
+    );
+    return [...rows].reverse().map(toGeneralInteraction);
   }
 
-  /** As `conversation()`, until step 7.4k2: the first event it is asked for fails. */
+  /** The same function: a request without an attempt is the general conversation (7.4k2). */
   converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
-    return {
-      [Symbol.asyncIterator]: () => ({
-        next: () =>
-          Promise.reject(
-            new DataError('unavailable', `No general conversation yet (${request.requestId})`),
-          ),
-      }),
-    };
+    return this.answer(request);
   }
 
-  private async *answer(request: TutorRequest | TutorPreviewRequest): AsyncGenerator<TutorEvent> {
+  /**
+   * «Borrar la conversación» (D-140): every turn of the student signed in. The RLS lets them delete
+   * only theirs; the filter says whose, as PostgREST deletes nothing without one.
+   */
+  async clearConversation(): Promise<void> {
+    const { data } = await this.supabase.auth.getSession();
+    check(
+      await this.supabase
+        .from('general_interaction')
+        .delete()
+        .eq('user_id', data.session?.user.id ?? ''),
+    );
+  }
+
+  private async *answer(
+    request: TutorRequest | TutorPreviewRequest | GeneralTutorRequest,
+  ): AsyncGenerator<TutorEvent> {
     const { data, error } = await this.supabase.functions.invoke<TutorAnswer>(TUTOR_FUNCTION, {
       body: request,
     });
@@ -79,4 +104,36 @@ export class SupabaseTutorService extends TutorService {
       }
     }
   }
+}
+
+/** A row of `general_interaction` as the app reads it. */
+function toGeneralInteraction(
+  row: Pick<
+    Tables<'general_interaction'>,
+    | 'id'
+    | 'student_message'
+    | 'channel'
+    | 'transcript'
+    | 'emotion'
+    | 'intensity'
+    | 'elusion'
+    | 'actions'
+    | 'prompt_version'
+    | 'created_at'
+  >,
+): GeneralInteraction {
+  // A check of the table makes `actions` a list; the server writes only calls of the contract
+  const actions = row.actions as unknown as readonly ToolRequest[];
+  return {
+    id: row.id,
+    studentMessage: row.student_message,
+    ...(row.channel ? { channel: row.channel } : {}),
+    transcript: row.transcript,
+    emotion: row.emotion,
+    intensity: row.intensity as Intensity,
+    elusion: row.elusion,
+    ...(actions.length > 0 ? { actions } : {}),
+    promptVersion: row.prompt_version,
+    createdAt: row.created_at,
+  };
 }

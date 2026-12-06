@@ -2,7 +2,13 @@ import { TestBed } from '@angular/core/testing';
 
 import type { Attempt } from '../attempt';
 import { DataError } from '../data-error';
-import type { GeneralTutorRequest, TutorEvent, TutorPreviewRequest, TutorRequest } from '../tutor';
+import {
+  GENERAL_CONVERSATION_SHOWN,
+  type GeneralTutorRequest,
+  type TutorEvent,
+  type TutorPreviewRequest,
+  type TutorRequest,
+} from '../tutor';
 import { assignmentId, exerciseId } from './fixtures/exercises';
 import { GENERAL_SCRIPTS, TUTOR_SCRIPTS } from './fixtures/tutor-script';
 import { DAW_GROUP_ID, DAW_STUDENT_IDS, TEACHER_ID } from './fixtures/users';
@@ -419,6 +425,36 @@ describe('MockTutorService', () => {
       await collect(service.converse(general({ message: 'Pon el modo oscuro' })));
       const [turn] = await service.conversation();
       expect(turn.actions).toEqual([{ name: 'updateSettings', arguments: { theme: 'dark' } }]);
+    });
+
+    it('shows the latest turns, and deletes only those of the student signed in (7.4k2)', async () => {
+      setUp();
+      for (let turn = 0; turn < GENERAL_CONVERSATION_SHOWN + 1; turn++) {
+        await collect(service.converse(general({ message: `Hola ${turn}` })));
+      }
+      db.setSession(OTHER_STUDENT);
+      await collect(service.converse(general()));
+
+      await service.clearConversation();
+
+      expect(await service.conversation()).toEqual([]);
+      db.setSession(STUDENT);
+      const kept = await service.conversation();
+      expect(kept).toHaveLength(GENERAL_CONVERSATION_SHOWN);
+      expect(kept[0].studentMessage).toBe('Hola 1');
+    });
+
+    it('keeps nothing when the student keeps it only in this session, reading its turns (D-140)', async () => {
+      setUp();
+
+      const events = await collect(
+        service.converse(
+          general({ session: [{ studentMessage: 'Hola', transcript: '¡Hola!', elusion: false }] }),
+        ),
+      );
+
+      expect(events.at(-1)).toEqual({ type: 'done', interactionId: null, silent: false });
+      expect(await service.conversation()).toEqual([]);
     });
 
     it('needs a message, and is only for the students', async () => {

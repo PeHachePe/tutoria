@@ -1,5 +1,5 @@
 import type { AttemptStatus } from '../attempt';
-import type { Difficulty } from '../exercise';
+import { DIFFICULTIES, type Difficulty } from '../exercise';
 import {
   checkToolArguments,
   GENERAL_TUTOR_TOOLS,
@@ -13,6 +13,10 @@ import {
 } from './tutor-tools';
 
 describe('tutor tools', () => {
+  it('search by the difficulties of the exercises, written apart as this file has no imports', () => {
+    expect(TUTOR_TOOL.searchExercises.inputSchema.properties.difficulty.enum).toEqual(DIFFICULTIES);
+  });
+
   it('have unique names, each one under its own key', () => {
     const names = TUTOR_TOOLS.map((tool) => tool.name);
     expect(new Set(names).size).toBe(names.length);

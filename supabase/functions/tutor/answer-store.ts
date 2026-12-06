@@ -117,6 +117,60 @@ export type RecordOutcome =
   | { readonly status: 'recorded'; readonly interactionId: string | null }
   | { readonly status: 'duplicate' | 'submitted' | 'not_found' };
 
+/** A turn of the general conversation kept in the account, as the model reads it again (7.4k2). */
+export interface GeneralTurn {
+  readonly studentMessage: string;
+  readonly transcript: string;
+  readonly emotion: Emotion;
+  readonly intensity: Intensity;
+  readonly elusion: boolean;
+  readonly actions: readonly ToolRequest[];
+}
+
+/** Whose account asks: only an active student has the general conversation (D-138). */
+export interface GeneralAccount {
+  readonly student: boolean;
+  readonly active: boolean;
+}
+
+/** An answer of the general conversation already kept, to give it back to a retry. */
+export interface RecordedGeneralAnswer {
+  readonly id: string;
+  readonly userId: string;
+  readonly emotion: Emotion;
+  readonly intensity: Intensity;
+  readonly transcript: string;
+  readonly elusion: boolean;
+  readonly actions: readonly ToolRequest[];
+}
+
+/** What is kept of an answer of the general conversation, always with a message. */
+export interface NewGeneralAnswer {
+  readonly userId: string;
+  readonly requestId: string;
+  readonly studentMessage: string;
+  readonly channel?: TutorChannel;
+  readonly answer: ModelAnswer;
+  readonly promptVersion: string;
+  readonly model: string;
+  readonly rejected: number;
+}
+
+/** Kept, with its id, or answered meanwhile by a request with the same id. */
+export type GeneralRecordOutcome =
+  | { readonly status: 'recorded'; readonly interactionId: string }
+  | { readonly status: 'duplicate' };
+
+/** The general conversation of the mascot (7.4k2, D-140), with `service_role` (`general_interaction`). */
+export interface GeneralStore {
+  /** Whether the user is a student and their account is active; null if there is no such user. */
+  accountOf(userId: string): Promise<GeneralAccount | null>;
+  /** The latest `limit` turns of the student, oldest first. */
+  recentTurns(userId: string, limit: number): Promise<readonly GeneralTurn[]>;
+  findGeneralAnswer(requestId: string): Promise<RecordedGeneralAnswer | null>;
+  recordGeneralAnswer(answer: NewGeneralAnswer): Promise<GeneralRecordOutcome>;
+}
+
 /** What the function reads and writes, with `service_role` (`SupabaseAnswerStore`). */
 export interface AnswerStore {
   /** The user of a session token, or `null` if it is not valid. */

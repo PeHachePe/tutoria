@@ -21,9 +21,13 @@ export abstract class TutorService {
 
   /**
    * The general conversation of the student (7.4k, D-138), outside any exercise, oldest first: one
-   * for each student, which only they see. `forbidden` for the staff.
+   * for each student, which only they see; its latest `GENERAL_CONVERSATION_SHOWN` turns, as the
+   * rest stays kept until it is deleted. `forbidden` for the staff.
    */
   abstract conversation(): Promise<readonly GeneralInteraction[]>;
+
+  /** «Borrar la conversación» (7.4k2, D-140): all of the general conversation kept, at once. */
+  abstract clearConversation(): Promise<void>;
 
   /** A question of the general conversation, answered as `ask()` does, without hints (D-139). */
   abstract converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent>;

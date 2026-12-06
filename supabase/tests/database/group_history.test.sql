@@ -52,9 +52,10 @@ select is(
    from enrollment e
    where e.group_id = '20000000-0000-4000-8000-000000000001'
      and e.user_id = any (
+       -- Cast, or Postgres reads `any (subquery)` and compares a uuid with the whole list
        (select s.stuck_student_ids
         from group_work_stats('20000000-0000-4000-8000-000000000001') s
-        where s.id = 'a0000000-0000-4000-8000-000000000001'))),
+        where s.id = 'a0000000-0000-4000-8000-000000000001')::uuid[])),
   'who got stuck goes by id, sorted and once each, and all of them are enrolled in the group'
 );
 select results_eq(

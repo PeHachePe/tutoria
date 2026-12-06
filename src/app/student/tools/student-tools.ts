@@ -8,7 +8,7 @@ import { type ThemePalette, ThemeService } from '../../core/theme-service';
 import { type AppTool, appTool, ToolError } from '../../core/tools/app-tool';
 import { ExerciseService } from '../../data/exercise-service';
 import { exerciseText, subjectName } from '../../data/localized-text';
-import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
+import { type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import { SettingsStore } from '../settings/settings-store';
 import { findAssigned, progressSummary, searchAssigned } from './assigned-queries';
 
@@ -36,6 +36,21 @@ export interface SettingsChange {
  * settings, opening an exercise, going to another page and changing the settings. Open to WebMCP as
  * the contract says; none of them touches the code (D-047).
  */
+/** Where each page of the area the tutor goes to is (7.4k2). */
+const STUDENT_PAGE_PATHS: Readonly<Record<StudentPage, string>> = {
+  catalog: APP_PATHS.student.catalog,
+  settings: APP_PATHS.student.settings,
+  data: APP_PATHS.student.data,
+};
+
+/** The page of the area at a URL of the app, without its query; none if the tutor cannot go there. */
+export function studentPageAt(url: string): StudentPage | undefined {
+  const path = url.split(/[?#]/)[0];
+  return (Object.keys(STUDENT_PAGE_PATHS) as StudentPage[]).find(
+    (page) => STUDENT_PAGE_PATHS[page] === path,
+  );
+}
+
 export function studentTools(): AppTool[] {
   const exercises = inject(ExerciseService);
   const userId = inject(AuthStore).userId;
@@ -67,9 +82,7 @@ export function studentTools(): AppTool[] {
     }),
     appTool(TUTOR_TOOL.navigate, async ({ to, subject }) => {
       if (to !== 'catalog') {
-        await router.navigateByUrl(
-          to === 'settings' ? APP_PATHS.student.settings : APP_PATHS.student.data,
-        );
+        await router.navigateByUrl(STUDENT_PAGE_PATHS[to]);
         return { opened: to };
       }
       const group = subject ? await groupOf(subject) : undefined;

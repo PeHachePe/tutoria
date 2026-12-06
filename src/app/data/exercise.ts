@@ -4,7 +4,10 @@ import type { Translatable, TranslatableExercise } from './localized-text';
 import type { Subject } from './subject';
 import type { HintLevel } from './tutor';
 
-export type Difficulty = 'initial' | 'medium' | 'advanced' | 'extension';
+/** The difficulties of an exercise, from the easiest; `extension` is the work beyond the course. */
+export const DIFFICULTIES = ['initial', 'medium', 'advanced', 'extension'] as const;
+
+export type Difficulty = (typeof DIFFICULTIES)[number];
 
 export type Language = 'javascript';
 

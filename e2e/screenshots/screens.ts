@@ -54,7 +54,7 @@ async function askTheMascot(page: Page): Promise<void> {
   if (await suggestion.isVisible()) await suggestion.click();
   await tutor
     .getByRole('group', { name: 'Conversación con el tutor' })
-    .getByText(/Te quedan \d+ de \d+ ejercicios/)
+    .getByText(/Has superado \d+ de \d+ ejercicios/)
     .waitFor();
   // Out of the mascot, so its tooltip does not stay in the capture
   await page.mouse.move(0, 0);

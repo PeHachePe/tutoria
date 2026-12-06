@@ -15,6 +15,7 @@ import { ThemeService } from '../../core/theme-service';
 import { ChangePassword } from '../../shared/change-password/change-password';
 import { MASCOT_ACCESSORIES } from '../../shared/mascot/mascot-accessories';
 import { NARROW_SETTINGS_QUERY, sampleReaction, SettingsPage, voiceRegion } from './settings-page';
+import { TutorStore } from '../workspace/tutor-store';
 import { SettingsStore } from './settings-store';
 
 describe('SettingsPage', () => {
@@ -48,6 +49,8 @@ describe('SettingsPage', () => {
           useValue: { userId: signal('u1'), user: signal({ ...userWith('student'), id: 'u1' }) },
         },
         { provide: ChangePassword, useValue: { open: openChangePassword } },
+        // The privacy of the conversation has its own tests (mascot-conversation.spec.ts)
+        { provide: TutorStore, useValue: { clearConversation: vi.fn() } },
         { provide: AuthService, useValue: new FakeAuthService() },
         { provide: LanguageService, useValue: { locale: 'es', setLocale } },
         {

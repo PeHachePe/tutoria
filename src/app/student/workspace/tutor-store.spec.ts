@@ -1,5 +1,6 @@
 import { computed, DestroyRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 
 import type { Attempt, AttemptHistory, StoredAttemptStatus } from '../../data/attempt';
 import { AttemptService } from '../../data/attempt-service';
@@ -15,6 +16,8 @@ import type {
 import { TutorService } from '../../data/tutor-service';
 import { appTool, ToolError, ToolRegistry } from '../../core/tools/app-tool';
 import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
+import { SessionConversation } from '../floating-tutor/session-conversation';
+import { SettingsStore } from '../settings/settings-store';
 import { AttemptStore } from './attempt-store';
 import { TutorStore, waitsForStudent } from './tutor-store';
 
@@ -1055,6 +1058,13 @@ describe('TutorStore', () => {
     let conversation: ReturnType<typeof vi.fn<TutorService['conversation']>>;
     let converse: ReturnType<typeof vi.fn<TutorService['converse']>>;
     let general: TutorStore;
+    let mascotHistory: ReturnType<typeof signal<boolean>>;
+    let session: {
+      read: ReturnType<typeof vi.fn>;
+      save: ReturnType<typeof vi.fn>;
+      clear: ReturnType<typeof vi.fn>;
+    };
+    let clearConversation: ReturnType<typeof vi.fn<TutorService['clearConversation']>>;
 
     const past: GeneralInteraction = {
       id: 'g1',
@@ -1071,12 +1081,17 @@ describe('TutorStore', () => {
     beforeEach(() => {
       conversation = vi.fn<TutorService['conversation']>(() => Promise.resolve([past]));
       converse = vi.fn<TutorService['converse']>(() => answer(['Te ', 'ayudo.'], 2));
+      clearConversation = vi.fn<TutorService['clearConversation']>(() => Promise.resolve());
+      mascotHistory = signal(true);
+      session = { read: vi.fn(() => []), save: vi.fn(), clear: vi.fn() };
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         providers: [
           TutorStore,
           { provide: AttemptService, useValue: { history } },
-          { provide: TutorService, useValue: { ask, conversation, converse } },
+          { provide: TutorService, useValue: { ask, conversation, converse, clearConversation } },
+          { provide: SettingsStore, useValue: { mascotHistory } },
+          { provide: SessionConversation, useValue: session },
         ],
       });
       general = TestBed.inject(TutorStore);
@@ -1165,6 +1180,150 @@ describe('TutorStore', () => {
       expect(ask).not.toHaveBeenCalled();
       expect(general.turns().at(-1)?.elusion).toBe(true);
       expect(general.offersHelp()).toBe(false);
+    });
+
+    it('says the page the student is on, and drops a button that only goes there (D-143)', async () => {
+      vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/alumno?grupo=dam');
+      async function* going(): AsyncGenerator<TutorEvent> {
+        yield {
+          type: 'meta',
+          emotion: 'joy',
+          intensity: 2,
+          hintLevel: 1,
+          actions: [
+            { name: 'navigate', arguments: { to: 'catalog' } },
+            { name: 'navigate', arguments: { to: 'catalog', subject: 'web' } },
+            { name: 'navigate', arguments: { to: 'settings' } },
+          ],
+        };
+        yield { type: 'delta', text: 'Mira.' };
+        yield { type: 'done', interactionId: 'g3', silent: false };
+      }
+      converse.mockImplementation(going);
+      await generalLoaded();
+
+      await general.ask('¿Qué me queda?', 'typed');
+
+      expect(converse.mock.lastCall?.[0].page).toBe('catalog');
+      expect(
+        general
+          .turns()
+          .at(-1)
+          ?.actions.map(({ call }) => call.arguments),
+      ).toEqual([{ to: 'catalog', subject: 'web' }, { to: 'settings' }]);
+    });
+
+    it('sends no page from one the tutor cannot go to', async () => {
+      vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/alumno/ejercicio/a-1');
+      await generalLoaded();
+
+      await general.ask('Hola', 'typed');
+
+      expect(converse.mock.lastCall?.[0]).not.toHaveProperty('page');
+    });
+
+    it('keeps the conversation in the account by default, and never in an exercise', async () => {
+      await generalLoaded();
+      await general.ask('Hola', 'typed');
+
+      expect(general.kept()).toBe(true);
+      expect(store.kept()).toBe(true);
+      expect(session.read).not.toHaveBeenCalled();
+      expect(session.save).not.toHaveBeenCalled();
+    });
+
+    describe('kept only in this session (7.4k2, D-140)', () => {
+      const saved: GeneralInteraction = {
+        ...past,
+        id: 's1',
+        actions: undefined,
+        promptVersion: '',
+      };
+
+      beforeEach(() => {
+        mascotHistory.set(false);
+        session.read.mockReturnValue([saved]);
+      });
+
+      it('shows the turns of this tab, without asking the server', async () => {
+        await generalLoaded();
+
+        expect(general.kept()).toBe(false);
+        expect(conversation).not.toHaveBeenCalled();
+        expect(general.turns().map((turn) => turn.id)).toEqual(['s1']);
+      });
+
+      it('sends the latest answered turns with the question, and keeps them in the tab', async () => {
+        converse
+          .mockImplementationOnce(() => failing(new DataError('network', 'Offline')))
+          .mockImplementationOnce(() => answer(['Vale.']))
+          .mockImplementationOnce(async function* (): AsyncGenerator<TutorEvent> {
+            yield {
+              type: 'meta',
+              emotion: 'joy',
+              intensity: 2,
+              hintLevel: 1,
+              actions: [{ name: 'navigate', arguments: { to: 'progress' } }],
+            };
+            yield { type: 'delta', text: 'Mira.' };
+            yield { type: 'done', interactionId: null, silent: false };
+          });
+        await generalLoaded();
+
+        expect(await general.ask('Primera', 'typed')).toBe(false);
+        expect(await general.ask('Segunda', 'dictated')).toBe(true);
+        await general.ask('Tercera', 'typed');
+
+        const sent = converse.mock.calls.map(([request]) => request.session);
+        expect(sent[1]).toEqual([
+          {
+            studentMessage: '¿Qué es un bucle?',
+            transcript: 'Una forma de repetir.',
+            elusion: false,
+          },
+        ]);
+        expect(sent[2]).toEqual([
+          {
+            studentMessage: '¿Qué es un bucle?',
+            transcript: 'Una forma de repetir.',
+            elusion: false,
+          },
+          { studentMessage: 'Segunda', transcript: 'Vale.', elusion: false },
+        ]);
+        const kept = session.save.mock.lastCall?.[0] as GeneralInteraction[];
+        expect(kept.map((turn) => turn.studentMessage)).toEqual([
+          '¿Qué es un bucle?',
+          'Segunda',
+          'Tercera',
+        ]);
+        expect(kept[1]).toMatchObject({
+          channel: 'dictated',
+          transcript: 'Vale.',
+          promptVersion: '',
+        });
+        expect(kept[1].actions).toBeUndefined();
+        expect(kept[2].actions).toEqual([{ name: 'navigate', arguments: { to: 'progress' } }]);
+      });
+    });
+
+    it('clears the whole conversation, the kept one and the one of this session', async () => {
+      await generalLoaded();
+
+      await general.clearConversation();
+
+      expect(clearConversation).toHaveBeenCalledTimes(1);
+      expect(session.clear).toHaveBeenCalledTimes(1);
+      expect(general.turns()).toEqual([]);
+    });
+
+    it('changes nothing when the server could not clear it', async () => {
+      clearConversation.mockRejectedValue(new DataError('network', 'Offline'));
+      await generalLoaded();
+
+      await expect(general.clearConversation()).rejects.toBeInstanceOf(DataError);
+
+      expect(session.clear).not.toHaveBeenCalled();
+      expect(general.turns()).toHaveLength(1);
     });
   });
 });

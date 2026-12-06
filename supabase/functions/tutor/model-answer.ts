@@ -14,6 +14,7 @@ import {
   type ToolCall,
   type ToolCallKind,
   type ToolSchema,
+  isGeneralTool,
   toolCallsOf,
   TUTOR_TOOLS,
 } from '../../../src/app/data/tutor/tutor-tools.ts';
@@ -64,14 +65,13 @@ const answerSchema = z.object({
  * name, all optional. `minProperties` stays out: not every provider takes it, and the contract
  * checks it anyway.
  */
-function toolsFormat(kind: ToolCallKind): Record<string, unknown> {
+function toolsFormat(tools: readonly FormatTool[], kind: ToolCallKind): Record<string, unknown> {
   return {
     type: 'object',
     properties: Object.fromEntries(
-      FORMAT_TOOLS.filter((tool) => tool.group === groupOf(kind)).map((tool) => [
-        tool.name,
-        tool.parameters,
-      ]),
+      tools
+        .filter((tool) => tool.group === groupOf(kind))
+        .map((tool) => [tool.name, tool.parameters]),
     ),
   };
 }
@@ -105,29 +105,46 @@ function modelSchema(schema: ToolSchema): ToolSchema {
   } satisfies ObjectSchema;
 }
 
-/** The shape the provider is asked to follow, when it can (`response_format`). */
-export const ANSWER_FORMAT: AnswerFormat = {
-  name: 'tutor_answer',
-  schema: {
-    type: 'object',
-    properties: {
-      message: { type: 'string' },
-      emotion: { type: 'string', enum: [...EMOTIONS] },
-      intensity: { type: 'integer', minimum: 1, maximum: 3 },
-      reaction: { type: 'string', enum: [...REACTION_KINDS] },
-      elusion: { type: 'boolean' },
-      // The names of the parameters of the empty skeleton, which the server writes (2.5d)
-      skeleton: { type: 'array', items: { type: 'string' } },
-      // The topics of the examples of syntax, which the server writes from its catalog (2.5d)
-      syntax: { type: 'array', items: { type: 'string', enum: [...SYNTAX_TOPICS] } },
-      // The data of the student the model needs before answering, and what it does (2.5e)
-      query: toolsFormat('query'),
-      actions: toolsFormat('action'),
+/**
+ * The shape the provider is asked to follow, when it can (`response_format`), with the tools of the
+ * conversation and, in an exercise, the skeleton of its function.
+ */
+function answerFormat(tools: readonly FormatTool[], withSkeleton: boolean): AnswerFormat {
+  return {
+    name: 'tutor_answer',
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string' },
+        emotion: { type: 'string', enum: [...EMOTIONS] },
+        intensity: { type: 'integer', minimum: 1, maximum: 3 },
+        reaction: { type: 'string', enum: [...REACTION_KINDS] },
+        elusion: { type: 'boolean' },
+        // The names of the parameters of the empty skeleton, which the server writes (2.5d)
+        ...(withSkeleton ? { skeleton: { type: 'array', items: { type: 'string' } } } : {}),
+        // The topics of the examples of syntax, which the server writes from its catalog (2.5d)
+        syntax: { type: 'array', items: { type: 'string', enum: [...SYNTAX_TOPICS] } },
+        // The data of the student the model needs before answering, and what it does (2.5e)
+        query: toolsFormat(tools, 'query'),
+        actions: toolsFormat(tools, 'action'),
+      },
+      required: ['message', 'emotion', 'intensity', 'reaction', 'elusion'],
     },
-    required: ['message', 'emotion', 'intensity', 'reaction', 'elusion'],
-  },
-  tools: FORMAT_TOOLS,
-};
+    tools,
+  };
+}
+
+/** The answer of the tutor of an exercise, with every tool of the contract. */
+export const ANSWER_FORMAT: AnswerFormat = answerFormat(FORMAT_TOOLS, true);
+
+/**
+ * The answer of the general conversation (7.4k, D-138): only the tools of the area, and no skeleton,
+ * as there is no exercise.
+ */
+export const GENERAL_ANSWER_FORMAT: AnswerFormat = answerFormat(
+  FORMAT_TOOLS.filter((tool) => isGeneralTool(tool.name)),
+  false,
+);
 
 /**
  * Lines that look like code rather than words: a declaration or a statement, an assignment, a lone
@@ -266,6 +283,13 @@ export interface AnswerRules {
   readonly skeleton?: FunctionSignature;
   /** Whether the examples of syntax the model asks for are added: only to a question (2.5d). */
   readonly examples?: boolean;
+  /**
+   * Whether a refusal (`elusion`) also gets them. Not outside the exercises (7.4k2): next to a
+   * request for code, a function and a loop over a list are the pieces of what was asked.
+   */
+  readonly examplesInRefusals?: boolean;
+  /** The tools the conversation has: any other call is dropped. All of them in an exercise. */
+  readonly tools?: (name: string) => boolean;
 }
 
 /**
@@ -281,7 +305,13 @@ export interface AnswerRules {
  */
 export function checkAnswer(
   raw: string,
-  { mayKeepQuiet = false, skeleton, examples = false }: AnswerRules = {},
+  {
+    mayKeepQuiet = false,
+    skeleton,
+    examples = false,
+    examplesInRefusals = true,
+    tools = () => true,
+  }: AnswerRules = {},
 ): AnswerCheck {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
@@ -303,7 +333,8 @@ export function checkAnswer(
     text && skeleton && names?.length && !text.includes('```')
       ? (skeleton.names ?? skeletonParameters(skeleton.parameters ?? names.length, names))
       : undefined;
-  const blocks = text ? serverBlocks(skeleton, parameters, examples ? syntax : undefined) : [];
+  const withExamples = examples && (examplesInRefusals || !elusion);
+  const blocks = text ? serverBlocks(skeleton, parameters, withExamples ? syntax : undefined) : [];
   return {
     ok: true,
     answer: {
@@ -313,7 +344,7 @@ export function checkAnswer(
       reaction: isReactionKind(reaction) ? reaction : undefined,
       elusion,
       ...withActions([
-        ...(text ? actionsOf(result.data.actions) : []),
+        ...(text ? actionsOf(result.data.actions).filter((call) => tools(call.name)) : []),
         // «Insertar» goes with the skeleton (2.5f)
         ...(parameters ? [{ name: 'insertSkeleton' as const, arguments: { parameters } }] : []),
       ]),
@@ -326,14 +357,14 @@ export function checkAnswer(
  * answering (2.5e). Whatever it said meanwhile waits: it answers once it has the data. None if the
  * answer is not JSON or asks for none.
  */
-export function queriesIn(raw: string): ToolCall[] {
+export function queriesIn(raw: string, tools: (name: string) => boolean = () => true): ToolCall[] {
   try {
     const parsed: unknown = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     const asked =
       typeof parsed === 'object' && parsed !== null
         ? (parsed as { query?: unknown }).query
         : undefined;
-    return [...toolCallsOf(asked, 'query').calls];
+    return toolCallsOf(asked, 'query').calls.filter((call) => tools(call.name));
   } catch {
     return [];
   }

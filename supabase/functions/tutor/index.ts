@@ -6,6 +6,7 @@ import { SupabaseStaffRequests } from '../_shared/supabase-staff-requests.ts';
 import { SupabaseStudentRequests } from '../_shared/supabase-student-requests.ts';
 import { providerForSetting } from '../_shared/llm-provider.ts';
 import { SupabaseAnswerStore } from './supabase-answer-store.ts';
+import { SupabaseGeneralStore } from './supabase-general-store.ts';
 import { createTutorHandler } from './tutor.ts';
 
 // Supabase gives every function its URL and the `service_role` key, which never leaves the server
@@ -18,6 +19,8 @@ const admin = createClient<Database>(
 Deno.serve(
   createTutorHandler({
     store: new SupabaseAnswerStore(admin),
+    // The general conversation of the mascot, which only its student reads (7.4k2, D-140)
+    general: new SupabaseGeneralStore(admin),
     // The turns of a student, counted before the model is called (D-063)
     students: new SupabaseStudentRequests(admin),
     // The teachers who try an exercise as a student count apart (4.3e, D-061)

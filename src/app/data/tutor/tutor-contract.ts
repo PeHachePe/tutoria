@@ -120,6 +120,27 @@ export interface ToolResult extends ToolRequest {
 }
 
 /**
+ * A turn of the general conversation as the app sends it when the student chose not to keep it in
+ * their account (7.4k2, D-140): the server keeps nothing, and the model reads these turns as the
+ * recent conversation, as data.
+ */
+export interface SessionTurn {
+  readonly studentMessage: string;
+  readonly transcript: string;
+  /** Whether the student asked for the code of an exercise: the jokes take turns with it (2.5). */
+  readonly elusion: boolean;
+}
+
+/**
+ * The turns of the session the app sends at most, the latest: as many as the model sees of a
+ * conversation kept in the account (2.5d).
+ */
+export const SESSION_TURNS = 10;
+
+/** The longest answer of the tutor the app sends back in a turn of the session: far above any. */
+export const MAX_SESSION_TRANSCRIPT_LENGTH = 6_000;
+
+/**
  * Each answer arrives as `meta` → `delta`(s) → `done`. When the model needs data of the student
  * first, the answer is only `query`: the app runs those queries and asks again with their results
  * (2.5e).

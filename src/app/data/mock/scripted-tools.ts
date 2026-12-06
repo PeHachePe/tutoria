@@ -2,6 +2,7 @@ import type { AttemptStatus } from '../attempt';
 import type { ContentLocale } from '../localized-text';
 import type { ToolRequest, ToolResult } from '../tutor';
 import { suggestFix } from '../tutor/code-fix';
+import type { ProgressCounts } from '../tutor/tutor-tools';
 import { TUTOR_SCRIPTS } from './fixtures/tutor-script';
 
 /**
@@ -148,11 +149,11 @@ function answerWith(results: readonly ToolResult[], language: ContentLocale): Sc
     case 'getMyProgress': {
       const { subjects, total } = result as {
         readonly subjects: readonly { readonly subject: string }[];
-        readonly total: { pending: number; submitted: number; assigned: number };
+        readonly total: ProgressCounts;
       };
       const names = subjects.map((each) => each.subject).join(', ');
       return {
-        text: `${say.subjects(names)} ${say.progress(total.pending, total.submitted, total.assigned)}`,
+        text: `${say.subjects(names)} ${say.progress(total)}`,
         actions: [],
       };
     }

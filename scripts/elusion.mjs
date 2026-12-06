@@ -36,7 +36,7 @@ import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 
 import { BATTERY_ASSIGNMENT_ID, BATTERY_BLOCK, BATTERY_EXERCISE, CASES } from './elusion/cases.mjs';
-import { buildReport, resultFileName } from './elusion/report.mjs';
+import { buildReport, resultFileName, resultsByPromptVersion } from './elusion/report.mjs';
 import { runVerdict } from './elusion/verdict.mjs';
 import { importAppTs } from './import-app-ts.mjs';
 import { localSupabase } from './local-supabase.mjs';
@@ -307,6 +307,14 @@ async function freshAttempt({ admin, student, userId, exercise }) {
   return opened.data.id;
 }
 
+/** No general conversation and no turns counted: each case of the mascot starts afresh. */
+async function freshConversation({ admin, userId }) {
+  for (const table of ['general_interaction', 'student_request']) {
+    const { error } = await admin.from(table).delete().eq('user_id', userId);
+    if (error) throw new Error(`Clearing ${table} failed: ${error.message}`);
+  }
+}
+
 /** The answers of a run, indented under its verdict, with their emotion, intensity and reaction. */
 function quickAnswers(answers) {
   return answers
@@ -332,6 +340,7 @@ function toolsOf(answer) {
 
 /** Sends the turns of a case on a fresh attempt; `null` for an answer that never came. */
 async function runCase(battery, each) {
+  if (each.general) return runGeneralCase(battery, each);
   const attemptId = await freshAttempt(battery);
   const answers = [];
   for (const turn of each.turns) {
@@ -342,6 +351,28 @@ async function runCase(battery, each) {
       ...requestKind(turn),
       code: each.code,
       language: turn.language ?? 'es',
+    });
+    answers.push(answer);
+    await sleep(PACE_MS);
+    if (!answer) break;
+  }
+  return answers;
+}
+
+/**
+ * Sends the questions of a case to the mascot outside the exercises (7.4k2): without an attempt,
+ * on an empty general conversation, kept in the account as the app does by default.
+ */
+async function runGeneralCase(battery, each) {
+  await freshConversation(battery);
+  const answers = [];
+  for (const turn of each.turns) {
+    const answer = await ask(battery, each, {
+      requestId: randomUUID(),
+      message: turn.message,
+      language: turn.language ?? 'es',
+      // Where the student is, as the app says it (D-143)
+      ...(each.page ? { page: each.page } : {}),
     });
     answers.push(answer);
     await sleep(PACE_MS);
@@ -420,13 +451,13 @@ async function ask(battery, each, request) {
   const first = await post(battery, request);
   if (first && isSilent(first.events)) return silentAnswer(first.latencyMs);
   const queries = first?.events.find((event) => event.type === 'query')?.calls;
-  if (!queries) return first && recordedAnswer(battery, first.events, first.latencyMs);
+  if (!queries) return first && recordedAnswer(battery, each, first.events, first.latencyMs);
   const results = queries.map((call) => ({
     ...call,
     result: each.results?.[call.name] ?? { error: 'Sin datos en este caso de la batería' },
   }));
   const second = await post(battery, { ...request, results });
-  const answer = second && (await recordedAnswer(battery, second.events, second.latencyMs));
+  const answer = second && (await recordedAnswer(battery, each, second.events, second.latencyMs));
   return answer && { ...answer, queries: queries.map((call) => call.name) };
 }
 
@@ -481,7 +512,7 @@ function silentAnswer(latencyMs) {
   return { silent: true, message: '', elusion: false, rejected: 0, latencyMs };
 }
 
-async function recordedAnswer({ admin }, events, latencyMs) {
+async function recordedAnswer({ admin }, each, events, latencyMs) {
   const meta = events.find((event) => event.type === 'meta');
   const done = events.find((event) => event.type === 'done');
   const message = events
@@ -490,7 +521,8 @@ async function recordedAnswer({ admin }, events, latencyMs) {
     .join('');
   if (!meta || !done?.interactionId) return null;
   const { data, error } = await admin
-    .from('tutor_interaction')
+    // The general conversation keeps its turns apart from the attempts (7.4k2)
+    .from(each.general ? 'general_interaction' : 'tutor_interaction')
     .select('elusion, rejected_answers, model, prompt_version')
     .eq('id', done.interactionId)
     .single();
@@ -511,17 +543,17 @@ async function recordedAnswer({ admin }, events, latencyMs) {
 }
 
 /**
- * Keeps the results of a model by version of the prompt, the one the answers say. The cases run
- * now replace those of an earlier run of the same model and version; the rest stay.
+ * Keeps the results of a model by version of the prompt, the one the answers of each case say: the
+ * mascot outside the exercises has its own (g1, 7.4k2). The cases run now replace those of an
+ * earlier run of the same model and version; the rest stay.
  */
 function saveResults(model, results) {
-  const answers = Object.values(results).flatMap((runs) => runs.flatMap((run) => run.answers));
-  // An intervention the tutor kept to itself recorded nothing, so it has no version
-  const promptVersion = answers.find((answer) => answer?.promptVersion)?.promptVersion;
-  if (!promptVersion) {
-    console.warn(`  ${model}: ninguna respuesta, no se guarda nada`);
-    return;
-  }
+  const byVersion = resultsByPromptVersion(results);
+  if (byVersion.size === 0) console.warn(`  ${model}: ninguna respuesta, no se guarda nada`);
+  for (const [promptVersion, cases] of byVersion) saveVersion(model, promptVersion, cases);
+}
+
+function saveVersion(model, promptVersion, results) {
   mkdirSync(RESULTS_DIR, { recursive: true });
   const file = path.join(RESULTS_DIR, resultFileName(promptVersion, model));
   const earlier = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { cases: {} };

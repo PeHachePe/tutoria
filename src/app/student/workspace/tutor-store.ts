@@ -1,4 +1,5 @@
-import { computed, inject, linkedSignal, resource, Service, signal } from '@angular/core';
+import { computed, inject, Injector, linkedSignal, resource, Service, signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { LanguageService } from '../../core/i18n/language-service';
 import { ToolRegistry } from '../../core/tools/app-tool';
@@ -6,6 +7,9 @@ import { AttemptService } from '../../data/attempt-service';
 import {
   answerHintLevel,
   type GeneralInteraction,
+  MAX_SESSION_TRANSCRIPT_LENGTH,
+  SESSION_TURNS,
+  type SessionTurn,
   type Emotion,
   EMOTION_REACTIONS,
   type HintLevel,
@@ -22,13 +26,18 @@ import {
 } from '../../data/tutor';
 import type { ProcessEvent } from '../../data/process-event';
 import { TutorService } from '../../data/tutor-service';
-import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
+import { type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import type { LineMark } from '../../shared/code-editor/line-mark';
 import type { Reaction } from '../../shared/reactions/reaction';
+import { SessionConversation } from '../floating-tutor/session-conversation';
+import { SettingsStore } from '../settings/settings-store';
+import { studentPageAt } from '../tools/student-tools';
 import { AttemptStore } from './attempt-store';
 
 /** What the history loads instead of an attempt: the general conversation of the student (D-139). */
 const GENERAL_CONVERSATION = 'general';
+/** Or, when the student chose not to keep it in their account, the one of this session (D-140). */
+const SESSION_CONVERSATION = 'session';
 
 /** Where an answer is: arriving, complete, or lost on the way. */
 export type TurnStatus = 'answering' | 'done' | 'failed';
@@ -122,6 +131,17 @@ export class TutorStore {
   /** The general conversation, outside any exercise: no hints, interventions or code (D-139). */
   readonly general = this.attemptStore === null;
 
+  private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  /** Whether the student keeps the general conversation in their account (D-140); none in an exercise. */
+  private readonly keepsGeneral = this.general ? inject(SettingsStore).mascotHistory : null;
+
+  /**
+   * The conversation is kept in the account: always in an exercise; in the general one, unless the
+   * student chose to keep it only in this session (7.4k2, D-140).
+   */
+  readonly kept = computed(() => this.keepsGeneral?.() ?? true);
+
   private readonly attemptId = computed(() => this.attemptStore?.attempt()?.id);
 
   /**
@@ -129,8 +149,12 @@ export class TutorStore {
    * conversation, with the events of the attempt (none in the general one).
    */
   private readonly history = resource({
-    params: () => (this.general ? GENERAL_CONVERSATION : this.attemptId()),
+    params: () =>
+      this.general ? (this.kept() ? GENERAL_CONVERSATION : SESSION_CONVERSATION) : this.attemptId(),
     loader: async ({ params }) => {
+      if (params === SESSION_CONVERSATION) {
+        return { turns: this.sessionConversation().read().map(pastGeneralTurn), events: [] };
+      }
       if (params === GENERAL_CONVERSATION) {
         const interactions = await this.tutor.conversation();
         return { turns: interactions.map(pastGeneralTurn), events: [] };
@@ -476,6 +500,8 @@ export class TutorStore {
         ? { message }
         : null;
     if (!target || !this.canAsk()) return false;
+    // Outside an exercise, the page the student is on when they ask (7.4k2, D-143)
+    const page = target.attempt ? undefined : studentPageAt(this.router.url);
     this.turnsState.update((turns) => [
       ...turns,
       { ...newTurn(id, kind, message ?? null), channel },
@@ -502,6 +528,9 @@ export class TutorStore {
               channel,
               language: this.language,
               ...asked,
+              // Kept only in this session: the tutor reads its latest turns with the question
+              ...(this.kept() ? {} : { session: this.sessionTurns(id) }),
+              ...(page ? { page } : {}),
             });
       };
       // The tutor may ask for data of the student first: they are read here and the same request
@@ -516,7 +545,10 @@ export class TutorStore {
               break;
             case 'meta':
               // No level outside an exercise: it has no hints
-              patch(() => ({ ...metaChange(event), ...(attempt ? {} : { hintLevel: null }) }));
+              patch(() => ({
+                ...metaChange(event, page),
+                ...(attempt ? {} : { hintLevel: null }),
+              }));
               break;
             case 'delta':
               patch((turn) => ({ answer: turn.answer + event.text }));
@@ -535,12 +567,73 @@ export class TutorStore {
         results = await this.query(queries);
       }
       patch(() => ({ status: 'done' }));
+      if (!this.kept()) this.keepSession();
     } catch (error) {
       // What arrived of the answer is dropped: retrying asks again from the start
       patch(() => ({ status: 'failed', answer: '', error, actions: [], queried: [] }));
       return false;
     }
     return this.finish(id);
+  }
+
+  /**
+   * «Borrar la conversación» (7.4k2, D-140): all of the general conversation, the one kept in the
+   * account and the one of this session. Fails if the server could not delete it, and then nothing
+   * changes here.
+   */
+  async clearConversation(): Promise<void> {
+    await this.tutor.clearConversation();
+    this.sessionConversation().clear();
+    this.turnsState.set([]);
+  }
+
+  /** Where the general conversation of this session is kept: only the general one asks for it. */
+  private sessionConversation(): SessionConversation {
+    return this.injector.get(SessionConversation);
+  }
+
+  /** The latest answered turns of this session, before the one being asked, as the tutor reads them. */
+  private sessionTurns(askingId: string): SessionTurn[] {
+    return this.turnsState()
+      .flatMap((turn): SessionTurn[] =>
+        turn.id !== askingId && turn.status === 'done' && turn.studentMessage
+          ? [
+              {
+                studentMessage: turn.studentMessage,
+                transcript: turn.answer.slice(0, MAX_SESSION_TRANSCRIPT_LENGTH),
+                elusion: turn.elusion,
+              },
+            ]
+          : [],
+      )
+      .slice(-SESSION_TURNS);
+  }
+
+  /** The answered turns, kept in this tab: a reload or an exercise and back still show them. */
+  private keepSession(): void {
+    this.sessionConversation().save(
+      this.turnsState().flatMap((turn): GeneralInteraction[] =>
+        turn.status === 'done' && turn.studentMessage && turn.emotion && turn.intensity
+          ? [
+              {
+                id: turn.id,
+                studentMessage: turn.studentMessage,
+                ...(turn.channel ? { channel: turn.channel } : {}),
+                transcript: turn.answer,
+                emotion: turn.emotion,
+                intensity: turn.intensity,
+                elusion: turn.elusion,
+                ...(turn.actions.length > 0
+                  ? { actions: turn.actions.map((action) => action.call) }
+                  : {}),
+                // Not an answer of the server: nothing kept says which prompt wrote it
+                promptVersion: '',
+                createdAt: turn.createdAt,
+              },
+            ]
+          : [],
+      ),
+    );
   }
 
   /** Keeps `work` among the answers on their way until it ends, for `settled()`. */
@@ -594,15 +687,33 @@ function newTurn(id: string, trigger: TutorTrigger, studentMessage: string | nul
 }
 
 /** What the `meta` of an answer decides of its turn: level, emotion, reaction and actions (2.6). */
-function metaChange(event: Extract<TutorEvent, { type: 'meta' }>): Partial<TutorTurn> {
+function metaChange(
+  event: Extract<TutorEvent, { type: 'meta' }>,
+  page?: StudentPage,
+): Partial<TutorTurn> {
   return {
     hintLevel: event.hintLevel,
     emotion: event.emotion,
     intensity: event.intensity,
     reaction: event.reaction ?? EMOTION_REACTIONS[event.emotion],
     elusion: event.elusion ?? false,
-    actions: (event.actions ?? []).map((call) => ({ call, status: 'pending' as const })),
+    actions: (event.actions ?? [])
+      .filter((call) => !goesWhereItIs(call, page))
+      .map((call) => ({ call, status: 'pending' as const })),
   };
+}
+
+/**
+ * Whether an action only goes to the page the student is already on (7.4k2, D-143): a button that
+ * would do nothing. To the catalog with a subject, it still changes the tab.
+ */
+function goesWhereItIs(call: ToolRequest, page: StudentPage | undefined): boolean {
+  return (
+    page !== undefined &&
+    call.name === TUTOR_TOOL.navigate.name &&
+    call.arguments['to'] === page &&
+    call.arguments['subject'] === undefined
+  );
 }
 
 /** What a past turn needs of an interaction kept, of an attempt or of the general conversation. */

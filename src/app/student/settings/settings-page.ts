@@ -23,6 +23,7 @@ import { ChangePassword } from '../../shared/change-password/change-password';
 import { Mascot } from '../../shared/mascot/mascot';
 import type { Reaction, ReactionMode } from '../../shared/reactions/reaction';
 import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
+import { MascotConversation } from './mascot-conversation';
 import { SettingsStore } from './settings-store';
 import { StudentVoice } from './student-voice';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
@@ -124,6 +125,7 @@ export function sampleReaction(tryIndex: number): Omit<Reaction, 'id'> {
     MatSlideToggle,
     RouterLink,
     Mascot,
+    MascotConversation,
     ReactionOverlay,
   ],
   templateUrl: './settings-page.html',

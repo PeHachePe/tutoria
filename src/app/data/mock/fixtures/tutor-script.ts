@@ -1,3 +1,4 @@
+import type { ProgressCounts } from '../../tutor/tutor-tools';
 import type { ContentLocale } from '../../localized-text';
 import type { HintLevel, ProactiveReason } from '../../tutor';
 
@@ -29,7 +30,8 @@ export interface TutorScript {
 
 /** What the scripted tutor says with its tools (2.5e). */
 export interface ToolsScript {
-  readonly progress: (pending: number, submitted: number, assigned: number) => string;
+  /** Counted as the catalog shows them (7.4k2, D-143). */
+  readonly progress: (counts: ProgressCounts) => string;
   readonly subjects: (names: string) => string;
   readonly stats: (runs: number, failedRuns: number, hints: number) => string;
   readonly open: (title: string) => string;
@@ -97,8 +99,8 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
     syntax:
       'Así se escribe, con un ejemplo que no tiene nada que ver con tu ejercicio. Fíjate en la forma y piensa cómo usarla en tu caso:',
     tools: {
-      progress: (pending, submitted, assigned) =>
-        `Te quedan ${pending} de ${assigned} ejercicios: ya has entregado ${submitted}. ¡A por el siguiente!`,
+      progress: ({ assigned, passed, readyToSubmit, toPass }) =>
+        `Has superado ${passed} de ${assigned} ejercicios, ${readyToSubmit} sin entregar todavía, y te quedan ${toPass} por superar. ¡A por el siguiente!`,
       subjects: (names) => `Estás en ${names}.`,
       stats: (runs, failedRuns, hints) =>
         `En este ejercicio has ejecutado las pruebas ${runs} veces, ${failedRuns} con algún fallo, y has pedido ${hints} pistas. Cada fallo te ha enseñado algo.`,
@@ -166,8 +168,8 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
     syntax:
       'This is how it is written, with an example that has nothing to do with your exercise. Look at its shape and think how to use it in your case:',
     tools: {
-      progress: (pending, submitted, assigned) =>
-        `You have ${pending} of ${assigned} exercises left: you have already submitted ${submitted}. On to the next one!`,
+      progress: ({ assigned, passed, readyToSubmit, toPass }) =>
+        `You have passed ${passed} of ${assigned} exercises, ${readyToSubmit} not submitted yet, and ${toPass} are left to pass. On to the next one!`,
       subjects: (names) => `You are in ${names}.`,
       stats: (runs, failedRuns, hints) =>
         `In this exercise you have run the tests ${runs} times, ${failedRuns} with some failure, and asked for ${hints} hints. Every failure taught you something.`,
@@ -232,8 +234,8 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
     syntax:
       'Així s’escriu, amb un exemple que no té res a veure amb el teu exercici. Fixa’t en la forma i pensa com fer-la servir en el teu cas:',
     tools: {
-      progress: (pending, submitted, assigned) =>
-        `Et queden ${pending} de ${assigned} exercicis: ja n’has lliurat ${submitted}. A pel següent!`,
+      progress: ({ assigned, passed, readyToSubmit, toPass }) =>
+        `Has superat ${passed} de ${assigned} exercicis, ${readyToSubmit} sense lliurar encara, i te’n queden ${toPass} per superar. A pel següent!`,
       subjects: (names) => `Ets a ${names}.`,
       stats: (runs, failedRuns, hints) =>
         `En aquest exercici has executat les proves ${runs} vegades, ${failedRuns} amb alguna fallada, i has demanat ${hints} pistes. Cada fallada t’ha ensenyat alguna cosa.`,

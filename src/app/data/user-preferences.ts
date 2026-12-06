@@ -23,6 +23,8 @@ export interface UserPreferences {
   readonly mascotEverywhere?: boolean;
   /** Whether its welcome was seen: it shows once (7.4k). */
   readonly mascotWelcomeSeen?: boolean;
+  /** Whether its conversation is kept in the account, or only in this session (7.4k2, D-140). */
+  readonly mascotHistory?: boolean;
 }
 
 export type PreferenceName = keyof UserPreferences;

@@ -79,40 +79,43 @@ const ENTRIES = [
 ];
 
 describe('progressSummary', () => {
-  it('counts the exercises of each subject by status, and in all', () => {
+  it('counts the exercises of each subject as the catalog does, and in all', () => {
     expect(progressSummary(ENTRIES, 'es')).toEqual({
       subjects: [
         {
           subject: 'Programación básica',
           group: '1.º DAM B',
           assigned: 4,
-          notStarted: 1,
+          passed: 2,
+          submitted: 1,
+          readyToSubmit: 1,
+          toPass: 2,
           inProgress: 0,
           failing: 1,
-          passed: 1,
-          submitted: 1,
-          pending: 3,
+          notStarted: 1,
         },
         {
           subject: 'Programación avanzada',
           group: '1.º DAM B',
           assigned: 1,
-          notStarted: 0,
-          inProgress: 1,
-          failing: 0,
           passed: 0,
           submitted: 0,
-          pending: 1,
+          readyToSubmit: 0,
+          toPass: 1,
+          inProgress: 1,
+          failing: 0,
+          notStarted: 0,
         },
       ],
       total: {
         assigned: 5,
-        notStarted: 1,
+        passed: 2,
+        submitted: 1,
+        readyToSubmit: 1,
+        toPass: 3,
         inProgress: 1,
         failing: 1,
-        passed: 1,
-        submitted: 1,
-        pending: 4,
+        notStarted: 1,
       },
     });
   });
@@ -174,6 +177,14 @@ describe('findAssigned', () => {
   it('finds by the id of the assignment or of the exercise', () => {
     expect(findAssigned(ENTRIES, 'a-4', 'es')?.assignmentId).toBe('a-4');
     expect(findAssigned(ENTRIES, '5', 'es')?.assignmentId).toBe('a-5');
+  });
+
+  it('finds by a difficulty the first one of it still to pass (7.4k2)', () => {
+    expect(findAssigned(ENTRIES, 'advanced', 'es')?.assignmentId).toBe('a-5');
+    expect(findAssigned(ENTRIES, 'medium', 'es')?.assignmentId).toBe('a-3');
+    expect(findAssigned(ENTRIES, 'extension', 'es')).toBeNull();
+    const passed = ENTRIES.map((each) => ({ ...each, status: 'submitted' as const }));
+    expect(findAssigned(passed, 'advanced', 'es')?.assignmentId).toBe('a-5');
   });
 
   it('finds by words, the pending ones before the submitted', () => {

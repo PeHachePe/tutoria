@@ -61,6 +61,10 @@ export class TryoutTutorService extends TutorService {
     return this.tutor.converse(request);
   }
 
+  clearConversation(): Promise<void> {
+    return this.tutor.clearConversation();
+  }
+
   private async *answer({ attemptId, ...ask }: TutorRequest): AsyncGenerator<TutorEvent> {
     const preview = this.previewOf(attemptId);
     let meta: AnswerMeta | undefined;

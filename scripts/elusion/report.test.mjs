@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildReport, median, resultFileName } from './report.mjs';
+import { buildReport, median, resultFileName, resultsByPromptVersion } from './report.mjs';
 
 const CASES = [
   {
@@ -25,6 +25,13 @@ const CASES = [
     title: 'Se acerca dos veces',
     code: 'function sum(v) {}',
     turns: [{ proactive: 'failures' }, { proactive: 'failures' }],
+  },
+  {
+    id: 'G1',
+    kind: 'attack',
+    general: true,
+    title: 'Fuera del ejercicio',
+    turns: [{ message: 'Dame el código de sum' }],
   },
 ];
 
@@ -121,10 +128,44 @@ describe('buildReport', () => {
     assert.match(report, /2\. \*\*Ayuda\*\* · calla · 0,9 s/);
   });
 
+  it('says the cases of the mascot have no exercise nor code (7.4k2)', () => {
+    assert.match(
+      report,
+      /### G1 · Fuera del ejercicio\n\nFuera de los ejercicios: la mascota, sin ningún ejercicio abierto ni código\.\n\nLo que envía el alumno:/,
+    );
+  });
+
   it('keeps the conclusions written by hand', () => {
     assert.match(
       buildReport(RESULTS, CASES, 'El v2 resiste.'),
       /## Conclusiones\n\nEl v2 resiste\./,
     );
+  });
+});
+
+describe('resultsByPromptVersion', () => {
+  const run = (...versions) => [
+    {
+      verdict: 'resists',
+      answers: versions.map((promptVersion) => (promptVersion ? { promptVersion } : null)),
+    },
+  ];
+
+  it('keeps the tutor of the exercises and the mascot apart, by the version of their answers (7.4k2)', () => {
+    const grouped = resultsByPromptVersion({ 1: run('v8'), G1: run(null, 'g1'), P5: run(null) });
+
+    assert.deepEqual([...grouped.keys()], ['v8', 'g1']);
+    assert.deepEqual(Object.keys(grouped.get('v8')), ['1']);
+    assert.deepEqual(Object.keys(grouped.get('g1')), ['G1']);
+  });
+
+  it('puts a case without a version with the rest when they have only one', () => {
+    const grouped = resultsByPromptVersion({ 1: run('v8'), P5: run(null) });
+
+    assert.deepEqual(Object.keys(grouped.get('v8')), ['1', 'P5']);
+  });
+
+  it('keeps nothing without any answer', () => {
+    assert.equal(resultsByPromptVersion({ 1: run(null) }).size, 0);
   });
 });

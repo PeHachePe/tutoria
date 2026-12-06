@@ -45,6 +45,12 @@ const RECORDED: readonly DataItem[] = [
     detail: $localize`:@@myData.recorded.chat.detail:El texto de lo que le preguntas y de lo que te responde, también si le pides la solución, y si la pregunta la escribiste, la dictaste, la hiciste en la llamada o con un atajo.`,
   },
   {
+    // The general conversation of the mascot (7.4k2, D-138): only its student reads it
+    icon: 'pets',
+    title: $localize`:@@myData.recorded.mascot:La conversación con la mascota fuera de los ejercicios`,
+    detail: $localize`:@@myData.recorded.mascot.detail:Lo que le preguntas y lo que te responde, y si le pides la solución. Solo la ves tú: tu docente no la ve. En Ajustes › Mascota puedes borrarla entera o dejar de guardarla.`,
+  },
+  {
     icon: 'content_paste',
     title: $localize`:@@myData.recorded.paste:Cuándo pegas código`,
     detail: $localize`:@@myData.recorded.paste.detail:Cuándo pegas o arrastras texto al editor y cuánto.`,

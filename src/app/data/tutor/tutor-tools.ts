@@ -70,6 +70,24 @@ export const TOOL_STATUSES = [
   'submitted',
 ] as const;
 
+/**
+ * The assigned exercises counted as the catalog shows them (7.4k2, D-143), in groups that add up to
+ * `assigned`: those submitted, those ready to submit and those still to pass, with what each of
+ * these is. `passed` is the «X/Y superados» of the catalog: the ready ones and the submitted ones.
+ */
+export interface ProgressCounts {
+  readonly assigned: number;
+  readonly passed: number;
+  readonly submitted: number;
+  /** Passed and not submitted yet: only submitting is left. */
+  readonly readyToSubmit: number;
+  /** Not passed yet: in progress, with failing tests or not started. */
+  readonly toPass: number;
+  readonly inProgress: number;
+  readonly failing: number;
+  readonly notStarted: number;
+}
+
 /** A few words of a title, a topic or a subject: enough to find it, never a text to process. */
 const SEARCH_TEXT = { type: 'string', minLength: 1, maxLength: 80 } as const;
 
@@ -82,7 +100,7 @@ export const MAX_NOTE_LENGTH = 80;
 const GET_MY_PROGRESS = {
   name: 'getMyProgress',
   description:
-    "The student's subjects and groups, and how many of their assigned exercises are not started, in progress, failing, passed and submitted, per subject. Optionally only the subjects whose name contains `subject`.",
+    "The student's subjects and groups, and their assigned exercises counted as the catalog shows them, per subject and in all: `passed` of `assigned` (the «X/Y superados» of each subject in the catalog), of them `readyToSubmit` (passed, only submitting is left) and `submitted`; and `toPass`, those not passed yet: `inProgress`, `failing` (with failing tests) and `notStarted`. Optionally only the subjects whose name contains `subject`.",
   use: 'query',
   webMcp: true,
   inputSchema: {
@@ -106,6 +124,7 @@ const SEARCH_EXERCISES = {
         description: 'Words of the title, a topic, the block or the subject.',
       },
       status: { type: 'string', enum: TOOL_STATUSES },
+      // DIFFICULTIES of data/exercise.ts: this file has no imports, as the Edge Function reads it
       difficulty: { type: 'string', enum: ['initial', 'medium', 'advanced', 'extension'] },
       limit: { type: 'integer', minimum: 1, maximum: 10, description: '5 if not given.' },
     },
@@ -143,7 +162,7 @@ const GET_SETTINGS = {
 const OPEN_EXERCISE = {
   name: 'openExercise',
   description:
-    "Opens one of the student's assigned exercises: by its id, by words of its title (the pending ones first), or `next` for the one the catalog suggests. Optionally an earlier attempt, by its number.",
+    "Opens one of the student's assigned exercises: by its id (from searchExercises), by words of its title (the pending ones first), by a difficulty (`initial`, `medium`, `advanced` or `extension`) for the first one of it still to pass, or `next` for the one the catalog suggests. To open one by its topic or status, search it first. Optionally an earlier attempt, by its number.",
   use: 'confirm',
   webMcp: true,
   inputSchema: {
@@ -151,7 +170,7 @@ const OPEN_EXERCISE = {
     properties: {
       exercise: {
         ...SEARCH_TEXT,
-        description: 'The id of an assigned exercise, words of its title, or `next`.',
+        description: 'The id of an assigned exercise, words of its title, a difficulty, or `next`.',
       },
       attempt: { type: 'integer', minimum: 1, maximum: 50 },
     },
@@ -160,16 +179,21 @@ const OPEN_EXERCISE = {
   },
 } as const satisfies TutorToolDefinition;
 
+/** The pages of the student's area the tutor can go to, and where the student may be (7.4k2). */
+export const STUDENT_PAGES = ['catalog', 'settings', 'data'] as const;
+
+export type StudentPage = (typeof STUDENT_PAGES)[number];
+
 const NAVIGATE = {
   name: 'navigate',
   description:
-    "Goes to a page of the student's area: the catalog of exercises (optionally the tab of a subject), the settings or the data recorded about them.",
+    "Goes to a page of the student's area: `catalog`, the exercises with the progress of each subject (optionally the tab of a subject); `settings`; or `data`, which explains what the app records about the student, what for and who sees it, with no progress nor figures.",
   use: 'confirm',
   webMcp: true,
   inputSchema: {
     type: 'object',
     properties: {
-      to: { type: 'string', enum: ['catalog', 'settings', 'data'] },
+      to: { type: 'string', enum: STUDENT_PAGES },
       subject: { ...SEARCH_TEXT, description: 'For the catalog: words of the name of a subject.' },
     },
     required: ['to'],

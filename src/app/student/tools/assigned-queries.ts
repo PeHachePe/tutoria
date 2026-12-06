@@ -1,5 +1,5 @@
 import type { AttemptStatus } from '../../data/attempt';
-import type { AssignedExercise, Difficulty } from '../../data/exercise';
+import { type AssignedExercise, DIFFICULTIES, type Difficulty } from '../../data/exercise';
 import {
   blockTitle,
   type ContentLocale,
@@ -7,19 +7,8 @@ import {
   subjectName,
 } from '../../data/localized-text';
 import { groupName } from '../../data/group-name';
-import type { TOOL_STATUSES } from '../../data/tutor/tutor-tools';
+import type { ProgressCounts, TOOL_STATUSES } from '../../data/tutor/tutor-tools';
 import { countByStatus, nextExercise } from '../catalog/catalog-blocks';
-
-/** How many of the assigned exercises are in each status; `pending` is any not submitted. */
-export interface ProgressCounts {
-  readonly assigned: number;
-  readonly notStarted: number;
-  readonly inProgress: number;
-  readonly failing: number;
-  readonly passed: number;
-  readonly submitted: number;
-  readonly pending: number;
-}
 
 export interface SubjectProgress extends ProgressCounts {
   readonly subject: string;
@@ -81,12 +70,13 @@ function counts(entries: readonly AssignedExercise[]): ProgressCounts {
   const byStatus = countByStatus(entries);
   return {
     assigned: entries.length,
-    notStarted: byStatus.not_started,
+    passed: byStatus.passed + byStatus.submitted,
+    submitted: byStatus.submitted,
+    readyToSubmit: byStatus.passed,
+    toPass: byStatus.in_progress + byStatus.tests_failed + byStatus.not_started,
     inProgress: byStatus.in_progress,
     failing: byStatus.tests_failed,
-    passed: byStatus.passed,
-    submitted: byStatus.submitted,
-    pending: entries.length - byStatus.submitted,
+    notStarted: byStatus.not_started,
   };
 }
 
@@ -117,12 +107,24 @@ export function findAssigned(
   locale: ContentLocale,
 ): AssignedExercise | null {
   if (query === 'next') return nextExercise(entries)?.entry ?? null;
+  // «The hardest one» (7.4k2): the first of the difficulty still to pass, else any of it
+  if (isDifficulty(query)) {
+    const ofIt = entries.filter((entry) => entry.exercise.difficulty === query);
+    return ofIt.find((entry) => !PASSED.includes(entry.status)) ?? ofIt[0] ?? null;
+  }
   const byId = entries.find((entry) => entry.assignmentId === query || entry.exercise.id === query);
   if (byId) return byId;
   const [best] = scored(entries, query, locale).sort(
     (a, b) => b.score - a.score || pendingFirst(a.entry) - pendingFirst(b.entry),
   );
   return best?.entry ?? null;
+}
+
+/** The statuses of an exercise already passed, submitted or not. */
+const PASSED: readonly AttemptStatus[] = ['passed', 'submitted'];
+
+function isDifficulty(text: string): text is Difficulty {
+  return (DIFFICULTIES as readonly string[]).includes(text);
 }
 
 function pendingFirst(entry: AssignedExercise): number {

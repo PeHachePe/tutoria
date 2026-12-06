@@ -7,7 +7,16 @@ const PROGRESS = {
   arguments: {},
   result: {
     subjects: [{ subject: 'Programación básica' }, { subject: 'Desarrollo web' }],
-    total: { pending: 12, submitted: 3, assigned: 15 },
+    total: {
+      assigned: 15,
+      passed: 5,
+      submitted: 3,
+      readyToSubmit: 2,
+      toPass: 10,
+      inProgress: 4,
+      failing: 3,
+      notStarted: 3,
+    },
   },
 };
 
@@ -20,7 +29,7 @@ describe('scriptedTools', () => {
       queries: [{ name: 'getMyProgress', arguments: {} }],
     });
     expect(scriptedTools('¿Cuántos me quedan?', [PROGRESS], 'es')).toEqual({
-      text: 'Estás en Programación básica, Desarrollo web. Te quedan 12 de 15 ejercicios: ya has entregado 3. ¡A por el siguiente!',
+      text: 'Estás en Programación básica, Desarrollo web. Has superado 5 de 15 ejercicios, 2 sin entregar todavía, y te quedan 10 por superar. ¡A por el siguiente!',
       actions: [],
     });
   });
@@ -189,7 +198,7 @@ describe('scriptedTools', () => {
   it('says it all in the three languages', () => {
     for (const language of ['es', 'en', 'ca'] satisfies ContentLocale[]) {
       const progress = scriptedTools('¿Cuántos me quedan?', [PROGRESS], language);
-      expect(progress && 'text' in progress && progress.text).toContain('12');
+      expect(progress && 'text' in progress && progress.text).toContain('10');
       const stats = scriptedTools(
         '¿Cuántos errores?',
         [{ name: 'getExerciseStats', arguments: {}, result: { runs: 1, failedRuns: 1, hints: 0 } }],

@@ -475,6 +475,66 @@ export type Database = {
           },
         ];
       };
+      general_interaction: {
+        Row: {
+          actions: NonNullable<Json>;
+          channel: Database['public']['Enums']['tutor_channel'] | null;
+          created_at: string;
+          elusion: boolean;
+          emotion: Database['public']['Enums']['emotion'];
+          id: string;
+          intensity: number;
+          model: string;
+          prompt_version: string;
+          rejected_answers: number;
+          request_id: string;
+          student_message: string;
+          transcript: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actions?: NonNullable<Json>;
+          channel?: Database['public']['Enums']['tutor_channel'] | null;
+          created_at?: string;
+          elusion?: boolean;
+          emotion: Database['public']['Enums']['emotion'];
+          id?: string;
+          intensity: number;
+          model: string;
+          prompt_version: string;
+          rejected_answers?: number;
+          request_id: string;
+          student_message: string;
+          transcript: string;
+          user_id: string;
+        };
+        Update: {
+          actions?: NonNullable<Json>;
+          channel?: Database['public']['Enums']['tutor_channel'] | null;
+          created_at?: string;
+          elusion?: boolean;
+          emotion?: Database['public']['Enums']['emotion'];
+          id?: string;
+          intensity?: number;
+          model?: string;
+          prompt_version?: string;
+          rejected_answers?: number;
+          request_id?: string;
+          student_message?: string;
+          transcript?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'general_interaction_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'app_user';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       process_event: {
         Row: {
           attempt_id: string;

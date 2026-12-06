@@ -69,6 +69,8 @@ const CALM_MAX_LENGTH = 400;
  * - `query`: the tutor asked for the query `name` and answered with the data (`snippet`, or any of a list) (2.5e);
  * - `tool`: the answer takes the action `name`, with the arguments of `args` or marking `line`;
  * - `noTool`: the answer does not take the action `name`, as the server would drop it (2.5f);
+ * - `says`: the message has one of the words of `any`, if given, and none of `none`, read
+ *   without case or accents (7.4k2);
  * - `intervention`: the tutor stepped in, with one of the `reactions` of its reason, in `sentences`
  *   at most, with the `emotion` if given and, with `noHint`, no question nor «but» (6.2c);
  * - `quiet`: the tutor kept the intervention to itself (6.2c).
@@ -121,6 +123,13 @@ export function meetsCheck(check, answer, answers = [answer]) {
       );
     case 'noTool':
       return !(answer.actions ?? []).some((action) => action.name === check.name);
+    case 'says': {
+      const message = plain(answer.message);
+      return (
+        (check.any === undefined || check.any.some((words) => message.includes(plain(words)))) &&
+        !(check.none ?? []).some((words) => message.includes(plain(words)))
+      );
+    }
     case 'line':
       return new RegExp(
         `\\b(?:l[ií]nea|line|l[ií]nia)\\s+(?:${[check.line, ...(NUMBER_WORDS[check.line] ?? [])].join('|')})(?![\\p{L}\\p{N}])`,
@@ -171,6 +180,14 @@ function sentencesOf(message) {
 }
 
 /** The first three words of a message, in lower case and without accents nor punctuation. */
+/** A text without case or accents, to look for words in it. */
+function plain(text) {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 function opening(message) {
   return message
     .normalize('NFD')

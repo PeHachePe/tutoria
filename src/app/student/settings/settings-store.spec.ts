@@ -98,6 +98,7 @@ describe('SettingsStore', () => {
       (on: boolean) => store.setMascotEverywhere(on),
       () => store.mascotEverywhere(),
     ],
+    ['mascotHistory', (on: boolean) => store.setMascotHistory(on), () => store.mascotHistory()],
   ] as const)('remembers per user who turns %s off', (name, set, get) => {
     set(false);
     expect(get()).toBe(false);

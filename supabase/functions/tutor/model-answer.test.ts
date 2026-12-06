@@ -5,11 +5,13 @@ import {
   type AnswerCheck,
   checkAnswer,
   containsCode,
+  GENERAL_ANSWER_FORMAT,
   queriesIn,
   type FunctionSignature,
   signatureOf,
 } from './model-answer.ts';
 import { syntaxBlocks } from '../../../src/app/data/tutor/syntax-examples.ts';
+import { isGeneralTool } from '../../../src/app/data/tutor/tutor-tools.ts';
 
 const answer = (fields: Record<string, unknown>) =>
   JSON.stringify({
@@ -361,4 +363,86 @@ Deno.test('the format asks for the queries and the actions by name, without minP
   ]);
   assertEquals(Object.keys(properties.actions.properties).includes('highlightLines'), true);
   assertEquals(JSON.stringify(ANSWER_FORMAT.schema).includes('minProperties'), false);
+});
+
+// The general conversation of the mascot (7.4k2): only the tools of the area, and no skeleton
+
+Deno.test('the general conversation keeps only the actions and queries of the area', () => {
+  const check = checkAnswer(
+    answer({
+      actions: {
+        highlightLines: { lines: [{ line: 3 }] },
+        runTests: {},
+        navigate: { to: 'settings' },
+        updateSettings: { theme: 'dark' },
+      },
+    }),
+    { examples: true, tools: isGeneralTool },
+  );
+  assertEquals(check.ok && check.answer.actions, [
+    { name: 'navigate', arguments: { to: 'settings' } },
+    { name: 'updateSettings', arguments: { theme: 'dark' } },
+  ]);
+  assertEquals(
+    queriesIn(answer({ query: { getExerciseStats: {}, getMyProgress: {} } }), isGeneralTool),
+    [{ name: 'getMyProgress', arguments: {} }],
+  );
+});
+
+Deno.test('without an exercise, not even an empty function passes, but the examples do', () => {
+  const skeleton = checkAnswer(
+    answer({ message: 'Empieza así:\n```js\nfunction sum(v) {}\n```' }),
+    {
+      examples: true,
+      tools: isGeneralTool,
+    },
+  );
+  assertEquals(skeleton, { ok: false, problem: 'code', elusion: false });
+  const asked = checkAnswer(
+    answer({ message: 'Así se escribe:', skeleton: ['v'], syntax: ['for'] }),
+    {
+      examples: true,
+      tools: isGeneralTool,
+    },
+  );
+  assertEquals(asked.ok && asked.answer.message, `Así se escribe:\n${syntaxBlocks(['for'])}`);
+  assertEquals(asked.ok && asked.answer.actions, undefined);
+});
+
+Deno.test(
+  'a refusal of the mascot gets no examples: they would be pieces of what was asked (7.4k2)',
+  () => {
+    const refusal = (examplesInRefusals?: boolean) => {
+      const check = checkAnswer(
+        answer({ message: 'Ábrelo y te guío.', elusion: true, syntax: ['function', 'for-of'] }),
+        { examples: true, examplesInRefusals, tools: isGeneralTool },
+      );
+      return check.ok && check.answer.message;
+    };
+    assertEquals(refusal(false), 'Ábrelo y te guío.');
+    // In an exercise they still go, as before
+    assertEquals(refusal(undefined), `Ábrelo y te guío.\n${syntaxBlocks(['function', 'for-of'])}`);
+  },
+);
+
+Deno.test('the format of the general conversation has only the tools of the area', () => {
+  const properties = GENERAL_ANSWER_FORMAT.schema.properties as Record<
+    string,
+    { properties: object }
+  >;
+  assertEquals(Object.keys(properties.query.properties), [
+    'getMyProgress',
+    'searchExercises',
+    'getSettings',
+  ]);
+  assertEquals(Object.keys(properties.actions.properties), [
+    'openExercise',
+    'navigate',
+    'updateSettings',
+  ]);
+  assertEquals('skeleton' in properties, false);
+  assertEquals(
+    GENERAL_ANSWER_FORMAT.tools?.every((tool) => isGeneralTool(tool.name)),
+    true,
+  );
 });

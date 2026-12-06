@@ -26,6 +26,7 @@ insert into victim values
   ('class_group', $$id = '20000000-0000-4000-8000-000000000001'$$),
   ('class_member', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('data_deletion_request', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
+  ('general_interaction', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('enrollment', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('exercise', $$id = '40000000-0000-4000-8000-000000000009'$$),
   ('exercise_assignment', $$group_id = '20000000-0000-4000-8000-000000000001'$$),
@@ -47,6 +48,12 @@ insert into data_deletion_request (user_id) values ('10000000-0000-4000-8000-000
 insert into student_request (user_id, kind) values ('10000000-0000-4000-8000-000000000011', 'run');
 insert into tutor_pending_query (request_id, user_id, calls)
   values (gen_random_uuid(), '10000000-0000-4000-8000-000000000011', '[]');
+insert into general_interaction (
+  user_id, request_id, student_message, transcript, emotion, intensity, prompt_version, model
+) values (
+  '10000000-0000-4000-8000-000000000011', gen_random_uuid(), '¿Qué me queda?', 'Te quedan tres.',
+  'joy', 2, 'g1', 'test'
+);
 insert into user_guide_state (user_id) values ('10000000-0000-4000-8000-000000000011');
 insert into user_preferences (user_id) values ('10000000-0000-4000-8000-000000000011');
 
@@ -91,6 +98,11 @@ insert into expected values
   ('enrollment',           'insert', 'no', 'no',     'no',         'no',         'no'),
   ('enrollment',           'update', 'no', 'no',     'no',         'no',         'no'),
   ('enrollment',           'delete', 'no', 'no',     'no',         'no',         'all'),
+  -- Only its student reads and deletes it: not their teachers, not the administration (7.4k2, D-140)
+  ('general_interaction',  'select', 'no', 'no',     'no',         'no',         'no'),
+  ('general_interaction',  'insert', 'no', 'no',     'no',         'no',         'no'),
+  ('general_interaction',  'update', 'no', 'no',     'no',         'no',         'no'),
+  ('general_interaction',  'delete', 'no', 'no',     'no',         'no',         'no'),
   ('exercise',             'select', 'no', 'all',    'no',         'all',        'all'),
   ('exercise',             'insert', 'no', 'no',     'no',         'no',         'no'),
   ('exercise',             'update', 'no', 'no',     'no',         'no',         'all'),

@@ -2851,6 +2851,17 @@
     "student.pattern.practice": "Repeated for practice {$ICU}",
     "6860858085210122568": "{VAR_PLURAL, plural, =1 {1 exercise already submitted:} other {{INTERPOLATION} exercises already submitted:}}",
     "student.pattern.none": " Nothing to point out: no getting stuck, no submissions with a lot of text brought from outside, no calls to the teacher. ",
-    "route.student.title": "Student page"
+    "route.student.title": "Student page",
+    "myData.recorded.mascot": "The conversation with the mascot outside the exercises",
+    "myData.recorded.mascot.detail": "What you ask it and what it answers, and whether you ask it for the solution. Only you see it: your teacher does not. In Settings › Mascot you can delete all of it or stop keeping it.",
+    "settings.mascot.history": "Keep the conversation in your account",
+    "settings.mascot.history.hint": "On, the conversation with the mascot is still there when you come back or on another device, and only you see it. Off, it only lasts while this tab is open: closing it, closing the browser or signing out loses it, and TutorIA keeps nothing. What was already kept stays until you delete it.",
+    "settings.mascot.clear": "Delete the conversation",
+    "settings.mascot.clear.hint": "Deletes your whole conversation with the mascot, the kept one and the one of this session. The conversations with the tutor of each exercise are not deleted.",
+    "settings.mascot.clear.confirm.title": "Delete the whole conversation with the mascot?",
+    "settings.mascot.clear.confirm.text": "Everything you have talked about outside the exercises will be deleted: what is kept in your account and what is in this session. It cannot be undone. The conversations with the tutor of each exercise are not deleted.",
+    "settings.mascot.clear.confirm.button": "Delete everything",
+    "settings.mascot.clear.done": "Conversation deleted.",
+    "settings.mascot.clear.failed": "The conversation could not be deleted. Try again."
   }
 }

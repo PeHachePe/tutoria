@@ -1,4 +1,4 @@
-import type { Difficulty } from '../../data/exercise';
+import { DIFFICULTIES, type Difficulty } from '../../data/exercise';
 import type { ContentLocale } from '../../data/localized-text';
 import type { TutorToolDefinition } from '../../data/tutor/tutor-tools';
 import { EXERCISE_LIMITS } from './exercise-form-schema';
@@ -42,7 +42,7 @@ export const FILL_EXERCISE_FORM = {
         maxItems: MAX_TOPICS,
         description: 'What the exercise practises: Loops, accumulator.',
       },
-      difficulty: { type: 'string', enum: ['initial', 'medium', 'advanced', 'extension'] },
+      difficulty: { type: 'string', enum: DIFFICULTIES },
       subjects: {
         type: 'array',
         items: { type: 'string', minLength: 1, maxLength: 120 },

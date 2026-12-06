@@ -7,10 +7,12 @@ import type {
   Emotion,
   HintLevel,
   Intensity,
+  SessionTurn,
   ToolRequest,
   ToolResult,
   TutorTrigger,
 } from './tutor/tutor-contract';
+import type { StudentPage } from './tutor/tutor-tools';
 
 // The contract the Edge Function `tutor` shares with the app lives in a file without imports
 export {
@@ -26,7 +28,10 @@ export {
   MAX_HINT_LEVEL,
   REACTION_KINDS,
   REACTION_USES,
+  MAX_SESSION_TRANSCRIPT_LENGTH,
   raisesHintLevel,
+  SESSION_TURNS,
+  type SessionTurn,
   type ReactionKind,
   reachedHintLevel,
   skeletonBlock,
@@ -118,7 +123,25 @@ export interface GeneralTutorRequest {
   readonly channel?: TutorChannel;
   readonly language: AppLocale;
   readonly results?: readonly ToolResult[];
+  /**
+   * Only when the student chose not to keep the conversation in their account (D-140): its latest
+   * turns in this session, up to `SESSION_TURNS`, so the tutor follows the thread. The server keeps
+   * nothing of the turn.
+   */
+  readonly session?: readonly SessionTurn[];
+  /**
+   * The page of the area the student is on (7.4k2, D-143), so the tutor does not send them where they
+   * already are. None in a page it cannot go to.
+   */
+  readonly page?: StudentPage;
 }
+
+/**
+ * The turns of the general conversation the mascot shows (7.4k2, D-140): enough to scroll back a long
+ * while, and the page never loads a conversation that does not end. The rest stays kept until the
+ * student deletes it.
+ */
+export const GENERAL_CONVERSATION_SHOWN = 50;
 
 /**
  * A turn of the general conversation, which only its student sees (D-138): a question and its answer,

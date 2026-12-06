@@ -5,14 +5,8 @@ import {
   elusionReaction,
   type HintLevel,
   TUTOR_TRIGGERS,
-  type TutorEvent,
 } from '../../../src/app/data/tutor/tutor-contract.ts';
-import {
-  MAX_TOOL_CALLS,
-  type ToolCall,
-  toolCallsOf,
-} from '../../../src/app/data/tutor/tutor-tools.ts';
-import { outputsEqual } from '../../../src/app/data/code-runner/run-result.ts';
+import type { ToolCall } from '../../../src/app/data/tutor/tutor-tools.ts';
 import { PROACTIVE_REASONS } from '../../../src/app/shared/proactive-reason.ts';
 import { TUTOR_CHANNELS } from '../../../src/app/shared/tutor-channel.ts';
 import type { CodeSandbox } from '../_shared/code-sandbox.ts';
@@ -32,13 +26,9 @@ import type { AnswerStore, RecordedAnswer, TutorAttempt } from './answer-store.t
 import type { ProviderSetting } from '../_shared/provider-setting.ts';
 import { checkCodeActions, tryExamples } from './code-actions.ts';
 import { type LlmProvider, ProviderError } from '../_shared/llm-provider.ts';
-import {
-  ANSWER_FORMAT,
-  checkAnswer,
-  type ModelAnswer,
-  queriesIn,
-  signatureOf,
-} from './model-answer.ts';
+import { ANSWER_FORMAT, type ModelAnswer, signatureOf } from './model-answer.ts';
+import { askModel, type AskedQueries } from './ask-model.ts';
+import { createGeneralHandler, type GeneralStore } from './general.ts';
 import { previewAttempt, previewSchema } from './preview.ts';
 import { checkReason, type ProactiveFacts } from './proactive.ts';
 import {
@@ -49,21 +39,23 @@ import {
   TUTOR_LANGUAGES,
   type TutorLanguage,
 } from './prompt.ts';
+import {
+  answersQueries,
+  eventsOf,
+  KEPT_QUIET,
+  MAX_MESSAGE_LENGTH,
+  queryEvents,
+  resultsSchema,
+  TUTOR_CALLS_PER_DAY,
+  TUTOR_CALLS_PER_MINUTE,
+} from './turn.ts';
 
-/**
- * Turns of the tutor a user may ask for in a minute: it is what spends the quota and the money of
- * the provider. A student asks, reads and thinks, so a handful is plenty. A turn is counted before
- * the model is called (D-063), whatever comes of it; the data the model asks the app for come back
- * in the same turn.
- */
-export const TUTOR_CALLS_PER_MINUTE = 6;
-
-/**
- * Turns of the tutor a user may ask for in a day (the last 24 hours): the free plans of the providers
- * limit the calls of the whole project in a day, so no student may spend the quota of the rest. A
- * long session of practice is far below it.
- */
-export const TUTOR_CALLS_PER_DAY = 60;
+export {
+  MAX_MESSAGE_LENGTH,
+  MAX_RESULTS_LENGTH,
+  TUTOR_CALLS_PER_DAY,
+  TUTOR_CALLS_PER_MINUTE,
+} from './turn.ts';
 
 /**
  * Calls to the model a teacher may make in a minute while trying an exercise as a student (4.3e,
@@ -76,18 +68,6 @@ export const TUTOR_PREVIEWS_PER_MINUTE = TUTOR_CALLS_PER_MINUTE;
  * the quota of the day of the whole project from one account (D-063).
  */
 export const TUTOR_PREVIEWS_PER_DAY = 200;
-
-/** Far above the 500 characters of the chat: room for a spoken question (6.1). */
-export const MAX_MESSAGE_LENGTH = 2_000;
-
-/**
- * The data of the queries that come back (2.5e): far above what a student has (42 exercises), well
- * below what would make the call expensive.
- */
-export const MAX_RESULTS_LENGTH = 12_000;
-
-/** One more call if the first answer is not good enough; then, the friendly default (2.6). */
-const MODEL_CALLS = 2;
 
 /** What the tutor says when the model does not give a valid answer twice: encouraging, no hint. */
 export const DEFAULT_ANSWERS: Record<TutorLanguage, string> = {
@@ -108,26 +88,7 @@ const askFields = {
   code: z.string().max(MAX_CODE_LENGTH),
   language: z.enum(TUTOR_LANGUAGES),
   // What the queries the model asked for gave, run by the app (2.5e)
-  results: z
-    .array(
-      z.object({
-        name: z.string(),
-        arguments: z.record(z.string(), z.unknown()),
-        result: z.unknown(),
-      }),
-    )
-    .min(1)
-    .max(MAX_TOOL_CALLS)
-    .refine((results) => JSON.stringify(results).length <= MAX_RESULTS_LENGTH)
-    // Only the queries of the contract, with their arguments: never a way to say anything else
-    .refine(
-      (results) =>
-        toolCallsOf(
-          Object.fromEntries(results.map((result) => [result.name, result.arguments])),
-          'query',
-        ).calls.length === results.length,
-    )
-    .optional(),
+  results: resultsSchema().optional(),
 };
 
 // Only a question carries a message, and it needs one, and only a question a channel (7.4i1); only
@@ -166,6 +127,8 @@ type Ask = Omit<TutorRequestBody, 'attemptId'>;
 
 export interface TutorDependencies {
   readonly store: AnswerStore;
+  /** The general conversation of the mascot (7.4k2, D-140). */
+  readonly general: GeneralStore;
   /** The limits of the turns of a student, counted before the model is called (D-063). */
   readonly students: StudentRequests;
   /** The limit of the teachers who try an exercise (4.3e). */
@@ -189,11 +152,13 @@ export interface TutorDependencies {
  */
 export function createTutorHandler({
   store,
+  general,
   students,
   staff,
   providerFor,
   sandbox,
 }: TutorDependencies): (request: Request) => Promise<Response> {
+  const answerGeneral = createGeneralHandler({ store, general, students, providerFor });
   return async (request) => {
     if (request.method === 'OPTIONS') return preflight();
     if (request.method !== 'POST') return failure(405, 'Only POST');
@@ -205,6 +170,8 @@ export function createTutorHandler({
       if (!userId) return failure(401, 'Sign in to ask the tutor');
       const raw = await readJson(request);
       if (isPreview(raw)) return await answerPreview(userId, raw);
+      // Without an attempt or an exercise, the general conversation of the mascot (7.4k2)
+      if (isGeneral(raw)) return await answerGeneral(userId, raw);
       const body = requestSchema.safeParse(raw);
       if (!body.success) {
         return failure(
@@ -343,17 +310,20 @@ export function createTutorHandler({
     const provider = providerFor(setting);
     const hintLevel = answerHintLevel(ask.kind, attempt.previous, ask.message);
     const tried = await tryExamples(sandbox, attempt, ask.code);
-    const asked = await askModel(provider, {
-      kind: ask.kind,
-      hintLevel,
-      message: ask.message,
-      code: ask.code,
-      language: ask.language,
-      attempt,
-      tried,
-      results: ask.results,
-      ...(proactive ? { proactive } : {}),
-    });
+    const asked = await askModel(
+      provider,
+      attemptAsk({
+        kind: ask.kind,
+        hintLevel,
+        message: ask.message,
+        code: ask.code,
+        language: ask.language,
+        attempt,
+        tried,
+        results: ask.results,
+        ...(proactive ? { proactive } : {}),
+      }),
+    );
     if ('queries' in asked) return asked;
     // What touches the code or the submission is checked against the attempt here, and a slip
     // that keeps the code from running gets its fix. Nobody asked for an intervention, so it does
@@ -397,30 +367,14 @@ interface AnsweredTurn {
   readonly model: string;
 }
 
-/** The model needs data of the student first: the app reads them and asks again with them (2.5e). */
-function queryEvents(queries: readonly ToolCall[]): Response {
-  return json(200, { events: [{ type: 'query', calls: queries }] });
-}
-
-/** Whether the results are those of the queries the request waited for, one by one. */
-function answersQueries(
-  results: readonly { readonly name: string; readonly arguments: unknown }[],
-  waited: readonly { readonly name: string; readonly arguments: unknown }[],
-): boolean {
-  return (
-    results.length === waited.length &&
-    waited.every(
-      (call, index) =>
-        results[index].name === call.name &&
-        // As JSON, whatever the order of the keys: the database keeps them in its own
-        outputsEqual(results[index].arguments, call.arguments),
-    )
-  );
-}
-
 /** A preview carries the exercise instead of an attempt. */
 function isPreview(body: unknown): boolean {
   return typeof body === 'object' && body !== null && 'preview' in body;
+}
+
+/** The general conversation carries neither an attempt nor an exercise (7.4k2). */
+function isGeneral(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && !('attemptId' in body);
 }
 
 /** The answer with the actions that held; with none left, as an answer that does nothing. */
@@ -429,90 +383,25 @@ function withCheckedActions(answer: ModelAnswer, actions: readonly ToolCall[]): 
   return actions.length > 0 ? { ...rest, actions } : rest;
 }
 
-/** The answer the student gets, and how many answers of the model the validator turned down. */
-interface CheckedAnswer {
-  /** `null` means keeping quiet. */
-  readonly answer: ModelAnswer | null;
-  readonly rejected: number;
-}
-
-/** The model asked for data of the student before answering (2.5e). */
-interface AskedQueries {
-  readonly queries: readonly ToolCall[];
-}
-
 /**
- * The model's answer, once checked: if it is not valid JSON or it has code, the model is asked once
- * more reinforcing the rule; if it fails again, the default answer, or silence for an intervention
- * of the tutor (a generic message would interrupt for nothing). The answers turned down are counted,
- * to tell the prompt that held from the validator that stopped the model (D-044).
+ * What the model is asked about an attempt: an intervention may keep quiet, and gets no code at all;
+ * anything else may have the empty function of the exercise, the only code the tutor writes (2.5d),
+ * and a question, the examples of syntax and the data of its queries (2.5e).
  */
-async function askModel(
-  provider: LlmProvider,
-  input: PromptInput,
-): Promise<CheckedAnswer | AskedQueries> {
+function attemptAsk(input: PromptInput) {
   const mayKeepQuiet = input.kind === 'proactive';
-  // The empty function of the exercise is the only code the tutor may write (2.5d), and nobody
-  // asked for it in an intervention: there, no code at all
-  const skeleton = mayKeepQuiet ? undefined : signatureOf(input.attempt.exercise);
-  let messages = buildMessages(input);
-  let elusion = false;
-  for (let call = 1; call <= MODEL_CALLS; call++) {
-    const raw = await provider.complete(messages, ANSWER_FORMAT);
-    // A question may need data of the student, once: with the results, it answers (2.5e)
-    if (input.kind === 'question' && !input.results) {
-      const queries = queriesIn(raw);
-      if (queries.length > 0) return { queries };
-    }
-    const check = checkAnswer(raw, {
-      mayKeepQuiet,
-      skeleton,
-      // Examples of syntax answer a question; a hint is about the student's code (2.5d)
-      examples: input.kind === 'question',
-    });
-    const rejected = call - 1;
-    if (check.ok) return { answer: check.answer.message ? check.answer : null, rejected };
-    console.warn(`Answer ${call} of the model rejected: ${check.problem}`);
-    // An elusion stays recorded even if the default answer takes the place of the model's (2.6)
-    elusion ||= check.elusion === true;
-    messages = retryMessages(messages, raw, check.problem);
-  }
-  if (mayKeepQuiet) return { answer: null, rejected: MODEL_CALLS };
   return {
-    answer: {
-      message: DEFAULT_ANSWERS[input.language],
-      emotion: 'encouragement',
-      intensity: 1,
-      elusion,
+    messages: buildMessages(input),
+    format: ANSWER_FORMAT,
+    rules: {
+      mayKeepQuiet,
+      skeleton: mayKeepQuiet ? undefined : signatureOf(input.attempt.exercise),
+      examples: input.kind === 'question',
     },
-    rejected: MODEL_CALLS,
+    mayQuery: input.kind === 'question' && !input.results,
+    fallback: mayKeepQuiet ? null : DEFAULT_ANSWERS[input.language],
+    retry: retryMessages,
   };
-}
-
-/** An intervention the tutor did not make: only `done`, silent, and the app shows nothing. */
-const KEPT_QUIET: readonly TutorEvent[] = [{ type: 'done', interactionId: null, silent: true }];
-
-/** The events of an answer, all at once; an intervention the tutor did not make is only `done`. */
-function eventsOf(
-  answer: ModelAnswer | null,
-  hintLevel: HintLevel,
-  interactionId: string | null,
-): TutorEvent[] {
-  if (!answer) return [...KEPT_QUIET];
-  const { emotion, intensity, reaction, message, elusion, actions } = answer;
-  return [
-    {
-      type: 'meta',
-      emotion,
-      intensity,
-      hintLevel,
-      ...(reaction ? { reaction } : {}),
-      elusion,
-      ...(actions?.length ? { actions } : {}),
-    },
-    { type: 'delta', text: message },
-    { type: 'done', interactionId, silent: false },
-  ];
 }
 
 /** The answer kept for the request, as it was given; a request id of another attempt is not it. */
