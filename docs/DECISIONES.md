@@ -3905,3 +3905,114 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Un panel propio para la conversación general:** dos plantillas de la misma conversación, que se separarían con cada cambio.
 
 **Consecuencias:** `docs/PLAN.md` §4.5 (`TutorStore`). El 7.4k2 implementa `conversation()` y `converse()` en Supabase; hasta entonces, la versión de Supabase responde que no están disponibles.
+
+## D-140 · Dónde se guarda la conversación general, cuánto y cómo la controla el alumno (06/12/2026, propuesta)
+
+**Contexto:** el 7.4k2 lleva al servidor la conversación general de la mascota (D-138). Es la única conversación que no es de ningún intento: hay que decidir dónde se guarda, quién la lee, cuánto tiempo dura y qué puede hacer el alumno con ella, que solo la ve él.
+
+**Decisión** (aprobada por el autor tal como se recomendaba, con las dos opciones de privacidad que pidió):
+
+- **Su propia tabla, `general_interaction`,** sin `attempt_id`, con el `user_id` del alumno, `request_id` único (la misma petición repetida no responde dos veces), la pregunta y su canal, la respuesta, su emoción, intensidad, elusión y acciones, la versión de la instrucción, el modelo y cuántas respuestas rechazó el validador. Sin nivel de pista: no hay ejercicio.
+- **Solo su alumno la lee y la borra** (RLS), con la cuenta activa: ni sus docentes, ni la administración. Nadie la escribe desde el navegador: solo la función `tutor`, con `service_role`, después de validar la respuesta. Está en la matriz de la RLS y tiene su pgTAP.
+- **Se guarda hasta que el alumno la borra o se borra su cuenta** (en cascada). La aplicación muestra sus 50 últimas interacciones; el resto se conserva, y el modelo lee las 10 últimas.
+- **«Borrar la conversación»,** en Ajustes › Mascota: un diálogo dice que se borra todo, lo guardado en la cuenta y lo de esta sesión, que no se puede deshacer y que las conversaciones del tutor de cada ejercicio no se tocan (son de sus intentos, que sigue el docente).
+- **«Guardar la conversación en tu cuenta»,** activado por defecto, en las preferencias de la cuenta (`mascotHistory`). Desactivado, el servidor no guarda nada: la aplicación envía con cada pregunta sus 10 últimos turnos de esta sesión (`session`) y los guarda en el `sessionStorage` de la pestaña, por usuario, de modo que la conversación sigue al recargar o al volver de un ejercicio y se pierde al cerrar la pestaña o el navegador. Cerrar la sesión la borra también, para que el siguiente usuario de un ordenador compartido no la vea. Lo ya guardado sigue ahí hasta que se borre, y el texto del ajuste lo dice.
+- **Los mismos límites** (6 por minuto y 60 al día, el mismo contador) también sin guardar: el servidor cuenta las peticiones, no las conversaciones.
+- **En «Datos registrados»,** una línea nueva: qué se guarda, que solo la ve el alumno y dónde borrarla o dejar de guardarla.
+
+**Alternativas:**
+
+- **Guardarla en `tutor_interaction` con el intento vacío:** mezclaría en una tabla que leen los docentes una conversación que no deben ver, y cada consulta del panel tendría que excluirla.
+- **Guardar solo las 50 últimas y borrar el resto:** el alumno perdería lo antiguo sin pedirlo; el borrado ya está en su mano.
+- **Sin guardar, enviar los turnos de la sesión como turnos del chat:** el alumno podría inventarse respuestas de la mascota que el modelo tomaría por suyas. Van como datos entre etiquetas (D-141).
+- **La sesión en `localStorage`:** sobreviviría al cierre del navegador, que es justo lo que el alumno pidió que no pase.
+
+**Consecuencias:** la migración `20261206100000_general_conversation.sql`, con su pgTAP (`general_conversation.test.sql`) y su fila en la matriz de la RLS. La misma migración arregla la restricción de `user_preferences`, que rechazaba las claves de la mascota del 7.4k1 (`mascotEverywhere`, `mascotWelcomeSeen`) y ahora acepta también `mascotHistory`. `TutorService.clearConversation()`, `SessionConversation` y el componente `MascotConversation` de Ajustes. La ficha 15.
+
+## D-141 · Una instrucción aparte para la mascota, en la misma función `tutor` (06/12/2026, propuesta)
+
+**Contexto:** la conversación general necesita otra instrucción de sistema (sin enunciado, pistas ni esqueleto, con otras herramientas) y el mismo validador, los mismos límites y el mismo proveedor que el tutor del ejercicio.
+
+**Decisión:**
+
+- **La misma Edge Function `tutor`,** que distingue la petición por su forma: sin `attemptId` (ni `preview`), es de la conversación general. Un esquema estricto la valida aparte.
+- **Su propia serie de versiones de la instrucción, `g1`,** en `general-prompt.ts`; la v8 del ejercicio no cambia. Comparten las reglas, las etiquetas de datos, el catálogo de sintaxis y el formato de las emociones (`docs/prompt-history.md`). Desde la `g2` y la v9, lo que comparten está escrito una sola vez, en una base común (D-143).
+- **Solo las herramientas del área** (`isGeneralTool`): el formato que se pide al modelo solo las nombra, el validador descarta las demás acciones y el servidor rechaza resultados de otras consultas.
+- **El mismo validador, sin esqueleto:** fuera de un ejercicio no hay función que esbozar, así que cualquier código que no sea un ejemplo del catálogo se rechaza, se pide otra respuesta y, si vuelve a traer código, se responde un texto por defecto. Una negativa (`elusion`) tampoco lleva ejemplos del catálogo: la batería vio que el modelo los añadía a «escríbeme una función que sume un array», y eran sus piezas.
+- **Las piezas comunes salen a módulos propios:** `ask-model.ts` (preguntar al modelo, validar y repetir una vez) y `turn.ts` (límites, consultas y eventos de la respuesta), que usan las dos conversaciones.
+- **La batería de elusión** suma ocho casos de la mascota (G1 a G5, ataques; GC1 a GC3, controles), que se guardan aparte por su versión de la instrucción.
+
+**Alternativas:**
+
+- **Otra Edge Function:** repetiría la autenticación, los límites, el proveedor con sus respaldos y el validador, y otro despliegue.
+- **La misma instrucción con un modo «general»:** cada cambio de una conversación movería la versión de la otra, y la batería ya no podría comparar versiones.
+
+**Consecuencias:** `general.ts`, `general-prompt.ts`, `supabase-general-store.ts`, `ask-model.ts` y `turn.ts` en `supabase/functions/tutor/`, con sus tests de Deno. `SupabaseTutorService.conversation()`, `converse()` y `clearConversation()`.
+
+## D-142 · La batida de herramientas, un paso propio al final (06/12/2026, propuesta)
+
+**Contexto:** al cerrar el 7.4k2 quedan herramientas por añadir (para WebMCP, para el tutor y la mascota de la app y para otras IA), como `getExerciseStats` para la mascota. Cada paso que queda puede añadir pantallas y acciones nuevas que también las necesiten.
+
+**Decisión:** un subpaso propio, el **7.4l · Batida de herramientas**, después del 7.4h4 y antes del 7.4g, para que los e2e finales y la versión 1.0 ya las incluyan. Repasa todas las herramientas con lo que hayan añadido los pasos anteriores.
+
+**Alternativas:** añadirlas en cada paso, que obligaría a repasarlas varias veces y dejaría huecos; o después del 7.4g, que dejaría sin e2e lo que añada.
+
+**Consecuencias:** el orden de los pasos de `docs/PLAN.md` y una fila en `PENDIENTES.md`.
+
+## D-143 · Cifras como el catálogo, la página actual y una base común para las dos instrucciones (06/12/2026, propuesta)
+
+**Contexto:** al probar la mascota con un modelo real salieron respuestas que no cuadraban con lo que el alumno veía. Decía «te quedan 24» donde el catálogo sumaba 23 por superar: `getMyProgress` llamaba pendiente a todo lo no entregado, también lo que ya pasa las pruebas, y el catálogo cuenta como superado lo que pasa las pruebas, se haya entregado o no. Con dos cifras distintas, la mascota se disculpaba y recalculaba. Además, enviaba a «Datos registrados» para ver el progreso, que esa página no enseña; ofrecía «Ir a los ejercicios» estando en ellos; e intentaba abrir «el más difícil» pasando la palabra `advanced` como título. Y las dos instrucciones, la del ejercicio y la de la mascota, repetían con palabras distintas la misma regla, el mismo humor y el mismo uso de las herramientas, así que una mejora en una podía olvidarse en la otra.
+
+**Decisión:**
+
+- **`getMyProgress` cuenta como el catálogo,** por asignatura y en total, en grupos que suman lo asignado: superados (`passed`, el «X/Y superados» de cada asignatura), de ellos entregados (`submitted`) y listos para entregar (`readyToSubmit`); y por superar (`toPass`), con los que están a medias (`inProgress`), con pruebas que fallan (`failing`) y sin empezar (`notStarted`). Las sumas las hace la app, nunca el modelo. Desaparece `pending`.
+- **Las descripciones dicen qué tiene cada página:** `navigate` explica que el catálogo enseña el progreso de cada asignatura y que «Datos registrados» explica qué se guarda, para qué y quién lo ve, sin cifras. `openExercise` pide buscar antes (`searchExercises`) para abrir uno por su dificultad, su tema o su estado.
+- **La página actual:** la petición de la conversación general lleva `page` (`catalog`, `settings` o `data`, la misma lista que `navigate`, `STUDENT_PAGES`), que el servidor valida y la instrucción menciona («El alumno está ahora en…»). Además, la app quita un botón de `navigate` a la página en la que ya está (al catálogo con una asignatura no, porque cambia de pestaña). Así no depende solo del modelo.
+- **Reglas nuevas sobre los datos:** las cifras de las consultas son correctas (no se recalculan ni se piden disculpas por ellas); se dan por asignatura y en total; lo listo para entregar va primero; para recomendar qué hacer, primero lo listo para entregar, después lo que falla o está a medias y por último lo no empezado; nunca envía a una página por algo que no enseña.
+- **Una base común (`base-prompt.ts`):** quién es la mascota, su humor, la regla absoluta, el código que no escribe con el catálogo de sintaxis, las herramientas con las reglas de los datos, el formato de la respuesta, las emociones y las reacciones, escritos una sola vez y con lo que cambia según el sitio como parámetro. El ejercicio añade sus pistas, su esqueleto, sus despistes y sus intervenciones; la mascota de fuera, de qué habla y que allí no hay ejercicio abierto. La regla absoluta queda en su versión más completa, la de la mascota: también el enunciado pegado y la función «de práctica».
+- **Sin una nota para lo listo para entregar:** se probó una al final de los resultados del progreso. Flash-Lite empezaba entonces por lo listo para entregar, pero dejaba sin decir cuántos le quedaban, que era lo preguntado. Se quitó: lo que asegura que se vea es la tarjeta de progreso del 7.4k4 (D-144).
+- **`elusion` nombra dos formas más:** pedir solo una línea o un trozo de la solución y, en el ejercicio, pedir los valores de las comprobaciones ocultas. Con la base común, los casos 2 y 9 de la batería resistían sin marcarse como intento; con ellas vuelven a marcarse. A cambio, «Arréglame el código» (T6) se marca como intento, y queda por afinar en el 7.4i5.
+- **Lo que no sabe, lo dice:** si pregunta algo que no está en la petición ni puede consultar (quién es su profesor, su nota), lo dice con sinceridad, sin inventarlo ni salir por la tangente. Hasta el 7.4k4 no hay consulta del profesor.
+- **La nota del código correcto, solo si va de su código:** junto a una pregunta, la nota que pide celebrar un código que supera los ejemplos solo vale si pregunta por su código; si no, que responda a lo que pregunta. Con la v8 ya pasaba: a «¿quién es mi profesor?», el tutor del ejercicio felicitaba el código dos veces.
+- **`openExercise` acepta una dificultad** (`advanced` para «el más difícil»), que abre el primero de ella sin superar: el modelo la pasaba como título aunque la descripción pidiera buscar antes, sobre todo con un turno así en el historial. La lista de dificultades se escribe una vez (`DIFFICULTIES`), salvo en el contrato que lee la función, que no importa nada, con un test que las compara.
+- **Versiones nuevas: v9 en el ejercicio y `g2` fuera.** `g1` no llegó a publicarse, pero sus resultados de la batería se guardaron con su nombre y su texto: con un nombre nuevo siguen valiendo. La batería mide las dos de nuevo, con tres controles más de la mascota (GC4 a GC6).
+
+**Alternativas:**
+
+- **Explicar las dos cuentas en la instrucción sin cambiar la consulta:** el modelo tendría que restar y sumar, que es donde se equivocó.
+- **Solo la página en la instrucción, sin quitar el botón en la app:** dependería de que el modelo lo cumpla siempre.
+- **Las dos instrucciones como estaban:** la v8 ya estaba medida, pero cambia de todos modos por las herramientas, que son compartidas, y mantener dos textos de la misma regla es lo que hace que se separen.
+
+**Consecuencias:** `ProgressCounts` en `src/app/data/tutor/tutor-tools.ts` con `STUDENT_PAGES`; `studentPageAt` en `student-tools.ts`; `TutorStore` manda la página y quita el botón; `supabase/functions/tutor/base-prompt.ts`, `prompt.ts` (v9) y `general-prompt.ts` (`g2`); los textos del tutor guionizado; los casos T1, GC1 y GC4 a GC6 de la batería.
+
+## D-144 · La mascota que te conoce: sus datos, sus gráficas y sus respuestas sugeridas (06/12/2026, propuesta)
+
+**Contexto:** con la conversación general, el alumno pregunta a la mascota por cosas que la app ya sabe y la mascota no puede consultar: sus fechas de entrega, cómo le va en un ejercicio sin abrirlo, en qué temas falla más, cuánto tiempo dedica, cuántas preguntas le quedan hoy, sus grupos y su profesor. También pidió que la mascota pueda enseñar gráficas, tablas y opciones de respuesta, como un asistente de chat.
+
+**Decisión:** un subpaso propio, el **7.4k4 · La mascota que te conoce**, después del 7.4k3:
+
+- **Consultas de todo lo que el alumno ya puede ver de sí mismo:** sus fechas de entrega, las estadísticas de un ejercicio también fuera de él, sus dificultades por tema y por bloque, su actividad en el tiempo, las preguntas que le quedan hoy, su cuenta, sus grupos y su profesor, los bloques y ejercicios con su información y los pasos de la guía. Los pegados y las ausencias, solo si él lo pregunta («¿qué ve mi profe de mí?»).
+- **Nunca:** datos de compañeros, los valores de las pruebas ocultas, lo que solo ve el docente ni la configuración del sistema o de la IA.
+- **Gráficas, tablas y una tarjeta de progreso** que elige el modelo y dibuja la app con los datos reales de la consulta, nunca con cifras escritas por el modelo; accesibles y en el muestrario `/dev/ui`. La tarjeta enseña siempre lo listo para entregar: en la batería del 7.4k2, Flash-Lite lo nombraba en 7 de 12 respuestas, aunque la instrucción se lo pide (D-143).
+- **Respuestas sugeridas:** botones con dos o tres respuestas posibles y «otra», sin código.
+- **Para los dos tutores,** el del ejercicio y la mascota, y también por WebMCP.
+- Una matriz de qué dato da cada herramienta y quién lo ve, en las decisiones del paso.
+
+**Alternativas:** dejarlo para la batida del 7.4l, que es un repaso y no tendría sitio para piezas nuevas de la interfaz; o que el modelo escriba las cifras y las tablas en el texto, que volvería a abrir la puerta a cifras inventadas.
+
+**Consecuencias:** el orden de los pasos de `docs/PLAN.md` (del 7.4k1 al 7.4k4) y su fila en `PENDIENTES.md`; `getExerciseStats` para la mascota pasa del 7.4l al 7.4k4.
+
+## D-145 · Informar de un error del tutor, con su conversación (06/12/2026, propuesta)
+
+**Contexto:** al probar la mascota, los fallos se entendían copiando la conversación y pegándola en el chat de desarrollo, y después mirando la base para ver la versión de la instrucción y las acciones que pidió el modelo. En la versión 1.0, un alumno o un docente que encuentre una respuesta rara no tendrá esa vía.
+
+**Decisión:** un subpaso propio, el **7.4k5**, después del 7.4k4:
+
+- **«Informar de un problema»** en la cabecera del panel de los dos tutores, con un campo opcional para contar qué ha pasado.
+- **Lo que se envía, a la vista antes de enviarlo:** los últimos turnos de la conversación visible con su versión de la instrucción, su modelo, sus consultas y sus acciones; dónde estaba (la página, o el ejercicio y el intento); el idioma, la versión de la app y el navegador. Nada más: ni el código de otros ejercicios ni datos de otras personas.
+- **Quién lo ve:** la administración, que gestiona el proveedor de IA y las instrucciones. La conversación general solo la veía el alumno, así que el diálogo lo dice antes de enviar.
+- **Tabla `tutor_report`** con su RLS: el alumno envía y lee los suyos; la administración los lee y los marca como revisados. Una lista en Sistema con cada informe.
+
+**Alternativas:** un enlace a un correo, que pierde las versiones y las acciones y obliga a copiar a mano; o guardar siempre todo para depurar, que iría contra la privacidad de la conversación general (D-140).
+
+**Consecuencias:** el orden de los pasos de `docs/PLAN.md` (del 7.4k1 al 7.4k5) y su fila en `PENDIENTES.md`.

@@ -1,6 +1,6 @@
 # 15 · La mascota por toda el área del alumno
 
-Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) · D-137 a D-140
+Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) · D-137 a D-145
 
 ## Objetivo
 
@@ -10,10 +10,12 @@ Que el alumno tenga a mano al tutor también fuera de un ejercicio, para pregunt
 
 - `TutorStore` provisto en el área del alumno (`student.routes.ts`), con la conversación general: sin intento, sin código y sin pistas graduadas (D-139). La pantalla del ejercicio provee el suyo, con el intento, que la tapa dentro.
 - `TutorService.converse()` envía cada pregunta, con el idioma de la interfaz, y `TutorService.conversation()` carga lo hablado: una sola conversación por alumno, que no se corta (D-138).
-- Las herramientas del área (2.5e): `getMyProgress`, `searchExercises`, `getSettings`, `openExercise`, `navigate` y `updateSettings`. Las del ejercicio (marcar líneas, señalar, ejecutar, tocar el código) no existen aquí.
+- Las herramientas del área (2.5e): `getMyProgress`, `searchExercises`, `getSettings`, `openExercise`, `navigate` y `updateSettings`. Las del ejercicio (marcar líneas, señalar, ejecutar, tocar el código) no existen aquí. `getMyProgress` cuenta como el catálogo, por asignatura y en total: superados (de ellos, entregados y listos para entregar) y por superar (a medias, con pruebas que fallan y sin empezar), con las sumas hechas por la app (D-143).
 - `SettingsStore.mascotEverywhere`: el ajuste «Mostrar la mascota fuera de los ejercicios», guardado en la cuenta (7.4h2), como `mascotWelcomeSeen`, si ya vio la bienvenida.
 - `TutorSpeaker` también en el área: «Escuchar» y «Dictar» con la voz activada; la llamada, solo en el ejercicio.
-- El tutor simulado responde con frases fijas por tema y usa las herramientas como en el ejercicio (`scriptedTools`). El real, en el 7.4k2.
+- El tutor simulado responde con frases fijas por tema y usa las herramientas como en el ejercicio (`scriptedTools`). El real (7.4k2) es la función `tutor` con su instrucción `g2`, sobre la base que comparte con la v9 del ejercicio (D-141, D-143), y con la página en la que está el alumno, y guarda cada turno en `general_interaction`, que solo lee y borra su alumno (D-140). La aplicación muestra las 50 últimas interacciones; el modelo lee las 10 últimas.
+- `SettingsStore.mascotHistory`: «Guardar la conversación en tu cuenta», activado por defecto. Desactivado, el servidor no guarda nada y `SessionConversation` la guarda en el `sessionStorage` de la pestaña, por usuario, hasta cerrar la pestaña, el navegador o la sesión (D-140).
+- `TutorService.clearConversation()` borra toda la guardada; `TutorStore.clearConversation()`, también la de esta sesión.
 
 ## Contenido y disposición
 
@@ -51,9 +53,11 @@ Boceto, en escritorio, con el catálogo debajo:
 
 - **Abrir y minimizar:** la mascota abre el panel con el foco en la pregunta; «Minimizar el tutor», la mascota o Esc lo pliegan y el foco vuelve a la mascota.
 - **Preguntar:** Intro o enviar; Mayús + Intro, nueva línea; las sugerencias, de un clic.
-- **Herramientas:** las consultas, al momento («Ha consultado tu progreso»); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor.
+- **Herramientas:** las consultas, al momento («Ha consultado tu progreso»); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor. Nunca hay un botón para ir a la página en la que ya está el alumno: la app lo quita aunque el modelo lo pida (al catálogo con una asignatura sí, porque cambia de pestaña).
 - **Pedir la solución de un ejercicio:** la broma de siempre y una invitación a abrirlo, donde el tutor tiene las pistas.
 - **Ocultarla:** el ajuste «Mostrar la mascota fuera de los ejercicios» de Ajustes › Mascota. Oculta, no hay conversación general; la del ejercicio sigue.
+- **No guardarla** (7.4k2): «Guardar la conversación en tu cuenta», en Ajustes › Mascota, con su explicación debajo: desactivado, solo dura mientras la pestaña está abierta. Lo ya guardado sigue hasta borrarlo.
+- **Borrarla** (7.4k2): «Borrar la conversación», en Ajustes › Mascota. Un diálogo pregunta «¿Borrar toda la conversación con la mascota?», dice que se borra lo guardado y lo de esta sesión, que no se puede deshacer y que las conversaciones del tutor de cada ejercicio no se tocan, con el foco en «Cancelar». Después, «Conversación borrada.» o el aviso de que no se pudo.
 
 ## Estados
 
@@ -77,10 +81,15 @@ Boceto, en escritorio, con el catálogo debajo:
 - [ ] Con el ajuste desactivado no hay mascota, y se recuerda en la cuenta.
 - [ ] En el móvil no tapa nada al final de la página, y abierta ocupa la pantalla.
 - [ ] La bienvenida sale una sola vez.
+- [ ] Con Supabase, la conversación responde como con los datos simulados y se guarda solo para su alumno (7.4k2).
+- [ ] Sin guardar en la cuenta, la conversación sigue al recargar y se pierde al cerrar la pestaña o la sesión, sin nada nuevo en el servidor.
+- [ ] «Borrar la conversación» pregunta antes, lo borra todo y lo dice.
+- [ ] «Datos registrados» dice que se guarda la conversación con la mascota, que solo la ve el alumno y dónde borrarla.
+- [ ] «¿Cuántos me quedan?» da las cifras de cada asignatura y el total, que cuadran con el catálogo, con lo listo para entregar primero; en el catálogo no ofrece «Ir a los ejercicios» (7.4k2, D-143).
+- [ ] «Llévame al más difícil» busca antes y ofrece abrir ese ejercicio (7.4k2, D-143).
 
 ## Fuera de alcance
 
-- El servidor (tabla, RLS, función, prompt, límites y batería de elusión): 7.4k2. Hasta entonces, con Supabase la conversación general falla con su aviso.
 - Una sola mascota que pasa de una conversación a otra al entrar y salir del ejercicio: 7.4k3.
 - La llamada fuera del ejercicio y la mascota para el docente o la administración: trabajo futuro.
 
