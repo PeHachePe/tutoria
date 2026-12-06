@@ -211,17 +211,70 @@ describe('FloatingTutor', () => {
     expect(component.mood()).toBe('speaking');
   });
 
-  it('moves with the reactions, unless they are off', async () => {
+  it('moves with the reaction its parent plays over the screen, unless they are off', async () => {
     const { fixture } = await renderMascot({ past: [PAST] });
     const component = fixture.componentInstance as unknown as {
       mascotReaction: () => unknown;
     };
-    await askAndFold('¿Qué me queda?');
-    await fixture.whenStable();
+    expect(component.mascotReaction()).toBeNull();
+
+    fixture.componentRef.setInput('reaction', { id: 'r1', kind: 'applause', intensity: 1 });
     expect(component.mascotReaction()).toMatchObject({ kind: 'applause' });
 
     TestBed.inject(SettingsStore).setReactions('off');
     expect(component.mascotReaction()).toBeNull();
+  });
+
+  describe('one mascot, in an exercise and out of it (7.4k3)', () => {
+    it('says which conversation its panel holds', async () => {
+      await renderMascot({ past: [PAST] });
+
+      await userEvent.click(mascot());
+
+      const panel = screen.getByRole('region', { name: 'Tutor' });
+      expect(panel.getAttribute('aria-describedby')).toBe('tutor-context');
+      expect(within(panel).getByText('Conversación general')).toBeTruthy();
+    });
+
+    it('keeps an answer seen with its conversation, so made again it is not new', async () => {
+      const { fixture } = await renderMascot({ past: [PAST] });
+      await askAndFold('¿Qué me queda?');
+      await fixture.whenStable();
+      await userEvent.click(mascot());
+      await userEvent.click(screen.getByRole('button', { name: 'Minimizar el tutor' }));
+      const store = TestBed.inject(TutorStore);
+      expect(store.seenAnswerId()).toBe(store.latestAnswerId());
+    });
+
+    it('marks what it showed as seen when it goes open, as into an exercise', async () => {
+      const answer = deferred();
+      const { fixture } = await renderMascot({ past: [PAST], hold: answer.promise });
+      await askAndFold('¿Qué me queda?');
+      await userEvent.click(mascot());
+      answer.resolve();
+      await fixture.whenStable();
+      const store = TestBed.inject(TutorStore);
+      expect(store.seenAnswerId()).not.toBe(store.latestAnswerId());
+
+      fixture.destroy();
+
+      expect(store.seenAnswerId()).toBe(store.latestAnswerId());
+    });
+
+    it('leaves what it had seen when it goes folded: an answer on its way is still new', async () => {
+      const answer = deferred();
+      const { fixture } = await renderMascot({ past: [PAST], hold: answer.promise });
+      await askAndFold('¿Qué me queda?');
+      const store = TestBed.inject(TutorStore);
+      const seen = store.seenAnswerId();
+
+      fixture.destroy();
+      answer.resolve();
+      await store.settled();
+
+      expect(store.seenAnswerId()).toBe(seen);
+      expect(store.latestAnswerId()).not.toBe(seen);
+    });
   });
 
   describe('its welcome (D-138)', () => {

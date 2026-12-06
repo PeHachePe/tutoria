@@ -14,10 +14,13 @@ import type { NavLink } from '../../shared/nav-link';
 import { SkipLink } from '../../shared/skip-link/skip-link';
 import { ThemeMenu } from '../../shared/theme-menu/theme-menu';
 import { UserMenu } from '../../shared/user-menu/user-menu';
+import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
 import { FloatingTutor } from '../floating-tutor/floating-tutor';
+import { MASCOT_OPEN } from '../floating-tutor/mascot-open';
 import { DataNoticeDialog } from '../registered-data/data-notice-dialog';
 import { SettingsStore } from '../settings/settings-store';
 import { studentGuide } from '../student-guide';
+import { TutorStore } from '../workspace/tutor-store';
 
 /** Settings and registered data live in the user menu: the bar keeps room for the exercise. */
 const ACCOUNT_LINKS: readonly NavLink[] = [
@@ -56,6 +59,7 @@ export const WIDE_PAGE_CLASS = 'max-w-[100rem]';
     SkipLink,
     UserMenu,
     FloatingTutor,
+    ReactionOverlay,
   ],
   templateUrl: './student-layout.html',
 })
@@ -98,6 +102,12 @@ export class StudentLayout {
   protected readonly mascot = computed(
     () => this.settings.mascotEverywhere() && !this.onExercise(),
   );
+  /** Open or folded, as it was in the exercise the student comes from (7.4k3, D-146). */
+  protected readonly mascotOpen = inject(MASCOT_OPEN);
+  /** The general conversation, whose reactions play over the screen (1.8). */
+  protected readonly tutor = inject(TutorStore);
+  protected readonly reactionMode = this.settings.reactions;
+  protected readonly reactionEmojis = this.settings.reactionEmojis;
 
   constructor() {
     // The guided help of the student: its tasks, welcome and beacons (2.12)

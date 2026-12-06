@@ -241,6 +241,12 @@ export class TutorStore {
    * a new one: by its id, as each exercise has a conversation of its own (6.2d).
    */
   readonly latestAnswerId = computed(() => this.freshAnswers().at(-1)?.id ?? null);
+  /**
+   * The last answer the student had in sight, by its id: kept with the conversation, so the mascot
+   * of the area, made again on coming back from an exercise, does not show it as new (7.4k3).
+   */
+  private readonly seenAnswerIdState = signal<string | null>(null);
+  readonly seenAnswerId = this.seenAnswerIdState.asReadonly();
   /** The last answer that arrived whole, read aloud once: never the chunks while they arrive. */
   readonly announcement = computed(() => this.freshAnswers().at(-1)?.answer ?? '');
   /**
@@ -314,6 +320,11 @@ export class TutorStore {
 
   reload(): void {
     this.history.reload();
+  }
+
+  /** The tutor came into sight, or went out of it: its last answer is seen. */
+  markAnswersSeen(): void {
+    this.seenAnswerIdState.set(this.latestAnswerId());
   }
 
   /**

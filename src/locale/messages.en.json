@@ -251,6 +251,8 @@
     "tutor.general.suggestion.left": "What do I have left to do?",
     "tutor.general.suggestion.loops": "Open an exercise about loops",
     "tutor.general.suggestion.for": "How do you write a for loop?",
+    "tutor.context.general": "General conversation",
+    "tutor.context.exercise": "About this exercise",
     "tutor.greeting": "Hi, {$name}!",
     "tutor.greetingNoName": "Hi!",
     "tutor.hintTooltip.max": "You are already at the most concrete level: {$promise}",

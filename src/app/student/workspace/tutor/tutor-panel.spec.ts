@@ -243,6 +243,8 @@ describe('TutorPanel', () => {
       ).toBeTruthy();
       expect(screen.getByText(/Esta conversación solo la ves tú/)).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Tutor' }).classList).not.toContain('sr-only');
+      // Which conversation it is, as the one mascot goes from one to the other (7.4k3)
+      expect(screen.getByText('Conversación general').id).toBe('tutor-context');
       expect(screen.queryByText('Sin pistas pedidas')).toBeNull();
       expect(screen.queryByRole('button', { name: /Pedir pista/ })).toBeNull();
       const suggestions = within(screen.getByRole('list', { name: 'Preguntas sugeridas' }));
@@ -371,6 +373,11 @@ describe('TutorPanel', () => {
     const { fixture } = await renderPanel();
     const user = userEvent.setup();
     const hintButton = () => screen.getByRole('button', { name: /pista/ });
+    // The conversation of this exercise, not the general one (7.4k3)
+    expect(screen.getByRole('region', { name: 'Tutor' }).getAttribute('aria-describedby')).toBe(
+      'tutor-context',
+    );
+    expect(screen.getByText('Sobre este ejercicio')).toBeTruthy();
 
     expect(screen.getByRole('button', { name: 'Pedir pista' })).toBeTruthy();
     expect(hintButton().getAttribute('aria-describedby')).toBeTruthy();

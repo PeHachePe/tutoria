@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal, type WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { undo } from '@codemirror/commands';
@@ -28,6 +28,7 @@ import { AttemptStore } from './attempt-store';
 import { BrowserSignals } from './browser-signals';
 import { ProactivityMonitor } from './proactivity-monitor';
 import { FakeTabChannel, provideTestEditingTab, takenByOtherTab } from './editing-tab-testing';
+import { MASCOT_OPEN } from '../floating-tutor/mascot-open';
 import { CODE_SHARE, paneShareKey, STATEMENT_SHARE, tutorFloatingKey } from './pane-share';
 import { SettingsStore } from '../settings/settings-store';
 import { TutorSpeaker } from './tutor-speaker';
@@ -125,6 +126,8 @@ interface Setup {
   settle?: boolean;
   /** The language of the interface. */
   locale?: string;
+  /** Whether the mascot of the area is open (7.4k3); none, as in a teacher's try. */
+  mascotOpen?: WritableSignal<boolean>;
 }
 
 describe('WorkspacePage', () => {
@@ -160,6 +163,7 @@ describe('WorkspacePage', () => {
     narrow = compact,
     settle = true,
     locale = 'es',
+    mascotOpen,
   }: Setup = {}) {
     const reload = vi.fn();
     const save = vi.fn(saveCode);
@@ -172,6 +176,7 @@ describe('WorkspacePage', () => {
       deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         { provide: PageReloader, useValue: { reload } },
+        mascotOpen ? { provide: MASCOT_OPEN, useValue: mascotOpen } : [],
         { provide: LOCALE_ID, useValue: locale },
         provideRouter([]),
         AttemptStore,
@@ -1223,6 +1228,27 @@ describe('WorkspacePage', () => {
         screen.getByRole('button', { name: 'Ampliar el código' }).getAttribute('aria-pressed'),
       ).toBe('false');
       expect(screen.getByRole('separator', { name: 'Ancho del código' })).toBeTruthy();
+    });
+
+    it('opens as the mascot of the area was, and leaves it as the student does (7.4k3)', async () => {
+      const mascotOpen = signal(true);
+      const { fixture } = await renderPage({ narrow: true, mascotOpen });
+
+      const panel = screen.getByRole('region', { name: 'Tutor' });
+      expect(within(panel).getByText('Sobre este ejercicio')).toBeTruthy();
+      // It does not take the focus from the page
+      expect(document.activeElement).not.toBe(question());
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Minimizar el tutor' }));
+      await fixture.whenStable();
+      expect(mascotOpen()).toBe(false);
+    });
+
+    it('comes back folded from a phone, where the tutor is its tab (7.4k3)', async () => {
+      const mascotOpen = signal(true);
+      await renderPage({ compact: true, mascotOpen });
+
+      expect(mascotOpen()).toBe(false);
     });
 
     it('starts floating when the student chose it', async () => {

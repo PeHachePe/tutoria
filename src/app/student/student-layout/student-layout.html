@@ -30,14 +30,22 @@
 <main
   id="contenido"
   tabindex="-1"
-  class="mx-auto w-full px-4 py-6 outline-none sm:px-6 [&>:not(router-outlet)]:animate-page-in [&>:not(router-outlet)]:motion-reduce:animate-none"
+  class="mx-auto w-full px-4 py-6 outline-none sm:px-6 [&>:not(router-outlet,app-workspace-page)]:animate-page-in [&>:not(router-outlet,app-workspace-page)]:motion-reduce:animate-none"
   [class]="onExercise() ? widePageClass : readingPageClass"
   [class.pb-24]="mascot()"
 >
   <router-outlet />
 </main>
 
-<!-- After the page: room at its end, so the mascot never covers its last lines (D-138) -->
+<!-- After the page: room at its end, so the mascot never covers its last lines (D-138). The
+     workspace fades in without its mascot, which stays where it was (7.4k3) -->
 @if (mascot()) {
-  <app-floating-tutor />
+  <app-floating-tutor [(open)]="mascotOpen" [reaction]="tutor.reaction()" />
+  <!-- The reactions of the general conversation (1.8), over the whole screen -->
+  <app-reaction-overlay
+    [reaction]="tutor.reaction()"
+    [mode]="reactionMode()"
+    [emojis]="reactionEmojis()"
+    [upcoming]="tutor.upcomingReaction()"
+  />
 }

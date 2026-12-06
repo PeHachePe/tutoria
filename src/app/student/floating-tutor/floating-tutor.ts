@@ -3,47 +3,97 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
+  input,
+  model,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { map } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth-store';
+import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { GuideStore } from '../../core/guide/guide-store';
+import type { Exercise } from '../../data/exercise';
 import { Mascot, type MascotMood } from '../../shared/mascot/mascot';
-import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
+import type { Reaction } from '../../shared/reactions/reaction';
 import { SettingsStore } from '../settings/settings-store';
-import { TutorBubble } from '../workspace/tutor/tutor-bubble';
+import { callMood, callShown } from '../workspace/tutor/call-bar';
+import {
+  TUTOR_BUBBLE_ERROR,
+  TutorBubble,
+  type TutorBubbleState,
+} from '../workspace/tutor/tutor-bubble';
 import { TutorPanel } from '../workspace/tutor/tutor-panel';
 import { TutorSpeaker } from '../workspace/tutor-speaker';
 import { TutorStore } from '../workspace/tutor-store';
+import { VoiceCall } from '../workspace/voice-call';
 
 /** Phones: the open tutor takes the whole screen, as the tab of the workspace does (D-138). */
 export const PHONE_QUERY = '(max-width: 639.98px)';
 
+/** A question «Pregúntale al tutor» sent with the mascot folded (6.2d): thinking, or failed. */
+export interface FoldedAsk {
+  readonly state: 'thinking' | 'failed';
+}
+
 /**
- * The mascot of the whole area of the student (7.4k, ficha 15, D-138): folded at the bottom right,
- * it opens the general conversation over the page, as the floating tutor of the workspace does
- * (ficha 04). A new answer out of sight shows its dot and its bubble; the first time, a welcome
- * without AI. Never in the workspace, which has the tutor of its exercise (until step 7.4k3).
+ * The one floating mascot of the student (7.4k3, D-146), in the same corner and with the same size
+ * everywhere: outside the exercises it opens the general conversation (ficha 15, D-138); in an
+ * exercise, the tutor of its attempt when it floats (ficha 04, D-033), with the line of a call and
+ * the «pensando» of «Pregúntale al tutor». Whichever `TutorStore` is in scope is its conversation.
+ * Its parent keeps whether it is open, so entering or leaving an exercise leaves it as it was, and
+ * the reactions over the screen. A new answer out of sight shows its dot and its bubble; the first
+ * time, outside the exercises, a welcome without AI.
  */
 @Component({
   selector: 'app-floating-tutor',
-  imports: [Mascot, MatTooltip, ReactionOverlay, TutorBubble, TutorPanel],
+  imports: [GuideAnchor, Mascot, MatIcon, MatIconButton, MatTooltip, TutorBubble, TutorPanel],
   templateUrl: './floating-tutor.html',
 })
 export class FloatingTutor {
+  /** Open over the page, or folded into the mascot. */
+  readonly open = model(false);
+  /** The question «Pregúntale al tutor» sent with the mascot folded, if any (6.2d). */
+  readonly asked = model<FoldedAsk | null>(null);
+  /** The reaction the folded mascot moves with (1.8): the parent plays it over the screen. */
+  readonly reaction = input<Reaction | null>(null);
+  /** The exercise, for the panel; none in the general conversation. */
+  readonly exercise = input<Exercise>();
+  /**
+   * Its panel, drawn open, takes the focus to the question: the parent floated it from the column
+   * (D-033). Opened by the student here, it always does; opened by the page, never.
+   */
+  readonly autofocus = input(false);
+  /** «Fijar» the tutor in its column, on the wide screens of an exercise. */
+  readonly dock = input<'none' | 'fix'>('none');
+  readonly dockChange = output<void>();
+
   protected readonly store = inject(TutorStore);
   private readonly settings = inject(SettingsStore);
   private readonly speaker = inject(TutorSpeaker, { optional: true });
+  /** The call with the tutor (2.11): only in an exercise. */
+  protected readonly call = inject(VoiceCall, { optional: true });
   private readonly guide = inject(GuideStore);
   private readonly privacyNoticeSeen = inject(AuthStore).privacyNoticeSeen;
   private readonly injector = inject(Injector);
+  private readonly toggle = viewChild<ElementRef<HTMLElement>>('toggle');
+  /**
+   * Gone open (into an exercise, or docked), what it showed was seen: coming back, only what arrived
+   * meanwhile is new. A field, not a constructor: with one, the coverage stops counting the function
+   * Angular makes for the queries of the class as run.
+   */
+  private readonly seenOnDestroy = inject(DestroyRef).onDestroy(() => {
+    if (this.open()) this.store.markAnswersSeen();
+  });
 
   protected readonly phone = toSignal(
     inject(BreakpointObserver)
@@ -52,24 +102,25 @@ export class FloatingTutor {
     { requireSync: true },
   );
 
-  protected readonly open = signal(false);
+  /** The id of the panel it controls: each conversation keeps the one it had (D-139). */
+  protected readonly panelId = this.store.general ? 'general-tutor' : 'floating-tutor';
+  /** The guided help points at the mascot of an exercise (2.12). */
+  protected readonly anchor = this.store.general ? null : GUIDE_ANCHORS.tutorToggle;
   protected readonly openLabel = $localize`:@@workspace.openTutor:Abrir el tutor`;
   protected readonly closeLabel = $localize`:@@workspace.closeTutor:Cerrar el tutor`;
-  /** Its bubble only ever shows an answer, or the welcome: nothing asks from the folded mascot. */
-  protected readonly answerState = 'answer';
   protected readonly welcomeText = $localize`:@@mascot.welcome:¿Te ayudo a elegir ejercicio?`;
+  protected readonly hangUpLabel = $localize`:@@call.hangUp:Colgar`;
 
-  private readonly toggle = viewChild<ElementRef<HTMLElement>>('toggle');
-  private readonly panel = viewChild<TutorPanel>('panel');
+  /** The student opened it here: its panel takes the focus. */
+  private readonly openedHere = signal(false);
+  protected readonly focusPanel = computed(() => this.autofocus() || this.openedHere());
 
-  /** The last answer the student had in sight, by its id. */
-  private readonly seenAnswerId = signal<string | null>(null);
   /** The answer whose bubble the student closed: its dot stays, and the next answer shows again. */
   private readonly closedAnswerId = signal<string | null>(null);
 
   protected readonly unread = computed(() => {
     const latest = this.store.latestAnswerId();
-    return !this.open() && latest !== null && latest !== this.seenAnswerId();
+    return !this.open() && latest !== null && latest !== this.store.seenAnswerId();
   });
 
   /** The dot is only drawn: the name of the mascot says it too (7.1a3). */
@@ -81,45 +132,88 @@ export class FloatingTutor {
   });
 
   /**
-   * The bubble beside the folded mascot: a new answer, or, the first time and with no conversation
-   * yet, the welcome (D-138), which no AI writes. It waits for the notice on the data (RF-07) and
-   * for the welcome of the guided help (2.12) with its tour: never two at once.
+   * Folded, a line over the mascot says where the call is (2.11): what is being understood, the
+   * sentence the tutor says or the name of the state. It takes the place of the bubble of the answer,
+   * which would say the same.
    */
-  protected readonly bubble = computed<{ readonly text: string; readonly welcome: boolean } | null>(
-    () => {
-      if (this.open()) return null;
-      if (this.unread() && this.store.latestAnswerId() !== this.closedAnswerId()) {
-        return { text: this.store.announcement(), welcome: false };
-      }
-      const welcome =
-        !this.settings.mascotWelcomeSeen() &&
-        this.store.turns().length === 0 &&
-        !this.store.loading() &&
-        !this.store.loadError() &&
-        this.privacyNoticeSeen() &&
-        this.guide.loaded() &&
-        !this.guide.welcomeDue() &&
-        !this.guide.running();
-      return welcome ? { text: this.welcomeText, welcome: true } : null;
-    },
-  );
+  protected readonly callLine = computed(() => {
+    const state = this.call?.state();
+    if (!state) return null;
+    const shown = callShown(state);
+    const said =
+      state === 'hearing'
+        ? this.call?.heard()
+        : state === 'speaking'
+          ? this.speaker?.saying()
+          : undefined;
+    return { ...shown, text: said || shown.label };
+  });
 
-  /** Folded, the panel's own announcer is not in the page: this one says each new bubble once. */
-  protected readonly bubbleAnnouncement = computed(() => this.bubble()?.text ?? '');
+  /**
+   * The bubble beside the folded mascot (ficha 04, D-064): «pensando» from the moment the shortcut
+   * asks until the answer is whole, then the answer, or why it did not arrive. Outside the exercises,
+   * the first time and with no conversation yet, the welcome (D-138), which no AI writes: it waits
+   * for the notice on the data (RF-07) and for the welcome of the guided help (2.12) with its tour,
+   * never two at once.
+   */
+  protected readonly bubble = computed<{
+    readonly state: TutorBubbleState;
+    readonly text: string;
+    readonly welcome: boolean;
+  } | null>(() => {
+    if (this.open()) return null;
+    switch (this.asked()?.state) {
+      case 'thinking':
+        return { state: 'thinking', text: '', welcome: false };
+      case 'failed':
+        return { state: 'error', text: '', welcome: false };
+    }
+    if (this.unread() && this.store.latestAnswerId() !== this.closedAnswerId()) {
+      return { state: 'answer', text: this.store.announcement(), welcome: false };
+    }
+    const welcome =
+      this.store.general &&
+      !this.settings.mascotWelcomeSeen() &&
+      this.store.turns().length === 0 &&
+      !this.store.loading() &&
+      !this.store.loadError() &&
+      this.privacyNoticeSeen() &&
+      this.guide.loaded() &&
+      !this.guide.welcomeDue() &&
+      !this.guide.running();
+    return welcome ? { state: 'answer', text: this.welcomeText, welcome: true } : null;
+  });
 
-  /** Open, it sticks its tongue out; it tilts its head while the tutor thinks, and speaks aloud. */
+  /** Folded, the panel's own announcer is not in the page: this one says each bubble once. */
+  protected readonly bubbleAnnouncement = computed(() => {
+    const shown = this.bubble();
+    switch (shown?.state) {
+      case 'thinking':
+        // In a call, its line already says «Pensando…»
+        return this.callLine() ? '' : $localize`:@@tutor.bubble.thinking:El tutor está pensando…`;
+      case 'error':
+        return TUTOR_BUBBLE_ERROR;
+      default:
+        return shown?.text ?? '';
+    }
+  });
+
+  /**
+   * Open, it sticks its tongue out (1.1b); in a call, the face of its state; it moves its tongue
+   * while the tutor speaks aloud and tilts its head while the tutor thinks.
+   */
   protected readonly mood = computed<MascotMood>(() => {
     if (this.open()) return 'chat';
+    const call = this.call?.state();
+    if (call) return callMood(call);
     if (this.speaker?.speakingTurnId()) return 'speaking';
     return this.store.answering() ? 'thinking' : 'idle';
   });
 
   /** It moves with each new answer, unless the reactions are off (1.8). */
   protected readonly mascotReaction = computed(() =>
-    this.settings.reactions() === 'off' ? null : this.store.reaction(),
+    this.settings.reactions() === 'off' ? null : this.reaction(),
   );
-  protected readonly reactionMode = this.settings.reactions;
-  protected readonly reactionEmojis = this.settings.reactionEmojis;
 
   /** Opens the tutor with the focus on the question, or folds it with the focus on the mascot. */
   protected toggleOpen(): void {
@@ -127,24 +221,44 @@ export class FloatingTutor {
       this.close();
       return;
     }
-    this.seenAnswerId.set(this.store.latestAnswerId());
+    this.store.markAnswersSeen();
+    this.asked.set(null);
+    this.openedHere.set(true);
     this.open.set(true);
     // Once the student has opened it, the welcome has nothing to say
-    if (!this.settings.mascotWelcomeSeen()) this.settings.setMascotWelcomeSeen();
-    afterNextRender(() => this.panel()?.focusQuestion(), { injector: this.injector });
+    if (this.store.general && !this.settings.mascotWelcomeSeen()) {
+      this.settings.setMascotWelcomeSeen();
+    }
   }
 
   /** «Minimizar», the mascot or Esc: folded, with the focus back on the mascot. */
   protected close(): void {
-    this.seenAnswerId.set(this.store.latestAnswerId());
+    this.store.markAnswersSeen();
+    this.asked.set(null);
     this.open.set(false);
-    afterNextRender(() => this.toggle()?.nativeElement.focus(), { injector: this.injector });
+    this.focusToggle();
+  }
+
+  /** Esc folds it, unless it is dropping what the student was saying in a call. */
+  protected escape(): void {
+    if (this.call?.state() !== 'hearing') this.close();
   }
 
   /** «Cerrar el aviso»: an answer keeps its dot; the welcome does not show again. */
   protected closeBubble(welcome: boolean): void {
     if (welcome) this.settings.setMascotWelcomeSeen();
     else this.closedAnswerId.set(this.store.latestAnswerId());
+    this.asked.set(null);
+    this.focusToggle();
+  }
+
+  /** «Colgar» beside the folded mascot: the focus goes to the mascot, as the line is gone. */
+  protected hangUp(): void {
+    this.call?.hangUp();
+    this.focusToggle();
+  }
+
+  private focusToggle(): void {
     afterNextRender(() => this.toggle()?.nativeElement.focus(), { injector: this.injector });
   }
 }

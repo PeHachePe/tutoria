@@ -17,6 +17,8 @@
     >
       Tutor
     </h2>
+    <!-- Which conversation it is, as the one mascot goes from one to the other (7.4k3) -->
+    <p id="tutor-context" class="text-label-medium text-on-surface-variant">{{ context }}</p>
     <!-- No hints outside an exercise (D-139) -->
     @if (!store.general) {
       <app-hint-level-meter

@@ -215,6 +215,20 @@ describe('TutorStore', () => {
     expect(store.latestAnswerId()).toBe(store.turns()[0].id);
   });
 
+  it('remembers the last answer the student had in sight, so it is not new again (7.4k3)', async () => {
+    await loaded();
+    expect(store.seenAnswerId()).toBeNull();
+    // Nothing to see yet
+    store.markAnswersSeen();
+    expect(store.seenAnswerId()).toBeNull();
+
+    await store.ask('¿Por dónde empiezo?', 'typed');
+    expect(store.seenAnswerId()).toBeNull();
+
+    store.markAnswersSeen();
+    expect(store.seenAnswerId()).toBe(store.latestAnswerId());
+  });
+
   it('reacts with each new answer once it is complete, as the tutor chose', async () => {
     await loaded();
     const rest = deferred<void>();

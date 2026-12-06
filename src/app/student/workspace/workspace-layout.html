@@ -120,93 +120,18 @@
   </div>
 
   <!-- Chosen by the student, with the code expanded or on a tablet: the tutor folds into the mascot,
-       which opens it over the corner of the code (D-033). «Minimizar» and Esc fold it again and give
-       the focus back to the mascot. -->
+       which opens it over the corner of the code (D-033). The same mascot as out of the exercise,
+       open or folded as it was there (7.4k3) -->
   @if (floatingTutor()) {
-    <div class="fixed end-6 bottom-6 z-20 flex flex-col items-end gap-3">
-      <!-- Folded, the tutor's own announcer is not in the page: this one says each state of the
-           bubble once, «pensando» and then the answer whole, never interrupting (6.2d) -->
-      <p class="sr-only" aria-live="polite">{{ bubbleAnnouncement() }}</p>
-      @if (tutorOpen()) {
-        <app-tutor-panel
-          #floatingPanel
-          id="floating-tutor"
-          [dock]="narrow() ? 'none' : 'fix'"
-          [exercise]="exercise()"
-          (dockChange)="toggleDock()"
-          [minimizable]="true"
-          (minimize)="closeTutor()"
-          (keydown.escape)="escapeTutor()"
-          class="h-[min(34rem,calc(100dvh-12rem))] w-[min(24rem,calc(100vw-3rem))] border border-outline-variant shadow-xl"
-        />
-      } @else if (callLine(); as line) {
-        <!-- Folded in a call: where it is, and a way to hang up without opening the tutor -->
-        <div
-          class="flex max-w-72 animate-tutor-turn-in items-center gap-2 rounded-2xl rounded-ee-sm border border-outline-variant bg-surface-container-high py-1 ps-3 pe-1 text-body-medium text-on-surface shadow-lg motion-reduce:animate-none"
-        >
-          <mat-icon
-            class="size-5! shrink-0 text-[1.25rem]!"
-            [class.text-primary]="call?.microphoneOpen()"
-            aria-hidden="true"
-            >{{ line.icon }}</mat-icon
-          >
-          <span class="line-clamp-2 min-w-0 flex-1">{{ line.text }}</span>
-          <button
-            matIconButton
-            type="button"
-            class="app-hang-up-button shrink-0"
-            aria-label="Colgar"
-            i18n-aria-label="@@call.hangUp"
-            matTooltip="Colgar"
-            i18n-matTooltip="@@call.hangUp"
-            (click)="hangUpFolded()"
-          >
-            <mat-icon>call_end</mat-icon>
-          </button>
-        </div>
-        <!-- The card of the call is not in the page while folded: this one says each state -->
-        <p class="sr-only" aria-live="polite">{{ line.label }}</p>
-      }
-      <button
-        #tutorToggle
-        type="button"
-        [appGuideAnchor]="anchors.tutorToggle"
-        class="relative grid size-16 place-items-center rounded-full bg-primary-container shadow-lg outline-offset-2 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
-        aria-controls="floating-tutor"
-        [attr.aria-expanded]="tutorOpen()"
-        [attr.aria-label]="toggleName()"
-        [matTooltip]="tutorOpen() ? closeTutorLabel : openTutorLabel"
-        matTooltipPosition="before"
-        (click)="toggleTutor()"
-      >
-        <app-mascot class="size-14" [mood]="floatingMascotMood()" [reaction]="mascotReaction()" />
-        <!-- The microphone of a call is open: always in sight (2.11) -->
-        @if (call?.microphoneOpen() && !tutorOpen()) {
-          <span
-            class="pointer-events-none absolute -inset-1 rounded-full border-2 border-primary motion-safe:animate-pulse"
-            aria-hidden="true"
-          ></span>
-        }
-        @if (tutorUnread()) {
-          <span
-            class="absolute end-1 top-1 size-3 rounded-full border-2 border-panel bg-primary"
-            aria-hidden="true"
-          ></span>
-        }
-      </button>
-      @if (!callLine()) {
-        @if (bubble(); as shown) {
-          <!-- After the mascot for the keyboard, over it on the screen (D-064) -->
-          <app-tutor-bubble
-            class="order-first"
-            [state]="shown.state"
-            [text]="shown.text"
-            (opened)="toggleTutor()"
-            (dismissed)="closeBubble()"
-          />
-        }
-      }
-    </div>
+    <app-floating-tutor
+      [(open)]="tutorOpen"
+      [autofocus]="focusFloating()"
+      [(asked)]="foldedAsk"
+      [reaction]="reaction()"
+      [exercise]="exercise()"
+      [dock]="narrow() ? 'none' : 'fix'"
+      (dockChange)="toggleDock()"
+    />
   }
 }
 

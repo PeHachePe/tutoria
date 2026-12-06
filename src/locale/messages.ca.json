@@ -251,6 +251,8 @@
     "tutor.general.suggestion.left": "Què em queda per fer?",
     "tutor.general.suggestion.loops": "Posa'm un de bucles",
     "tutor.general.suggestion.for": "Com s'escriu un bucle for?",
+    "tutor.context.general": "Conversa general",
+    "tutor.context.exercise": "Sobre aquest exercici",
     "tutor.greeting": "Hola, {$name}!",
     "tutor.greetingNoName": "Hola!",
     "tutor.hintTooltip.max": "Ja ets al nivell més concret: {$promise}",

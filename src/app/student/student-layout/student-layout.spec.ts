@@ -11,6 +11,7 @@ import { TourRunner } from '../../core/guide/tour-runner';
 import { AttemptService } from '../../data/attempt-service';
 import { ExerciseService } from '../../data/exercise-service';
 import { TutorService } from '../../data/tutor-service';
+import { provideMascotOpen } from '../floating-tutor/mascot-open';
 import { RegisteredDataPage } from '../registered-data/registered-data-page';
 import { SettingsStore } from '../settings/settings-store';
 import { TutorStore } from '../workspace/tutor-store';
@@ -41,6 +42,7 @@ describe('StudentLayout', () => {
         },
         // The general conversation of the mascot (7.4k, D-139), with nothing said yet
         TutorStore,
+        provideMascotOpen(),
         { provide: AttemptService, useValue: {} },
         { provide: TutorService, useValue: { conversation: () => Promise.resolve([]) } },
         provideRouter([
@@ -173,6 +175,23 @@ describe('StudentLayout', () => {
 
       expect(mascot()).toBeNull();
       expect(screen.getByRole('main').classList).not.toContain('pb-24');
+    });
+
+    it('comes back from an exercise open or folded, as it was (7.4k3)', async () => {
+      await renderAt('/alumno');
+      await userEvent.click(mascot()!);
+      expect(screen.getByRole('region', { name: 'Tutor' })).toBeTruthy();
+
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/alumno/ejercicio/exercise-3');
+      TestBed.tick();
+      expect(screen.queryByRole('region', { name: 'Tutor' })).toBeNull();
+      await router.navigateByUrl('/alumno');
+      TestBed.tick();
+
+      const panel = screen.getByRole('region', { name: 'Tutor' });
+      expect(within(panel).getByText('Conversación general')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Cerrar el tutor' }).ariaExpanded).toBe('true');
     });
 
     it('goes, with its room, when the student hides it', async () => {

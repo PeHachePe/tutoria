@@ -114,6 +114,7 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
   host: {
     role: 'region',
     'aria-labelledby': 'tutor-heading',
+    'aria-describedby': 'tutor-context',
     class: 'flex min-h-0 flex-col gap-3 rounded-xl bg-panel p-4',
     '[class.h-full]': 'compact()',
   },
@@ -134,8 +135,22 @@ export class TutorPanel {
   readonly minimize = output<void>();
   /** The exercise, whose title heads the conversation downloaded. */
   readonly exercise = input<Exercise>();
+  /**
+   * Drawn because the student opened it: the focus goes to the question, ready to write. Opened by
+   * the page (coming into an exercise with the mascot open, 7.4k3), it takes no focus.
+   */
+  readonly autofocus = input(false);
+  // A field, not a constructor: with one, the coverage stops counting the function Angular makes
+  // for the queries of the class as run
+  private readonly focusOnStart = afterNextRender(() => {
+    if (this.autofocus()) this.focusQuestion();
+  });
 
   protected readonly store = inject(TutorStore);
+  /** Which conversation the panel holds (7.4k3): the general one, or that of this exercise. */
+  protected readonly context = this.store.general
+    ? $localize`:@@tutor.context.general:Conversación general`
+    : $localize`:@@tutor.context.exercise:Sobre este ejercicio`;
   /** The tutor's voice; none in the teacher's preview (D-061). */
   protected readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call with the tutor (6.1c); none in the teacher's preview either. */

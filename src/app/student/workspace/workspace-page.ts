@@ -65,8 +65,10 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
     '(window:focus)': 'signals.returned()',
     // The screen takes the height left under the app bar and the padding of <main>, so each zone
     // scrolls inside it instead of the whole page (5.4). The bar is 56px on phones, 64px from 600px.
+    // It fades in as any page (D-024), piece by piece, down to the zones of its layout: the floating
+    // mascot does not, as it stays where it was out of the exercise (7.4k3).
     class:
-      'flex h-[calc(100dvh-var(--mat-toolbar-mobile-height,56px)-3rem)] min-h-96 flex-col gap-4 min-[600px]:h-[calc(100dvh-var(--mat-toolbar-standard-height,64px)-3rem)]',
+      'flex h-[calc(100dvh-var(--mat-toolbar-mobile-height,56px)-3rem)] min-h-96 flex-col gap-4 min-[600px]:h-[calc(100dvh-var(--mat-toolbar-standard-height,64px)-3rem)] [&>:not(app-workspace-layout)]:animate-page-in [&>:not(app-workspace-layout)]:motion-reduce:animate-none [&>app-workspace-layout>:not(app-floating-tutor)]:animate-page-in [&>app-workspace-layout>:not(app-floating-tutor)]:motion-reduce:animate-none',
   },
 })
 export class WorkspacePage {

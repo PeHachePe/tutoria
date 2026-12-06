@@ -10,13 +10,11 @@ import {
   linkedSignal,
   output,
   signal,
-  viewChild,
+  type WritableSignal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
-import { MatTooltip } from '@angular/material/tooltip';
 import { map } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth-store';
@@ -25,10 +23,11 @@ import type { Exercise } from '../../data/exercise';
 import type { ContentLocale } from '../../data/localized-text';
 import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import type { LineMark } from '../../shared/code-editor/line-mark';
-import { Mascot, type MascotMood } from '../../shared/mascot/mascot';
 import type { Reaction } from '../../shared/reactions/reaction';
 import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
 import { Splitter } from '../../shared/splitter/splitter';
+import { FloatingTutor, type FoldedAsk } from '../floating-tutor/floating-tutor';
+import { MASCOT_OPEN } from '../floating-tutor/mascot-open';
 import { SettingsStore } from '../settings/settings-store';
 import { AttemptStore } from './attempt-store';
 import { CODE_ZONE_ID, CodeZone } from './code-zone/code-zone';
@@ -45,10 +44,7 @@ import {
   STATEMENT_ZONE_ID,
   StatementZone,
 } from './statement-zone/statement-zone';
-import { callMood, callShown } from './tutor/call-bar';
-import { TUTOR_BUBBLE_ERROR, TutorBubble, type TutorBubbleState } from './tutor/tutor-bubble';
 import { TutorPanel } from './tutor/tutor-panel';
-import { TutorSpeaker } from './tutor-speaker';
 import { type Pointer, TutorStore } from './tutor-store';
 import { VoiceCall } from './voice-call';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
@@ -87,6 +83,16 @@ const TABS = ['exercise', 'code', 'tutor'] as const;
 const TUTOR_TAB = TABS.indexOf('tutor');
 
 /**
+ * On a phone the tutor is its tab, never floating over the code and the keyboard: the mascot, which
+ * would take the whole screen open, comes back folded (7.4k3). Not in a constructor: with one, the
+ * coverage stops counting the function Angular makes for the queries of the class as run.
+ */
+function foldedOnPhone(open: WritableSignal<boolean>, phone: boolean): WritableSignal<boolean> {
+  if (phone) open.set(false);
+  return open;
+}
+
+/**
  * The zones of the workspace laid out (ficha 03): columns with splitters on wide screens, the tutor
  * in its column or folded into the floating mascot, tabs on phones, and the tutor's reactions over
  * everything. Shared by the student's workspace and a teacher's try of an exercise (4.3e), each of
@@ -98,17 +104,14 @@ const TUTOR_TAB = TABS.indexOf('tutor');
     GuideAnchor,
     ReactionOverlay,
     MatIcon,
-    MatIconButton,
     MatTab,
     MatTabGroup,
     MatTabLabel,
-    MatTooltip,
     Splitter,
-    Mascot,
     StatementZone,
     CodeZone,
     TutorPanel,
-    TutorBubble,
+    FloatingTutor,
   ],
   templateUrl: './workspace-layout.html',
   host: {
@@ -141,8 +144,6 @@ export class WorkspaceLayout {
   private readonly userId = inject(AuthStore).userId;
   private readonly store = inject(AttemptStore);
   private readonly tutor = inject(TutorStore);
-  /** Not in the teacher's preview, who has no voice settings (D-061). */
-  private readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call with the tutor (6.1c); none in the teacher's preview either. */
   protected readonly call = inject(VoiceCall, { optional: true });
   private readonly settings = inject(SettingsStore);
@@ -162,10 +163,6 @@ export class WorkspaceLayout {
     equal: (a, b) => a?.id === b?.id,
   });
   protected readonly upcomingReaction = this.tutor.upcomingReaction;
-  /** Turned off, the folded mascot does not move with the answers either. */
-  protected readonly mascotReaction = computed(() =>
-    this.reactionMode() === 'off' ? null : this.reaction(),
-  );
 
   protected readonly statementZoneId = STATEMENT_ZONE_ID;
   protected readonly codeZoneId = CODE_ZONE_ID;
@@ -224,16 +221,15 @@ export class WorkspaceLayout {
   );
   /** The student chose the floating tutor on a wide screen; remembered in this browser. */
   private readonly preferFloating = signal(readTutorFloating(this.userId()));
-  protected readonly tutorOpen = signal(false);
-  protected readonly openTutorLabel = $localize`:@@workspace.openTutor:Abrir el tutor`;
-  protected readonly closeTutorLabel = $localize`:@@workspace.closeTutor:Cerrar el tutor`;
-  /** The dot of an answer not seen yet is only drawn: its name says it too, as the phone tab's. */
-  protected readonly toggleName = computed(() => {
-    if (this.tutorOpen()) return this.closeTutorLabel;
-    return this.tutorUnread()
-      ? $localize`:@@workspace.openTutorUnread:Abrir el tutor, respuesta nueva`
-      : this.openTutorLabel;
-  });
+  /**
+   * Whether the floating mascot is open: the one of the area, so it stays as it was on entering and
+   * leaving the exercise (7.4k3, D-146); a teacher's try (4.3e) has its own.
+   */
+  protected readonly tutorOpen = foldedOnPhone(
+    inject(MASCOT_OPEN, { optional: true }) ?? signal(false),
+    this.compact(),
+  );
+
   /**
    * The name of the phone tab of the tutor, in one text: its pieces in a flex box would be read with
    * a space before the comma (7.1a3).
@@ -249,41 +245,13 @@ export class WorkspaceLayout {
       ? $localize`:@@workspace.tab.tutorInCall:Tutor, en llamada`
       : $localize`:@@workspace.tab.tutor:Tutor`;
   });
-  private readonly tutorToggle = viewChild<ElementRef<HTMLElement>>('tutorToggle');
-  /** The open floating tutor; the column one is not there while the tutor floats. */
-  private readonly floatingPanel = viewChild<TutorPanel>('floatingPanel');
+  /**
+   * The student floated the tutor from its column: the floating panel opens with the focus on the
+   * question. Anything else that brings the tutor into sight or out of it forgets it.
+   */
+  protected readonly focusFloating = signal(false);
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
-
-  /**
-   * Open, it sticks its tongue out, and pulls it back on closing (1.1b); it tilts its head while the
-   * tutor thinks.
-   */
-  protected readonly floatingMascotMood = computed<MascotMood>(() => {
-    if (this.tutorOpen()) return 'chat';
-    const call = this.call?.state();
-    if (call) return callMood(call);
-    if (this.speaker?.speakingTurnId()) return 'speaking';
-    return this.tutor.answering() ? 'thinking' : 'idle';
-  });
-
-  /**
-   * Folded, a line over the mascot says where the call is (2.11): what is being understood, the
-   * sentence the tutor says or the name of the state. It takes the place of the bubble of the answer,
-   * which would say the same.
-   */
-  protected readonly callLine = computed(() => {
-    const state = this.call?.state();
-    if (!state) return null;
-    const shown = callShown(state);
-    const said =
-      state === 'hearing'
-        ? this.call?.heard()
-        : state === 'speaking'
-          ? this.speaker?.saying()
-          : undefined;
-    return { ...shown, text: said || shown.label };
-  });
 
   /**
    * On a phone, what the tutor marks or points at is shown: the code tab for its marks and the
@@ -304,8 +272,6 @@ export class WorkspaceLayout {
   });
   /** Where the tutor points, for the statement. */
   protected readonly pointer = this.tutor.pointer;
-  /** The last answer the student had in sight, by its id: each exercise has its own (6.2d). */
-  private readonly seenAnswerId = signal<string | null>(null);
   private readonly tutorVisible = computed(() => {
     if (this.compact()) return this.selectedTab() === TUTOR_TAB;
     return !this.floatingTutor() || this.tutorOpen();
@@ -316,7 +282,7 @@ export class WorkspaceLayout {
    */
   protected readonly tutorUnread = computed(() => {
     const latest = this.tutor.latestAnswerId();
-    return !this.tutorVisible() && latest !== null && latest !== this.seenAnswerId();
+    return !this.tutorVisible() && latest !== null && latest !== this.tutor.seenAnswerId();
   });
 
   /**
@@ -324,56 +290,15 @@ export class WorkspaceLayout {
    * whole, or failed. Another exercise, or the tutor in sight, leave it behind. Each question has its
    * own, so a late answer only changes the state of the question it answers.
    */
-  private readonly foldedAsk = linkedSignal<
-    string | undefined,
-    { readonly state: 'thinking' | 'failed' } | null
-  >({
+  protected readonly foldedAsk = linkedSignal<string | undefined, FoldedAsk | null>({
     source: () => this.store.attempt()?.id,
     computation: () => null,
   });
-  /** The answer whose bubble the student closed: its dot stays, and the next answer shows again. */
-  private readonly closedAnswerId = signal<string | null>(null);
-
-  /**
-   * The bubble beside the folded mascot (ficha 04, D-064): «pensando» from the moment the shortcut
-   * asks until the answer is whole, then the answer, or why it did not arrive. An intervention of the
-   * tutor goes straight to its answer: if it kept quiet, «pensando» would be a broken promise.
-   */
-  protected readonly bubble = computed<{
-    readonly state: TutorBubbleState;
-    readonly text: string;
-  } | null>(() => {
-    if (this.tutorVisible()) return null;
-    switch (this.foldedAsk()?.state) {
-      case 'thinking':
-        return { state: 'thinking', text: '' };
-      case 'failed':
-        return { state: 'error', text: '' };
-    }
-    return this.tutorUnread() && this.tutor.latestAnswerId() !== this.closedAnswerId()
-      ? { state: 'answer', text: this.tutor.announcement() }
-      : null;
-  });
-
-  /** What the folded tutor says to screen readers, once for each state of its bubble. */
-  protected readonly bubbleAnnouncement = computed(() => {
-    switch (this.bubble()?.state) {
-      case 'thinking':
-        // In a call, its line already says «Pensando…»
-        return this.callLine() ? '' : $localize`:@@tutor.bubble.thinking:El tutor está pensando…`;
-      case 'error':
-        return TUTOR_BUBBLE_ERROR;
-      case 'answer':
-        return this.tutor.announcement();
-      default:
-        return '';
-    }
-  });
-
   /** The tutor came into sight, or went out of it: what it had is seen, and the bubble goes. */
   protected markAnswersSeen(): void {
-    this.seenAnswerId.set(this.tutor.latestAnswerId());
+    this.tutor.markAnswersSeen();
     this.foldedAsk.set(null);
+    this.focusFloating.set(false);
   }
 
   /**
@@ -395,25 +320,11 @@ export class WorkspaceLayout {
     if (this.foldedAsk() === asked) this.foldedAsk.set(answered ? null : { state: 'failed' });
   }
 
-  /** «Cerrar el aviso»: the bubble goes, its dot stays, and the focus goes to the mascot. */
-  protected closeBubble(): void {
-    this.closedAnswerId.set(this.tutor.latestAnswerId());
-    this.foldedAsk.set(null);
-    afterNextRender(() => this.tutorToggle()?.nativeElement.focus(), { injector: this.injector });
-  }
-
   protected selectTab(index: number): void {
     if (index === TUTOR_TAB || this.selectedTab() === TUTOR_TAB) {
       this.markAnswersSeen();
     }
     this.selectedTab.set(index);
-  }
-
-  /** Opens the folded tutor with the focus on the question, ready to write, or folds it again. */
-  protected toggleTutor(): void {
-    this.markAnswersSeen();
-    this.tutorOpen.update((open) => !open);
-    if (this.tutorOpen()) this.focusQuestion();
   }
 
   /**
@@ -428,7 +339,7 @@ export class WorkspaceLayout {
     saveTutorFloating(this.userId(), floating);
     if (floating) {
       this.tutorOpen.set(true);
-      this.focusQuestion();
+      this.focusFloating.set(true);
     } else {
       this.codeExpanded.set(false);
       this.tutorOpen.set(false);
@@ -458,10 +369,6 @@ export class WorkspaceLayout {
     };
   }
 
-  private focusQuestion(): void {
-    afterNextRender(() => this.floatingPanel()?.focusQuestion(), { injector: this.injector });
-  }
-
   /** When Control went down alone, to tell a tap from a combination; null without one. */
   protected controlTapStart: number | null = null;
 
@@ -489,22 +396,5 @@ export class WorkspaceLayout {
     if (event.key === 'Control' && start !== null && Date.now() - start <= CONTROL_TAP_MS) {
       this.call?.interrupt();
     }
-  }
-
-  /** «Colgar» beside the folded mascot: the focus goes to the mascot, as the line is gone. */
-  protected hangUpFolded(): void {
-    this.call?.hangUp();
-    afterNextRender(() => this.tutorToggle()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  /** Esc on the floating tutor folds it, unless it is dropping what the student was saying. */
-  protected escapeTutor(): void {
-    if (this.call?.state() !== 'hearing') this.closeTutor();
-  }
-
-  /** Esc or «Minimizar» fold the tutor and give the focus back to the mascot that opened it. */
-  protected closeTutor(): void {
-    this.toggleTutor();
-    afterNextRender(() => this.tutorToggle()?.nativeElement.focus(), { injector: this.injector });
   }
 }
