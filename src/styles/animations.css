@@ -76,3 +76,32 @@
     }
   }
 }
+
+/* The router's view transitions (7.4k3, D-146, `mascot-transition.ts`): none animates, so the page
+   changes at once, with its own fade, as without them; only entering an exercise or leaving it (type
+   `mascot-glide`) glides the mascot (`floating-mascot`) from where it was, and not for whoever asks
+   for less motion. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-group(*),
+::view-transition-new(*),
+::view-transition-old(*) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(mascot-glide) {
+    &::view-transition-group(floating-mascot),
+    &::view-transition-new(floating-mascot),
+    &::view-transition-old(floating-mascot) {
+      animation: revert;
+      animation-duration: 300ms;
+    }
+
+    &::view-transition-group(floating-mascot) {
+      animation-timing-function: ease-out;
+    }
+  }
+}

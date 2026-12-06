@@ -11,6 +11,7 @@ import {
   withAutoCleanupInjectors,
   withComponentInputBinding,
   withNavigationErrorHandler,
+  withViewTransitions,
 } from '@angular/router';
 
 import { environment } from '../environments/environment';
@@ -22,6 +23,7 @@ import { HeadingFocus } from './core/heading-focus';
 import { PreferencesSync } from './core/preferences/preferences-sync';
 import { reloadOnStaleChunk } from './core/stale-chunk-reload';
 import { ThemeService } from './core/theme-service';
+import { mascotViewTransition } from './student/floating-tutor/mascot-transition';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -30,12 +32,20 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideAppErrorHandler(),
     // Route params and data as component inputs; route-provided stores destroyed on leaving (4.5);
-    // and a tab opened before a deployment loads the new version when a lazy page fails (D-053)
+    // a tab opened before a deployment loads the new version when a lazy page fails (D-053); and the
+    // mascot glides into an exercise and out of it (7.4k3, D-146)
     provideRouter(
       routes,
       withComponentInputBinding(),
       withAutoCleanupInjectors(),
       withNavigationErrorHandler(reloadOnStaleChunk),
+      // View transitions are a web standard; only Angular's wrapper is in developer preview, accepted
+      // by the author for this glide (D-146)
+      // eslint-disable-next-line @angular-eslint/no-developer-preview
+      withViewTransitions({
+        skipInitialTransition: true,
+        onViewTransitionCreated: mascotViewTransition,
+      }),
     ),
     // Every tab title ends with the name of the app, without repeating it in each route
     { provide: TitleStrategy, useExisting: AppTitleStrategy },

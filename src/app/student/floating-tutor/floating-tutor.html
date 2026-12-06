@@ -1,7 +1,9 @@
 <!-- After the page in the order of the keyboard; on a phone, open, it takes the whole screen. The same
-     corner and size inside an exercise and out of it, so it does not move between them (7.4k3) -->
+     corner and size inside an exercise and out of it; its name lets the browser glide it between
+     them, where the scrollbar of the page moves that corner (7.4k3) -->
 <div
   class="fixed z-20 flex flex-col items-end gap-3"
+  [style.view-transition-name]="transitionName"
   [class]="open() && phone() ? 'inset-0' : 'end-4 bottom-4 sm:end-6 sm:bottom-6'"
 >
   <!-- Folded, the panel's own announcer is not in the page: this one says each state of the bubble

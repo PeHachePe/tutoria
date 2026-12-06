@@ -36,6 +36,7 @@ import { TutorPanel } from '../workspace/tutor/tutor-panel';
 import { TutorSpeaker } from '../workspace/tutor-speaker';
 import { TutorStore } from '../workspace/tutor-store';
 import { VoiceCall } from '../workspace/voice-call';
+import { MASCOT_TRANSITION_NAME } from './mascot-transition';
 
 /** Phones: the open tutor takes the whole screen, as the tab of the workspace does (D-138). */
 export const PHONE_QUERY = '(max-width: 639.98px)';
@@ -110,6 +111,7 @@ export class FloatingTutor {
   protected readonly closeLabel = $localize`:@@workspace.closeTutor:Cerrar el tutor`;
   protected readonly welcomeText = $localize`:@@mascot.welcome:¿Te ayudo a elegir ejercicio?`;
   protected readonly hangUpLabel = $localize`:@@call.hangUp:Colgar`;
+  protected readonly transitionName = MASCOT_TRANSITION_NAME;
 
   /** The student opened it here: its panel takes the focus. */
   private readonly openedHere = signal(false);
