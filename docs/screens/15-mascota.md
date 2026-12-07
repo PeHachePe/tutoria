@@ -1,6 +1,6 @@
 # 15 · La mascota por toda el área del alumno
 
-Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) · D-137 a D-146
+Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) y ≈3 h lo que sabe del alumno (7.4k4a) · D-137 a D-147
 
 ## Objetivo
 
@@ -11,6 +11,7 @@ Que el alumno tenga a mano al tutor también fuera de un ejercicio, para pregunt
 - `TutorStore` provisto en el área del alumno (`student.routes.ts`), con la conversación general: sin intento, sin código y sin pistas graduadas (D-139). La pantalla del ejercicio provee el suyo, con el intento, que la tapa dentro.
 - `TutorService.converse()` envía cada pregunta, con el idioma de la interfaz, y `TutorService.conversation()` carga lo hablado: una sola conversación por alumno, que no se corta (D-138).
 - Las herramientas del área (2.5e): `getMyProgress`, `searchExercises`, `getSettings`, `openExercise`, `navigate` y `updateSettings`. Las del ejercicio (marcar líneas, señalar, ejecutar, tocar el código) no existen aquí. `getMyProgress` cuenta como el catálogo, por asignatura y en total: superados (de ellos, entregados y listos para entregar) y por superar (a medias, con pruebas que fallan y sin empezar), con las sumas hechas por la app (D-143).
+- Lo que el alumno puede saber de sí mismo (7.4k4a, D-147): `getExerciseStats` (también fuera de un ejercicio, si dice cuál), `getDeadlines`, `getMyDifficulties`, `getMyActivity`, `getTutorQuota`, `getMyAccount` (con su profesor), `getBlocks`, `getExerciseInfo` y `getGuideSteps`, más `getTeacherView`, solo si pregunta qué ve su docente. Las declara el área (`selfTools`), así que valen igual dentro de un ejercicio, y las calcula la app con funciones puras (`self-queries.ts`) sobre su ficha (`StatsService.studentRecord`), el catálogo, la guía y dos funciones de la base (`my_group_teachers()` y `my_tutor_requests()`). Nunca datos de compañeros, valores de pruebas ocultas, lo que solo escribe el docente ni la configuración de la IA; la matriz de qué da cada una y quién lo ve, en D-147.
 - `SettingsStore.mascotEverywhere`: el ajuste «Mostrar la mascota fuera de los ejercicios», guardado en la cuenta (7.4h2), como `mascotWelcomeSeen`, si ya vio la bienvenida.
 - `TutorSpeaker` también en el área: «Escuchar» y «Dictar» con la voz activada; la llamada, solo en el ejercicio.
 - El tutor simulado responde con frases fijas por tema y usa las herramientas como en el ejercicio (`scriptedTools`). El real (7.4k2) es la función `tutor` con su instrucción `g2`, sobre la base que comparte con la v9 del ejercicio (D-141, D-143), y con la página en la que está el alumno, y guarda cada turno en `general_interaction`, que solo lee y borra su alumno (D-140). La aplicación muestra las 50 últimas interacciones; el modelo lee las 10 últimas.
@@ -55,7 +56,8 @@ Boceto, en escritorio, con el catálogo debajo:
 
 - **Abrir y minimizar:** la mascota abre el panel con el foco en la pregunta; «Minimizar el tutor», la mascota o Esc lo pliegan y el foco vuelve a la mascota.
 - **Preguntar:** Intro o enviar; Mayús + Intro, nueva línea; las sugerencias, de un clic.
-- **Herramientas:** las consultas, al momento («Ha consultado tu progreso»); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor. Nunca hay un botón para ir a la página en la que ya está el alumno: la app lo quita aunque el modelo lo pida (al catálogo con una asignatura sí, porque cambia de pestaña).
+- **Herramientas:** las consultas, al momento («Ha consultado tu progreso», «Ha consultado tus fechas de entrega», «Ha consultado lo que ve tu docente»…); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor. Nunca hay un botón para ir a la página en la que ya está el alumno: la app lo quita aunque el modelo lo pida (al catálogo con una asignatura sí, porque cambia de pestaña).
+- **Pedir un ejercicio** (7.4k4a): por tema, dificultad y asignatura a la vez («uno medio de bucles de Entorno cliente»): el botón abre el primero que encaja y aún no ha superado, solo de esa asignatura, y dice lo pedido con palabras («Abrir uno de dificultad media», «Abrir uno de «bucles»»). Si no hay ninguno, el tutor lo dice.
 - **Pedir la solución de un ejercicio:** la broma de siempre y una invitación a abrirlo, donde el tutor tiene las pistas.
 - **Ocultarla:** el ajuste «Mostrar la mascota fuera de los ejercicios» de Ajustes › Mascota. Oculta, no hay conversación general; la del ejercicio sigue.
 - **No guardarla** (7.4k2): «Guardar la conversación en tu cuenta», en Ajustes › Mascota, con su explicación debajo: desactivado, solo dura mientras la pestaña está abierta. Lo ya guardado sigue hasta borrarlo.
@@ -88,7 +90,10 @@ Boceto, en escritorio, con el catálogo debajo:
 - [ ] «Borrar la conversación» pregunta antes, lo borra todo y lo dice.
 - [ ] «Datos registrados» dice que se guarda la conversación con la mascota, que solo la ve el alumno y dónde borrarla.
 - [ ] «¿Cuántos me quedan?» da las cifras de cada asignatura y el total, que cuadran con el catálogo, con lo listo para entregar primero; en el catálogo no ofrece «Ir a los ejercicios» (7.4k2, D-143).
-- [ ] «Llévame al más difícil» busca antes y ofrece abrir ese ejercicio (7.4k2, D-143).
+- [ ] «Llévame al más difícil» ofrece abrir un ejercicio avanzado (7.4k2, D-143).
+- [ ] «Llévame a uno medio de entorno cliente» abre uno de dificultad media de esa asignatura, con «Abrir uno de dificultad media» (7.4k4a).
+- [ ] «¿Cuándo tengo que entregar?», «¿Cuántas preguntas me quedan?» y «¿Quién es mi profe?» responden con los datos del alumno y dicen qué han consultado; «¿Qué ve mi profe de mí?» da lo que registra la ficha, sin juzgar, y la mascota no lo saca si no se pregunta (7.4k4a).
+- [ ] Fuera de un ejercicio, «¿cómo voy en Suma?» da sus ejecuciones, fallos y pistas; sin decir cuál, pregunta de cuál (7.4k4a).
 - [ ] Al entrar en un ejercicio y al salir, la mascota no parpadea, no salta (en Windows, se desliza lo que la cabecera) ni cambia de estado (abierta o plegada), y el panel dice en qué conversación está; en el móvil, el ejercicio tiene su pestaña «Tutor» (7.4k3).
 - [ ] Una pregunta sin enviar de la conversación general sigue al volver de un ejercicio, una respuesta que llega dentro sale al volver con su punto, y una ya vista no vuelve a salir como nueva (7.4k3).
 
