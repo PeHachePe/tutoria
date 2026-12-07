@@ -32,6 +32,8 @@ const KIND_OF_CODE: Readonly<Record<string, DataErrorKind>> = {
   '22023': 'invalid',
   // A write that starts from what is no longer saved, as an order read in another tab (D-111)
   '40001': 'conflict',
+  // Past the reports of a day (report_tutor_problem, 7.4k5)
+  '53400': 'rate_limited',
   // The RLS or the column privileges reject the write
   '42501': 'forbidden',
   // Auth: a disabled account, which Auth tells before checking the password (D-041)

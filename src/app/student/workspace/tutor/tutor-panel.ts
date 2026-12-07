@@ -16,10 +16,17 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltip } from '@angular/material/tooltip';
 
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
 import { AuthStore } from '../../../auth/auth-store';
+import { APP_VERSION } from '../../../core/app-version';
 import { LanguageService } from '../../../core/i18n/language-service';
 import type { Exercise } from '../../../data/exercise';
 import { exerciseText } from '../../../data/localized-text';
@@ -46,7 +53,10 @@ import { RetryButton } from '../../../shared/retry-button/retry-button';
 import { isSessionExpired, SignInAgain } from '../../../shared/sign-in-again/sign-in-again';
 import { listenErrorMessage } from './listen-error-message';
 import { tutorErrorMessage } from './tutor-error-message';
-import { conversationFileName, conversationText } from './conversation-text';
+import { conversationCopyText, conversationFileName, conversationText } from './conversation-text';
+import { hasReportableTurns, reportDraft, reportedTurns, browserOf } from './report-draft';
+import { ReportDialog, type ReportDialogData } from './report-dialog';
+import { studentPageAt } from '../../tools/student-tools';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
 import { ESCAPE } from '../../../shared/keyboard-shortcuts';
 
@@ -99,6 +109,9 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
     MatIconButton,
     MatIcon,
     MatTooltip,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     Mascot,
     LoadingSkeleton,
     Skeleton,
@@ -202,6 +215,69 @@ export class TutorPanel {
       conversationFileName(title, at, this.locale),
       conversationText({ title, at, locale: this.locale, turns: this.store.turns() }),
     );
+  }
+
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly router = inject(Router);
+
+  /** «Más opciones» once there is a turn whole or failed (7.4k5): there is something to copy. */
+  protected readonly hasTurns = computed(() => hasReportableTurns(this.store.turns()));
+
+  /** Only a student reports a problem: not a teacher trying the exercise (D-145). */
+  protected readonly canReport = computed(() => this.user()?.role === 'student');
+
+  /** The title of the exercise as the screen shows it; none in the general conversation. */
+  private readonly exerciseTitle = computed(() => {
+    const exercise = this.exercise();
+    return exercise ? exerciseText(exercise, this.language).title : undefined;
+  });
+
+  /**
+   * «Copiar la conversación» (7.4k5): as it is seen, with what the tutor looked up and its buttons,
+   * to paste it anywhere without sending anything.
+   */
+  protected copyConversation(): void {
+    const title = this.exerciseTitle();
+    const text = conversationCopyText({
+      ...(title === undefined ? {} : { title }),
+      at: new Date(),
+      locale: this.locale,
+      turns: this.store.turns(),
+      code: this.code() ?? '',
+    });
+    this.snackBar.open(
+      this.clipboard.copy(text)
+        ? $localize`:@@tutor.copyConversation.done:Conversación copiada.`
+        : $localize`:@@tutor.copyConversation.failed:No se ha podido copiar la conversación.`,
+    );
+  }
+
+  /** «Informar de un problema» (7.4k5, D-145): the dialog says what goes before sending it. */
+  protected async openReport(): Promise<void> {
+    const turns = this.store.turns();
+    const attemptId = this.attempt?.attempt()?.id;
+    // Where the student is when they open it, as the general conversation asks (D-143)
+    const page = attemptId ? undefined : studentPageAt(this.router.url);
+    const title = this.exerciseTitle();
+    const data: ReportDialogData = {
+      general: this.store.general,
+      ...(title === undefined ? {} : { exerciseTitle: title }),
+      turnCount: reportedTurns(turns).length,
+      draft: (comment) =>
+        reportDraft(turns, {
+          ...(attemptId ? { attemptId } : {}),
+          ...(page ? { page } : {}),
+          comment,
+          language: this.language,
+          appVersion: APP_VERSION,
+          browser: browserOf(this.document.defaultView),
+        }),
+    };
+    const ref = this.dialog.open<ReportDialog, ReportDialogData, boolean>(ReportDialog, { data });
+    if (await firstValueFrom(ref.afterClosed())) {
+      this.snackBar.open($localize`:@@tutorReport.done:Informe enviado. ¡Gracias!`);
+    }
   }
 
   /** Copies an answer of the tutor, to keep it in the student's notes (1.7). */

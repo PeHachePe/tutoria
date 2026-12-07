@@ -26,7 +26,8 @@ export const ADMIN_ANCHORS = {
   systemCheck: 'system-check',
   systemSave: 'system-save',
   systemResults: 'system-results',
-  systemSubjects: 'system-subjects',
-  systemNewSubject: 'system-new-subject',
-  systemEditSubject: 'system-edit-subject',
+  // Subjects
+  subjectsList: 'subjects-list',
+  subjectsNew: 'subjects-new',
+  subjectsEdit: 'subjects-edit',
 } as const;

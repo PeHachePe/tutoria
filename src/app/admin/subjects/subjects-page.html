@@ -1,0 +1,144 @@
+<div class="list-page" [attr.aria-busy]="subjects.isLoading()">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-headline-medium" i18n="@@subjects.heading">Asignaturas</h1>
+      <p class="text-body-large text-on-surface-variant" i18n="@@subjects.intro">
+        Las que los docentes eligen para sus clases, con su nombre en cada idioma.
+      </p>
+    </div>
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="!subjects.hasValue()"
+      [appGuideAnchor]="anchors.subjectsNew"
+      (click)="createSubject()"
+    >
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span i18n="@@subjects.new">Nueva asignatura</span>
+    </button>
+  </header>
+
+  @if (subjects.error(); as error) {
+    <app-load-error [error]="error" (retry)="subjects.reload()" />
+  } @else if (firstLoad()) {
+    <app-loading-skeleton label="Cargando las asignaturas…" i18n-label="@@subjects.loading">
+      <div class="flex flex-col gap-3">
+        <app-skeleton class="h-14 w-full max-w-3xl rounded-xl" />
+        <div class="flex flex-col gap-px overflow-hidden rounded-2xl">
+          @for (row of skeletonRows; track row) {
+            <app-skeleton class="h-16 w-full rounded-none" />
+          }
+        </div>
+      </div>
+    </app-loading-skeleton>
+  } @else if (!hasSubjects()) {
+    <app-empty-state
+      heading="Aún no hay asignaturas"
+      i18n-heading="@@subjects.empty"
+      text="Cada grupo es de una asignatura: crea la primera."
+      i18n-text="@@subjects.empty.text"
+    />
+  } @else {
+    <search>
+      <mat-form-field subscriptSizing="dynamic" class="w-full sm:w-96">
+        <mat-label i18n="@@subjects.search">Buscar por nombre, en cualquier idioma</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input #searchInput matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+    </search>
+
+    <!-- As in Usuarios: how many, and «Quitar la búsqueda» while it hides some -->
+    <div class="-mt-3 flex min-h-6 flex-wrap items-center gap-x-3">
+      <p id="subjects-count" class="text-body-medium text-on-surface-variant" aria-live="polite">
+        @if (search()) {
+          <span i18n="@@subjects.count.filtered">{matching().length, plural,
+            =0 {Ninguna asignatura de {{ total() }}}
+            =1 {1 asignatura de {{ total() }}}
+            other {{{ matching().length }} asignaturas de {{ total() }}}
+          }</span>
+        } @else {
+          <span i18n="@@subjects.count">{total(), plural,
+            =1 {1 asignatura}
+            other {{{ total() }} asignaturas}
+          }</span>
+        }
+      </p>
+      @if (search() && matching().length > 0) {
+        <button
+          type="button"
+          class="inline-action"
+          (click)="clearSearch()"
+          i18n="@@subjects.clearSearch"
+        >
+          Quitar la búsqueda
+        </button>
+      }
+    </div>
+
+    @if (matching().length === 0) {
+      <app-empty-state
+        heading="Ninguna asignatura coincide"
+        i18n-heading="@@subjects.noMatch"
+        text="Prueba con otras palabras: se busca en el nombre de cada idioma."
+        i18n-text="@@subjects.noMatch.text"
+      >
+        <div class="mt-2 flex justify-center" emptyStateAction>
+          <button
+            matButton="tonal"
+            type="button"
+            (click)="clearSearch()"
+            i18n="@@subjects.clearSearch"
+          >
+            Quitar la búsqueda
+          </button>
+        </div>
+      </app-empty-state>
+    } @else {
+      <div
+        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel"
+        [appGuideAnchor]="anchors.subjectsList"
+      >
+        <!-- The list scrolls in its own zone and never stretches the page (5.4, list-page) -->
+        <ul
+          #subjectList
+          class="list-zone divide-y divide-outline-variant"
+          aria-labelledby="subjects-count"
+          tabindex="-1"
+        >
+          @for (row of page().rows; track row.subject.id; let first = $first) {
+            <li class="flex items-center gap-3 px-4 py-2 sm:px-6">
+              <div class="flex min-w-0 flex-1 flex-col">
+                <span class="text-body-large" [attr.lang]="row.lang">{{ row.name }}</span>
+                <span class="text-body-small text-on-surface-variant"
+                  ><span aria-hidden="true">{{ row.locales }}</span
+                  ><span class="sr-only" i18n="@@subjects.locales"
+                    >En {{ row.localeNames }}</span
+                  ></span
+                >
+              </div>
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="editLabel(row.name)"
+                [appGuideAnchor]="first ? anchors.subjectsEdit : null"
+                (click)="editSubject(row.subject)"
+              >
+                <span i18n="@@subjects.edit">Editar</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (matching().length > pageSize) {
+          <mat-paginator
+            [length]="matching().length"
+            [pageSize]="pageSize"
+            [pageIndex]="page().pageIndex"
+            [hidePageSize]="true"
+            [showFirstLastButtons]="true"
+            (page)="goToPage($event, subjectList)"
+          />
+        }
+      </div>
+    }
+  }
+</div>

@@ -60,21 +60,9 @@ describe('SystemPage', () => {
     await settle();
   }
 
-  /** The names of the subjects, in their order, as their «Editar» buttons say them. */
-  function subjectNames(): string[] {
-    return within(screen.getByRole('list', { name: 'Asignaturas' }))
-      .getAllByRole('button', { name: /^Editar / })
-      .map((edit) => edit.getAttribute('aria-label')!.replace('Editar ', ''));
-  }
-
   afterEach(() => localStorage.clear());
 
-  /** The names given, in the order of the list: by name in Spanish. */
-  function byName(names: readonly string[]): string[] {
-    return [...names].sort((a, b) => a.localeCompare(b, 'es'));
-  }
-
-  it('shows the provider of the seed and its subjects by name', async () => {
+  it('shows the provider of the seed, and no longer the subjects (7.4k5)', async () => {
     await renderSystem();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Proveedor de IA' })).toBeTruthy();
@@ -82,39 +70,19 @@ describe('SystemPage', () => {
       'gemini-3.5-flash-lite',
     );
     expect(screen.getByRole('group', { name: 'Respaldo 2' })).toBeTruthy();
-    // All of the seed, by name in Spanish
-    expect(subjectNames()).toEqual(byName(subjectNames()));
-    expect(subjectNames()).toHaveLength(21);
-    expect(subjectNames().slice(0, 2)).toEqual(['Acceso a datos', 'Bases de datos']);
-    expect(screen.getAllByText('En español, inglés, catalán')).toHaveLength(21);
+    // They have their own page
+    expect(screen.queryByRole('heading', { name: 'Asignaturas' })).toBeNull();
   });
 
-  it('loads and fails each section on its own, with its retry', async () => {
+  it('says when the provider does not load, with its retry', async () => {
     await renderSystem((admin) => {
       vi.spyOn(admin, 'getAiProvider').mockRejectedValueOnce(new DataError('unavailable'));
-      vi.spyOn(admin, 'listSubjects').mockResolvedValueOnce([]);
     });
 
-    expect(screen.getByText('Aún no hay asignaturas')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Modelo principal' })).toBeNull();
     await userEvent.click(button('Reintentar'));
     await settle();
     expect(screen.getByRole('textbox', { name: 'Modelo principal' })).toBeTruthy();
-  });
-
-  it('marks the language of a name that is not the one of the interface', async () => {
-    const english = { id: 'db', name: 'Databases', sourceLocale: 'en' as const, translations: {} };
-    await renderSystem((admin) => {
-      vi.spyOn(admin, 'listSubjects')
-        .mockRejectedValueOnce(new DataError('unavailable'))
-        .mockResolvedValueOnce([english]);
-    });
-
-    expect(screen.getByRole('textbox', { name: 'Modelo principal' })).toBeTruthy();
-    await userEvent.click(button('Reintentar'));
-    await settle();
-    expect(screen.getByText('Databases').getAttribute('lang')).toBe('en');
-    expect(screen.getByText('En inglés')).toBeTruthy();
   });
 
   it('opens Gemini without a model while no provider is saved, to set the first one', async () => {
@@ -323,44 +291,5 @@ describe('SystemPage', () => {
     await userEvent.click(within(fallback).getByRole('combobox', { name: 'Proveedor' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Otro' }));
     expect(within(fallback).getByRole('textbox', { name: 'URL base' })).toBeTruthy();
-  });
-
-  it('creates a subject in its order and edits another', async () => {
-    await renderSystem();
-    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
-
-    await userEvent.click(button('Nueva asignatura'));
-    const cancelled = await screen.findByRole('dialog');
-    await userEvent.click(within(cancelled).getByRole('button', { name: 'Cancelar' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await userEvent.click(button('Editar Programación básica'));
-    await userEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }),
-    );
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(snackBar).not.toHaveBeenCalled();
-
-    await userEvent.click(button('Nueva asignatura'));
-    const dialog = await screen.findByRole('dialog');
-    await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
-    await userEvent.type(
-      within(dialog).getByRole('textbox', { name: 'Nombre' }),
-      'Física aplicada',
-    );
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear la asignatura' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    // In its place by name
-    expect(subjectNames()).toContain('Física aplicada');
-    expect(subjectNames()).toEqual(byName(subjectNames()));
-    expect(snackBar).toHaveBeenCalledWith('Asignatura creada');
-
-    await userEvent.click(button('Editar Programación básica'));
-    const editing = await screen.findByRole('dialog');
-    await vi.waitFor(() => expect(editing.contains(document.activeElement)).toBe(true));
-    await userEvent.type(within(editing).getByRole('textbox', { name: 'Nombre' }), ' I');
-    await userEvent.click(within(editing).getByRole('button', { name: 'Guardar' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(subjectNames()).toContain('Programación básica I');
-    expect(snackBar).toHaveBeenCalledWith('Asignatura guardada');
   });
 });

@@ -18,6 +18,7 @@ import { GuideStore } from '../../core/guide/guide-store';
 import { HelpButton } from '../../core/guide/help-button/help-button';
 import { STAFF_GUIDE } from '../../core/guide/staff-guide-token';
 import { DEV_PATHS } from '../../dev/dev-paths';
+import { TutorReportsStore } from '../../admin/tutor-reports/tutor-reports-store';
 import { Brand } from '../brand/brand';
 import { LanguageMenu } from '../language-menu/language-menu';
 import type { NavLink } from '../nav-link';
@@ -28,6 +29,8 @@ import { UserMenu } from '../user-menu/user-menu';
 /** An entry of the menu, with the id the guided help points it at. */
 interface StaffLink extends NavLink {
   readonly anchor?: GuideAnchorId;
+  /** A number beside it: how many reports of the tutor are still to review (7.4k5). */
+  readonly badge?: 'pendingReports';
 }
 
 interface NavSection {
@@ -85,6 +88,19 @@ const ADMINISTRATION: NavSection = {
       label: $localize`:@@nav.users:Usuarios`,
       icon: 'manage_accounts',
       anchor: A.navUsers,
+    },
+    {
+      path: APP_PATHS.admin.subjects,
+      label: $localize`:@@nav.subjects:Asignaturas`,
+      icon: 'school',
+      anchor: A.navSubjects,
+    },
+    {
+      path: APP_PATHS.admin.reports,
+      label: $localize`:@@nav.reports:Informes`,
+      icon: 'flag',
+      anchor: A.navReports,
+      badge: 'pendingReports',
     },
     {
       path: APP_PATHS.admin.system,
@@ -145,6 +161,8 @@ export const SIDE_MENU_FOLDED_KEY = 'tutoria.side-menu-folded';
 })
 export class StaffLayout {
   private readonly auth = inject(AuthStore);
+  /** The reports still to review, beside their entry (7.4k5): only the administration loads them. */
+  protected readonly pendingReports = inject(TutorReportsStore).pendingCount;
   private readonly breakpoints = inject(BreakpointObserver);
 
   protected readonly anchors = GUIDE_ANCHORS;
@@ -181,6 +199,14 @@ export class StaffLayout {
    * content to point at an entry, and close it after (D-094).
    */
   protected readonly guided = this.useGuide();
+
+  /** The name of an entry, with how many reports are still to review when it shows them. */
+  protected labelOf(link: StaffLink): string {
+    const pending = link.badge ? this.pendingReports() : 0;
+    return pending > 0
+      ? $localize`:@@nav.reports.pending:${link.label}:label: (${pending}:count: sin revisar)`
+      : link.label;
+  }
 
   protected toggleMenu(): void {
     if (this.wide()) {

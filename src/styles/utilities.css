@@ -34,6 +34,24 @@
   background-color: var(--app-panel);
 }
 
+/* List page: a screen whose list is long (Usuarios, Asignaturas, Informes, Grupos). From 600 px it is
+   as tall as the window, without the bar and the margins of the page, so the page itself never
+   scrolls (5.4) and its `list-zone` takes what is left; a window too short keeps 36rem and the page
+   scrolls, with nothing else scrolling then. On a phone it grows with its content and the page
+   scrolls whole: a zone there would leave a few rows and two scrolls. Use it on the root element. */
+@utility list-page {
+  @apply flex flex-col gap-6 min-[600px]:h-[calc(100dvh-var(--mat-toolbar-standard-height,64px)-3rem)] min-[600px]:min-h-[36rem];
+}
+
+/* List zone: the part of a `list-page` that scrolls, filling the rest of its height. The panel
+   around it (`flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel`) keeps the
+   paginator at its foot. Focusable (`tabindex="-1"`), changing page takes the focus to its top.
+   Positioned, so what is absolutely placed in its rows (an `sr-only` text) stays inside it and does
+   not stretch the page from under the fold. */
+@utility list-zone {
+  @apply relative min-h-0 flex-1 outline-offset-[-2px] scroll-shadows focus-visible:outline-2 focus-visible:outline-primary min-[600px]:overflow-y-auto;
+}
+
 /* Suggestion chip: a short answer the student can send with one click, in their own words. Examples:
    the questions the empty tutor chat suggests («¿Por dónde empiezo?») and, under a refusal to give
    the solution, «Dame una pista» (D-044). A rounded outline in the primary colour that fills on

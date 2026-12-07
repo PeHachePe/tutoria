@@ -23,6 +23,8 @@ export const BAR_ANCHORS = {
   navBlocks: 'nav-blocks',
   navGroups: 'nav-groups',
   navUsers: 'nav-users',
+  navSubjects: 'nav-subjects',
+  navReports: 'nav-reports',
   navSystem: 'nav-system',
   navShowcase: 'nav-showcase',
 } as const;

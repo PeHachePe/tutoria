@@ -19,6 +19,7 @@ describe('toDataError', () => {
     ['user_banned', 'forbidden'],
     ['refresh_token_not_found', 'unauthorized'],
     ['over_request_rate_limit', 'rate_limited'],
+    ['53400', 'rate_limited'],
   ])('reads the code %s as %s, whatever the status', (code, kind) => {
     expect(toDataError({ message: 'boom', code, status: 400 }).kind).toBe(kind);
   });

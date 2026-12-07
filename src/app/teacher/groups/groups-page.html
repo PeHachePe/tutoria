@@ -1,9 +1,6 @@
-<!-- As tall as the window (without the bar and the margins of the page): the table fills it. On a
-     phone, as tall as it needs: the table has a height of its own (class-students.ts) -->
-<div
-  class="flex flex-col gap-6 min-[600px]:h-[calc(100dvh-var(--mat-toolbar-standard-height,64px)-3rem)] min-[600px]:min-h-[36rem]"
-  [attr.aria-busy]="classes.isLoading()"
->
+<!-- As tall as the window (list-page): the table fills it. On a phone, as tall as it needs: the
+     table has a height of its own (class-students.ts) -->
+<div class="list-page" [attr.aria-busy]="classes.isLoading()">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1">
       <h1 #heading tabindex="-1" class="text-headline-medium" i18n="@@groups.heading">

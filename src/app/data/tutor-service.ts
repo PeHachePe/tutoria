@@ -5,6 +5,7 @@ import type {
   TutorPreviewRequest,
   TutorRequest,
 } from './tutor';
+import type { TutorReportDraft } from './tutor-report';
 
 /**
  * The AI tutor (2.6). Abstract class without a decorator: it is the injection token (4.2, D-005).
@@ -37,4 +38,10 @@ export abstract class TutorService {
    * for `getTutorQuota` (7.4k4): only their own. `forbidden` for the staff.
    */
   abstract requestTimes(): Promise<readonly string[]>;
+
+  /**
+   * «Informar de un problema» (7.4k5, D-148): sends what the student saw of the conversation to the
+   * administration. `rate_limited` past a few a day; `forbidden` for the staff.
+   */
+  abstract report(report: TutorReportDraft): Promise<void>;
 }

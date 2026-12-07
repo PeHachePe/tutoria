@@ -40,11 +40,13 @@ describe('admin guide', () => {
         'nav-blocks',
         'nav-groups',
         'nav-users',
+        'nav-subjects',
+        'nav-reports',
         'nav-system',
         'nav-showcase',
         undefined,
       ]);
-      expect(welcome.steps.filter((step) => step.inSideMenu)).toHaveLength(10);
+      expect(welcome.steps.filter((step) => step.inSideMenu)).toHaveLength(12);
     });
   });
 
@@ -69,16 +71,23 @@ describe('admin guide', () => {
       { anchor: 'help', title: 'Ayuda', text: 'a' },
       { anchor: 'nav-users', title: 'Usuarios', text: 'b', inSideMenu: true },
       { screen: 'users', anchor: 'users-new', title: 'Nuevo', text: 'c' },
+      { screen: 'subjects', anchor: 'subjects-new', title: 'Nueva', text: 'f' },
       { screen: 'system', anchor: 'system-check', title: 'Probar', text: 'd' },
       { screen: 'live', anchor: 'live-state', title: 'Estado', text: 'e' },
     ];
 
-    it('takes the bars and the menu with Usuarios, and Sistema alone', () => {
-      const [users, system] = adminTours(beacons);
+    it('takes the bars and the menu with Usuarios, and Asignaturas and Sistema alone', () => {
+      const [users, subjects, system] = adminTours(beacons);
 
       expect(users).toMatchObject({ id: 'tour-users', tourOf: 'users', place: 'users' });
       expect(users.steps.map((step) => step.anchor)).toEqual(['users-new', 'help', 'nav-users']);
       expect(users.steps[2]).toMatchObject({ inSideMenu: true, optional: false });
+      expect(subjects).toMatchObject({
+        id: 'tour-subjects',
+        tourOf: 'subjects',
+        place: 'subjects',
+      });
+      expect(subjects.steps.map((step) => step.anchor)).toEqual(['subjects-new']);
       expect(system).toMatchObject({ id: 'tour-system', tourOf: 'system', place: 'system' });
       expect(system.steps.map((step) => step.anchor)).toEqual(['system-check']);
     });

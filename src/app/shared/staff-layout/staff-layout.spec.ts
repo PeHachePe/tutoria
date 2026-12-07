@@ -12,6 +12,9 @@ import { GuideStore } from '../../core/guide/guide-store';
 import type { GuideProfile, GuideSideMenu } from '../../core/guide/guide-task';
 import { FakeGuideStore } from '../../core/guide/guide-testing';
 import { STAFF_GUIDE } from '../../core/guide/staff-guide-token';
+import { AdminService } from '../../data/admin-service';
+import type { TutorReport } from '../../data/tutor-report';
+import { tutorReport } from '../../data/tutor-report-testing';
 import type { Role } from '../../data/user';
 import { SIDE_MENU_FOLDED_KEY, StaffLayout } from './staff-layout';
 
@@ -27,6 +30,13 @@ class FakeBreakpoints {
 
 describe('StaffLayout', () => {
   let breakpoints: FakeBreakpoints;
+  let reports: TutorReport[];
+  let listTutorReports: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    reports = [];
+    listTutorReports = vi.fn(() => Promise.resolve(reports));
+  });
 
   afterEach(() => {
     localStorage.clear();
@@ -45,6 +55,7 @@ describe('StaffLayout', () => {
       providers: [
         ...('staffGuide' in guide ? [{ provide: STAFF_GUIDE, useValue: guide.staffGuide }] : []),
         provideSessionOf(role),
+        { provide: AdminService, useValue: { listTutorReports } },
         { provide: BreakpointObserver, useValue: breakpoints },
         provideRouter([
           {
@@ -96,6 +107,39 @@ describe('StaffLayout', () => {
     await renderAs('teacher');
 
     expect(within(menu()).queryByRole('link', { name: /Muestrario/ })).toBeNull();
+    // Nor does it load the reports of the tutor, which are not for a teacher
+    expect(listTutorReports).not.toHaveBeenCalled();
+  });
+
+  it('says in the menu how many reports of the tutor are still to review (7.4k5)', async () => {
+    reports = [
+      tutorReport({ id: 'a' }),
+      tutorReport({ id: 'b' }),
+      tutorReport({ id: 'c', reviewedAt: '2026-12-07T11:00:00Z' }),
+    ];
+    const { user, harness } = await renderAs('admin');
+    await harness.fixture.whenStable();
+
+    const link = within(menu()).getByRole('link', { name: 'Informes (2 sin revisar)' });
+    expect(link.getAttribute('href')).toBe('/admin/informes');
+    expect(within(link).getByText('2').ariaHidden).toBe('true');
+
+    // Folded to its icons, a dot over the icon, and the number in its tooltip
+    await user.click(screen.getByRole('button', { name: 'Menú de navegación' }));
+    await harness.fixture.whenStable();
+    expect(within(link).queryByText('2')).toBeNull();
+    expect(link.querySelectorAll('[aria-hidden="true"].rounded-full')).toHaveLength(1);
+    await user.hover(link);
+    await waitFor(() => expect(screen.getByText('Informes (2 sin revisar)')).toBeTruthy());
+  });
+
+  it('names the reports alone when none is to review', async () => {
+    reports = [tutorReport({ reviewedAt: '2026-12-07T11:00:00Z' })];
+    const { harness } = await renderAs('admin');
+    await harness.fixture.whenStable();
+
+    const link = within(menu()).getByRole('link', { name: 'Informes' });
+    expect(link.querySelector('[aria-hidden="true"].rounded-full')).toBeNull();
   });
 
   it('draws the page inside the main landmark, after a skip link', async () => {

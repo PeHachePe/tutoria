@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 import { outputsEqual } from '../../../src/app/data/code-runner/run-result.ts';
 import {
+  type AnsweredBy,
   type HintLevel,
+  MAX_RESULTS_LENGTH,
   TUTOR_CALLS_PER_DAY,
   TUTOR_CALLS_PER_MINUTE,
   type TutorEvent,
@@ -17,17 +19,12 @@ import type { ModelAnswer } from './model-answer.ts';
 
 // What every turn of the tutor shares, about an attempt or in the general conversation (7.4k2)
 
-// The limits of the turns live in the contract, which the app reads too (getTutorQuota, 7.4k4)
-export { TUTOR_CALLS_PER_DAY, TUTOR_CALLS_PER_MINUTE };
+// The limits of the turns live in the contract, which the app reads too (getTutorQuota, 7.4k4),
+// and so does the room for the data of the queries, which a report carries (7.4k5)
+export { MAX_RESULTS_LENGTH, TUTOR_CALLS_PER_DAY, TUTOR_CALLS_PER_MINUTE };
 
 /** Far above the 500 characters of the chat: room for a spoken question (6.1). */
 export const MAX_MESSAGE_LENGTH = 2_000;
-
-/**
- * The data of the queries that come back (2.5e): room for the record of a student with many
- * exercises (7.4k4a), well below what would make the call expensive.
- */
-export const MAX_RESULTS_LENGTH = 20_000;
 
 /**
  * What the queries the model asked for gave, run by the app (2.5e): only the queries of the
@@ -87,6 +84,7 @@ export function eventsOf(
   answer: ModelAnswer | null,
   hintLevel: HintLevel,
   interactionId: string | null,
+  answeredBy: AnsweredBy,
 ): TutorEvent[] {
   if (!answer) return [...KEPT_QUIET];
   const { emotion, intensity, reaction, message, elusion, actions } = answer;
@@ -101,6 +99,6 @@ export function eventsOf(
       ...(actions?.length ? { actions } : {}),
     },
     { type: 'delta', text: message },
-    { type: 'done', interactionId, silent: false },
+    { type: 'done', interactionId, silent: false, answeredBy },
   ];
 }

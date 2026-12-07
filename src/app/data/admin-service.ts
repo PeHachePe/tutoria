@@ -1,6 +1,7 @@
 import type { UserLinks } from './admin/user-rules';
 import type { AiModelCheck, AiProviderSetting } from './ai-provider-setting';
 import type { Subject } from './subject';
+import type { TutorReport } from './tutor-report';
 import type { PreviousClass, UserRef } from './group-service';
 import type { AppUser, ClassOutcome, Role, UserStatus } from './user';
 
@@ -130,4 +131,13 @@ export abstract class AdminService {
    * model, or a single one with `invalid` or `host_not_allowed` for the main one. Saves nothing.
    */
   abstract checkAiProvider(setting: AiProviderSetting): Promise<AiModelCheck[]>;
+
+  /**
+   * The reports of «Informar de un problema» (7.4k5, D-148), newest first: what each student sent of
+   * either tutor, with who they are and the exercise of the attempt.
+   */
+  abstract listTutorReports(): Promise<TutorReport[]>;
+
+  /** «Marcar como revisado»: answers when it was reviewed, the first time if it already was. */
+  abstract reviewTutorReport(reportId: string): Promise<string>;
 }

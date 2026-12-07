@@ -153,7 +153,9 @@ export class SupabaseAnswerStore implements AnswerStore {
   async findAnswer(requestId: string): Promise<RecordedAnswer | null> {
     const { data, error } = await this.admin
       .from('tutor_interaction')
-      .select('id, attempt_id, hint_level, emotion, intensity, transcript, elusion, actions')
+      .select(
+        'id, attempt_id, hint_level, emotion, intensity, transcript, elusion, actions, prompt_version, model',
+      )
       .eq('request_id', requestId)
       .maybeSingle();
     if (error) throw new Error(`Reading the answer failed: ${error.message}`);
@@ -167,6 +169,11 @@ export class SupabaseAnswerStore implements AnswerStore {
         transcript: data.transcript,
         elusion: data.elusion,
         actions: data.actions as unknown as ToolRequest[],
+        // Answers kept before 2.5 have no model
+        answeredBy: {
+          promptVersion: data.prompt_version,
+          ...(data.model ? { model: data.model } : {}),
+        },
       }
     );
   }

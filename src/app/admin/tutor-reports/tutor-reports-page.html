@@ -1,0 +1,185 @@
+<div class="list-page" [attr.aria-busy]="store.isLoading()">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-headline-medium" i18n="@@tutorReports.heading">Informes del tutor</h1>
+    <p class="text-body-large text-on-surface-variant" i18n="@@tutorReports.intro">
+      Lo que los alumnos envían con «Informar de un problema»: la conversación tal como la vieron,
+      con las instrucciones, el modelo, las consultas y las acciones de cada respuesta.
+    </p>
+  </header>
+
+  @if (store.error(); as error) {
+    <app-load-error [error]="error" (retry)="store.reload()" />
+  } @else if (store.firstLoad()) {
+    <app-loading-skeleton label="Cargando los informes…" i18n-label="@@tutorReports.loading">
+      <div class="flex flex-col gap-3">
+        <app-skeleton class="h-14 w-full max-w-3xl rounded-xl" />
+        <div class="flex flex-col gap-px overflow-hidden rounded-2xl">
+          @for (row of skeletonRows; track row) {
+            <app-skeleton class="h-24 w-full rounded-none" />
+          }
+        </div>
+      </div>
+    </app-loading-skeleton>
+  } @else if (store.reports().length === 0) {
+    <app-empty-state
+      heading="No hay informes"
+      i18n-heading="@@tutorReports.empty"
+      text="Cuando un alumno informe de un problema con el tutor, aparecerá aquí."
+      i18n-text="@@tutorReports.empty.text"
+    />
+  } @else {
+    <!-- One row from sm; on a phone, one under the other -->
+    <search class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <mat-form-field subscriptSizing="dynamic" class="sm:w-96">
+        <mat-label i18n="@@tutorReports.search"
+          >Buscar por alumno, ejercicio o comentario</mat-label
+        >
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          #searchInput
+          matInput
+          type="search"
+          [value]="filters().search"
+          (input)="onSearch($event)"
+        />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="sm:w-48">
+        <mat-label i18n="@@tutorReports.status">Estado</mat-label>
+        <mat-select [value]="filters().status" (selectionChange)="selectStatus($event.value)">
+          @for (option of statusOptions; track option.status) {
+            <mat-option [value]="option.status">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </search>
+
+    <!-- As in Usuarios: how many, and «Ver todos» while the filters hide some -->
+    <div class="-mt-3 flex min-h-6 flex-wrap items-center gap-x-3">
+      <p id="reports-count" class="text-body-medium text-on-surface-variant" aria-live="polite">
+        @if (filtered()) {
+          <span i18n="@@tutorReports.count.filtered">{matching().length, plural,
+            =0 {Ningún informe de {{ total() }}}
+            =1 {1 informe de {{ total() }}}
+            other {{{ matching().length }} informes de {{ total() }}}
+          }</span>
+        } @else {
+          <span i18n="@@tutorReports.count">{total(), plural,
+            =1 {1 informe}
+            other {{{ total() }} informes}
+          }</span>
+        }
+      </p>
+      @if (filtered() && matching().length > 0) {
+        <button
+          type="button"
+          class="inline-action"
+          (click)="clearFilters()"
+          i18n="@@tutorReports.clearFilters"
+        >
+          Ver todos
+        </button>
+      }
+    </div>
+
+    @if (matching().length === 0) {
+      @if (filters().status === 'pending' && !filters().search) {
+        <app-empty-state
+          heading="Ya están todos revisados"
+          i18n-heading="@@tutorReports.noneToReview"
+          text="Los revisados siguen en el estado «Revisados» y en «Todos»."
+          i18n-text="@@tutorReports.noneToReview.text"
+        >
+          <div class="mt-2 flex justify-center" emptyStateAction>
+            <button
+              matButton="tonal"
+              type="button"
+              (click)="clearFilters()"
+              i18n="@@tutorReports.clearFilters"
+            >
+              Ver todos
+            </button>
+          </div>
+        </app-empty-state>
+      } @else {
+        <app-empty-state
+          heading="Ningún informe coincide"
+          i18n-heading="@@tutorReports.noMatch"
+          text="Prueba con otras palabras u otro estado."
+          i18n-text="@@tutorReports.noMatch.text"
+        >
+          <div class="mt-2 flex justify-center" emptyStateAction>
+            <button
+              matButton="tonal"
+              type="button"
+              (click)="clearFilters()"
+              i18n="@@tutorReports.clearFilters"
+            >
+              Ver todos
+            </button>
+          </div>
+        </app-empty-state>
+      }
+    } @else {
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel">
+        <!-- The list scrolls in its own zone and never stretches the page (5.4, list-page) -->
+        <ul
+          #reportList
+          class="list-zone divide-y divide-outline-variant"
+          aria-labelledby="reports-count"
+          tabindex="-1"
+        >
+          @for (row of rows(); track row.report.id) {
+            <li class="flex items-start gap-3 px-4 py-3 sm:px-6">
+              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="text-body-large">{{ row.report.student.name }}</span>
+                <span class="text-body-small text-on-surface-variant">
+                  {{ row.report.createdAt | date: 'medium' }} · {{ row.place }}
+                </span>
+                @if (row.report.comment; as comment) {
+                  <span class="line-clamp-2 text-body-medium">{{ comment }}</span>
+                } @else {
+                  <span
+                    class="text-body-medium text-on-surface-variant"
+                    i18n="@@tutorReports.noComment"
+                    >Sin comentario</span
+                  >
+                }
+                @if (row.report.reviewedAt) {
+                  <span
+                    class="inline-flex items-center gap-1 text-label-medium text-on-surface-variant"
+                  >
+                    <mat-icon class="text-[1rem]! size-4!" aria-hidden="true">done</mat-icon>
+                    <ng-container i18n="@@tutorReports.reviewed">Revisado</ng-container>
+                  </span>
+                } @else {
+                  <span class="inline-flex items-center gap-1 text-label-medium text-primary">
+                    <mat-icon class="text-[1rem]! size-4!" aria-hidden="true">flag</mat-icon>
+                    <ng-container i18n="@@tutorReports.unreviewed">Sin revisar</ng-container>
+                  </span>
+                }
+              </div>
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="row.viewLabel"
+                (click)="open(row.report)"
+              >
+                <span i18n="@@tutorReports.view">Ver</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (matching().length > pageSize) {
+          <mat-paginator
+            [length]="matching().length"
+            [pageSize]="pageSize"
+            [pageIndex]="page().pageIndex"
+            [hidePageSize]="true"
+            [showFirstLastButtons]="true"
+            (page)="goToPage($event, reportList)"
+          />
+        }
+      </div>
+    }
+  }
+</div>

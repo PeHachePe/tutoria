@@ -183,6 +183,7 @@ describe('SupabaseAttemptService', () => {
             trigger: 'question',
             student_message: '¿Y ahora?',
             channel: 'dictated',
+            model: 'flash',
           }),
         ],
       });
@@ -219,8 +220,11 @@ describe('SupabaseAttemptService', () => {
         id: 'interaction-2',
         studentMessage: '¿Y ahora?',
         channel: 'dictated',
+        // The model that answered (7.4k5); the first one, kept before, has none
+        model: 'flash',
       }),
     ]);
+    expect(interactions[0]).not.toHaveProperty('model');
     expect(server.sentTo('GET', '/rest/v1/process_event')[0].params.get('order')).toBe(
       'timestamp.asc',
     );

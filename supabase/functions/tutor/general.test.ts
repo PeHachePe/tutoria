@@ -190,7 +190,12 @@ Deno.test(
           elusion: false,
         },
         { type: 'delta', text: 'Te quedan tres ejercicios.' },
-        { type: 'done', interactionId: 'g-new', silent: false },
+        {
+          type: 'done',
+          interactionId: 'g-new',
+          silent: false,
+          answeredBy: { promptVersion: GENERAL_PROMPT_VERSION, model: 'flash' },
+        },
       ],
     });
     // The same counter and limits as the tutor of the exercise (D-138)
@@ -297,13 +302,20 @@ Deno.test(
         transcript: '¡Eso tendrás que descubrirlo tú!',
         elusion: true,
         actions: [],
+        // Kept with an earlier version: the retry says the one that answered, not the current one
+        answeredBy: { promptVersion: 'general-v0', model: 'old-model' },
       },
     ];
     const replayed = await handle(post());
     assertEquals((await replayed.json()).events, [
       { type: 'meta', emotion: 'surprise', intensity: 3, hintLevel: 1, elusion: true },
       { type: 'delta', text: '¡Eso tendrás que descubrirlo tú!' },
-      { type: 'done', interactionId: `g-${REQUEST_ID}`, silent: false },
+      {
+        type: 'done',
+        interactionId: `g-${REQUEST_ID}`,
+        silent: false,
+        answeredBy: { promptVersion: 'general-v0', model: 'old-model' },
+      },
     ]);
     general.answers = [{ ...general.answers[0], userId: 'hugo' }];
     assertEquals((await handle(post())).status, 400);
@@ -323,6 +335,7 @@ Deno.test('the same request kept twice at once gives back the answer kept first'
     transcript: 'La primera respuesta.',
     elusion: false,
     actions: [],
+    answeredBy: { promptVersion: GENERAL_PROMPT_VERSION, model: 'gemini-test' },
   };
   general.recordGeneralAnswer = (answer) => {
     general.recorded.push(answer);
@@ -409,7 +422,12 @@ Deno.test('kept only in this session: the turns come as data and nothing is kept
     reaction: 'secret',
     elusion: true,
   });
-  assertEquals(events[2], { type: 'done', interactionId: null, silent: false });
+  assertEquals(events[2], {
+    type: 'done',
+    interactionId: null,
+    silent: false,
+    answeredBy: { promptVersion: GENERAL_PROMPT_VERSION, model: 'flash' },
+  });
   assertEquals(general.recorded.length, 0);
   assertEquals(general.limits.length, 0);
   const [messages] = llm.requests;

@@ -164,7 +164,10 @@ export function createGeneralHandler({
     // A question always gets an answer: the default one if the model failed twice
     const answer = withElusionJoke(asked.answer as ModelAnswer, kept ? previous : ask.session);
 
-    if (!kept) return json(200, { events: eventsOf(answer, GENERAL_HINT_LEVEL, null) });
+    const answeredBy = { promptVersion: GENERAL_PROMPT_VERSION, model: provider.model };
+    if (!kept) {
+      return json(200, { events: eventsOf(answer, GENERAL_HINT_LEVEL, null, answeredBy) });
+    }
     const outcome = await general.recordGeneralAnswer({
       userId,
       requestId: ask.requestId,
@@ -176,7 +179,9 @@ export function createGeneralHandler({
       rejected: asked.rejected,
     });
     if (outcome.status === 'recorded') {
-      return json(200, { events: eventsOf(answer, GENERAL_HINT_LEVEL, outcome.interactionId) });
+      return json(200, {
+        events: eventsOf(answer, GENERAL_HINT_LEVEL, outcome.interactionId, answeredBy),
+      });
     }
     // The same request arrived twice at once: both get the answer kept first
     return await replayRecorded(general, ask, userId);
@@ -194,13 +199,14 @@ function withElusionJoke(
 /** The answer kept for the request, as it was given; a request id of another student is not it. */
 function replay(answered: RecordedGeneralAnswer, userId: string): Response {
   if (answered.userId !== userId) return failure(400, 'The request belongs to another student');
-  const { id, emotion, intensity, transcript, elusion, actions } = answered;
+  const { id, emotion, intensity, transcript, elusion, actions, answeredBy } = answered;
   return json(200, {
     // The reaction is not kept (D-036): the app shows the one of the emotion
     events: eventsOf(
       { message: transcript, emotion, intensity, elusion, actions: actions as ToolCall[] },
       GENERAL_HINT_LEVEL,
       id,
+      answeredBy,
     ),
   });
 }

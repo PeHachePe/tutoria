@@ -39,6 +39,7 @@ insert into victim values
   ('test', $$exercise_id = '40000000-0000-4000-8000-000000000009'$$),
   ('tutor_interaction', $$attempt_id in (select id from attempt where user_id = '10000000-0000-4000-8000-000000000011')$$),
   ('tutor_pending_query', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
+  ('tutor_report', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('user_guide_state', $$user_id = '10000000-0000-4000-8000-000000000011'$$),
   ('user_preferences', $$user_id = '10000000-0000-4000-8000-000000000011'$$);
 
@@ -53,6 +54,9 @@ insert into general_interaction (
 ) values (
   '10000000-0000-4000-8000-000000000011', gen_random_uuid(), '¿Qué me queda?', 'Te quedan tres.',
   'joy', 2, 'g1', 'test'
+);
+insert into tutor_report (user_id, conversation, turns, language, app_version, browser) values (
+  '10000000-0000-4000-8000-000000000011', 'general', '[{"answer": "Tres."}]', 'es', '0.9.0', 'Firefox'
 );
 insert into user_guide_state (user_id) values ('10000000-0000-4000-8000-000000000011');
 insert into user_preferences (user_id) values ('10000000-0000-4000-8000-000000000011');
@@ -147,6 +151,10 @@ insert into expected values
   ('tutor_pending_query',  'insert', 'no', 'no',     'no',         'no',         'no'),
   ('tutor_pending_query',  'update', 'no', 'no',     'no',         'no',         'no'),
   ('tutor_pending_query',  'delete', 'no', 'no',     'no',         'no',         'no'),
+  ('tutor_report',         'select', 'no', 'no',     'no',         'no',         'all'),
+  ('tutor_report',         'insert', 'no', 'no',     'no',         'no',         'no'),
+  ('tutor_report',         'update', 'no', 'no',     'no',         'no',         'no'),
+  ('tutor_report',         'delete', 'no', 'no',     'no',         'no',         'no'),
   ('user_guide_state',     'select', 'no', 'no',     'no',         'no',         'no'),
   ('user_guide_state',     'insert', 'no', 'no',     'no',         'no',         'no'),
   ('user_guide_state',     'update', 'no', 'no',     'no',         'no',         'no'),

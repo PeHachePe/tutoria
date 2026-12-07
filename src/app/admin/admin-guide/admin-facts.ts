@@ -27,14 +27,20 @@ export function adminFacts(data: TeacherData): GuideFacts {
   }
   return {
     known,
-    places: { ...teacherFacts(data).places, users: [admin.users], system: [admin.system] },
+    places: {
+      ...teacherFacts(data).places,
+      users: [admin.users],
+      subjects: [admin.subjects],
+      system: [admin.system],
+    },
   };
 }
 
-/** The screen a URL belongs to: those of the teacher, then the two of the administration. */
+/** The screen a URL belongs to: those of the teacher, then those of the administration. */
 export function adminScreen(url: string): GuideScreen | undefined {
   const path = url.split(/[?#]/)[0];
   if (path === admin.users) return 'users';
+  if (path === admin.subjects) return 'subjects';
   if (path === admin.system) return 'system';
   return teacherScreen(url);
 }

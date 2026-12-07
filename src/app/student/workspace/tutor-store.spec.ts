@@ -7,6 +7,7 @@ import { AttemptService } from '../../data/attempt-service';
 import { DataError } from '../../data/data-error';
 import { testEvents } from '../../data/process-event-testing';
 import type {
+  AnsweredBy,
   GeneralInteraction,
   HintLevel,
   TutorEvent,
@@ -77,12 +78,21 @@ function deferred<T>() {
 async function* answer(
   text: string[],
   hintLevel: HintLevel = 1,
-  { silent = false, waitFor }: { silent?: boolean; waitFor?: Promise<void> } = {},
+  {
+    silent = false,
+    waitFor,
+    answeredBy,
+  }: { silent?: boolean; waitFor?: Promise<void>; answeredBy?: AnsweredBy } = {},
 ): AsyncGenerator<TutorEvent> {
   yield { type: 'meta', emotion: 'joy', intensity: 1, hintLevel };
   await waitFor;
   for (const chunk of text) yield { type: 'delta', text: chunk };
-  yield { type: 'done', interactionId: silent ? null : 'interaction-1', silent };
+  yield {
+    type: 'done',
+    interactionId: silent ? null : 'interaction-1',
+    silent,
+    ...(answeredBy ? { answeredBy } : {}),
+  };
 }
 
 /** An answer that fails before its first event. */
@@ -213,6 +223,21 @@ describe('TutorStore', () => {
     ]);
     expect(store.announcement()).toBe('Hola, ¿qué tal?');
     expect(store.latestAnswerId()).toBe(store.turns()[0].id);
+  });
+
+  it('knows what answered each turn, for «Informar de un problema» (7.4k5)', async () => {
+    ask.mockImplementationOnce(() =>
+      answer(['Mira el bucle.'], 1, { answeredBy: { promptVersion: 'v10', model: 'flash' } }),
+    );
+    await loaded();
+
+    await store.ask('¿Por dónde empiezo?', 'typed');
+    await store.ask('¿Y ahora?', 'typed');
+
+    expect(store.turns().map((turn) => turn.answeredBy)).toEqual([
+      { promptVersion: 'v10', model: 'flash' },
+      undefined,
+    ]);
   });
 
   it('remembers the last answer the student had in sight, so it is not new again (7.4k3)', async () => {
@@ -602,6 +627,17 @@ describe('TutorStore', () => {
       expect(store.reaction()).not.toBeNull();
     });
 
+    it('knows what answered when it steps in (7.4k5)', async () => {
+      await loaded();
+      ask.mockImplementationOnce(() =>
+        answer(['¿Sigues ahí?'], 1, { answeredBy: { promptVersion: 'v10', model: 'flash' } }),
+      );
+
+      expect(await store.intervene('idle')).toBe(true);
+
+      expect(store.turns()[0].answeredBy).toEqual({ promptVersion: 'v10', model: 'flash' });
+    });
+
     it('leaves nothing when the tutor keeps quiet', async () => {
       await loaded();
       ask.mockImplementation(() => answer([], 1, { silent: true }));
@@ -887,6 +923,8 @@ describe('TutorStore', () => {
       expect(second.requestId).toBe(first.requestId);
       const [turn] = store.turns();
       expect(turn.queried).toEqual(['getMyProgress', 'getSettings']);
+      // What they gave, as the tutor got them, for «Informar de un problema» (7.4k5)
+      expect(turn.queryResults).toEqual(second.results);
       expect(turn.answer).toBe('Te quedan 3.');
       expect(turn.status).toBe('done');
     });
@@ -1021,6 +1059,7 @@ describe('TutorStore', () => {
       expect(store.turns()[0]).toEqual(
         expect.objectContaining({ status: 'failed', actions: [], queried: [] }),
       );
+      expect(store.turns()[0].queryResults).toBeUndefined();
       expect(store.marks()).toEqual([]);
     });
 
@@ -1265,6 +1304,29 @@ describe('TutorStore', () => {
         expect(general.kept()).toBe(false);
         expect(conversation).not.toHaveBeenCalled();
         expect(general.turns().map((turn) => turn.id)).toEqual(['s1']);
+        // Kept before 7.4k5, it does not say what answered
+        expect(general.turns()[0].answeredBy).toBeUndefined();
+      });
+
+      it('keeps in the tab what answered each turn, and reads it back (7.4k5)', async () => {
+        session.read.mockReturnValue([{ ...saved, promptVersion: 'g3', model: 'flash' }]);
+        converse.mockImplementationOnce(() =>
+          answer(['Vale.'], 1, { answeredBy: { promptVersion: 'g3', model: 'flash' } }),
+        );
+        await generalLoaded();
+
+        expect(general.turns()[0].answeredBy).toEqual({ promptVersion: 'g3', model: 'flash' });
+        await general.ask('Hola', 'typed');
+
+        const kept = session.save.mock.lastCall?.[0] as GeneralInteraction[];
+        expect(kept[1]).toMatchObject({ promptVersion: 'g3', model: 'flash' });
+      });
+
+      it('reads back a turn without its model, as an older answer was kept', async () => {
+        session.read.mockReturnValue([{ ...saved, promptVersion: 'g3' }]);
+        await generalLoaded();
+
+        expect(general.turns()[0].answeredBy).toEqual({ promptVersion: 'g3' });
       });
 
       it('sends the latest answered turns with the question, and keeps them in the tab', async () => {

@@ -28,6 +28,7 @@ export type GuideScreen =
   | 'history'
   // The administration
   | 'users'
+  | 'subjects'
   | 'system';
 
 /**
@@ -71,6 +72,7 @@ export type GuidePlace =
   | 'history'
   // The administration
   | 'users'
+  | 'subjects'
   | 'system';
 
 /** One step of a tour: a piece of the screen with its globe, or the globe alone in the middle. */

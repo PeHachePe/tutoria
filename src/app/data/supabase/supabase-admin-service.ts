@@ -17,11 +17,14 @@ import { DataError } from '../data-error';
 import { groupName } from '../group-name';
 import { isOpenClass } from '../school-year';
 import type { Subject } from '../subject';
+import type { ReportedTurn, TutorReport } from '../tutor-report';
+import type { StudentPage } from '../tutor/tutor-tools';
+import type { AppLocale } from '../../core/i18n/locale';
 import type { AppUser } from '../user';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { check, toFunctionDataError, unwrap } from './supabase-error';
 import type { Json } from './database.types';
-import { type Row, toAppUser, toIso, toSubject } from './supabase-rows';
+import { type Row, toAppUser, toExercise, toIso, toIsoOrNull, toSubject } from './supabase-rows';
 
 /** The Edge Function of the accounts (`supabase/functions/admin-users`). */
 export const ADMIN_USERS_FUNCTION = 'admin-users';
@@ -177,4 +180,43 @@ export class SupabaseAdminService extends AdminService {
     if (!data) throw new DataError('unknown', 'The user came back empty');
     return toAppUser(data);
   }
+
+  async listTutorReports(): Promise<TutorReport[]> {
+    const rows = unwrap(
+      await this.supabase
+        .from('tutor_report')
+        .select('*, app_user!tutor_report_user_id_fkey(id, name), attempt(exercise(*))')
+        .order('created_at', { ascending: false }),
+    );
+    return rows.map((row) => toTutorReport(row, row.app_user, row.attempt?.exercise ?? null));
+  }
+
+  async reviewTutorReport(reportId: string): Promise<string> {
+    return toIso(unwrap(await this.supabase.rpc('review_tutor_report', { report_id: reportId })));
+  }
+}
+
+/** A row of `tutor_report` with its student and the exercise of its attempt. */
+function toTutorReport(
+  row: Row<'tutor_report'>,
+  student: { readonly id: string; readonly name: string },
+  exercise: Row<'exercise'> | null,
+): TutorReport {
+  return {
+    id: row.id,
+    student,
+    // The checks of the table keep these values
+    conversation: row.conversation as TutorReport['conversation'],
+    ...(row.attempt_id ? { attemptId: row.attempt_id } : {}),
+    ...(exercise ? { exercise: toExercise(exercise) } : {}),
+    ...(row.page ? { page: row.page as StudentPage } : {}),
+    ...(row.comment ? { comment: row.comment } : {}),
+    // Written by the app of the student as `ReportedTurn`: shown as text, never run
+    turns: row.turns as unknown as ReportedTurn[],
+    language: row.language as AppLocale,
+    appVersion: row.app_version,
+    browser: row.browser,
+    createdAt: toIso(row.created_at),
+    reviewedAt: toIsoOrNull(row.reviewed_at),
+  };
 }

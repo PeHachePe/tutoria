@@ -16,6 +16,7 @@ import type { StudentPage } from './tutor/tutor-tools';
 
 // The contract the Edge Function `tutor` shares with the app lives in a file without imports
 export {
+  type AnsweredBy,
   answerHintLevel,
   elusionReaction,
   type Emotion,
@@ -173,5 +174,7 @@ export interface TutorInteraction {
   /** What the tutor did with its tools (2.5e); none if not said. */
   readonly actions?: readonly ToolRequest[];
   readonly promptVersion: string;
+  /** The model that answered (7.4k5); none for answers kept before it was (2.5). */
+  readonly model?: string;
   readonly createdAt: string;
 }

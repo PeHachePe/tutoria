@@ -7,6 +7,8 @@ import { TUTOR_TYPING_MS } from '../tutor/typing';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { appUserRow, FakeSupabaseServer, provideFakeSupabase } from './supabase-testing';
 import { SupabaseTutorService } from './supabase-tutor-service';
+import type { TutorReportDraft } from '../tutor-report';
+import { reportedTurn } from '../tutor-report-testing';
 
 const TUTOR = '/functions/v1/tutor';
 
@@ -157,6 +159,52 @@ describe('SupabaseTutorService', () => {
     expect(await service().requestTimes()).toEqual(['2026-12-06T10:00:00Z']);
   });
 
+  describe('«Informar de un problema» (7.4k5)', () => {
+    const RPC = '/rest/v1/rpc/report_tutor_problem';
+    const draft: TutorReportDraft = {
+      conversation: 'exercise',
+      attemptId: 'attempt-1',
+      comment: 'Me dio la solución',
+      turns: [reportedTurn()],
+      language: 'es',
+      appVersion: '0.9.0',
+      browser: 'Firefox',
+    };
+
+    it('sends the report through its function, with what it has', async () => {
+      server.on('POST', RPC, { body: 'report-1' });
+
+      await service().report(draft);
+      await service().report({
+        ...draft,
+        conversation: 'general',
+        attemptId: undefined,
+        comment: undefined,
+        page: 'catalog',
+      });
+
+      const [exercise, general] = server.sentTo('POST', RPC).map((request) => request.body);
+      expect(exercise).toEqual({
+        report_conversation: 'exercise',
+        report_turns: [reportedTurn()],
+        report_language: 'es',
+        report_app_version: '0.9.0',
+        report_browser: 'Firefox',
+        report_attempt_id: 'attempt-1',
+        report_comment: 'Me dio la solución',
+      });
+      expect(general).toMatchObject({ report_conversation: 'general', report_page: 'catalog' });
+      expect(general).not.toHaveProperty('report_attempt_id');
+      expect(general).not.toHaveProperty('report_comment');
+    });
+
+    it('says when there were too many today', async () => {
+      server.on('POST', RPC, { status: 400, body: { code: '53400', message: 'Too many' } });
+
+      await expect(service().report(draft)).rejects.toMatchObject({ kind: 'rate_limited' });
+    });
+  });
+
   describe('the general conversation (7.4k2)', () => {
     const GENERAL = '/rest/v1/general_interaction';
     const row = {
@@ -169,6 +217,7 @@ describe('SupabaseTutorService', () => {
       elusion: false,
       actions: [],
       prompt_version: 'g1',
+      model: 'flash',
       created_at: '2026-12-06T10:00:00Z',
     };
 
@@ -199,6 +248,7 @@ describe('SupabaseTutorService', () => {
           intensity: 2,
           elusion: false,
           promptVersion: 'g1',
+          model: 'flash',
           createdAt: '2026-12-06T10:00:00Z',
         },
         expect.objectContaining({

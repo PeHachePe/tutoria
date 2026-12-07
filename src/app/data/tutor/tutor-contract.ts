@@ -113,6 +113,13 @@ export const EMOTION_REACTIONS: Record<Emotion, ReactionKind> = {
 export const TUTOR_CALLS_PER_MINUTE = 6;
 
 /**
+ * The data of the queries that come back (2.5e): room for the record of a student with many
+ * exercises (7.4k4a), well below what would make the call expensive. A report carries them as they
+ * went (7.4k5).
+ */
+export const MAX_RESULTS_LENGTH = 20_000;
+
+/**
  * Turns of the tutor a user may ask for in a day (the last 24 hours): the free plans of the providers
  * limit the calls of the whole project in a day, so no student may spend the quota of the rest. A
  * long session of practice is far below it.
@@ -186,7 +193,19 @@ export type TutorEvent =
       readonly interactionId: string | null;
       /** The model chose not to intervene. */
       readonly silent: boolean;
+      /**
+       * What answered, for «Informar de un problema» (7.4k5, D-148): the version of the prompt and
+       * the model. None when the tutor kept quiet, and none for an answer kept without its model.
+       */
+      readonly answeredBy?: AnsweredBy;
     };
+
+/** The version of the prompt and the model that gave an answer (7.4k5). */
+export interface AnsweredBy {
+  readonly promptVersion: string;
+  /** None for answers kept before the model was (2.5). */
+  readonly model?: string;
+}
 
 /** What the level depends on: the earlier turns of the attempt, by kind, level and what was said. */
 export interface LeveledTurn {

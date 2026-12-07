@@ -296,8 +296,8 @@ export function adminHowTos(): readonly GuideTask[] {
     },
     {
       id: 'subjects',
-      screen: 'system',
-      place: 'system',
+      screen: 'subjects',
+      place: 'subjects',
       title: $localize`:@@guide.admin.subjects.title:Crear o traducir una asignatura`,
       summary: $localize`:@@guide.admin.subjects.summary:Las que los docentes eligen para sus clases.`,
       keywords: [
@@ -305,17 +305,17 @@ export function adminHowTos(): readonly GuideTask[] {
       ],
       steps: [
         {
-          anchor: A.systemSubjects,
+          anchor: A.subjectsList,
           title: $localize`:@@guide.admin.subjects.list.title:Asignaturas`,
           text: $localize`:@@guide.admin.subjects.list.text:Cada grupo es una asignatura de una clase: los docentes eligen aquí las suyas.`,
         },
         {
-          anchor: A.systemNewSubject,
+          anchor: A.subjectsNew,
           title: $localize`:@@guide.admin.subjects.new.title:Nueva asignatura`,
           text: $localize`:@@guide.admin.subjects.new.text:Su nombre en el idioma en que lo escribes.`,
         },
         {
-          anchor: A.systemEditSubject,
+          anchor: A.subjectsEdit,
           title: $localize`:@@guide.admin.subjects.edit.title:Editar`,
           text: $localize`:@@guide.admin.subjects.edit.text:Su nombre en los otros idiomas: sin traducción, se ve el original.`,
         },

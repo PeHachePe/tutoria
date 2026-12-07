@@ -252,7 +252,12 @@ Deno.test('a hint asks the model at the next level and answers meta, delta and d
         elusion: false,
       },
       { type: 'delta', text: '¿Qué valor tiene el total antes del bucle?' },
-      { type: 'done', interactionId: 'i-new', silent: false },
+      {
+        type: 'done',
+        interactionId: 'i-new',
+        silent: false,
+        answeredBy: { promptVersion: PROMPT_VERSION, model: 'flash' },
+      },
     ],
   });
   assertEquals(settings, [{ models: [FLASH] }]);
@@ -516,6 +521,8 @@ Deno.test(
         transcript: 'Ya te lo dije: mira el bucle.',
         elusion: true,
         actions: [],
+        // Kept with an earlier version: the retry says the one that answered, not the current one
+        answeredBy: { promptVersion: 'v9', model: 'old-model' },
       },
     ];
 
@@ -524,7 +531,12 @@ Deno.test(
     assertEquals(events, [
       { type: 'meta', emotion: 'joy', intensity: 1, hintLevel: 2, elusion: true },
       { type: 'delta', text: 'Ya te lo dije: mira el bucle.' },
-      { type: 'done', interactionId: `i-${REQUEST_ID}`, silent: false },
+      {
+        type: 'done',
+        interactionId: `i-${REQUEST_ID}`,
+        silent: false,
+        answeredBy: { promptVersion: 'v9', model: 'old-model' },
+      },
     ]);
     assertEquals(llm.requests.length, 0);
     assertEquals(store.recorded.length, 0);
@@ -548,6 +560,7 @@ Deno.test('the same request twice at once gets the answer kept first', async () 
       transcript: 'La primera.',
       elusion: false,
       actions: [],
+      answeredBy: { promptVersion: PROMPT_VERSION },
     });
     return Promise.resolve({ status: 'duplicate' });
   };
@@ -641,6 +654,7 @@ Deno.test('a request already answered is given back without counting again', asy
     transcript: 'Mira la línea 1.',
     elusion: false,
     actions: [],
+    answeredBy: { promptVersion: PROMPT_VERSION },
   });
 
   assertEquals((await handle(post())).status, 200);
@@ -864,6 +878,7 @@ Deno.test('the actions of the answer reach the app and are kept, also for a retr
     transcript: 'Mira la línea 1.',
     elusion: false,
     actions,
+    answeredBy: { promptVersion: PROMPT_VERSION },
   });
   const replayed = await (await handle(post())).json();
   assertEquals(replayed.events[0].actions, actions);
@@ -973,7 +988,12 @@ Deno.test(
           elusion: false,
         },
         { type: 'delta', text: '¿Qué valor tiene el total antes del bucle?' },
-        { type: 'done', interactionId: null, silent: false },
+        {
+          type: 'done',
+          interactionId: null,
+          silent: false,
+          answeredBy: { promptVersion: PROMPT_VERSION, model: 'flash' },
+        },
       ],
     });
     assertEquals(staff.claims, [

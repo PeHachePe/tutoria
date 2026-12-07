@@ -13,6 +13,13 @@ import {
   type TutorRequest,
 } from '../tutor';
 import { TutorService } from '../tutor-service';
+import {
+  MAX_REPORT_COMMENT_LENGTH,
+  MAX_REPORT_TURNS_BYTES,
+  REPORT_TURNS,
+  TUTOR_REPORTS_PER_DAY,
+  type TutorReportDraft,
+} from '../tutor-report';
 import { findOwnAttempt, findRow, now, requireOpenAttempt } from './mock-access';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
@@ -21,6 +28,8 @@ import { type ScriptedAnswer, scriptedAnswer, scriptedGeneralAnswer } from './sc
 
 /** Version of the prompt the interactions record (2.6); the scripted tutor follows v0. */
 const PROMPT_VERSION = 'v0';
+/** The model the scripted tutor says answered, as the server does (7.4k5). */
+const MOCK_MODEL = 'scripted';
 
 /** The window of the limit per day of the tutor. */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -91,6 +100,46 @@ export class MockTutorService extends TutorService {
     });
   }
 
+  /** Kept as the server keeps it, with its checks (`report_tutor_problem`, 7.4k5). */
+  report(report: TutorReportDraft): Promise<void> {
+    return this.network.request(() => {
+      const user = this.db.requireUser('student');
+      const userId = user.id;
+      const tables = this.db.tables();
+      if (report.attemptId) findOwnAttempt(tables, user, report.attemptId);
+      const since = Date.parse(now()) - DAY_MS;
+      const today = tables.tutorReports.filter(
+        (sent) => sent.userId === userId && Date.parse(sent.createdAt) > since,
+      );
+      if (today.length >= TUTOR_REPORTS_PER_DAY) {
+        throw new DataError('rate_limited', 'Too many reports today');
+      }
+      if (report.turns.length === 0 || report.turns.length > REPORT_TURNS) {
+        throw new DataError('invalid', 'A report carries between one and ten turns');
+      }
+      if (new Blob([JSON.stringify(report.turns)]).size > MAX_REPORT_TURNS_BYTES) {
+        throw new DataError('invalid', 'The turns are too long');
+      }
+      const { comment: written, ...rest } = report;
+      const comment = written?.trim();
+      if (comment && comment.length > MAX_REPORT_COMMENT_LENGTH) {
+        throw new DataError('invalid', 'The comment is too long');
+      }
+      this.db.update('tutorReports', (rows) => [
+        ...rows,
+        {
+          ...rest,
+          // As `nullif(btrim(comment), '')`
+          ...(comment ? { comment } : {}),
+          id: crypto.randomUUID(),
+          userId,
+          createdAt: now(),
+          reviewedAt: null,
+        },
+      ]);
+    });
+  }
+
   /** A question outside any exercise, answered and kept as the server will (7.4k, D-139). */
   converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
     return this.answer(() => this.recordGeneral(request));
@@ -119,7 +168,12 @@ export class MockTutorService extends TutorService {
     for await (const chunk of typeOut(text, this.typingMs)) {
       yield { type: 'delta', text: chunk };
     }
-    yield { type: 'done', interactionId, silent };
+    yield {
+      type: 'done',
+      interactionId,
+      silent,
+      ...(silent ? {} : { answeredBy: { promptVersion: PROMPT_VERSION, model: MOCK_MODEL } }),
+    };
   }
 
   /** Picks the answer and records it, as the server does before answering. */
@@ -182,6 +236,7 @@ export class MockTutorService extends TutorService {
       elusion: answer.elusion,
       ...(answer.actions?.length ? { actions: answer.actions } : {}),
       promptVersion: PROMPT_VERSION,
+      model: MOCK_MODEL,
       createdAt: timestamp,
     };
     this.db.update('interactions', (rows) => [...rows, interaction]);
@@ -211,6 +266,7 @@ export class MockTutorService extends TutorService {
       elusion: answer.elusion,
       ...(answer.actions?.length ? { actions: answer.actions } : {}),
       promptVersion: PROMPT_VERSION,
+      model: MOCK_MODEL,
       createdAt: now(),
     };
     this.db.update('generalInteractions', (conversations) => ({

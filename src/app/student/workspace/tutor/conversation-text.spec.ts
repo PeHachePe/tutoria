@@ -1,5 +1,6 @@
-import type { TutorTurn } from '../tutor-store';
-import { conversationFileName, conversationText } from './conversation-text';
+import type { TurnAction, TutorTurn } from '../tutor-store';
+import { actionView } from './action-labels';
+import { conversationCopyText, conversationFileName, conversationText } from './conversation-text';
 
 function turn(overrides: Partial<TutorTurn>): TutorTurn {
   return {
@@ -65,5 +66,68 @@ describe('conversationText (6.1c)', () => {
     expect(conversationFileName('¿Suma / resta?', new Date('2026-12-02T10:30:00.000Z'), 'es')).toBe(
       'tutor-Suma-resta-2026-12-02.txt',
     );
+  });
+});
+
+describe('conversationCopyText (7.4k5)', () => {
+  const navigate: TurnAction = {
+    call: { name: 'navigate', arguments: { page: 'settings' } },
+    status: 'pending',
+  };
+  const highlight: TurnAction = {
+    call: { name: 'highlightLines', arguments: { lines: [{ line: 2, note: 'Aquí' }] } },
+    status: 'done',
+  };
+
+  it('writes the general conversation as it is seen: who, when, what it looked up and did', () => {
+    const text = conversationCopyText({
+      at: new Date('2026-12-07T10:30:00.000Z'),
+      locale: 'es',
+      turns: [
+        turn({
+          studentMessage: '¿Cuántos me quedan?',
+          answer: 'Tres. ¿Vamos a los ajustes?',
+          hintLevel: null,
+          queried: ['getMyProgress'],
+          actions: [navigate, highlight],
+        }),
+        // A failed one says so; one still arriving is not there yet
+        turn({ studentMessage: '¿Y ahora?', status: 'failed', createdAt: '2026-12-07T09:10:00Z' }),
+        turn({ trigger: 'hint', status: 'failed', createdAt: '2026-12-07T09:12:00Z' }),
+        turn({ studentMessage: 'Hola', answer: 'Ho', status: 'answering' }),
+      ],
+    });
+
+    expect(text.split('\n')).toEqual([
+      'Conversación con el tutor de TutorIA',
+      'Conversación general',
+      'Copiada el 7 dic 2026, 11:30:00',
+      '',
+      '[10:05] Tú: ¿Cuántos me quedan?',
+      '[10:05] Tutor: Tres. ¿Vamos a los ajustes?',
+      '  Ha consultado tu progreso',
+      `  Botón: ${actionView(navigate).text}`,
+      `  ${actionView(highlight).text}`,
+      '',
+      '[10:10] Tú: ¿Y ahora?',
+      '[10:10] La respuesta no llegó.',
+      '',
+      '[10:12] La respuesta no llegó.',
+      '',
+    ]);
+  });
+
+  it('heads it with the exercise, and says a fix against the code as it is now', () => {
+    const text = conversationCopyText({
+      title: 'Suma de un vector',
+      at: new Date('2026-12-07T10:30:00.000Z'),
+      locale: 'es',
+      turns: [turn({ trigger: 'hint', answer: 'Mira el bucle.' })],
+      code: 'function sum(v) {}',
+    });
+
+    expect(text.split('\n').slice(1, 2)).toEqual(['Ejercicio: Suma de un vector']);
+    expect(text).toContain('[10:05] Pediste una pista.');
+    expect(text).toContain('[10:05] Tutor (pista nivel 1 de 3): Mira el bucle.');
   });
 });

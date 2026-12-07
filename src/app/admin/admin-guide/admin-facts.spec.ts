@@ -38,6 +38,7 @@ describe('admin facts', () => {
       groups: ['/docente/grupos'],
       attempt: [],
       users: ['/admin/usuarios'],
+      subjects: ['/admin/asignaturas'],
       system: ['/admin/sistema'],
     });
   });
@@ -63,6 +64,7 @@ describe('admin facts', () => {
 
   it('tells its own screens from those of the teacher', () => {
     expect(adminScreen('/admin/usuarios?rol=student')).toBe('users');
+    expect(adminScreen('/admin/asignaturas?buscar=web')).toBe('subjects');
     expect(adminScreen('/admin/sistema')).toBe('system');
     expect(adminScreen('/docente/grupos')).toBe('groups');
     expect(adminScreen('/dev/ui')).toBeUndefined();

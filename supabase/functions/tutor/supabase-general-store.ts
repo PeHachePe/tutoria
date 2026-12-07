@@ -50,7 +50,9 @@ export class SupabaseGeneralStore implements GeneralStore {
   async findGeneralAnswer(requestId: string): Promise<RecordedGeneralAnswer | null> {
     const { data, error } = await this.admin
       .from('general_interaction')
-      .select('id, user_id, emotion, intensity, transcript, elusion, actions')
+      .select(
+        'id, user_id, emotion, intensity, transcript, elusion, actions, prompt_version, model',
+      )
       .eq('request_id', requestId)
       .maybeSingle();
     if (error) throw new Error(`Reading the answer failed: ${error.message}`);
@@ -63,6 +65,7 @@ export class SupabaseGeneralStore implements GeneralStore {
         transcript: data.transcript,
         elusion: data.elusion,
         actions: data.actions as unknown as ToolRequest[],
+        answeredBy: { promptVersion: data.prompt_version, model: data.model },
       }
     );
   }

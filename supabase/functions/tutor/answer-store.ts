@@ -1,6 +1,7 @@
 import type { RunTest } from '../../../src/app/data/code-runner/run-result.ts';
 import type { TranslatableExercise } from '../../../src/app/data/localized-text.ts';
 import type {
+  AnsweredBy,
   Emotion,
   HintLevel,
   Intensity,
@@ -87,6 +88,8 @@ export interface RecordedAnswer {
   readonly transcript: string;
   readonly elusion: boolean;
   readonly actions: readonly ToolRequest[];
+  /** What gave it, sent again with it (7.4k5). */
+  readonly answeredBy: AnsweredBy;
 }
 
 /** What is kept of an answer: `answer` is null when the tutor chose to keep quiet. */
@@ -142,6 +145,8 @@ export interface RecordedGeneralAnswer {
   readonly transcript: string;
   readonly elusion: boolean;
   readonly actions: readonly ToolRequest[];
+  /** What gave it, sent again with it (7.4k5). */
+  readonly answeredBy: AnsweredBy;
 }
 
 /** What is kept of an answer of the general conversation, always with a message. */

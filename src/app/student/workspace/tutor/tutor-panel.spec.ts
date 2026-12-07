@@ -22,6 +22,11 @@ import { TutorPanel } from './tutor-panel';
 import { Clipboard } from '@angular/cdk/clipboard';
 import type { Exercise } from '../../../data/exercise';
 import { SEED } from '../../../data/mock/fixtures/seed';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { APP_VERSION } from '../../../core/app-version';
+import type { TutorReportDraft } from '../../../data/tutor-report';
+import type { Role } from '../../../data/user';
+import { APP_PATHS } from '../../../core/app-paths';
 
 const TODAY = new Date().toISOString();
 const LONG_AGO = '2026-10-13T09:00:00.000Z';
@@ -90,6 +95,10 @@ interface Setup {
   /** False when a request is left pending: then the panel cannot become stable. */
   settle?: boolean;
   signedIn?: boolean;
+  /** Who is signed in: a student, or a teacher trying the exercise. */
+  role?: Role;
+  /** What sending a report does: it resolves once sent. */
+  report?: TutorService['report'];
   /** The tutor's voice; none, as in the teacher's preview. */
   speaker?: FakeSpeaker;
   /** The call with the tutor; none, as in the teacher's preview. */
@@ -146,6 +155,8 @@ async function renderPanel({
   ask,
   settle = true,
   signedIn = true,
+  role = 'student',
+  report = () => Promise.resolve(),
   speaker,
   call,
   speech,
@@ -163,11 +174,12 @@ async function renderPanel({
           Math.min(request.kind === 'hint' ? ++hints : Math.max(hints, 1), 3) as HintLevel,
         )),
   );
+  const reportTutor = vi.fn<TutorService['report']>(report);
   const view = await render(TutorPanel, {
     inputs: exercise ? { exercise } : {},
     providers: [
       { provide: Clipboard, useValue: { copy: vi.fn(copy) } },
-      ...provideSessionOf(signedIn ? 'student' : null),
+      ...provideSessionOf(signedIn ? role : null),
       TutorStore,
       {
         provide: AttemptStore,
@@ -187,7 +199,7 @@ async function renderPanel({
               Promise.resolve({ attempt: attempt(), events: [], interactions })),
         },
       },
-      { provide: TutorService, useValue: { ask: askTutor } },
+      { provide: TutorService, useValue: { ask: askTutor, report: reportTutor } },
       speaker ? [{ provide: TutorSpeaker, useValue: speaker }] : [],
       call ? [{ provide: VoiceCall, useValue: call }] : [],
       speech ? [provideFakeSpeech(speech)] : [],
@@ -199,7 +211,7 @@ async function renderPanel({
   } else {
     view.fixture.detectChanges();
   }
-  return { ...view, askTutor, attempt };
+  return { ...view, askTutor, reportTutor, attempt };
 }
 
 function conversation(): HTMLElement {
@@ -212,7 +224,7 @@ function mascots(): HTMLElement[] {
 
 describe('TutorPanel', () => {
   describe('the general conversation, outside an exercise (7.4k, D-139)', () => {
-    async function renderGeneral() {
+    async function renderGeneral(report: TutorService['report'] = () => Promise.resolve()) {
       const converse = vi.fn<TutorService['converse']>(async function* () {
         yield { type: 'meta', emotion: 'joy', intensity: 1, hintLevel: 1 };
         yield { type: 'delta', text: 'Te quedan 3.' };
@@ -226,9 +238,10 @@ describe('TutorPanel', () => {
           { provide: AttemptService, useValue: {} },
           {
             provide: TutorService,
-            useValue: { conversation: () => Promise.resolve([]), converse },
+            useValue: { conversation: () => Promise.resolve([]), converse, report },
           },
         ],
+        routes: [{ path: '**', children: [] }],
       });
       await restoreSession();
       await view.fixture.whenStable();
@@ -266,6 +279,37 @@ describe('TutorPanel', () => {
         expect.objectContaining({ message: '¿Qué me queda por hacer?', channel: 'shortcut' }),
       );
       expect(await within(conversation()).findByText('Te quedan 3.')).toBeTruthy();
+    });
+
+    it('reports the general conversation with the page the student is on (7.4k5)', async () => {
+      const report = vi.fn<TutorService['report']>(() => Promise.resolve());
+      const { navigate } = await renderGeneral(report);
+      await navigate(APP_PATHS.student.settings);
+      await userEvent.click(screen.getByRole('button', { name: '¿Qué me queda por hacer?' }));
+      await within(conversation()).findByText('Te quedan 3.');
+
+      await chooseMore('Informar de un problema');
+      const dialog = await screen.findByRole('dialog', { name: 'Informar de un problema' });
+      expect(within(dialog).getByText('La página en la que estás.')).toBeTruthy();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      const sent = report.mock.calls[0][0];
+      expect(sent).toMatchObject({ conversation: 'general', page: 'settings' });
+      expect(sent).not.toHaveProperty('attemptId');
+    });
+
+    it('copies the general conversation, without a title or code (7.4k5)', async () => {
+      await renderGeneral();
+      const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
+      await userEvent.click(screen.getByRole('button', { name: '¿Qué me queda por hacer?' }));
+      await within(conversation()).findByText('Te quedan 3.');
+
+      await chooseMore('Copiar la conversación');
+
+      const [text] = copy.mock.calls[0];
+      expect(text).toContain('Te quedan 3.');
+      expect(text).not.toContain('Ejercicio:');
     });
   });
 
@@ -983,6 +1027,12 @@ describe('TutorPanel', () => {
   });
 });
 
+/** Opens «Más opciones» and chooses one of its entries. */
+async function chooseMore(name: string): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name }));
+}
+
 describe('TutorPanel, the answers as notes (6.1c and 1.7)', () => {
   const exercise = SEED.exercises[2];
   const said = [
@@ -1002,9 +1052,7 @@ describe('TutorPanel, the answers as notes (6.1c and 1.7)', () => {
       .mockImplementation(() => undefined);
     await renderPanel({ exercise, interactions: said });
 
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: 'Descargar la conversación' }));
+    await chooseMore('Descargar la conversación');
 
     const link = click.mock.contexts[0] as HTMLAnchorElement;
     expect(link.download).toMatch(/^tutor-.+-\d{4}-\d{2}-\d{2}\.txt$/);
@@ -1014,10 +1062,81 @@ describe('TutorPanel, the answers as notes (6.1c and 1.7)', () => {
     expect(text).toContain('Tutor (pista nivel 1 de 3): Mira el bucle.');
   });
 
-  it('offers no download before the first answer', async () => {
+  it('offers nothing to do with the conversation before its first turn', async () => {
     await renderPanel({ exercise });
 
-    expect(screen.queryByRole('button', { name: 'Descargar la conversación' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Más opciones' })).toBeNull();
+  });
+
+  it('copies the whole conversation as it is seen, and says so (7.4k5)', async () => {
+    const copy = vi.fn<(text: string) => boolean>(() => true);
+    await renderPanel({ exercise, interactions: said, copy });
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    await chooseMore('Copiar la conversación');
+
+    const [text] = copy.mock.calls[0];
+    expect(text).toContain(`Ejercicio: ${exercise.title}`);
+    expect(text).toContain('Tú: ¿Por dónde empiezo?');
+    expect(text).toContain('Tutor (pista nivel 1 de 3): Mira el bucle.');
+    expect(snackBar).toHaveBeenCalledWith('Conversación copiada.');
+  });
+
+  it('says when the conversation could not be copied', async () => {
+    await renderPanel({ interactions: said, copy: () => false });
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    await chooseMore('Copiar la conversación');
+
+    expect(snackBar).toHaveBeenCalledWith('No se ha podido copiar la conversación.');
+    // Without the exercise, nothing to download
+    await userEvent.keyboard('{Escape}');
+  });
+
+  it('sends a report with what the dialog lists, and thanks for it (7.4k5)', async () => {
+    const { reportTutor } = await renderPanel({ exercise, interactions: said });
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    await chooseMore('Informar de un problema');
+    const dialog = await screen.findByRole('dialog', { name: 'Informar de un problema' });
+    expect(within(dialog).getByText(/El ejercicio \(«.+»\) y tu intento/)).toBeTruthy();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: '¿Qué ha pasado?' }), 'Raro');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    const sent = reportTutor.mock.calls[0][0] as TutorReportDraft;
+    expect(sent).toMatchObject({
+      conversation: 'exercise',
+      attemptId: 'a1',
+      comment: 'Raro',
+      language: 'es',
+      appVersion: APP_VERSION,
+      browser: navigator.userAgent,
+    });
+    expect(sent.turns.map((turn) => turn.answer)).toEqual(['Mira el bucle.']);
+    expect(snackBar).toHaveBeenCalledWith('Informe enviado. ¡Gracias!');
+  });
+
+  it('sends nothing when the dialog is cancelled', async () => {
+    const { reportTutor } = await renderPanel({ interactions: said });
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    await chooseMore('Informar de un problema');
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(reportTutor).not.toHaveBeenCalled();
+    expect(snackBar).not.toHaveBeenCalled();
+  });
+
+  it('lets a teacher trying the exercise copy, but not report (D-145)', async () => {
+    await renderPanel({ interactions: said, role: 'teacher' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+
+    expect(await screen.findByRole('menuitem', { name: 'Copiar la conversación' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Informar de un problema' })).toBeNull();
   });
 
   it('copies an answer, says so for a moment and then offers it again', async () => {

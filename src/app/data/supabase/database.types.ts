@@ -821,6 +821,67 @@ export type Database = {
           },
         ];
       };
+      tutor_report: {
+        Row: {
+          app_version: string;
+          attempt_id: string | null;
+          browser: string;
+          comment: string | null;
+          conversation: string;
+          created_at: string;
+          id: string;
+          language: string;
+          page: string | null;
+          reviewed_at: string | null;
+          turns: NonNullable<Json>;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          app_version: string;
+          attempt_id?: string | null;
+          browser: string;
+          comment?: string | null;
+          conversation: string;
+          created_at?: string;
+          id?: string;
+          language: string;
+          page?: string | null;
+          reviewed_at?: string | null;
+          turns: NonNullable<Json>;
+          user_id: string;
+        };
+        Update: {
+          app_version?: string;
+          attempt_id?: string | null;
+          browser?: string;
+          comment?: string | null;
+          conversation?: string;
+          created_at?: string;
+          id?: string;
+          language?: string;
+          page?: string | null;
+          reviewed_at?: string | null;
+          turns?: NonNullable<Json>;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tutor_report_attempt_id_fkey';
+            columns: ['attempt_id'];
+            isOneToOne: false;
+            referencedRelation: 'attempt';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tutor_report_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'app_user';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       user_guide_state: {
         Row: {
           state: NonNullable<Json>;
@@ -1300,6 +1361,19 @@ export type Database = {
         Args: { block_ids: string[]; previous_ids: string[]; target_group_id: string };
         Returns: undefined;
       };
+      report_tutor_problem: {
+        Args: {
+          report_app_version: string;
+          report_attempt_id?: string;
+          report_browser: string;
+          report_comment?: string;
+          report_conversation: string;
+          report_language: string;
+          report_page?: string;
+          report_turns: Json;
+        };
+        Returns: string;
+      };
       request_data_deletion: { Args: Record<PropertyKey, never>; Returns: string };
       retry_attempt: {
         Args: { target_assignment_id: string };
@@ -1323,6 +1397,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      review_tutor_report: { Args: { report_id: string }; Returns: string };
       save_exercise: {
         Args: { fields: Json; subject_ids: string[]; target_exercise_id: string; tests: Json };
         Returns: {

@@ -11,19 +11,15 @@ import {
 } from '@angular/core';
 import { form, FormField, FormRoot, submit } from '@angular/forms/signals';
 import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltip } from '@angular/material/tooltip';
-import { firstValueFrom } from 'rxjs';
 
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
-import { LanguageService } from '../../core/i18n/language-service';
-import { LOCALE_NAMES } from '../../core/i18n/locale-names';
-import { AdminService, type SubjectDraft } from '../../data/admin-service';
+import { AdminService } from '../../data/admin-service';
 import {
   AI_PROVIDER_PRESETS,
   type AiModelCheck,
@@ -31,13 +27,9 @@ import {
   type AiResponseFormat,
   MAX_AI_FALLBACKS,
 } from '../../data/ai-provider-setting';
-import { subjectName } from '../../data/localized-text';
-import type { Subject } from '../../data/subject';
-import { EmptyState } from '../../shared/empty-state/empty-state';
 import { LoadError } from '../../shared/load-error/load-error';
 import { LoadingSkeleton } from '../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../shared/skeleton/skeleton';
-import { CONTENT_LOCALES } from '../../teacher/exercises/exercise-form-model';
 import { checkMessage } from './check-message';
 import {
   applyPreset,
@@ -51,7 +43,6 @@ import {
   toProviderFormModel,
   toProviderSetting,
 } from './provider-form';
-import { SubjectDialog, type SubjectDialogData } from './subject-dialog';
 
 const PRESET_LABELS: Readonly<Record<string, string>> = {
   gemini: 'Gemini',
@@ -87,20 +78,10 @@ interface SettingCheck {
   readonly results: readonly AiModelCheck[];
 }
 
-/** A subject of the list, with its name in the language of the interface. */
-interface SubjectRow {
-  readonly subject: Subject;
-  readonly name: string;
-  /** The language of the name when it is not the one of the interface. */
-  readonly lang: string | null;
-  readonly locales: string;
-  readonly localeNames: string;
-}
-
 /**
  * The settings of the system (/admin/sistema, ficha 12, RF-19, CU-07): the AI provider, which is
- * tested model by model before saving it, and the subjects of the groups (2.5c). Each section loads
- * and fails on its own.
+ * tested model by model before saving it. The subjects of the groups were here until 7.4k5: now they
+ * have their own page (SubjectsPage, D-148).
  */
 @Component({
   selector: 'app-system-page',
@@ -118,7 +99,6 @@ interface SubjectRow {
     MatSelect,
     MatOption,
     MatTooltip,
-    EmptyState,
     LoadError,
     LoadingSkeleton,
     Skeleton,
@@ -128,11 +108,9 @@ interface SubjectRow {
 })
 export class SystemPage {
   private readonly admin = inject(AdminService);
-  private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
-  private readonly locale = inject(LanguageService).locale;
 
   protected readonly anchors = GUIDE_ANCHORS;
   protected readonly presetOptions = PRESET_OPTIONS;
@@ -195,44 +173,8 @@ export class SystemPage {
     () => this.draft().fallbacks.length < MAX_AI_FALLBACKS,
   );
 
-  protected readonly subjects = resource({ loader: () => this.admin.listSubjects() });
-
-  /** The subjects, changed in place after each save until the next load. */
-  private readonly subjectList = linkedSignal<Subject[]>(() =>
-    this.subjects.hasValue() ? this.subjects.value() : [],
-  );
-
-  /** The first load: a reload keeps the list in sight. */
-  protected readonly subjectsFirstLoad = computed(
-    () => this.subjects.isLoading() && this.subjectList().length === 0,
-  );
-
-  /** By name in the language of the interface. */
-  protected readonly subjectRows = computed<SubjectRow[]>(() =>
-    this.subjectList()
-      .map((subject) => {
-        const { name, locale } = subjectName(subject, this.locale);
-        const locales = CONTENT_LOCALES.filter(
-          (candidate) =>
-            candidate === subject.sourceLocale || subject.translations[candidate] !== undefined,
-        );
-        return {
-          subject,
-          name,
-          lang: locale === this.locale ? null : locale,
-          locales: locales.join(' · ').toUpperCase(),
-          localeNames: locales.map((candidate) => LOCALE_NAMES[candidate]).join(', '),
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, this.locale)),
-  );
-
   protected fallbackLabel(position: number): string {
     return $localize`:@@system.fallback.label:Respaldo ${position}:position:`;
-  }
-
-  protected editLabel(name: string): string {
-    return $localize`:@@system.subjects.editLabel:Editar ${name}:name:`;
   }
 
   protected removeLabel(position: number): string {
@@ -323,31 +265,6 @@ export class SystemPage {
   protected discard(): void {
     this.draft.set(this.saved());
     this.actionFailed.set(null);
-  }
-
-  protected async createSubject(): Promise<void> {
-    const created = await this.openSubjectDialog(null);
-    if (created) this.snackBar.open($localize`:@@system.subjects.created:Asignatura creada`);
-  }
-
-  protected async editSubject(subject: Subject): Promise<void> {
-    const saved = await this.openSubjectDialog(subject);
-    if (saved) this.snackBar.open($localize`:@@system.subjects.saved:Asignatura guardada`);
-  }
-
-  private async openSubjectDialog(subject: Subject | null): Promise<boolean> {
-    const save = async (draft: SubjectDraft): Promise<void> => {
-      const savedSubject = await this.admin.saveSubject(draft);
-      this.subjectList.update((list) => [
-        ...list.filter((other) => other.id !== savedSubject.id),
-        savedSubject,
-      ]);
-    };
-    const ref = this.dialog.open<SubjectDialog, SubjectDialogData, boolean>(SubjectDialog, {
-      data: { subject, subjects: this.subjectList(), locale: this.locale, save },
-      injector: this.injector,
-    });
-    return (await firstValueFrom(ref.afterClosed())) === true;
   }
 
   private updateFallbacks(

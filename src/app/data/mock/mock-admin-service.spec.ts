@@ -20,6 +20,8 @@ import {
 import { MockAdminService } from './mock-admin-service';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
+import { tutorReport } from '../tutor-report-testing';
+import type { MockTutorReport } from './mock-tables';
 
 const NEW_USER: NewUser = {
   name: '  Clara Fuentes Ibarra ',
@@ -432,6 +434,61 @@ describe('MockAdminService', () => {
         service.checkAiProvider(GROQ),
       ];
       for (const call of calls) await expect(call).rejects.toMatchObject({ kind: 'forbidden' });
+    });
+  });
+
+  describe('the reports of the tutor (7.4k5)', () => {
+    /** A report kept by MockTutorService, of an attempt of Lucía or of the general conversation. */
+    function keep(id: string, createdAt: string, attemptId?: string) {
+      const { turns, language, appVersion, browser } = tutorReport();
+      const place: Pick<MockTutorReport, 'conversation' | 'attemptId' | 'page'> = attemptId
+        ? { conversation: 'exercise' as const, attemptId }
+        : { conversation: 'general' as const, page: 'catalog' as const };
+      db.update('tutorReports', (rows) => [
+        ...rows,
+        {
+          ...place,
+          turns,
+          language,
+          appVersion,
+          browser,
+          id,
+          userId: DAW_STUDENT_IDS[0],
+          createdAt,
+          reviewedAt: null,
+        },
+      ]);
+    }
+
+    it('lists them newest first, with the student and the exercise of the attempt', async () => {
+      const attempt = db.tables().attempts.find((row) => row.userId === DAW_STUDENT_IDS[0])!;
+      keep('old', '2026-12-01T10:00:00.000Z', attempt.id);
+      keep('new', '2026-12-07T10:00:00.000Z');
+
+      const [newest, oldest] = await service.listTutorReports();
+
+      expect(newest).toMatchObject({ id: 'new', student: { id: DAW_STUDENT_IDS[0] } });
+      expect(newest).not.toHaveProperty('exercise');
+      expect(oldest.exercise?.id).toBe(attempt.exerciseId);
+      expect(oldest).not.toHaveProperty('userId');
+    });
+
+    it('marks one as reviewed once: again, it keeps the first time', async () => {
+      keep('r1', '2026-12-07T10:00:00.000Z');
+
+      const first = await service.reviewTutorReport('r1');
+      const again = await service.reviewTutorReport('r1');
+
+      expect(again).toBe(first);
+      expect(db.tables().tutorReports[0].reviewedAt).toBe(first);
+      await expect(service.reviewTutorReport('none')).rejects.toMatchObject({ kind: 'not_found' });
+    });
+
+    it('is only for the administration', async () => {
+      db.setSession(TEACHER_ID);
+
+      await expect(service.listTutorReports()).rejects.toMatchObject({ kind: 'forbidden' });
+      await expect(service.reviewTutorReport('r1')).rejects.toMatchObject({ kind: 'forbidden' });
     });
   });
 });

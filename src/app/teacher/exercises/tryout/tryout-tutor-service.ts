@@ -15,6 +15,7 @@ import type {
   TutorPreviewRequest,
   TutorRequest,
 } from '../../../data/tutor';
+import type { TutorReportDraft } from '../../../data/tutor-report';
 import { TutorService } from '../../../data/tutor-service';
 import { TryoutAttemptService } from './tryout-attempt-service';
 import { TRYOUT_EXERCISE } from './tryout-exercise';
@@ -67,6 +68,11 @@ export class TryoutTutorService extends TutorService {
 
   requestTimes(): Promise<readonly string[]> {
     return this.tutor.requestTimes();
+  }
+
+  /** Only a student reports a problem: that of the app answers, which turns the staff down. */
+  report(report: TutorReportDraft): Promise<void> {
+    return this.tutor.report(report);
   }
 
   private async *answer({ attemptId, ...ask }: TutorRequest): AsyncGenerator<TutorEvent> {

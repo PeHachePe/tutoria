@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6" [attr.aria-busy]="users.isLoading()">
+<div class="list-page" [attr.aria-busy]="users.isLoading()">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1">
       <h1 class="text-headline-medium" i18n="@@users.heading">Usuarios</h1>
@@ -215,16 +215,12 @@
       }
     } @else {
       <div
-        class="flex flex-col overflow-hidden rounded-2xl bg-panel"
+        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel"
         [appGuideAnchor]="anchors.usersTable"
       >
         <!-- The table scrolls in its own zone, under its header, and never stretches the page (5.4).
-             Focusable, so changing the page takes the focus back to its top -->
-        <div
-          #tableZone
-          tabindex="-1"
-          class="max-h-[max(16rem,calc(100dvh-24rem))] overflow-y-auto scroll-shadows outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-primary"
-        >
+             Focusable, so changing the page takes the focus back to its top. On a phone, only sideways -->
+        <div #tableZone tabindex="-1" class="list-zone max-[599px]:overflow-x-auto">
           <table
             mat-table
             matSort

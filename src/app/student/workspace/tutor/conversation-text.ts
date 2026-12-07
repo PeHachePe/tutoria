@@ -2,6 +2,7 @@ import { formatDate } from '@angular/common';
 
 import { MAX_HINT_LEVEL } from '../../../data/tutor';
 import type { TutorTurn } from '../tutor-store';
+import { actionView, queriedText } from './action-labels';
 
 /** What «Descargar la conversación» writes. */
 export interface ConversationFile {
@@ -11,6 +12,18 @@ export interface ConversationFile {
   readonly at: Date;
   readonly locale: string;
   readonly turns: readonly TutorTurn[];
+}
+
+/** What «Copiar la conversación» copies (7.4k5): of an exercise or of the general conversation. */
+export interface ConversationCopy {
+  /** The title of the exercise, as the screen shows it; none in the general conversation. */
+  readonly title?: string;
+  /** When it is copied. */
+  readonly at: Date;
+  readonly locale: string;
+  readonly turns: readonly TutorTurn[];
+  /** The code as it is now, which a fix of the tutor is said against (2.5f), as in the chat. */
+  readonly code?: string;
 }
 
 /**
@@ -27,24 +40,75 @@ export function conversationText({ title, at, locale, turns }: ConversationFile)
   ];
   for (const turn of turns) {
     if (turn.status !== 'done' || !turn.answer) continue;
-    const time = `[${formatDate(turn.createdAt, 'shortTime', locale)}]`;
-    if (turn.studentMessage !== null) {
-      lines.push(
-        `${time} ` + $localize`:@@tutor.download.student:Tú: ${turn.studentMessage}:message:`,
-      );
-    } else if (turn.trigger === 'hint') {
-      lines.push(`${time} ` + $localize`:@@tutor.download.hint:Pediste una pista.`);
-    }
-    const { hintLevel: level, answer } = turn;
-    lines.push(
-      `${time} ` +
-        (level === null
-          ? $localize`:@@tutor.download.tutorWithoutLevel:Tutor: ${answer}:answer:`
-          : $localize`:@@tutor.download.tutor:Tutor (pista nivel ${level}:level: de ${MAX_HINT_LEVEL}:max:): ${answer}:answer:`),
-      '',
-    );
+    lines.push(...turnLines(turn, locale), '');
   }
   return lines.join('\n');
+}
+
+/**
+ * The conversation as it is seen, to paste it anywhere without sending anything (7.4k5): who says
+ * each thing and when, and under each answer what the tutor looked up and the buttons it offered or
+ * what it did, as the chat says them. A turn whose answer did not arrive says so.
+ */
+export function conversationCopyText({ title, at, locale, turns, code }: ConversationCopy): string {
+  const lines = [
+    $localize`:@@tutor.download.heading:Conversación con el tutor de TutorIA`,
+    title === undefined
+      ? $localize`:@@tutor.copy.general:Conversación general`
+      : $localize`:@@tutor.download.exercise:Ejercicio: ${title}:title:`,
+    $localize`:@@tutor.copy.date:Copiada el ${formatDate(at, 'medium', locale)}:date:`,
+    '',
+  ];
+  for (const turn of turns) {
+    if (turn.status === 'answering') continue;
+    if (turn.status === 'failed') {
+      const time = timeOf(turn, locale);
+      if (turn.studentMessage !== null) lines.push(studentLine(time, turn.studentMessage));
+      lines.push(`${time} ` + $localize`:@@tutor.copy.failed:La respuesta no llegó.`, '');
+      continue;
+    }
+    lines.push(...turnLines(turn, locale));
+    const queried = queriedText(turn.queried);
+    if (queried) lines.push(`  ${queried}`);
+    for (const action of turn.actions) {
+      const view = actionView(action, code);
+      lines.push(
+        `  ` +
+          (view.kind === 'button'
+            ? $localize`:@@tutor.copy.button:Botón: ${view.text}:action:`
+            : view.text),
+      );
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+/** The question, or the hint asked for, and the answer with its time and its level. */
+function turnLines(turn: TutorTurn, locale: string): string[] {
+  const lines: string[] = [];
+  const time = timeOf(turn, locale);
+  if (turn.studentMessage !== null) {
+    lines.push(studentLine(time, turn.studentMessage));
+  } else if (turn.trigger === 'hint') {
+    lines.push(`${time} ` + $localize`:@@tutor.download.hint:Pediste una pista.`);
+  }
+  const { hintLevel: level, answer } = turn;
+  lines.push(
+    `${time} ` +
+      (level === null
+        ? $localize`:@@tutor.download.tutorWithoutLevel:Tutor: ${answer}:answer:`
+        : $localize`:@@tutor.download.tutor:Tutor (pista nivel ${level}:level: de ${MAX_HINT_LEVEL}:max:): ${answer}:answer:`),
+  );
+  return lines;
+}
+
+function timeOf(turn: TutorTurn, locale: string): string {
+  return `[${formatDate(turn.createdAt, 'shortTime', locale)}]`;
+}
+
+function studentLine(time: string, message: string): string {
+  return `${time} ` + $localize`:@@tutor.download.student:Tú: ${message}:message:`;
 }
 
 /** `tutor-Suma-de-un-vector-2026-12-02.txt`: the exercise and the day, with what a name can hold. */

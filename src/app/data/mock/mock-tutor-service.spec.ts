@@ -16,6 +16,14 @@ import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
 import { TUTOR_TYPING_MS, typingChunks } from '../tutor/typing';
 import { MockTutorService } from './mock-tutor-service';
+import {
+  MAX_REPORT_COMMENT_LENGTH,
+  MAX_REPORT_TURNS_BYTES,
+  REPORT_TURNS,
+  TUTOR_REPORTS_PER_DAY,
+  type TutorReportDraft,
+} from '../tutor-report';
+import { reportedTurn } from '../tutor-report-testing';
 
 const NOW = '2026-11-10T09:30:00.000Z';
 const STUDENT = DAW_STUDENT_IDS[0];
@@ -136,7 +144,12 @@ describe('MockTutorService', () => {
         elusion: false,
       },
       ...typingChunks(TUTOR_SCRIPTS.es.hints[1][0]).map((text) => ({ type: 'delta', text })),
-      { type: 'done', interactionId: interaction.id, silent: false },
+      {
+        type: 'done',
+        interactionId: interaction.id,
+        silent: false,
+        answeredBy: { promptVersion: 'v0', model: 'scripted' },
+      },
     ]);
   });
 
@@ -347,7 +360,12 @@ describe('MockTutorService', () => {
       const events = await collect(service.tryOut(preview()));
 
       expect(events[0]).toEqual(expect.objectContaining({ type: 'meta', hintLevel: 2 }));
-      expect(events.at(-1)).toEqual({ type: 'done', interactionId: null, silent: false });
+      expect(events.at(-1)).toEqual({
+        type: 'done',
+        interactionId: null,
+        silent: false,
+        answeredBy: { promptVersion: 'v0', model: 'scripted' },
+      });
       expect(db.tables().interactions).toEqual([]);
       expect(db.tables().events).toEqual([]);
     });
@@ -387,7 +405,12 @@ describe('MockTutorService', () => {
       expect(events[0]).toEqual(
         expect.objectContaining({ type: 'meta', hintLevel: 1, reaction: 'cheer' }),
       );
-      expect(events.at(-1)).toEqual({ type: 'done', interactionId: first.id, silent: false });
+      expect(events.at(-1)).toEqual({
+        type: 'done',
+        interactionId: first.id,
+        silent: false,
+        answeredBy: { promptVersion: 'v0', model: 'scripted' },
+      });
       expect(first).toEqual(
         expect.objectContaining({
           studentMessage: 'Hola',
@@ -468,7 +491,12 @@ describe('MockTutorService', () => {
         ),
       );
 
-      expect(events.at(-1)).toEqual({ type: 'done', interactionId: null, silent: false });
+      expect(events.at(-1)).toEqual({
+        type: 'done',
+        interactionId: null,
+        silent: false,
+        answeredBy: { promptVersion: 'v0', model: 'scripted' },
+      });
       expect(await service.conversation()).toEqual([]);
     });
 
@@ -483,6 +511,89 @@ describe('MockTutorService', () => {
       await expect(collect(service.converse(general()))).rejects.toEqual(
         new DataError('forbidden'),
       );
+    });
+  });
+
+  describe('«Informar de un problema» (7.4k5)', () => {
+    function draft(overrides: Partial<TutorReportDraft> = {}): TutorReportDraft {
+      return {
+        conversation: 'exercise',
+        attemptId: ATTEMPT.id,
+        comment: '  Me dio la solución  ',
+        turns: [reportedTurn()],
+        language: 'es',
+        appVersion: '0.9.0',
+        browser: 'Firefox',
+        ...overrides,
+      };
+    }
+
+    it('keeps the report of the student, with the time of the server and the comment trimmed', async () => {
+      setUp();
+
+      await service.report(draft());
+      await service.report(draft({ conversation: 'general', attemptId: undefined, comment: ' ' }));
+
+      const [exercise, general] = db.tables().tutorReports;
+      expect(exercise).toMatchObject({
+        userId: STUDENT,
+        conversation: 'exercise',
+        attemptId: ATTEMPT.id,
+        comment: 'Me dio la solución',
+        createdAt: NOW,
+        reviewedAt: null,
+      });
+      expect(general).not.toHaveProperty('comment');
+    });
+
+    it('turns down an attempt of another student, and what the table would not take', async () => {
+      setUp();
+
+      await expect(
+        service.report(draft({ attemptId: attemptOf(OTHER_STUDENT).id })),
+      ).rejects.toEqual(new DataError('not_found'));
+      await expect(service.report(draft({ turns: [] }))).rejects.toEqual(
+        new DataError('invalid', 'A report carries between one and ten turns'),
+      );
+      await expect(
+        service.report(
+          draft({ turns: Array.from({ length: REPORT_TURNS + 1 }, () => reportedTurn()) }),
+        ),
+      ).rejects.toEqual(new DataError('invalid', 'A report carries between one and ten turns'));
+      await expect(
+        service.report(
+          draft({ turns: [reportedTurn({ answer: 'x'.repeat(MAX_REPORT_TURNS_BYTES) })] }),
+        ),
+      ).rejects.toEqual(new DataError('invalid', 'The turns are too long'));
+      await expect(
+        service.report(draft({ comment: 'x'.repeat(MAX_REPORT_COMMENT_LENGTH + 1) })),
+      ).rejects.toEqual(new DataError('invalid', 'The comment is too long'));
+      expect(db.tables().tutorReports).toEqual([]);
+    });
+
+    it('takes a few a day, and those of other days do not count', async () => {
+      setUp();
+      for (let sent = 0; sent < TUTOR_REPORTS_PER_DAY; sent++) await service.report(draft());
+
+      await expect(service.report(draft())).rejects.toEqual(
+        new DataError('rate_limited', 'Too many reports today'),
+      );
+      db.setSession(OTHER_STUDENT);
+      await service.report(draft({ conversation: 'general', attemptId: undefined }));
+
+      db.setSession(STUDENT);
+      vi.setSystemTime(Date.parse(NOW) + 25 * 60 * 60 * 1000);
+      await service.report(draft());
+      expect(db.tables().tutorReports).toHaveLength(TUTOR_REPORTS_PER_DAY + 2);
+    });
+
+    it('is only for the students: a teacher trying an exercise sends none', async () => {
+      setUp();
+      db.setSession(TEACHER_ID);
+
+      await expect(
+        service.report(draft({ conversation: 'general', attemptId: undefined })),
+      ).rejects.toEqual(new DataError('forbidden'));
     });
   });
 });

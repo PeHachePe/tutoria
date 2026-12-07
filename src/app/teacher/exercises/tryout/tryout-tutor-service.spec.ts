@@ -54,6 +54,7 @@ describe('TryoutTutorService', () => {
       },
       clearConversation: () => Promise.reject(new DataError('forbidden')),
       requestTimes: () => Promise.reject(new DataError('forbidden')),
+      report: () => Promise.reject(new DataError('forbidden')),
     };
     TestBed.configureTestingModule({ providers: [{ provide: TutorService, useValue: tutor }] });
     const injector = tryoutInjector([TryoutTutorService]);
@@ -201,5 +202,17 @@ describe('TryoutTutorService', () => {
     ).rejects.toEqual(new DataError('forbidden'));
     await expect(service.clearConversation()).rejects.toEqual(new DataError('forbidden'));
     await expect(service.requestTimes()).rejects.toEqual(new DataError('forbidden'));
+  });
+
+  it('leaves «Informar de un problema» to the tutor of the app, which is only for students (7.4k5)', async () => {
+    await expect(
+      service.report({
+        conversation: 'general',
+        turns: [],
+        language: 'es',
+        appVersion: '0.9.0',
+        browser: 'Firefox',
+      }),
+    ).rejects.toEqual(new DataError('forbidden'));
   });
 });

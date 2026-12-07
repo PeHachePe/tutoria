@@ -5,6 +5,7 @@ import { LanguageService } from '../../core/i18n/language-service';
 import { ToolRegistry } from '../../core/tools/app-tool';
 import { AttemptService } from '../../data/attempt-service';
 import {
+  type AnsweredBy,
   answerHintLevel,
   type GeneralInteraction,
   MAX_SESSION_TRANSCRIPT_LENGTH,
@@ -105,6 +106,13 @@ export interface TutorTurn {
   readonly actions: readonly TurnAction[];
   /** The queries of the student's data the tutor made before answering (2.5e). */
   readonly queried: readonly string[];
+  /**
+   * What those queries gave, as they went to the tutor (7.4k5): «Informar de un problema» sends them,
+   * to tell wrong data from a wrong answer. None for a past turn: they are not kept.
+   */
+  readonly queryResults?: readonly ToolResult[];
+  /** The version of the prompt and the model that answered (7.4k5): none if not known. */
+  readonly answeredBy?: AnsweredBy;
 }
 
 /**
@@ -381,9 +389,13 @@ export class TutorStore {
       });
       for await (const event of events) {
         if (event.type === 'meta') meta = metaChange(event);
-        if (event.type === 'done' && event.silent) {
-          drop();
-          return false;
+        if (event.type === 'done') {
+          if (event.silent) {
+            drop();
+            return false;
+          }
+          const { answeredBy } = event;
+          if (shown && answeredBy) this.patch(id, () => ({ answeredBy }));
         }
         if (event.type !== 'delta') continue;
         if (!shown) {
@@ -568,6 +580,9 @@ export class TutorStore {
               if (event.silent) {
                 // The tutor chose not to step in: nothing to show (2.7)
                 this.turnsState.update((turns) => turns.filter((turn) => turn.id !== id));
+              } else if (event.answeredBy) {
+                const { answeredBy } = event;
+                patch(() => ({ answeredBy }));
               }
               break;
           }
@@ -576,12 +591,21 @@ export class TutorStore {
         const names = queries.map((call) => call.name);
         patch(() => ({ queried: names }));
         results = await this.query(queries);
+        const queryResults = results;
+        patch(() => ({ queryResults }));
       }
       patch(() => ({ status: 'done' }));
       if (!this.kept()) this.keepSession();
     } catch (error) {
       // What arrived of the answer is dropped: retrying asks again from the start
-      patch(() => ({ status: 'failed', answer: '', error, actions: [], queried: [] }));
+      patch(() => ({
+        status: 'failed',
+        answer: '',
+        error,
+        actions: [],
+        queried: [],
+        queryResults: undefined,
+      }));
       return false;
     }
     return this.finish(id);
@@ -637,8 +661,9 @@ export class TutorStore {
                 ...(turn.actions.length > 0
                   ? { actions: turn.actions.map((action) => action.call) }
                   : {}),
-                // Not an answer of the server: nothing kept says which prompt wrote it
-                promptVersion: '',
+                // Kept in this tab with what answered, for «Informar de un problema» (7.4k5)
+                promptVersion: turn.answeredBy?.promptVersion ?? '',
+                ...(turn.answeredBy?.model ? { model: turn.answeredBy.model } : {}),
                 createdAt: turn.createdAt,
               },
             ]
@@ -728,7 +753,7 @@ function goesWhereItIs(call: ToolRequest, page: StudentPage | undefined): boolea
 }
 
 /** What a past turn needs of an interaction kept, of an attempt or of the general conversation. */
-type PastInteraction = Omit<TutorInteraction, 'attemptId' | 'hintLevel' | 'promptVersion'> & {
+type PastInteraction = Omit<TutorInteraction, 'attemptId' | 'hintLevel'> & {
   readonly hintLevel: TutorInteraction['hintLevel'] | null;
 };
 
@@ -756,5 +781,14 @@ function pastTurn(interaction: PastInteraction): TutorTurn {
     // What it did then is not done again
     actions: (interaction.actions ?? []).map((call) => ({ call, status: 'past' })),
     queried: [],
+    // An answer kept in a tab before 7.4k5 does not say what wrote it
+    ...(interaction.promptVersion
+      ? {
+          answeredBy: {
+            promptVersion: interaction.promptVersion,
+            ...(interaction.model ? { model: interaction.model } : {}),
+          },
+        }
+      : {}),
   };
 }

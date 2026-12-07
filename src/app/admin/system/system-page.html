@@ -1,8 +1,8 @@
-<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+<div class="flex flex-col gap-6">
   <header class="flex flex-col gap-1">
     <h1 class="text-headline-medium" i18n="@@system.heading">Ajustes del sistema</h1>
     <p class="text-body-large text-on-surface-variant" i18n="@@system.subheading">
-      El proveedor de IA y las asignaturas de los grupos.
+      El proveedor de IA que hace de tutor y traduce los ejercicios.
     </p>
   </header>
 
@@ -317,74 +317,6 @@
           }
         </div>
       </form>
-    }
-  </section>
-
-  <section
-    class="flex flex-col gap-4 rounded-2xl bg-panel p-4 sm:p-6"
-    aria-labelledby="subjects-heading"
-    [appGuideAnchor]="anchors.systemSubjects"
-    [attr.aria-busy]="subjects.isLoading()"
-  >
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="subjects-heading" class="text-title-large" i18n="@@system.subjects">Asignaturas</h2>
-      <button
-        matButton="filled"
-        type="button"
-        [disabled]="!subjects.hasValue()"
-        [appGuideAnchor]="anchors.systemNewSubject"
-        (click)="createSubject()"
-      >
-        <mat-icon aria-hidden="true">add</mat-icon>
-        <span i18n="@@system.subjects.new">Nueva asignatura</span>
-      </button>
-    </div>
-    @if (subjects.error(); as error) {
-      <app-load-error [error]="error" (retry)="subjects.reload()" />
-    } @else if (subjectsFirstLoad()) {
-      <app-loading-skeleton
-        label="Cargando las asignaturas…"
-        i18n-label="@@system.subjects.loading"
-      >
-        <div class="flex flex-col gap-2">
-          <app-skeleton class="h-12 w-full rounded-xl" />
-          <app-skeleton class="h-12 w-full rounded-xl" />
-          <app-skeleton class="h-12 w-full rounded-xl" />
-        </div>
-      </app-loading-skeleton>
-    } @else if (subjectRows().length === 0) {
-      <app-empty-state
-        [level]="3"
-        heading="Aún no hay asignaturas"
-        i18n-heading="@@system.subjects.empty"
-        text="Cada grupo es de una asignatura: crea la primera."
-        i18n-text="@@system.subjects.empty.text"
-      />
-    } @else {
-      <ul class="flex flex-col divide-y divide-outline-variant" aria-labelledby="subjects-heading">
-        @for (row of subjectRows(); track row.subject.id; let first = $first) {
-          <li class="flex items-center gap-3 py-2">
-            <div class="flex min-w-0 flex-1 flex-col">
-              <span class="text-body-large" [attr.lang]="row.lang">{{ row.name }}</span>
-              <span class="text-body-small text-on-surface-variant"
-                ><span aria-hidden="true">{{ row.locales }}</span
-                ><span class="sr-only" i18n="@@system.subjects.locales"
-                  >En {{ row.localeNames }}</span
-                ></span
-              >
-            </div>
-            <button
-              matButton
-              type="button"
-              [attr.aria-label]="editLabel(row.name)"
-              [appGuideAnchor]="first ? anchors.systemEditSubject : null"
-              (click)="editSubject(row.subject)"
-            >
-              <span i18n="@@system.subjects.edit">Editar</span>
-            </button>
-          </li>
-        }
-      </ul>
     }
   </section>
 </div>

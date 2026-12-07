@@ -44,20 +44,41 @@
       <mat-icon iconPositionEnd>stop</mat-icon>
     </button>
   }
-  <!-- The conversation as notes (6.1c), once there is an answer to keep -->
-  @if (downloadTitle(); as title) {
+  <!-- What is done with the conversation, once there is something in it (7.4k5): a menu, as the
+       header has no room for three more buttons in the 24rem of the floating panel -->
+  @if (hasTurns()) {
     <button
       matIconButton
       type="button"
       class="self-start"
-      aria-label="Descargar la conversación"
-      i18n-aria-label="@@tutor.download"
-      matTooltip="Descargar la conversación"
-      i18n-matTooltip="@@tutor.download"
-      (click)="download(title)"
+      aria-label="Más opciones"
+      i18n-aria-label="@@tutor.more"
+      matTooltip="Más opciones"
+      i18n-matTooltip="@@tutor.more"
+      [matMenuTriggerFor]="moreMenu"
     >
-      <mat-icon>download</mat-icon>
+      <mat-icon>more_vert</mat-icon>
     </button>
+    <mat-menu #moreMenu="matMenu" xPosition="before">
+      <!-- The conversation as notes (6.1c), once there is an answer to keep -->
+      @if (downloadTitle(); as title) {
+        <button mat-menu-item type="button" (click)="download(title)">
+          <mat-icon aria-hidden="true">download</mat-icon>
+          <span i18n="@@tutor.download">Descargar la conversación</span>
+        </button>
+      }
+      <button mat-menu-item type="button" (click)="copyConversation()">
+        <mat-icon aria-hidden="true">content_copy</mat-icon>
+        <span i18n="@@tutor.copyConversation">Copiar la conversación</span>
+      </button>
+      <!-- Only a student sends one: not a teacher trying the exercise (D-145) -->
+      @if (canReport()) {
+        <button mat-menu-item type="button" (click)="openReport()">
+          <mat-icon aria-hidden="true">flag</mat-icon>
+          <span i18n="@@tutor.report">Informar de un problema</span>
+        </button>
+      }
+    </mat-menu>
   }
   <!-- A call with the tutor (6.1c). During one it stays, disabled, so the focus comes back to it -->
   @if (call && (call.canCall() || call.active())) {

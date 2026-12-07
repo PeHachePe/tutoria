@@ -2,9 +2,11 @@ import { TestBed } from '@angular/core/testing';
 
 import { toUserEntry } from '../admin/user-entry';
 import { SupabaseAdminService } from './supabase-admin-service';
-import { toAppUser, toSubject } from './supabase-rows';
+import { toAppUser, toExercise, toSubject } from './supabase-rows';
+import { reportedTurn, tutorReport } from '../tutor-report-testing';
 import {
   appUserRow,
+  exerciseRow,
   FakeSupabaseServer,
   provideFakeSupabase,
   subjectRow,
@@ -333,6 +335,72 @@ describe('SupabaseAdminService', () => {
 
       server.on('POST', AI_CHECK, { body: null });
       await expect(service.checkAiProvider(SETTING)).rejects.toMatchObject({ kind: 'unknown' });
+    });
+  });
+
+  describe('the reports of the tutor (7.4k5)', () => {
+    const REPORTS = '/rest/v1/tutor_report';
+    const turns = [reportedTurn()];
+    const row = {
+      id: 'report-1',
+      user_id: 'lucia',
+      conversation: 'general',
+      attempt_id: null,
+      page: 'catalog',
+      comment: null,
+      turns,
+      language: 'es',
+      app_version: '0.9.0',
+      browser: 'Firefox',
+      created_at: '2026-12-07T10:05:00+00:00',
+      reviewed_at: null,
+      app_user: { id: 'lucia', name: 'Lucía Martín Gómez' },
+      attempt: null,
+    };
+
+    it('lists them newest first, with the student and the exercise of the attempt', async () => {
+      const exercise = exerciseRow();
+      server.on('GET', REPORTS, {
+        body: [
+          row,
+          {
+            ...row,
+            id: 'report-2',
+            conversation: 'exercise',
+            attempt_id: 'attempt-1',
+            page: null,
+            comment: 'Me dio la solución',
+            reviewed_at: '2026-12-07T11:00:00+00:00',
+            attempt: { exercise },
+          },
+        ],
+      });
+
+      const [general, ofExercise] = await service.listTutorReports();
+
+      const [request] = server.sentTo('GET', REPORTS);
+      expect(request.params.get('order')).toBe('created_at.desc');
+      expect(general).toEqual(
+        tutorReport({ id: 'report-1', turns, createdAt: '2026-12-07T10:05:00.000Z' }),
+      );
+      expect(ofExercise).toEqual({
+        ...tutorReport({ id: 'report-2', turns, createdAt: '2026-12-07T10:05:00.000Z' }),
+        conversation: 'exercise',
+        attemptId: 'attempt-1',
+        exercise: toExercise(exercise),
+        page: undefined,
+        comment: 'Me dio la solución',
+        reviewedAt: '2026-12-07T11:00:00.000Z',
+      });
+    });
+
+    it('marks one as reviewed, answering when it was', async () => {
+      server.on('POST', '/rest/v1/rpc/review_tutor_report', { body: '2026-12-07T11:00:00+00:00' });
+
+      await expect(service.reviewTutorReport('report-1')).resolves.toBe('2026-12-07T11:00:00.000Z');
+      expect(server.sentTo('POST', '/rest/v1/rpc/review_tutor_report')[0].body).toEqual({
+        report_id: 'report-1',
+      });
     });
   });
 });

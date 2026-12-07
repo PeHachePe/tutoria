@@ -66,14 +66,36 @@
                 [activated]="active.isActive"
                 ariaCurrentWhenActive="page"
                 [appGuideAnchor]="link.anchor ?? null"
-                [attr.aria-label]="link.label"
-                [matTooltip]="link.label"
+                [attr.aria-label]="labelOf(link)"
+                [matTooltip]="labelOf(link)"
                 matTooltipPosition="after"
                 [matTooltipDisabled]="!rail()"
                 (click)="closeIfOver()"
               >
                 <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
-                <span matListItemTitle [class.sr-only]="rail()">{{ link.label }}</span>
+                <span
+                  matListItemTitle
+                  class="flex items-center justify-between gap-2"
+                  [class.sr-only]="rail()"
+                >
+                  {{ link.label }}
+                  <!-- How many are still to review (7.4k5); the name of the link says it to screen
+                       readers. Folded, the dot below says it instead -->
+                  @if (!rail() && link.badge && pendingReports() > 0) {
+                    <span
+                      class="rounded-full bg-error px-2 text-label-medium text-on-error"
+                      aria-hidden="true"
+                      >{{ pendingReports() }}</span
+                    >
+                  }
+                </span>
+                <!-- Folded to icons: a dot over the icon -->
+                @if (rail() && link.badge && pendingReports() > 0) {
+                  <span
+                    class="pointer-events-none absolute start-9 top-2 size-2.5 rounded-full bg-error"
+                    aria-hidden="true"
+                  ></span>
+                }
               </a>
             }
           </div>

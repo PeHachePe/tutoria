@@ -12,7 +12,8 @@ import {
   type TutorPreviewRequest,
   type TutorRequest,
 } from '../tutor';
-import type { Tables } from './database.types';
+import type { Json, Tables } from './database.types';
+import type { TutorReportDraft } from '../tutor-report';
 import { TutorService } from '../tutor-service';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
 import { SUPABASE_CLIENT } from './supabase-client';
@@ -58,7 +59,7 @@ export class SupabaseTutorService extends TutorService {
       await this.supabase
         .from('general_interaction')
         .select(
-          'id, student_message, channel, transcript, emotion, intensity, elusion, actions, prompt_version, created_at',
+          'id, student_message, channel, transcript, emotion, intensity, elusion, actions, prompt_version, model, created_at',
         )
         .order('created_at', { ascending: false })
         .limit(GENERAL_CONVERSATION_SHOWN),
@@ -78,6 +79,31 @@ export class SupabaseTutorService extends TutorService {
   /** The turns of the student the server counted in the last 24 hours (`my_tutor_requests`). */
   async requestTimes(): Promise<readonly string[]> {
     return unwrap(await this.supabase.rpc('my_tutor_requests'));
+  }
+
+  async report({
+    conversation,
+    attemptId,
+    page,
+    comment,
+    turns,
+    language,
+    appVersion,
+    browser,
+  }: TutorReportDraft): Promise<void> {
+    unwrap(
+      await this.supabase.rpc('report_tutor_problem', {
+        report_conversation: conversation,
+        // What the app showed: turns of the contract, read back by the administration as they were
+        report_turns: turns as unknown as Json,
+        report_language: language,
+        report_app_version: appVersion,
+        report_browser: browser,
+        ...(attemptId ? { report_attempt_id: attemptId } : {}),
+        ...(page ? { report_page: page } : {}),
+        ...(comment ? { report_comment: comment } : {}),
+      }),
+    );
   }
 
   async clearConversation(): Promise<void> {
@@ -124,6 +150,7 @@ function toGeneralInteraction(
     | 'elusion'
     | 'actions'
     | 'prompt_version'
+    | 'model'
     | 'created_at'
   >,
 ): GeneralInteraction {
@@ -139,6 +166,7 @@ function toGeneralInteraction(
     elusion: row.elusion,
     ...(actions.length > 0 ? { actions } : {}),
     promptVersion: row.prompt_version,
+    model: row.model,
     createdAt: row.created_at,
   };
 }

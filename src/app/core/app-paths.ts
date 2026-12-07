@@ -19,7 +19,15 @@ export const SEGMENTS = {
     /** The page of a student (7.4j): `alumnos/:studentId`. */
     students: 'alumnos',
   },
-  admin: { area: 'admin', users: 'usuarios', system: 'sistema' },
+  admin: {
+    area: 'admin',
+    users: 'usuarios',
+    system: 'sistema',
+    /** The subjects of the groups (7.4k5: before, a section of Sistema). */
+    subjects: 'asignaturas',
+    /** What the students sent with «Informar de un problema» (7.4k5). */
+    reports: 'informes',
+  },
 } as const;
 
 const { student, teacher, admin } = SEGMENTS;
@@ -57,6 +65,8 @@ export const APP_PATHS = {
   admin: {
     users: `/${admin.area}/${admin.users}`,
     system: `/${admin.area}/${admin.system}`,
+    subjects: `/${admin.area}/${admin.subjects}`,
+    reports: `/${admin.area}/${admin.reports}`,
   },
 } as const;
 
@@ -119,6 +129,27 @@ export const ADMIN_PARAMS = {
   situation: 'situacion',
   /** `baja`: only who asked for the deletion of their data (7.4e). */
   request: 'peticion',
+  /** The page of the list, from 1. */
+  page: 'pagina',
+} as const;
+
+/** Query parameters of the reports of the tutor (7.4k5), part of the URL like the others. */
+export const REPORT_PARAMS = {
+  /** The text searched for in the student, the exercise and what they wrote. */
+  search: 'buscar',
+  /** `revisados` or `todos`; without it, the ones still to review. */
+  status: 'estado',
+  /** The page of the list, from 1. */
+  page: 'pagina',
+} as const;
+
+/** The values of `REPORT_PARAMS.status`; without one, the reports still to review. */
+export const REPORT_STATUS_PARAMS = { reviewed: 'revisados', all: 'todos' } as const;
+
+/** Query parameters of «Asignaturas» (7.4k5). */
+export const SUBJECT_PARAMS = {
+  /** The text searched for in the names, in any language. */
+  search: 'buscar',
   /** The page of the list, from 1. */
   page: 'pagina',
 } as const;

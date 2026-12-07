@@ -172,6 +172,7 @@ export function toTutorInteraction(row: Row<'tutor_interaction'>): TutorInteract
     // A check of the table makes it a list, and only the server writes it, with calls it checked
     actions: row.actions as unknown as ToolRequest[],
     promptVersion: row.prompt_version,
+    ...(row.model ? { model: row.model } : {}),
     createdAt: toIso(row.created_at),
   };
 }

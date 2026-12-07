@@ -249,7 +249,12 @@ export function createTutorHandler({
       });
       switch (outcome.status) {
         case 'recorded':
-          return json(200, { events: eventsOf(answer, hintLevel, outcome.interactionId) });
+          return json(200, {
+            events: eventsOf(answer, hintLevel, outcome.interactionId, {
+              promptVersion: PROMPT_VERSION,
+              model,
+            }),
+          });
         case 'duplicate':
           // The same request arrived twice at once: both get the answer kept first
           return await replayRecorded(store, ask);
@@ -291,7 +296,12 @@ export function createTutorHandler({
     if (turn instanceof Response) return turn;
     // Each trip of a preview counts as a request of the staff, so its data are taken as they come
     if ('queries' in turn) return queryEvents(turn.queries);
-    return json(200, { events: eventsOf(turn.answer, turn.hintLevel, null) });
+    return json(200, {
+      events: eventsOf(turn.answer, turn.hintLevel, null, {
+        promptVersion: PROMPT_VERSION,
+        model: turn.model,
+      }),
+    });
   }
 
   /**
@@ -408,13 +418,14 @@ function attemptAsk(input: PromptInput) {
 function replay(answered: RecordedAnswer, attemptId: string): Response {
   if (answered.attemptId !== attemptId)
     return failure(400, 'The request belongs to another attempt');
-  const { id, hintLevel, emotion, intensity, transcript, elusion, actions } = answered;
+  const { id, hintLevel, emotion, intensity, transcript, elusion, actions, answeredBy } = answered;
   return json(200, {
     // The reaction is not kept (D-036): the app shows the one of the emotion
     events: eventsOf(
       { message: transcript, emotion, intensity, elusion, actions: actions as ToolCall[] },
       hintLevel,
       id,
+      answeredBy,
     ),
   });
 }

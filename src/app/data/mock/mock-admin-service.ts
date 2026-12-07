@@ -29,6 +29,7 @@ import {
 } from '../ai-provider-setting';
 import { DataError } from '../data-error';
 import type { Subject } from '../subject';
+import type { TutorReport } from '../tutor-report';
 import { type AppUser, type ClassGroup, FINISHED_OUTCOMES } from '../user';
 import { classOfGroup, findRow, lastClassOf, now } from './mock-access';
 import { groupName } from '../group-name';
@@ -247,6 +248,37 @@ export class MockAdminService extends AdminService {
           ? { model, problem: 'not_found' }
           : { model, ms: MOCK_CHECK_MS };
       });
+    });
+  }
+
+  listTutorReports(): Promise<TutorReport[]> {
+    return this.network.request(() => {
+      this.db.requireUser('admin');
+      const tables = this.db.tables();
+      return [...tables.tutorReports]
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(({ userId, ...report }) => {
+          const { id, name } = findRow(tables.users, userId);
+          const attempt = report.attemptId ? findRow(tables.attempts, report.attemptId) : null;
+          return {
+            ...report,
+            student: { id, name },
+            ...(attempt ? { exercise: findRow(tables.exercises, attempt.exerciseId) } : {}),
+          };
+        });
+    });
+  }
+
+  reviewTutorReport(reportId: string): Promise<string> {
+    return this.network.request(() => {
+      this.db.requireUser('admin');
+      const report = findRow(this.db.tables().tutorReports, reportId);
+      // Marked once: again, the first time
+      const reviewedAt = report.reviewedAt ?? now();
+      this.db.update('tutorReports', (rows) =>
+        rows.map((row) => (row.id === reportId ? { ...row, reviewedAt } : row)),
+      );
+      return reviewedAt;
     });
   }
 
