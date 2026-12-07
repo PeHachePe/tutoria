@@ -55,6 +55,7 @@ Boceto, en escritorio, con el catálogo debajo:
 ## Interacciones
 
 - **Abrir y minimizar:** la mascota abre el panel con el foco en la pregunta; «Minimizar el tutor», la mascota o Esc lo pliegan y el foco vuelve a la mascota.
+- **«Más opciones»** (7.4k5, D-148): como en el tutor del ejercicio (ficha 04), «Copiar la conversación» e «Informar de un problema», sin «Descargar la conversación». El informe lleva la página en la que está el alumno (Ejercicios, Ajustes o «Datos registrados») en lugar del ejercicio, y el diálogo avisa de que la conversación, que hasta entonces solo veía el alumno, la leerá la administración.
 - **Preguntar:** Intro o enviar; Mayús + Intro, nueva línea; las sugerencias, de un clic.
 - **Herramientas:** las consultas, al momento («Ha consultado tu progreso», «Ha consultado tus fechas de entrega», «Ha consultado lo que ve tu docente»…); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor. Nunca hay un botón para ir a la página en la que ya está el alumno: la app lo quita aunque el modelo lo pida (al catálogo con una asignatura sí, porque cambia de pestaña).
 - **Pedir un ejercicio** (7.4k4a): por tema, dificultad y asignatura a la vez («uno medio de bucles de Entorno cliente»): el botón abre el primero que encaja y aún no ha superado, solo de esa asignatura, y dice lo pedido con palabras («Abrir uno de dificultad media», «Abrir uno de «bucles»»). Si no hay ninguno, el tutor lo dice.
