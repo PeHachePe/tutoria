@@ -785,6 +785,88 @@ Deno.test('with the results, the model answers with the data, once', async () =>
   assertEquals(store.recorded.length, 1);
 });
 
+Deno.test('what the chat draws takes the data of its query, and is kept (7.4k4b)', async () => {
+  const drawing = JSON.stringify({
+    message: 'Te quedan cuatro. ¿Seguimos?',
+    emotion: 'joy',
+    intensity: 2,
+    reaction: 'applause',
+    elusion: false,
+    actions: {
+      showData: { query: 'getMyProgress', as: 'progress' },
+      suggestReplies: { replies: ['Ponme el siguiente', 'Gracias'] },
+    },
+  });
+  const { store, handle } = setup([ASKS_PROGRESS, drawing]);
+  await handle(post(QUESTION));
+  const { events } = await (await handle(post({ ...QUESTION, results: PROGRESS }))).json();
+  const actions = [
+    {
+      name: 'showData',
+      arguments: { query: 'getMyProgress', as: 'progress' },
+      data: { pending: 4 },
+    },
+    { name: 'suggestReplies', arguments: { replies: ['Ponme el siguiente', 'Gracias'] } },
+  ];
+  assertEquals(events[0].actions, actions);
+  assertEquals<unknown>(store.recorded[0].answer?.actions, actions);
+});
+
+Deno.test(
+  'drawing what it has not looked up asks for it first, then draws it (7.4k4b)',
+  async () => {
+    const drawing = JSON.stringify({
+      ...JSON.parse(GOOD),
+      message: 'Aquí tienes tu progreso.',
+      actions: {
+        showData: { query: 'getMyProgress', as: 'bar' },
+        suggestReplies: { replies: ['Vale', 'Gracias'] },
+      },
+    });
+    const { store, handle, llm } = setup([drawing, drawing]);
+    const first = await (await handle(post(QUESTION))).json();
+    assertEquals(first.events, [
+      { type: 'query', calls: [{ name: 'getMyProgress', arguments: {} }] },
+    ]);
+    assertEquals(store.recorded, []);
+
+    const second = await (await handle(post({ ...QUESTION, results: PROGRESS }))).json();
+    assertEquals(llm.requests.length, 2);
+    assertEquals(second.events[0].actions[0], {
+      name: 'showData',
+      arguments: { query: 'getMyProgress', as: 'bar' },
+      data: { pending: 4 },
+    });
+    assertEquals(store.recorded.length, 1);
+  },
+);
+
+Deno.test('what the chat would draw without data of this answer is dropped (7.4k4b)', async () => {
+  const drawing = (actions: object) =>
+    JSON.stringify({ ...JSON.parse(GOOD), message: 'Así vas.', actions });
+  const { store, handle } = setup([
+    drawing({ showData: { query: 'getDeadlines', as: 'table' } }),
+    drawing({
+      showData: { query: 'getDeadlines', as: 'table' },
+      suggestReplies: { replies: ['let x = 1;', 'Vale'] },
+      pointAt: { target: 'hiddenTests' },
+    }),
+  ]);
+  // A hint cannot look anything up: what it would draw goes
+  const first = await (await handle(post())).json();
+  assertEquals('actions' in first.events[0], false);
+  assertEquals(store.recorded[0].answer?.message, 'Así vas.');
+  assertEquals('actions' in (store.recorded[0].answer ?? {}), false);
+
+  // A reply with code is dropped too: the student would send it as their own
+  const second = await (
+    await handle(post({ requestId: 'a0000000-0000-4000-8000-000000000002' }))
+  ).json();
+  assertEquals(second.events[0].actions, [
+    { name: 'pointAt', arguments: { target: 'hiddenTests' } },
+  ]);
+});
+
 Deno.test('results are only taken for the queries the request waits for, once', async () => {
   const { store, students, llm, handle } = setup([ASKS_PROGRESS]);
 
@@ -867,7 +949,7 @@ Deno.test('the actions of the answer reach the app and are kept, also for a retr
     },
   ];
   assertEquals(events[0].actions, actions);
-  assertEquals(store.recorded[0].answer?.actions, actions);
+  assertEquals<unknown>(store.recorded[0].answer?.actions, actions);
 
   store.answers.push({
     id: `i-${REQUEST_ID}`,

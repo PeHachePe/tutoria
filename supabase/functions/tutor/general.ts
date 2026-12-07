@@ -154,6 +154,8 @@ export function createGeneralHandler({
       // No exercise: no skeleton, so no code at all but the examples of the catalog (2.5d)
       rules: { examples: true, examplesInRefusals: false, tools: isGeneralTool },
       mayQuery: !ask.results,
+      // What `showData` draws: the data of the queries of this answer (7.4k4b)
+      shown: ask.results,
       fallback: GENERAL_DEFAULT_ANSWERS[ask.language],
       retry: generalRetryMessages,
     });

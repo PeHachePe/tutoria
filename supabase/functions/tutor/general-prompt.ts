@@ -19,7 +19,7 @@ import { RECENT_TURNS, resultsTurns, tagged, type TutorLanguage } from './prompt
  * Kept with every answer of the general conversation; each version is in docs/prompt-history.md. A
  * prompt of its own, on the base it shares with that of the exercise (7.4k2, D-141, D-143).
  */
-export const GENERAL_PROMPT_VERSION = 'g3';
+export const GENERAL_PROMPT_VERSION = 'g4';
 
 /** What a question of the general conversation brings to the prompt (7.4k, D-138). */
 export interface GeneralPromptInput {
@@ -35,10 +35,11 @@ export interface GeneralPromptInput {
 }
 
 /**
- * The instruction g2 of the mascot outside the exercises (7.4k2, D-138, D-143): it talks about the
- * app, the progress of the student and general questions of JavaScript, with the tools of the area.
- * No statement, no code of the student and no graded hints: there is no exercise. On the base it
- * shares with the exercise (base-prompt.ts): the same rule, humour, tools and answer.
+ * The instruction g4 of the mascot outside the exercises (7.4k2, D-138, D-143; 7.4k4b, D-149): it
+ * talks about the app, the progress of the student and general questions of JavaScript, with the
+ * tools of the area. No statement, no code of the student and no graded hints: there is no
+ * exercise. On the base it shares with the exercise (base-prompt.ts): the same rule, humour, tools
+ * and answer.
  */
 export function generalSystemPrompt(language: TutorLanguage): string {
   return [

@@ -65,6 +65,7 @@ describe('ShowcasePage', () => {
       'Llamada con el tutor',
       'Ayuda guiada',
       'Bocadillo del tutor',
+      'Lo que enseña el tutor',
       'Resultados de las pruebas',
       'Panel en vivo',
       'Dónde está la clase',
@@ -304,6 +305,25 @@ describe('ShowcasePage', () => {
     await (await loader.getHarness(MatButtonHarness.with({ text: /reacción reducida/ }))).click();
     await fixture.whenStable();
     expect(pieces()).toBe(1);
+  });
+
+  it('shows what the tutor draws in each form, and its suggested replies (7.4k4b)', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const section = element.querySelector('[aria-labelledby="tutor-data-title"]') as HTMLElement;
+    const shown = within(section);
+
+    expect(section.querySelectorAll('app-shown-data figure')).toHaveLength(6);
+    expect(section.querySelectorAll('app-progress-card')).toHaveLength(1);
+    expect(section.querySelectorAll('app-bar-chart')).toHaveLength(2);
+    expect(section.querySelectorAll('app-pie-chart')).toHaveLength(2);
+    expect(shown.getByRole('table', { name: 'Tus fechas de entrega' })).toBeTruthy();
+
+    shown.getByRole('button', { name: 'Ponme el siguiente' }).click();
+    await fixture.whenStable();
+    expect(section.textContent).toContain('Has elegido: Ponme el siguiente');
+    shown.getByRole('button', { name: 'Otra respuesta' }).click();
+    await fixture.whenStable();
+    expect(section.textContent).toContain('Has elegido: Otra respuesta');
   });
 
   it('shows «Pregúntale al tutor» beside the examples that fail (6.2d)', () => {

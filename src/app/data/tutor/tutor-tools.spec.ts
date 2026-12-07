@@ -3,13 +3,16 @@ import { DIFFICULTIES, type Difficulty } from '../exercise';
 import {
   checkToolArguments,
   GENERAL_TUTOR_TOOLS,
+  isDisplayTool,
   isGeneralTool,
+  MAX_REPLY_LENGTH,
   MAX_TOOL_CALLS,
   TOOL_STATUSES,
   toolCallsOf,
   TUTOR_TOOL,
   TUTOR_TOOLS,
   type ToolSchema,
+  withShownData,
 } from './tutor-tools';
 
 describe('tutor tools', () => {
@@ -59,7 +62,7 @@ describe('tools only our tutor has (2.5f)', () => {
 
   it('touch the code or the submission, so never through WebMCP, and wait for a button', () => {
     for (const tool of TUTOR_TOOLS) {
-      expect(tool.webMcp).toBe(!ours.includes(tool.name));
+      expect(tool.webMcp).toBe(!ours.includes(tool.name) && !isDisplayTool(tool.name));
     }
     for (const name of ours) {
       expect(TUTOR_TOOL[name as keyof typeof TUTOR_TOOL].use).toBe('confirm');
@@ -171,6 +174,63 @@ describe('checkToolArguments', () => {
     expect(checkToolArguments(TUTOR_TOOL.updateSettings.inputSchema, { palette: 'pink' }).ok).toBe(
       false,
     );
+  });
+});
+
+describe('what the chat draws (7.4k4b, D-149)', () => {
+  it('is drawn, never run nor offered through WebMCP, and in both conversations', () => {
+    const drawn = TUTOR_TOOLS.filter((tool) => isDisplayTool(tool.name)).map((tool) => tool.name);
+    expect(drawn).toEqual(['showData', 'suggestReplies']);
+    expect(drawn.every(isGeneralTool)).toBe(true);
+    expect(isDisplayTool('highlightLines')).toBe(false);
+    expect(isDisplayTool('unknown')).toBe(false);
+  });
+
+  it('shows a query it knows in a form it knows', () => {
+    const { inputSchema } = TUTOR_TOOL.showData;
+    expect(checkToolArguments(inputSchema, { query: 'getDeadlines', as: 'table' }).ok).toBe(true);
+    expect(checkToolArguments(inputSchema, { query: 'getMyAccount', as: 'table' }).ok).toBe(false);
+    expect(checkToolArguments(inputSchema, { query: 'getDeadlines', as: 'map' }).ok).toBe(false);
+  });
+
+  it('suggests two or three short replies', () => {
+    const { inputSchema } = TUTOR_TOOL.suggestReplies;
+    const check = (replies: string[]) => checkToolArguments(inputSchema, { replies }).ok;
+    expect(check(['Sí', 'No'])).toBe(true);
+    expect(check(['Sí'])).toBe(false);
+    expect(check(['a', 'b', 'c', 'd'])).toBe(false);
+    expect(check(['Sí', 'x'.repeat(MAX_REPLY_LENGTH + 1)])).toBe(false);
+  });
+
+  it('are actions of the answer', () => {
+    expect(
+      toolCallsOf({ showData: { query: 'getMyProgress', as: 'progress' } }, 'action').calls,
+    ).toEqual([{ name: 'showData', arguments: { query: 'getMyProgress', as: 'progress' } }]);
+  });
+});
+
+describe('withShownData', () => {
+  const show = (query: string) => ({ name: 'showData', arguments: { query, as: 'table' } });
+  const replies = { name: 'suggestReplies', arguments: { replies: ['Sí', 'No'] } };
+
+  it('adds to each showData the result of its query in this answer', () => {
+    const results = [
+      { name: 'getMyProgress', result: { total: 1 } },
+      { name: 'getDeadlines', result: { deadlines: [] } },
+    ];
+    expect(withShownData([show('getDeadlines'), replies], results)).toEqual([
+      { ...show('getDeadlines'), data: { deadlines: [] } },
+      replies,
+    ]);
+  });
+
+  it('drops a showData of a query not made in this answer, or that failed', () => {
+    const failed = [{ name: 'getDeadlines', result: { error: 'forbidden' } }];
+    expect(withShownData([show('getMyProgress'), replies])).toEqual([replies]);
+    expect(withShownData([show('getDeadlines')], failed)).toEqual([]);
+    expect(withShownData([show('getDeadlines')], [{ name: 'getDeadlines', result: [1] }])).toEqual([
+      { ...show('getDeadlines'), data: [1] },
+    ]);
   });
 });
 

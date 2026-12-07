@@ -23,9 +23,10 @@ describe('parseTarget', () => {
     });
   });
 
-  it('accepts steps added between two others, such as 1.1b, or split in two, such as 7.0b1', () => {
+  it('accepts steps added between two others, such as 1.1b, or split, such as 7.0b1 or 7.4k4b', () => {
     assert.equal(parseTarget(['1.1b', '01-acceso']).folder, 'evolucion/01-acceso/1.1b');
     assert.equal(parseTarget(['7.0b1', '06-en-vivo']).folder, 'evolucion/06-en-vivo/7.0b1');
+    assert.equal(parseTarget(['7.4k4b', '15-mascota']).folder, 'evolucion/15-mascota/7.4k4b');
   });
 
   it('accepts screen codes with a letter, such as 05b-datos', () => {

@@ -3,7 +3,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '../../core/i18n/language-service';
 import { blockTitle } from '../../data/localized-text';
 import type { StudentBlockRecord } from '../../data/stats-service';
-import { BarChart, type ChartBar } from '../bar-chart/bar-chart';
+import { BarChart, type ChartBar } from '../../shared/bar-chart/bar-chart';
 import { formatAverage } from '../history/history-figures';
 import { blockFigures, hintsPerExercise } from './student-figures';
 

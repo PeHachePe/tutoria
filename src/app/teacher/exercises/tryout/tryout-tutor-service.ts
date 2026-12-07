@@ -155,6 +155,10 @@ function previewTurn(interaction: TutorInteraction): PreviewTurn {
     emotion,
     intensity,
     elusion,
-    actions: interaction.actions ?? [],
+    // What `showData` drew stays here: the tutor reads only what it asked for (7.4k4b)
+    actions: (interaction.actions ?? []).map(({ name, arguments: args }) => ({
+      name,
+      arguments: args,
+    })),
   };
 }

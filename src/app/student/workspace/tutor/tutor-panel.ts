@@ -30,7 +30,7 @@ import { APP_VERSION } from '../../../core/app-version';
 import { LanguageService } from '../../../core/i18n/language-service';
 import type { Exercise } from '../../../data/exercise';
 import { exerciseText } from '../../../data/localized-text';
-import { MAX_HINT_LEVEL, raisesHintLevel } from '../../../data/tutor';
+import { MAX_HINT_LEVEL, raisesHintLevel, type ToolRequest } from '../../../data/tutor';
 import { COPIED_FEEDBACK_MS } from '../../../shared/code-block/code-block';
 import { downloadText } from '../../../shared/download-text';
 import { Mascot, type MascotMood } from '../../../shared/mascot/mascot';
@@ -47,6 +47,9 @@ import { CallBar } from './call-bar';
 import { HINT_LEVELS, HintLevelMeter } from './hint-level-meter';
 import { TutorComposer } from './tutor-composer';
 import { TutorActions } from './tutor-actions';
+import { ShownData } from '../../../shared/shown-data/shown-data';
+import { SuggestedReplies } from './suggested-replies';
+import { TUTOR_TOOL } from '../../../data/tutor/tutor-tools';
 import { TutorMessage } from '../../../shared/tutor-message/tutor-message';
 import { isRetryable } from '../../../shared/load-error/load-error-message';
 import { RetryButton } from '../../../shared/retry-button/retry-button';
@@ -119,6 +122,8 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
     TutorComposer,
     TutorMessage,
     TutorActions,
+    ShownData,
+    SuggestedReplies,
     SignInAgain,
     AudioNotice,
     CallBar,
@@ -340,7 +345,8 @@ export class TutorPanel {
 
   /**
    * Each turn with the day over the first of each day, and whether it got more help without a hint
-   * being asked, for being stuck again (2.5d).
+   * being asked, for being stuck again (2.5d); with what it draws and the replies it suggests
+   * (7.4k4b).
    */
   protected readonly items = computed(() => {
     let lastDay = '';
@@ -349,7 +355,13 @@ export class TutorPanel {
       const day = new Date(turn.createdAt).toDateString();
       const dayLabel = day === lastDay ? null : this.dayLabel(turn.createdAt);
       lastDay = day;
-      return { turn, dayLabel, raised: raisesHintLevel(turn, turns.slice(0, index)) };
+      return {
+        turn,
+        dayLabel,
+        raised: raisesHintLevel(turn, turns.slice(0, index)),
+        shown: shownOf(turn),
+        replies: repliesOf(turn),
+      };
     });
   });
 
@@ -427,6 +439,11 @@ export class TutorPanel {
     return tutorErrorMessage(turn.error);
   }
 
+  /** «Otra respuesta»: none of those suggested, so the field, to write it (7.4k4b). */
+  protected writeOther(): void {
+    this.composer()?.focus();
+  }
+
   /** A question the app wrote for the student, from a suggestion. */
   protected ask(question: string): void {
     void this.store.ask(question, 'shortcut');
@@ -460,4 +477,23 @@ export class TutorPanel {
       ? $localize`:@@tutor.today:Hoy`
       : formatDate(createdAt, 'longDate', this.locale);
   }
+}
+
+/** What a whole answer draws under it with `showData` (7.4k4b, D-149). */
+function shownOf(turn: TutorTurn): readonly ToolRequest[] {
+  return turn.status === 'done'
+    ? turn.actions
+        .filter((action) => action.call.name === TUTOR_TOOL.showData.name)
+        .map((action) => action.call)
+    : [];
+}
+
+/** The replies a whole answer suggests (`suggestReplies`, 7.4k4b); none if it suggests none. */
+function repliesOf(turn: TutorTurn): readonly string[] {
+  const suggested = turn.actions.find(
+    (action) => action.call.name === TUTOR_TOOL.suggestReplies.name,
+  );
+  return turn.status === 'done' && suggested
+    ? (suggested.call.arguments['replies'] as readonly string[])
+    : [];
 }

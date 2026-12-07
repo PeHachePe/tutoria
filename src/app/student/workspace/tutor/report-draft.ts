@@ -61,6 +61,8 @@ export function reportedTurns(turns: readonly TutorTurn[]): ReportedTurn[] {
         name: call.name,
         arguments: call.arguments,
         status,
+        // What the chat drew, which a past turn keeps without the results of its queries (7.4k4b)
+        ...(call.data === undefined ? {} : { data: call.data }),
       })),
       ...(turn.answeredBy?.promptVersion ? { promptVersion: turn.answeredBy.promptVersion } : {}),
       ...(turn.answeredBy?.model ? { model: turn.answeredBy.model } : {}),

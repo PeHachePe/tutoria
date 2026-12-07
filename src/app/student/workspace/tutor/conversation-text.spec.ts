@@ -117,6 +117,52 @@ describe('conversationCopyText (7.4k5)', () => {
     ]);
   });
 
+  it('says what the tutor drew as text, and the replies it suggested (7.4k4b)', () => {
+    const counts = {
+      assigned: 4,
+      passed: 2,
+      submitted: 1,
+      readyToSubmit: 1,
+      toPass: 2,
+      inProgress: 1,
+      failing: 0,
+      notStarted: 1,
+    };
+    const shown = (data: unknown): TurnAction => ({
+      call: { name: 'showData', arguments: { query: 'getMyProgress', as: 'progress' }, data },
+      status: 'done',
+    });
+    const text = conversationCopyText({
+      at: new Date('2026-12-07T10:30:00.000Z'),
+      locale: 'es',
+      turns: [
+        turn({
+          studentMessage: '¿Cuántos me quedan?',
+          answer: 'Dos.',
+          hintLevel: null,
+          actions: [
+            shown({ total: counts, subjects: [] }),
+            // Data that draw nothing say nothing either
+            shown('nothing'),
+            {
+              call: { name: 'suggestReplies', arguments: { replies: ['Ponme otro', 'Gracias'] } },
+              status: 'done',
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(text.split('\n').slice(4)).toEqual([
+      '[10:05] Tú: ¿Cuántos me quedan?',
+      '[10:05] Tutor: Dos.',
+      '  Tu progreso',
+      '  - Total: 2 de 4 superados; listos para entregar: 1; entregados: 1; por superar: 2',
+      '  Respuestas sugeridas: Ponme otro · Gracias',
+      '',
+    ]);
+  });
+
   it('heads it with the exercise, and says a fix against the code as it is now', () => {
     const text = conversationCopyText({
       title: 'Suma de un vector',

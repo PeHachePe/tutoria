@@ -88,6 +88,28 @@ describe('TutorActions', () => {
     expect(screen.getByText('Línea 2: retrun → return')).toBeTruthy();
   });
 
+  it('says nothing of what the chat draws, and runs the rest by its own place (7.4k4b)', async () => {
+    const shown: TurnAction = {
+      call: { name: 'showData', arguments: { query: 'getMyProgress', as: 'progress' } },
+      status: 'done',
+    };
+    const replies: TurnAction = {
+      call: { name: 'suggestReplies', arguments: { replies: ['Sí', 'No'] } },
+      status: 'done',
+    };
+    const { run } = await setup([shown, replies, NEXT]);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: /Abrir el siguiente ejercicio/ }));
+    expect(run).toHaveBeenCalledWith(2);
+  });
+
+  it('shows no list when it only drew something (7.4k4b)', async () => {
+    await setup([
+      { call: { name: 'suggestReplies', arguments: { replies: ['Sí', 'No'] } }, status: 'done' },
+    ]);
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
   it('offers nothing to press once the attempt is submitted', async () => {
     await setup([DARK, { ...NEXT, status: 'failed' }], { disabled: true });
     expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();

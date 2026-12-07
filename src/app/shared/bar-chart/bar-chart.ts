@@ -23,16 +23,17 @@ export interface ChartBar {
  * A bar per item, as tall as its share of the highest one, with its value on it and its title under
  * it (ficha 09, ficha 14). HTML with Tailwind, not SVG nor a library: a list a screen reader reads as
  * text, with the bars and the values drawn on them decorative. The history and the student page
- * draw it, each with its bars and its legend.
+ * draw it, each with its bars and its legend, and so does the tutor under an answer (7.4k4b).
  */
 @Component({
   selector: 'app-bar-chart',
   host: { class: 'block' },
   template: `
-    <!-- Focusable, as it scrolls sideways on a phone and the keyboard has to reach it -->
+    <!-- Focusable, as it scrolls sideways on a phone and the keyboard has to reach it. Positioned,
+         so the hidden texts of its bars scroll with it instead of widening the page (7.4k4b) -->
     <ol
       tabindex="0"
-      class="flex justify-center-safe gap-3 overflow-x-auto rounded-md p-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+      class="relative flex justify-center-safe gap-3 overflow-x-auto rounded-md p-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
       [attr.aria-label]="label()"
     >
       @for (bar of bars(); track bar.id) {

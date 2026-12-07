@@ -409,6 +409,8 @@ function attemptAsk(input: PromptInput) {
       examples: input.kind === 'question',
     },
     mayQuery: input.kind === 'question' && !input.results,
+    // What `showData` draws: the data of the queries of this answer (7.4k4b)
+    shown: input.results,
     fallback: mayKeepQuiet ? null : DEFAULT_ANSWERS[input.language],
     retry: retryMessages,
   };

@@ -92,6 +92,32 @@ describe('TutorReportDialog (7.4k5)', () => {
     expect(proactive.textContent).not.toContain('Tutor:');
   });
 
+  it('draws what the tutor drew under the turn, as the student saw it (7.4k4b)', async () => {
+    const deadlines = {
+      deadlines: [{ title: 'Suma', subject: 'Programación', due: 'lunes', daysLeft: 0 }],
+    };
+    await renderDialog(
+      tutorReport({
+        turns: [
+          reportedTurn({
+            actions: [
+              {
+                name: 'showData',
+                arguments: { query: 'getDeadlines', as: 'table' },
+                status: 'done',
+                data: deadlines,
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+
+    const table = screen.getByRole('table', { name: 'Tus fechas de entrega' });
+    expect(table.textContent).toContain('Hoy');
+    expect(screen.getByRole('listitem').textContent).toContain('Acción (done):showData');
+  });
+
   it('marks it as reviewed and closes with the time, which the list shows', async () => {
     let finish!: (at: string) => void;
     const { close, reviewed, user } = await renderDialog(

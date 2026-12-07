@@ -1,6 +1,8 @@
 import { formatDate } from '@angular/common';
 
-import { MAX_HINT_LEVEL } from '../../../data/tutor';
+import { MAX_HINT_LEVEL, type ToolRequest } from '../../../data/tutor';
+import { TUTOR_TOOL } from '../../../data/tutor/tutor-tools';
+import { dataView, dataViewText } from '../../../shared/shown-data/data-view';
 import type { TutorTurn } from '../tutor-store';
 import { actionView, queriedText } from './action-labels';
 
@@ -48,7 +50,8 @@ export function conversationText({ title, at, locale, turns }: ConversationFile)
 /**
  * The conversation as it is seen, to paste it anywhere without sending anything (7.4k5): who says
  * each thing and when, and under each answer what the tutor looked up and the buttons it offered or
- * what it did, as the chat says them. A turn whose answer did not arrive says so.
+ * what it did, as the chat says them, with what it drew as text and the replies it suggested
+ * (7.4k4b). A turn whose answer did not arrive says so.
  */
 export function conversationCopyText({ title, at, locale, turns, code }: ConversationCopy): string {
   const lines = [
@@ -71,6 +74,11 @@ export function conversationCopyText({ title, at, locale, turns, code }: Convers
     const queried = queriedText(turn.queried);
     if (queried) lines.push(`  ${queried}`);
     for (const action of turn.actions) {
+      const shown = shownLines(action.call, locale);
+      if (shown) {
+        lines.push(...shown.map((line) => `  ${line}`));
+        continue;
+      }
       const view = actionView(action, code);
       lines.push(
         `  ` +
@@ -82,6 +90,22 @@ export function conversationCopyText({ title, at, locale, turns, code }: Convers
     lines.push('');
   }
   return lines.join('\n');
+}
+
+/**
+ * What the chat draws, as text (7.4k4b): the data of a `showData`, and the replies suggested. Null
+ * for any other action, which the chat says as usual; nothing for data that draw nothing.
+ */
+function shownLines(call: ToolRequest, locale: string): string[] | null {
+  if (call.name === TUTOR_TOOL.showData.name) {
+    const view = dataView(call, locale);
+    return view ? dataViewText(view) : [];
+  }
+  if (call.name === TUTOR_TOOL.suggestReplies.name) {
+    const replies = (call.arguments['replies'] as readonly string[]).join(' · ');
+    return [$localize`:@@tutor.copy.replies:Respuestas sugeridas: ${replies}:replies:`];
+  }
+  return null;
 }
 
 /** The question, or the hint asked for, and the answer with its time and its level. */

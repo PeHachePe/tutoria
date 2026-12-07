@@ -12,6 +12,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 
 import { LanguageService } from '../../core/i18n/language-service';
+import { ShownData } from '../../shared/shown-data/shown-data';
 import type { TutorReport } from '../../data/tutor-report';
 import { MAX_HINT_LEVEL, type ToolResult } from '../../data/tutor';
 import { languageName, reportPlace, turnOpening } from './report-labels';
@@ -20,8 +21,9 @@ import { TutorReportsStore } from './tutor-reports-store';
 /**
  * A report of «Informar de un problema» whole (7.4k5, D-148): who sent it, from where, with what, what
  * they wrote and each turn as they saw it, with the version of the prompt, the model, the queries
- * and the actions, to find what went wrong. «Marcar como revisado» closes it with the time it was
- * reviewed. What the student's app wrote is shown as text, never as markup.
+ * and the actions, to find what went wrong; what the tutor drew, drawn again with its data
+ * (7.4k4b). «Marcar como revisado» closes it with the time it was reviewed. What the student's app
+ * wrote is shown as text, never as markup.
  */
 @Component({
   selector: 'app-tutor-report-dialog',
@@ -33,6 +35,7 @@ import { TutorReportsStore } from './tutor-reports-store';
     MatDialogClose,
     MatButton,
     MatIcon,
+    ShownData,
   ],
   template: `
     <h2 mat-dialog-title i18n="@@tutorReports.detail.title">
@@ -149,6 +152,10 @@ import { TutorReportsStore } from './tutor-reports-store';
                       >{{ action.name }} {{ argumentsOf(action.arguments) }}</span
                     >
                   </p>
+                  <!-- What the student saw drawn: the same piece, with the data it had (7.4k4b) -->
+                  @if (action.data !== undefined) {
+                    <app-shown-data [call]="action" />
+                  }
                 }
               </li>
             }

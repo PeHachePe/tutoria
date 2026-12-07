@@ -42,6 +42,9 @@ import { CallBar } from '../../student/workspace/tutor/call-bar';
 import { TutorBubble, type TutorBubbleState } from '../../student/workspace/tutor/tutor-bubble';
 import type { CallState } from '../../student/workspace/voice-call';
 import { TutorActions } from '../../student/workspace/tutor/tutor-actions';
+import { SuggestedReplies } from '../../student/workspace/tutor/suggested-replies';
+import { ShownData } from '../../shared/shown-data/shown-data';
+import { SAMPLE_REPLIES, TUTOR_DATA_SAMPLES } from './tutor-data-sample';
 import { TutorMessage } from '../../shared/tutor-message/tutor-message';
 import type { TurnAction } from '../../student/workspace/tutor-store';
 import { skeletonBlock } from '../../data/tutor';
@@ -142,6 +145,8 @@ import { SAMPLE_STUDENT_GROUP, SAMPLE_STUDENT_ID } from './student-record-sample
     CodeBlock,
     TutorMessage,
     TutorActions,
+    ShownData,
+    SuggestedReplies,
     AudioNotice,
     TutorBubble,
     CallBar,
@@ -203,6 +208,10 @@ export class ShowcasePage {
   protected readonly classOverview = SAMPLE_OVERVIEW;
   protected readonly classStrip = SAMPLE_STRIP;
   protected readonly historyBlocks = SAMPLE_HISTORY_BLOCKS;
+  /** What the tutor draws under an answer, and the replies it suggests (7.4k4b). */
+  protected readonly tutorDataSamples = TUTOR_DATA_SAMPLES;
+  protected readonly sampleReplies = SAMPLE_REPLIES;
+  protected readonly pickedReply = signal<string | null>(null);
   protected readonly historyStudents = SAMPLE_HISTORY_STUDENTS;
   protected readonly deadlineSample = [SAMPLE_DEADLINE];
   protected readonly reminderSample = SAMPLE_DEADLINE;

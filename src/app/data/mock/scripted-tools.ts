@@ -2,7 +2,7 @@ import type { AttemptStatus } from '../attempt';
 import type { ContentLocale } from '../localized-text';
 import type { ToolRequest, ToolResult } from '../tutor';
 import { suggestFix } from '../tutor/code-fix';
-import type { ProgressCounts } from '../tutor/tutor-tools';
+import { type DataViewKind, type ProgressCounts, withShownData } from '../tutor/tutor-tools';
 import { TUTOR_SCRIPTS } from './fixtures/tutor-script';
 
 /**
@@ -20,7 +20,12 @@ const PATTERNS = {
   deadlines: /fecha|plazo|cuando .*entreg|deadline|\bdue\b|termini|quan .*lliur/,
   subjects: /que asignaturas|which subjects|quines assignatures/,
   stats: /errores|fallos|intentos|mistakes|errors|attempts|errades|intents/,
-  progress: /cuant|how many|quant|me queda|left to do|have left|em queda/,
+  difficulties: /me cuesta|dificultades|struggle|em costa|dificultats/,
+  activity: /actividad|activity|activitat|he trabajado|have i worked|he treballat/,
+  blocks: /\bbloques\b|\bblocks\b|\bblocs\b/,
+  pie: /sectores|quesito|\bpie\b|sectors|formatget/,
+  donut: /anillo|donut|\banell\b/,
+  progress: /cuant|how many|quant|me queda|left to do|have left|em queda|progres/,
   next: /siguiente|next one|seguent/,
   open: /ponme|abre(me)?|otro ejercicio|another exercise|open (an?|another)|posa'?m|obre|un altre/,
   dark: /(modo|tema) oscuro|dark (mode|theme)|(mode|tema) fosc/,
@@ -76,13 +81,24 @@ export function scriptedTools(
 ): ScriptedTools | null {
   const say = TUTOR_SCRIPTS[language].tools;
   const text = message.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const query = (name: string, args: Record<string, unknown> = {}) =>
-    results ? answerWith(results, language) : { queries: [{ name, arguments: args }] };
+  // A pie or a ring when the student asks for one; otherwise, the form of each query (7.4k4b)
+  const shape: DataViewKind | undefined = PATTERNS.donut.test(text)
+    ? 'donut'
+    : PATTERNS.pie.test(text)
+      ? 'pie'
+      : undefined;
+  const query = (name: string, args: Record<string, unknown> = {}): ScriptedTools =>
+    results
+      ? drawn(answerWith(results, language, shape), results)
+      : { queries: [{ name, arguments: args }] };
 
   if (PATTERNS.quota.test(text)) return query('getTutorQuota');
   if (PATTERNS.teacher.test(text)) return query('getMyAccount');
   if (PATTERNS.deadlines.test(text)) return query('getDeadlines');
   if (PATTERNS.subjects.test(text)) return query('getMyProgress');
+  if (PATTERNS.difficulties.test(text)) return query('getMyDifficulties');
+  if (PATTERNS.activity.test(text)) return query('getMyActivity');
+  if (PATTERNS.blocks.test(text)) return query('getBlocks');
   if (PATTERNS.progress.test(text)) {
     return query(PATTERNS.stats.test(text) ? 'getExerciseStats' : 'getMyProgress');
   }
@@ -144,6 +160,19 @@ export function scriptedTools(
   return null;
 }
 
+/** As the server: each `showData` with the data of its query, which the chat draws (7.4k4b). */
+function drawn(answer: ScriptedAnswer, results: readonly ToolResult[]): ScriptedAnswer {
+  return { ...answer, actions: withShownData(answer.actions, results) };
+}
+
+/** An answer, never a query: what it says and its actions. */
+type ScriptedAnswer = Extract<ScriptedTools, { readonly text: string }>;
+
+/** What the chat draws of a query, in the form asked for or its own. */
+function show(query: string, as: DataViewKind): ToolRequest {
+  return { name: 'showData', arguments: { query, as } };
+}
+
 interface DeadlineLine {
   readonly title: string;
   readonly daysLeft: number;
@@ -154,8 +183,15 @@ interface TeacherLine {
   readonly teacher: string | null;
 }
 
-/** The answer once the data arrived: what it says, and the button to open what it found. */
-function answerWith(results: readonly ToolResult[], language: ContentLocale): ScriptedTools {
+/**
+ * The answer once the data arrived: what it says, the button to open what it found, and what the
+ * chat draws of the data, with the replies it suggests after the progress (7.4k4b).
+ */
+function answerWith(
+  results: readonly ToolResult[],
+  language: ContentLocale,
+  shape: DataViewKind | undefined,
+): ScriptedAnswer {
   const say = TUTOR_SCRIPTS[language].tools;
   const [{ name, result }] = results;
   if (typeof result !== 'object' || result === null || 'error' in result) {
@@ -170,7 +206,10 @@ function answerWith(results: readonly ToolResult[], language: ContentLocale): Sc
       const names = subjects.map((each) => each.subject).join(', ');
       return {
         text: `${say.subjects(names)} ${say.progress(total)}`,
-        actions: [],
+        actions: [
+          show(name, shape ?? 'progress'),
+          { name: 'suggestReplies', arguments: { replies: say.replies } },
+        ],
       };
     }
     case 'getExerciseStats': {
@@ -179,15 +218,40 @@ function answerWith(results: readonly ToolResult[], language: ContentLocale): Sc
         readonly failedRuns: number;
         readonly hints: number;
       };
-      return { text: say.stats(runs, failedRuns, hints), actions: [] };
+      return { text: say.stats(runs, failedRuns, hints), actions: [show(name, shape ?? 'donut')] };
     }
     case 'getDeadlines': {
       const [first] = (result as { readonly deadlines: readonly DeadlineLine[] }).deadlines;
-      return {
-        text: first ? say.deadline(first.title, first.daysLeft) : say.noDeadlines,
-        actions: [],
-      };
+      return first
+        ? {
+            text: say.deadline(first.title, first.daysLeft),
+            actions: [show(name, shape ?? 'table')],
+          }
+        : { text: say.noDeadlines, actions: [] };
     }
+    case 'getMyDifficulties': {
+      const [hardest] = (
+        result as {
+          readonly byTopic: readonly {
+            readonly topic: string;
+            readonly runs: number;
+            readonly hints: number;
+          }[];
+        }
+      ).byTopic;
+      // The hardest first: with neither runs nor hints, there is nothing to say yet
+      return hardest && hardest.runs + hardest.hints > 0
+        ? { text: say.difficulties(hardest.topic), actions: [show(name, shape ?? 'bar')] }
+        : { text: say.noDifficulties, actions: [] };
+    }
+    case 'getMyActivity': {
+      const { weeks } = result as { readonly weeks: readonly { readonly workedOn: number }[] };
+      return weeks.some((week) => week.workedOn > 0)
+        ? { text: say.activity, actions: [show(name, shape ?? 'bar')] }
+        : { text: say.noActivity, actions: [] };
+    }
+    case 'getBlocks':
+      return { text: say.blocks, actions: [show(name, shape ?? 'bar')] };
     case 'getMyAccount': {
       const { groups } = result as { readonly groups: readonly TeacherLine[] };
       const names = groups.map((group) => `${group.teacher ?? '—'} (${group.subject})`).join(', ');

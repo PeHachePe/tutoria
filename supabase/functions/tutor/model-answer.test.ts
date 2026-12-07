@@ -325,6 +325,17 @@ Deno.test('the skeleton comes with «Insertar», which only the server adds', ()
   );
 });
 
+Deno.test('a suggested reply with code drops them all, never offered (7.4k4b)', () => {
+  const replies = (...each: string[]) =>
+    checkAnswer(answer({ actions: { suggestReplies: { replies: each } } }));
+  const words = replies('Dame una pista', 'Ponme otro');
+  assertEquals(words.ok && words.answer.actions, [
+    { name: 'suggestReplies', arguments: { replies: ['Dame una pista', 'Ponme otro'] } },
+  ]);
+  const code = replies('Dame una pista', 'return total;');
+  assertEquals(code.ok && code.answer.actions, undefined);
+});
+
 Deno.test('a mark with code in its note is dropped, never shown', () => {
   const check = checkAnswer(
     answer({ actions: { highlightLines: { lines: [{ line: 3, note: 'return total;' }] } } }),
@@ -461,6 +472,8 @@ Deno.test('the format of the general conversation has only the tools of the area
     'openExercise',
     'navigate',
     'updateSettings',
+    'showData',
+    'suggestReplies',
   ]);
   assertEquals('skeleton' in properties, false);
   assertEquals(

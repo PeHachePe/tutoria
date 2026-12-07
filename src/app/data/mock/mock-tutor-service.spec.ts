@@ -335,9 +335,23 @@ describe('MockTutorService', () => {
       },
     ];
     const events = await collect(service.ask({ ...asked, results }));
-    expect(events[0]).toEqual(expect.objectContaining({ type: 'meta', reaction: 'applause' }));
-    expect(events[0]).not.toHaveProperty('actions');
+    // What it draws carries the data of its query, kept with the turn (7.4k4b)
+    const actions = [
+      {
+        name: 'showData',
+        arguments: { query: 'getMyProgress', as: 'progress' },
+        data: results[0].result,
+      },
+      {
+        name: 'suggestReplies',
+        arguments: { replies: ['Ponme el siguiente', '¿Cuándo tengo que entregar?'] },
+      },
+    ];
+    expect(events[0]).toEqual(
+      expect.objectContaining({ type: 'meta', reaction: 'applause', actions }),
+    );
     expect(db.tables().interactions).toHaveLength(1);
+    expect(db.tables().interactions[0].actions).toEqual(actions);
   });
 
   it('answers with actions and keeps them with the interaction (2.5e)', async () => {

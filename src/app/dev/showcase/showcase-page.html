@@ -494,6 +494,36 @@
     </div>
   </section>
 
+  <section aria-labelledby="tutor-data-title" class="flex flex-col gap-3">
+    <h2 id="tutor-data-title" class="text-title-large">Lo que enseña el tutor</h2>
+    <p class="text-body-medium text-on-surface-variant">
+      Bajo una respuesta (7.4k4b): el modelo elige una consulta y una forma, y la app la dibuja con
+      los datos de la consulta, nunca con cifras del modelo. La tarjeta de progreso dice siempre lo
+      listo para entregar. Si la forma no encaja con los datos, la app elige otra. Debajo de la
+      última respuesta, las respuestas sugeridas y «Otra respuesta», que lleva al campo.
+    </p>
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (sample of tutorDataSamples; track sample.caption) {
+        <div class="flex w-full max-w-96 flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
+          <p class="text-label-large text-on-surface-variant">{{ sample.caption }}</p>
+          <app-shown-data [call]="sample.call" />
+        </div>
+      }
+    </div>
+    <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
+      <app-suggested-replies
+        [replies]="sampleReplies"
+        (pick)="pickedReply.set($event)"
+        (other)="pickedReply.set('Otra respuesta')"
+      />
+      <p class="text-body-small text-on-surface-variant" aria-live="polite">
+        @if (pickedReply(); as picked) {
+          Has elegido: {{ picked }}
+        }
+      </p>
+    </div>
+  </section>
+
   <section aria-labelledby="results-title" class="flex flex-col gap-3">
     <h2 id="results-title" class="text-title-large">Resultados de las pruebas</h2>
     <div class="flex flex-wrap items-center gap-2">

@@ -1,8 +1,11 @@
 // What `npm run screenshots` captures and where (docs/PLAN.md 5.6), from its arguments.
 
 const DELIVERIES = ['pec3', 'pec4'];
-/** A plan step, such as 1.2, or one added between two others, such as 1.1b (D-022). */
-const STEP = /^\d+\.\d+(?:[a-z]\d?)?$/;
+/**
+ * A plan step, such as 1.2, one added between two others, such as 1.1b (D-022), or split again, such
+ * as 7.0b1 or 7.4k4b.
+ */
+const STEP = /^\d+\.\d+(?:[a-z]\d?[a-z]?)?$/;
 const SCREEN = /^\d{2}[a-z]?-[a-z0-9-]+$/;
 const ITERATION = /^iteracion-\d+$/;
 

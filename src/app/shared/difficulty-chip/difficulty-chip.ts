@@ -9,6 +9,11 @@ const STYLES: Record<Difficulty, { readonly label: string; readonly icon: string
   extension: { label: $localize`:@@difficulty.extension:Ampliación`, icon: 'add_circle' },
 };
 
+/** The name of a difficulty, as the chip says it: also in the tables the tutor shows (7.4k4b). */
+export function difficultyLabel(difficulty: Difficulty): string {
+  return STYLES[difficulty].label;
+}
+
 /**
  * Difficulty of an exercise as an outlined, neutral pill: colours are kept for the status of the
  * attempt, so the two never look alike.

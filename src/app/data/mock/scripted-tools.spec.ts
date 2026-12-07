@@ -30,7 +30,17 @@ describe('scriptedTools', () => {
     });
     expect(scriptedTools('¿Cuántos me quedan?', [PROGRESS], 'es')).toEqual({
       text: 'Estás en Programación básica, Desarrollo web. Has superado 5 de 15 ejercicios, 2 sin entregar todavía, y te quedan 10 por superar. ¡A por el siguiente!',
-      actions: [],
+      actions: [
+        {
+          name: 'showData',
+          arguments: { query: 'getMyProgress', as: 'progress' },
+          data: PROGRESS.result,
+        },
+        {
+          name: 'suggestReplies',
+          arguments: { replies: ['Ponme el siguiente', '¿Cuándo tengo que entregar?'] },
+        },
+      ],
     });
   });
 
@@ -45,7 +55,13 @@ describe('scriptedTools', () => {
     };
     expect(scriptedTools('How many mistakes?', [stats], 'en')?.valueOf()).toEqual({
       text: 'In this exercise you have run the tests 4 times, 3 with some failure, and asked for 2 hints. Every failure taught you something.',
-      actions: [],
+      actions: [
+        {
+          name: 'showData',
+          arguments: { query: 'getExerciseStats', as: 'donut' },
+          data: stats.result,
+        },
+      ],
     });
   });
 
@@ -67,9 +83,12 @@ describe('scriptedTools', () => {
     };
     const answer = (name: string, result: unknown) =>
       scriptedTools(asked[name], [{ name, arguments: {}, result }], 'es');
-    expect(answer('getDeadlines', { deadlines: [{ title: 'Pares', daysLeft: 3 }] })).toEqual({
+    const deadlines = { deadlines: [{ title: 'Pares', daysLeft: 3 }] };
+    expect(answer('getDeadlines', deadlines)).toEqual({
       text: 'Lo primero que vence es «Pares», en 3 días.',
-      actions: [],
+      actions: [
+        { name: 'showData', arguments: { query: 'getDeadlines', as: 'table' }, data: deadlines },
+      ],
     });
     expect(answer('getDeadlines', { deadlines: [{ title: 'Pares', daysLeft: -1 }] })).toEqual(
       expect.objectContaining({ text: '«Pares» ya está fuera de plazo: entrégalo cuanto antes.' }),
@@ -88,6 +107,94 @@ describe('scriptedTools', () => {
     expect(answer('getTutorQuota', { leftToday: 58, perDay: 60 })).toEqual({
       text: 'Hoy te quedan 58 preguntas de 60.',
       actions: [],
+    });
+  });
+
+  describe('what it draws (7.4k4b)', () => {
+    const answer = (
+      message: string,
+      name: string,
+      result: unknown,
+      language: ContentLocale = 'es',
+    ) => scriptedTools(message, [{ name, arguments: {}, result }], language);
+    const topic = (name: string, runs: number, hints: number) => ({ topic: name, runs, hints });
+
+    it('asks for the difficulties, the activity and the blocks', () => {
+      const ask = (message: string) => scriptedTools(message, undefined, 'es');
+      expect(ask('¿Dónde me cuesta más?')).toEqual({
+        queries: [{ name: 'getMyDifficulties', arguments: {} }],
+      });
+      expect(ask('¿Cuánto he trabajado?')).toEqual({
+        queries: [{ name: 'getMyActivity', arguments: {} }],
+      });
+      expect(ask('¿Cómo van mis bloques?')).toEqual({
+        queries: [{ name: 'getBlocks', arguments: {} }],
+      });
+      expect(ask('Mi progreso en anillo')).toEqual({
+        queries: [{ name: 'getMyProgress', arguments: {} }],
+      });
+    });
+
+    it('draws the hardest topic, or says there is nothing yet', () => {
+      const byTopic = { byTopic: [topic('vectores', 4, 1), topic('bucles', 2, 0)] };
+      expect(answer('Where do I struggle?', 'getMyDifficulties', byTopic, 'en')).toEqual({
+        text: 'Where you struggle most is «vectores». Here is every topic: shall we go over that one?',
+        actions: [
+          { name: 'showData', arguments: { query: 'getMyDifficulties', as: 'bar' }, data: byTopic },
+        ],
+      });
+      expect(answer('¿Dónde me cuesta?', 'getMyDifficulties', byTopic)).toEqual(
+        expect.objectContaining({ text: TUTOR_SCRIPTS.es.tools.difficulties('vectores') }),
+      );
+      expect(answer('On em costa?', 'getMyDifficulties', byTopic, 'ca')).toEqual(
+        expect.objectContaining({
+          text: 'On més et costa és a «vectores». Aquí tens cada tema: el repassem?',
+        }),
+      );
+      const quiet = { byTopic: [topic('vectores', 0, 0)] };
+      expect(answer('¿Dónde me cuesta?', 'getMyDifficulties', quiet)).toEqual({
+        text: TUTOR_SCRIPTS.es.tools.noDifficulties,
+        actions: [],
+      });
+      expect(answer('¿Dónde me cuesta?', 'getMyDifficulties', { byTopic: [] })).toEqual({
+        text: TUTOR_SCRIPTS.es.tools.noDifficulties,
+        actions: [],
+      });
+    });
+
+    it('draws the weeks worked, or says there was no work', () => {
+      const weeks = { weeks: [{ workedOn: 0 }, { workedOn: 2 }] };
+      expect(answer('¿Cuánto he trabajado?', 'getMyActivity', weeks)).toEqual({
+        text: TUTOR_SCRIPTS.es.tools.activity,
+        actions: [
+          { name: 'showData', arguments: { query: 'getMyActivity', as: 'bar' }, data: weeks },
+        ],
+      });
+      expect(answer('Activitat', 'getMyActivity', { weeks: [{ workedOn: 0 }] }, 'ca')).toEqual({
+        text: TUTOR_SCRIPTS.ca.tools.noActivity,
+        actions: [],
+      });
+    });
+
+    it('draws the blocks, and the shape asked for', () => {
+      const blocks = { subjects: [] };
+      expect(answer('Mis bloques', 'getBlocks', blocks)).toEqual({
+        text: TUTOR_SCRIPTS.es.tools.blocks,
+        actions: [{ name: 'showData', arguments: { query: 'getBlocks', as: 'bar' }, data: blocks }],
+      });
+      expect(answer('Mis bloques en sectores', 'getBlocks', blocks)).toEqual(
+        expect.objectContaining({
+          actions: [expect.objectContaining({ arguments: { query: 'getBlocks', as: 'pie' } })],
+        }),
+      );
+      expect(answer('My progress as a donut', 'getMyProgress', PROGRESS.result, 'en')).toEqual(
+        expect.objectContaining({
+          actions: [
+            expect.objectContaining({ arguments: { query: 'getMyProgress', as: 'donut' } }),
+            expect.objectContaining({ name: 'suggestReplies' }),
+          ],
+        }),
+      );
     });
   });
 

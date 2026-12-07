@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 
+import { isDisplayTool } from '../../../data/tutor/tutor-tools';
 import type { TurnAction } from '../tutor-store';
 import { actionView, queriedText } from './action-labels';
 
@@ -26,7 +27,9 @@ import { actionView, queriedText } from './action-labels';
         aria-label="Lo que ha hecho el tutor"
         i18n-aria-label="@@tutorAction.list"
       >
-        @for (view of views(); track $index; let index = $index) {
+        @for (entry of views(); track entry.index) {
+          @let view = entry.view;
+          @let index = entry.index;
           <li class="flex flex-wrap items-center gap-2">
             @switch (view.kind) {
               @case ('button') {
@@ -98,8 +101,11 @@ export class TutorActions {
   readonly run = output<number>();
   readonly undo = output<number>();
 
+  /** Each action said, by its place among the actions; what the chat draws is not said (7.4k4b). */
   protected readonly views = computed(() =>
-    this.actions().map((action) => actionView(action, this.code())),
+    this.actions().flatMap((action, index) =>
+      isDisplayTool(action.call.name) ? [] : [{ index, view: actionView(action, this.code()) }],
+    ),
   );
   protected readonly queried = computed(() => queriedText(this.queriedNames()));
 

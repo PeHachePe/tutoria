@@ -133,6 +133,11 @@ export const TUTOR_CALLS_PER_DAY = 60;
 export interface ToolRequest {
   readonly name: string;
   readonly arguments: Readonly<Record<string, unknown>>;
+  /**
+   * What `showData` draws (7.4k4b, D-149): the result of its query in that answer, which the server
+   * adds, never the model. Kept with the turn, so it draws the same after a reload.
+   */
+  readonly data?: unknown;
 }
 
 /** What a query gave, run by the app and sent back with the same request (2.5e, D-051). */

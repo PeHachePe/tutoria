@@ -43,10 +43,11 @@ export interface ObjectSchema {
 
 /**
  * How our tutor uses a tool: a query gives it data and the model answers with it (the browser runs
- * it and sends the result back); a view changes only what the screen shows, so it runs at once; the
- * rest change something (another page, a setting), so the student confirms them with a button.
+ * it and sends the result back); a view changes only what the screen shows, so it runs at once; a
+ * display is drawn in the chat under the answer, and runs nothing (7.4k4b); the rest change
+ * something (another page, a setting), so the student confirms them with a button.
  */
-export type ToolUse = 'query' | 'view' | 'confirm';
+export type ToolUse = 'query' | 'view' | 'display' | 'confirm';
 
 export interface TutorToolDefinition {
   readonly name: string;
@@ -417,6 +418,76 @@ const GET_TEACHER_VIEW = {
   inputSchema: SUBJECT_FILTER,
 } as const satisfies TutorToolDefinition;
 
+/**
+ * The queries whose data the chat can draw (7.4k4b, D-149): those with figures to compare or rows
+ * to read. The rest (the account, the quota, the settings, the guide) say better in words.
+ */
+export const SHOWN_QUERIES = [
+  'getMyProgress',
+  'getDeadlines',
+  'getMyDifficulties',
+  'getMyActivity',
+  'getBlocks',
+  'getExerciseStats',
+  'searchExercises',
+  'getTeacherView',
+] as const;
+
+export type ShownQuery = (typeof SHOWN_QUERIES)[number];
+
+/** How the chat draws them: the card of the progress, a chart or a table (7.4k4b). */
+export const DATA_VIEWS = ['progress', 'bar', 'pie', 'donut', 'table'] as const;
+
+export type DataViewKind = (typeof DATA_VIEWS)[number];
+
+/*
+ * What the tutor shows in the chat (7.4k4, D-144): the data of a query drawn by the app, and the
+ * replies the student may choose. Only our chat draws them, so no agent of WebMCP has them.
+ */
+const SHOW_DATA = {
+  name: 'showData',
+  description:
+    'Shows under your message the data of a query of this answer, drawn by the app: `progress`, the card of getMyProgress (passed of assigned, those ready to submit first, each subject); `bar`, a bar chart to compare (topics, blocks, weeks, subjects); `pie` or `donut`, the parts of a whole (the exercises by status, the runs that passed and failed); `table`, rows to read (due dates, exercises, blocks, what the teacher sees). The app draws the figures of the query, so do not list them again: say in a sentence what stands out. Only with a query of this answer; if the form does not fit its data, the app picks one that does.',
+  use: 'display',
+  webMcp: false,
+  inputSchema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', enum: SHOWN_QUERIES },
+      as: { type: 'string', enum: DATA_VIEWS },
+    },
+    required: ['query', 'as'],
+    additionalProperties: false,
+  },
+} as const satisfies TutorToolDefinition;
+
+/** The replies the tutor suggests at most, with the field always there for another one. */
+export const MAX_SUGGESTED_REPLIES = 3;
+
+/** A suggested reply is a few words the student would say, never a text to read. */
+export const MAX_REPLY_LENGTH = 60;
+
+const SUGGEST_REPLIES = {
+  name: 'suggestReplies',
+  description:
+    'Two or three short replies the student might give next, in their words and in the first person, as buttons under your message (they can always write another one): when your message asks them something or offers a choice. Words, never code, and never a way to ask for the solution.',
+  use: 'display',
+  webMcp: false,
+  inputSchema: {
+    type: 'object',
+    properties: {
+      replies: {
+        type: 'array',
+        minItems: 2,
+        maxItems: MAX_SUGGESTED_REPLIES,
+        items: { type: 'string', minLength: 1, maxLength: MAX_REPLY_LENGTH },
+      },
+    },
+    required: ['replies'],
+    additionalProperties: false,
+  },
+} as const satisfies TutorToolDefinition;
+
 /** The longest line a fix may write, which is far more than a line of a first-year exercise. */
 export const MAX_FIX_LINE_LENGTH = 200;
 
@@ -509,6 +580,8 @@ export const TUTOR_TOOL = {
   pointAt: POINT_AT,
   setLayout: SET_LAYOUT,
   updateSettings: UPDATE_SETTINGS,
+  showData: SHOW_DATA,
+  suggestReplies: SUGGEST_REPLIES,
   insertSkeleton: INSERT_SKELETON,
   formatCode: FORMAT_CODE,
   runTests: RUN_TESTS,
@@ -542,6 +615,8 @@ export const GENERAL_TUTOR_TOOLS: readonly TutorToolName[] = [
   'openExercise',
   'navigate',
   'updateSettings',
+  'showData',
+  'suggestReplies',
 ];
 
 /** Whether the general conversation has that tool (D-138): any other one is dropped. */
@@ -549,10 +624,17 @@ export function isGeneralTool(name: string): boolean {
   return (GENERAL_TUTOR_TOOLS as readonly string[]).includes(name);
 }
 
+/** Whether the chat draws that tool under the answer, and nothing runs it (7.4k4b). */
+export function isDisplayTool(name: string): boolean {
+  return TUTOR_TOOLS.some((tool) => tool.name === name && tool.use === 'display');
+}
+
 /** A call of the model to a tool, once checked. */
 export interface ToolCall {
   readonly name: TutorToolName;
   readonly arguments: Readonly<Record<string, unknown>>;
+  /** What `showData` draws: the result of its query, added by the server (7.4k4b). */
+  readonly data?: unknown;
 }
 
 /** The queries the model asks for, or the actions it takes, in one answer: more would be noise. */
@@ -640,6 +722,26 @@ function objectProblem(schema: ObjectSchema, value: unknown, path: string): stri
     if (problem) return problem;
   }
   return null;
+}
+
+/**
+ * The data of each `showData` (7.4k4b, D-149): the result of its query in this answer, which the
+ * server adds and the chat draws, so no figure comes from the model; kept with the turn, it draws the
+ * same after a reload. One whose query was not made in this answer, or failed, is dropped.
+ */
+export function withShownData<
+  T extends { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
+>(
+  actions: readonly T[],
+  results: readonly { readonly name: string; readonly result: unknown }[] = [],
+): (T & { readonly data?: unknown })[] {
+  return actions.flatMap((action) => {
+    if (action.name !== SHOW_DATA.name) return [action];
+    const result = results.find((each) => each.name === action.arguments['query'])?.result;
+    return result === undefined || (isRecord(result) && 'error' in result)
+      ? []
+      : [{ ...action, data: result }];
+  });
 }
 
 /** The calls of one kind: the queries, or the actions (views and those the student confirms). */

@@ -57,6 +57,8 @@ export interface ReportedAction {
   readonly name: string;
   readonly arguments: Readonly<Record<string, unknown>>;
   readonly status: string;
+  /** What a `showData` drew, as the student saw it (7.4k4b): also in a past turn. */
+  readonly data?: unknown;
 }
 
 /** What «Informar de un problema» sends: all of it is listed in the dialog before sending. */

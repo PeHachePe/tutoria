@@ -27,7 +27,7 @@ import {
 } from '../../data/tutor';
 import type { ProcessEvent } from '../../data/process-event';
 import { TutorService } from '../../data/tutor-service';
-import { type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
+import { isDisplayTool, type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import type { LineMark } from '../../shared/code-editor/line-mark';
 import type { Reaction } from '../../shared/reactions/reaction';
 import { SessionConversation } from '../floating-tutor/session-conversation';
@@ -688,15 +688,17 @@ export class TutorStore {
   }
 
   /**
-   * Once the answer is whole, the actions that only change the screen run by themselves (2.5e). True
-   * if the turn is in the conversation: not if the tutor kept quiet, or if another exercise has its
-   * own conversation now.
+   * Once the answer is whole, the actions that only change the screen run by themselves (2.5e); what
+   * the chat draws is done already (7.4k4b). True if the turn is in the conversation: not if the
+   * tutor kept quiet, or if another exercise has its own conversation now.
    */
   private async finish(turnId: string): Promise<boolean> {
     const turn = this.turnsState().find(({ id }) => id === turnId);
     if (!turn) return false;
     for (const [index, action] of turn.actions.entries()) {
-      if (!waitsForStudent(action.call)) await this.run(turnId, index, action.call);
+      if (action.status === 'pending' && !waitsForStudent(action.call)) {
+        await this.run(turnId, index, action.call);
+      }
     }
     return true;
   }
@@ -733,9 +735,13 @@ function metaChange(
     intensity: event.intensity,
     reaction: event.reaction ?? EMOTION_REACTIONS[event.emotion],
     elusion: event.elusion ?? false,
+    // What the chat draws runs nothing: it is done as it arrives (7.4k4b)
     actions: (event.actions ?? [])
       .filter((call) => !goesWhereItIs(call, page))
-      .map((call) => ({ call, status: 'pending' as const })),
+      .map((call) => ({
+        call,
+        status: isDisplayTool(call.name) ? ('done' as const) : ('pending' as const),
+      })),
   };
 }
 

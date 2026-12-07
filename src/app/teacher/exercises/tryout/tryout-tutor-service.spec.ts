@@ -152,6 +152,36 @@ describe('TryoutTutorService', () => {
     ]);
   });
 
+  it('sends an earlier answer without what it drew, as the tutor reads only what it asked (7.4k4b)', async () => {
+    const { id } = await attempts.openOrCreate(TRYOUT_ASSIGNMENT_ID);
+    attempts.recordAnswer({
+      id: 'i0',
+      attemptId: id,
+      trigger: 'question',
+      hintLevel: 1,
+      studentMessage: '¿Cómo voy?',
+      transcript: 'Así.',
+      emotion: 'joy',
+      intensity: 1,
+      elusion: false,
+      promptVersion: 'tryout',
+      createdAt: '',
+      actions: [
+        {
+          name: 'showData',
+          arguments: { query: 'getExerciseStats', as: 'donut' },
+          data: { runs: 3 },
+        },
+      ],
+    });
+
+    await collect(service.ask(request(id)));
+
+    expect(asked[0].preview.previous[0].actions).toEqual([
+      { name: 'showData', arguments: { query: 'getExerciseStats', as: 'donut' } },
+    ]);
+  });
+
   it('sends an earlier answer without actions with none', async () => {
     const { id } = await attempts.openOrCreate(TRYOUT_ASSIGNMENT_ID);
     attempts.recordAnswer({

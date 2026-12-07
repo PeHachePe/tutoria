@@ -41,6 +41,16 @@ export interface ToolsScript {
   readonly teachers: (names: string) => string;
   /** The questions left today (7.4k4). */
   readonly quota: (left: number, perDay: number) => string;
+  /** Where it is hardest, by topic, with its bar chart (7.4k4b). */
+  readonly difficulties: (topic: string) => string;
+  readonly noDifficulties: string;
+  /** Their weeks of work, with its bar chart (7.4k4b). */
+  readonly activity: string;
+  readonly noActivity: string;
+  /** Their blocks, with their bar chart (7.4k4b). */
+  readonly blocks: string;
+  /** The replies it suggests after the progress: words it understands itself (7.4k4b). */
+  readonly replies: readonly [string, string];
   readonly open: (title: string) => string;
   readonly openNext: string;
   readonly noMatch: string;
@@ -116,6 +126,14 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       noDeadlines: 'No tienes ninguna fecha de entrega cerca. ¡Buen momento para adelantar!',
       teachers: (names) => `Tus docentes: ${names}.`,
       quota: (left, perDay) => `Hoy te quedan ${left} preguntas de ${perDay}.`,
+      difficulties: (topic) =>
+        `Donde más te está costando es «${topic}». Ahí tienes cada tema: ¿repasamos ese?`,
+      noDifficulties: 'Todavía no has trabajado lo bastante para saber dónde te cuesta más.',
+      activity: 'Así has trabajado las últimas semanas. ¡La constancia es lo que más cuenta!',
+      noActivity:
+        'En las últimas cuatro semanas no has trabajado ningún ejercicio. ¿Empezamos con uno hoy?',
+      blocks: 'Así vas en cada bloque.',
+      replies: ['Ponme el siguiente', '¿Cuándo tengo que entregar?'],
       stats: (runs, failedRuns, hints) =>
         `En este ejercicio has ejecutado las pruebas ${runs} veces, ${failedRuns} con algún fallo, y has pedido ${hints} pistas. Cada fallo te ha enseñado algo.`,
       open: (title) => `He encontrado «${title}». Pulsa el botón cuando quieras abrirlo.`,
@@ -192,6 +210,14 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       noDeadlines: 'You have no due date coming up. A good moment to get ahead!',
       teachers: (names) => `Your teachers: ${names}.`,
       quota: (left, perDay) => `You have ${left} questions left today out of ${perDay}.`,
+      difficulties: (topic) =>
+        `Where you struggle most is «${topic}». Here is every topic: shall we go over that one?`,
+      noDifficulties: "You haven't worked enough yet to tell where you struggle most.",
+      activity: 'This is how you worked these last weeks. Keeping at it is what counts most!',
+      noActivity:
+        "You haven't worked on any exercise in the last four weeks. Shall we start one today?",
+      blocks: 'This is how you are doing in each block.',
+      replies: ['Give me the next one', 'When are my deadlines?'],
       stats: (runs, failedRuns, hints) =>
         `In this exercise you have run the tests ${runs} times, ${failedRuns} with some failure, and asked for ${hints} hints. Every failure taught you something.`,
       open: (title) => `I found «${title}». Press the button when you want to open it.`,
@@ -265,6 +291,12 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       noDeadlines: 'No tens cap data de lliurament a prop. Bon moment per avançar!',
       teachers: (names) => `Els teus docents: ${names}.`,
       quota: (left, perDay) => `Avui et queden ${left} preguntes de ${perDay}.`,
+      difficulties: (topic) => `On més et costa és a «${topic}». Aquí tens cada tema: el repassem?`,
+      noDifficulties: 'Encara no has treballat prou per saber on et costa més.',
+      activity: 'Així has treballat les últimes setmanes. La constància és el que més compta!',
+      noActivity: 'Les últimes quatre setmanes no has treballat cap exercici. En comencem un avui?',
+      blocks: 'Així vas a cada bloc.',
+      replies: ['Posa’m el següent', 'Quan he de lliurar?'],
       stats: (runs, failedRuns, hints) =>
         `En aquest exercici has executat les proves ${runs} vegades, ${failedRuns} amb alguna fallada, i has demanat ${hints} pistes. Cada fallada t’ha ensenyat alguna cosa.`,
       open: (title) => `He trobat «${title}». Prem el botó quan el vulguis obrir.`,

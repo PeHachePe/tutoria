@@ -43,6 +43,11 @@ const STYLES: Record<AttemptStatus, ChipStyle> = {
   },
 };
 
+/** The name of a status, as the chip says it: also in the tables the tutor shows (7.4k4b). */
+export function statusLabel(status: AttemptStatus): string {
+  return STYLES[status].label;
+}
+
 /**
  * Status of an attempt as a small coloured pill with an icon (catalog, teacher panel, /dev/datos).
  * The workspace adds how many tests passed in the last run («Con fallos · 3/5»), which a phone also

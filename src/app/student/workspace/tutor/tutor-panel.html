@@ -295,6 +295,7 @@
           } @else {
             <div
               class="flex max-w-[92%] flex-col items-start gap-0.5 self-start"
+              [class.w-full]="item.shown.length > 0"
               [attr.data-answer]="turn.id"
             >
               <div
@@ -312,6 +313,10 @@
                   <app-tutor-message [text]="turn.answer" [typing]="turn.status === 'answering'" />
                 }
               </div>
+              <!-- The data of a query, drawn by the app: never figures of the model (7.4k4b) -->
+              @for (call of item.shown; track $index) {
+                <app-shown-data class="mt-1 w-full min-w-0" [call]="call" />
+              }
               @if (turn.status === 'done' && (turn.actions.length > 0 || turn.queried.length > 0)) {
                 <app-tutor-actions
                   class="mt-1"
@@ -377,6 +382,16 @@
                 </div>
               }
             </div>
+            <!-- What the student might answer, and always another reply of their own (7.4k4b) -->
+            @if (last && item.replies.length > 0 && !store.readonly()) {
+              <app-suggested-replies
+                class="mt-1"
+                [replies]="item.replies"
+                [disabled]="!store.canAsk()"
+                (pick)="ask($event)"
+                (other)="writeOther()"
+              />
+            }
             <!-- The tutor turned down a request for the solution: the ways that do help (D-044) -->
             @if (last && store.offersHelp()) {
               <ul

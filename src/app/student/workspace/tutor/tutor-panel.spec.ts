@@ -789,6 +789,87 @@ describe('TutorPanel', () => {
     expect(within(actions).getByText('Ajustes como estaban')).toBeTruthy();
   });
 
+  describe('what the tutor draws under its answer (7.4k4b)', () => {
+    const COUNTS = {
+      assigned: 4,
+      passed: 2,
+      submitted: 1,
+      readyToSubmit: 1,
+      toPass: 2,
+      inProgress: 1,
+      failing: 0,
+      notStarted: 1,
+    };
+
+    /** An answer that draws the progress and suggests replies; the next ones, plain. */
+    function drawing(request: TutorRequest) {
+      return (async function* () {
+        yield {
+          type: 'meta',
+          emotion: 'joy',
+          intensity: 1,
+          hintLevel: 1,
+          actions:
+            request.message === '¿Cuántos me quedan?'
+              ? [
+                  {
+                    name: 'showData',
+                    arguments: { query: 'getMyProgress', as: 'progress' },
+                    data: { total: COUNTS, subjects: [] },
+                  },
+                  { name: 'suggestReplies', arguments: { replies: ['Ponme otro', 'Gracias'] } },
+                ]
+              : [],
+        } satisfies TutorEvent;
+        yield { type: 'delta', text: 'Te quedan dos.' } satisfies TutorEvent;
+        yield { type: 'done', interactionId: 'i1', silent: false } satisfies TutorEvent;
+      })();
+    }
+
+    it('draws the data and offers the replies under the last answer', async () => {
+      const { askTutor, fixture } = await renderPanel({ ask: drawing });
+      const user = userEvent.setup();
+
+      await TestBed.inject(TutorStore).ask('¿Cuántos me quedan?', 'typed');
+      await fixture.whenStable();
+
+      const figure = within(conversation()).getByRole('figure', { name: 'Tu progreso' });
+      expect(figure.textContent).toContain('2 de 4 superados');
+      expect(screen.queryByRole('list', { name: 'Lo que ha hecho el tutor' })).toBeNull();
+      const replies = screen.getByRole('list', { name: 'Respuestas sugeridas' });
+
+      await user.click(within(replies).getByRole('button', { name: 'Otra respuesta' }));
+      expect(document.activeElement).toBe(
+        screen.getByRole('textbox', { name: 'Pregunta al tutor' }),
+      );
+
+      await user.click(within(replies).getByRole('button', { name: 'Ponme otro' }));
+      await fixture.whenStable();
+      expect(askTutor).toHaveBeenLastCalledWith(
+        expect.objectContaining({ message: 'Ponme otro', channel: 'shortcut' }),
+      );
+      // The replies go with a newer answer; what was drawn stays with its own
+      expect(screen.queryByRole('list', { name: 'Respuestas sugeridas' })).toBeNull();
+      expect(within(conversation()).getByRole('figure', { name: 'Tu progreso' })).toBeTruthy();
+    });
+
+    it('offers no replies to a submitted attempt, which only reads', async () => {
+      await renderPanel({
+        status: 'submitted',
+        interactions: [
+          {
+            ...interactionOf('question', 'Te quedan dos.'),
+            actions: [
+              { name: 'suggestReplies', arguments: { replies: ['Ponme otro', 'Gracias'] } },
+            ],
+          },
+        ],
+      });
+      expect(screen.getByText('Te quedan dos.')).toBeTruthy();
+      expect(screen.queryByRole('list', { name: 'Respuestas sugeridas' })).toBeNull();
+    });
+  });
+
   describe('voice', () => {
     const past = [
       interactionOf('question', 'Mira el bucle.', { studentMessage: '¿Qué hago?' }),

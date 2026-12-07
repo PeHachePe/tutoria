@@ -975,6 +975,30 @@ describe('TutorStore', () => {
       expect(open).toHaveBeenCalledTimes(1);
     });
 
+    it('runs nothing of what the chat draws, done as it arrives (7.4k4b)', async () => {
+      const shown = {
+        name: 'showData',
+        arguments: { query: 'getMyProgress', as: 'progress' },
+        data: { total: {} },
+      };
+      ask.mockImplementationOnce(() =>
+        acting([
+          shown,
+          { name: 'suggestReplies', arguments: { replies: ['Sí', 'No'] } },
+          { name: 'highlightLines', arguments: { lines: [{ line: 2 }] } },
+        ]),
+      );
+      await loaded();
+
+      await store.ask('¿Cuántos me quedan?', 'typed');
+
+      const [turn] = store.turns();
+      expect(turn.actions.map((action) => action.status)).toEqual(['done', 'done', 'done']);
+      expect(turn.actions[0].call).toEqual(shown);
+      expect(turn.actions[0]).not.toHaveProperty('result');
+      expect(store.marks()).toEqual([{ line: 2 }]);
+    });
+
     it('changes only the action of its own answer', async () => {
       ask
         .mockImplementationOnce(() =>

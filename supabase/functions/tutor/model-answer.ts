@@ -372,7 +372,8 @@ export function queriesIn(raw: string, tools: (name: string) => boolean = () => 
 
 /**
  * The actions of the contract the model took, checked. A note next to a line is words, never code:
- * a mark with code in its note is dropped, as the validator would turn down the message (2.6).
+ * a mark with code in its note is dropped, as the validator would turn down the message (2.6); so
+ * are the suggested replies with code (7.4k4b).
  */
 function actionsOf(asked: unknown): ToolCall[] {
   const { calls, dropped } = toolCallsOf(asked, 'action');
@@ -384,7 +385,10 @@ function actionsOf(asked: unknown): ToolCall[] {
       (call.name !== 'highlightLines' ||
         !(call.arguments.lines as readonly { readonly note?: string }[]).some(
           (line) => line.note !== undefined && containsCode(line.note),
-        )),
+        )) &&
+      // A suggested reply is words too: the student would send it as their own (7.4k4b)
+      (call.name !== 'suggestReplies' ||
+        !(call.arguments.replies as readonly string[]).some((reply) => containsCode(reply))),
   );
 }
 

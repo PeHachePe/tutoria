@@ -53,6 +53,16 @@ describe('report draft (7.4k5)', () => {
     });
   });
 
+  it('carries the data of what the chat drew, which a past turn keeps (7.4k4b)', () => {
+    const shown = {
+      name: 'showData',
+      arguments: { query: 'getDeadlines', as: 'table' },
+      data: { deadlines: [] },
+    };
+    const [reported] = reportedTurns([turn({ actions: [{ call: shown, status: 'done' }] })]);
+    expect(reported.actions).toEqual([{ ...shown, status: 'done' }]);
+  });
+
   it('marks the one that failed, and leaves out what is not known or still arriving', () => {
     const reported = reportedTurns([
       turn({ status: 'failed', answer: '' }),

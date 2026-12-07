@@ -1,4 +1,10 @@
-import type { ToolCall } from '../../../src/app/data/tutor/tutor-tools.ts';
+import type { ToolResult } from '../../../src/app/data/tutor/tutor-contract.ts';
+import {
+  TUTOR_TOOL,
+  type ToolCall,
+  toolCallsOf,
+  withShownData,
+} from '../../../src/app/data/tutor/tutor-tools.ts';
 import type { AnswerFormat, ChatMessage, LlmProvider } from '../_shared/llm-provider.ts';
 import {
   type AnswerProblem,
@@ -18,6 +24,11 @@ export interface ModelAsk {
   readonly rules: AnswerRules;
   /** A question without the data of its queries yet may ask for them first (2.5e). */
   readonly mayQuery: boolean;
+  /**
+   * What the queries of this answer gave, run by the app: `showData` draws them, so the server adds
+   * them to it, and drops one without them (7.4k4b, D-149).
+   */
+  readonly shown?: readonly ToolResult[];
   /** What the tutor says if the model fails twice; null keeps quiet (an intervention, D-043). */
   readonly fallback: string | null;
   /** The messages to ask once more, reinforcing the rule that was broken. */
@@ -48,7 +59,7 @@ export interface AskedQueries {
  */
 export async function askModel(
   provider: LlmProvider,
-  { messages: first, format, rules, mayQuery, fallback, retry }: ModelAsk,
+  { messages: first, format, rules, mayQuery, shown, fallback, retry }: ModelAsk,
 ): Promise<CheckedAnswer | AskedQueries> {
   let messages = first;
   let elusion = false;
@@ -61,7 +72,14 @@ export async function askModel(
     }
     const check = checkAnswer(raw, rules);
     const rejected = call - 1;
-    if (check.ok) return { answer: check.answer.message ? check.answer : null, rejected };
+    if (check.ok) {
+      // Drawing data it has not looked up yet: the queries first, and with their data it answers
+      if (mayQuery) {
+        const queries = queriesToShow(check.answer, rules.tools);
+        if (queries.length > 0) return { queries };
+      }
+      return { answer: check.answer.message ? withData(check.answer, shown) : null, rejected };
+    }
     console.warn(`Answer ${call} of the model rejected: ${check.problem}`);
     // An elusion stays recorded even if the default answer takes the place of the model's (2.6)
     elusion ||= check.elusion === true;
@@ -72,4 +90,26 @@ export async function askModel(
     answer: { message: fallback, emotion: 'encouragement', intensity: 1, elusion },
     rejected: MODEL_CALLS,
   };
+}
+
+/** The answer with the data of each `showData`; with no action left, one that does nothing. */
+function withData(answer: ModelAnswer, shown: readonly ToolResult[] | undefined): ModelAnswer {
+  if (!answer.actions) return answer;
+  const { actions: asked, ...rest } = answer;
+  const actions = withShownData(asked, shown);
+  return actions.length > 0 ? { ...rest, actions } : rest;
+}
+
+/**
+ * The queries of the `showData` of an answer that could still ask for data (7.4k4b, D-149): the model
+ * often draws without looking the data up in the same answer, which would draw nothing, so the
+ * server asks for them in its place.
+ */
+function queriesToShow(answer: ModelAnswer, tools?: (name: string) => boolean): ToolCall[] {
+  const asked = (answer.actions ?? [])
+    .filter((action) => action.name === TUTOR_TOOL.showData.name)
+    .map((action) => [action.arguments['query'] as string, {}]);
+  return toolCallsOf(Object.fromEntries(asked), 'query').calls.filter(
+    (call) => tools?.(call.name) ?? true,
+  );
 }

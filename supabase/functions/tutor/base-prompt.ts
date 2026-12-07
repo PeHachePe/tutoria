@@ -98,6 +98,7 @@ cómo se usa, nunca la lógica de un ejercicio.`;
 const TOOL_USES: Record<ToolUse, string> = {
   query: 'consulta',
   view: 'acción al momento',
+  display: 'se dibuja bajo tu mensaje',
   confirm: 'acción con botón',
 };
 
@@ -120,8 +121,8 @@ export function toolLines(tools: (name: string) => boolean = () => true): string
 
 /**
  * How it uses its tools, with the data of the student it reads (7.4k2, D-143): figures as they come,
- * counted as the catalog shows them, a recommendation by what fails, a search before opening, and
- * never a page for what it does not show.
+ * counted as the catalog shows them, a recommendation by what fails, a search before opening, never
+ * a page for what it does not show, and what the chat draws under the answer (7.4k4b, D-149).
  */
 export function tools(place: PromptPlace, available: (name: string) => boolean): string {
   const exercise = place === 'exercise';
@@ -165,6 +166,17 @@ export function tools(place: PromptPlace, available: (name: string) => boolean):
   medio de bucles de Entorno cliente), pon el botón con openExercise y todo lo que pidió a la
   vez: "text", "difficulty" y "subject". Por su estado, o si quiere elegir, búscalos antes
   (searchExercises) y abre el elegido por su id${exercise ? ': puede querer cambiar aunque el ejercicio de ahora no esté terminado' : ''}.
+- Lo que se dibuja bajo tu mensaje: con showData, la aplicación enseña los datos de una consulta
+  de esta respuesta como tarjeta, gráfica o tabla, con las cifras de la consulta. Si aún no tienes
+  esos datos en esta respuesta, pide antes la consulta en query, aunque ya la hicieras en otro
+  turno: sin ellos no se dibuja nada. Nunca digas «aquí tienes» de algo que no dibujas. Úsalo cuando
+  ayude a verlos: siempre la tarjeta ("progress") cuando le das su progreso; barras para comparar
+  temas, bloques o semanas; sectores o anillo para las partes de un todo; una tabla para fechas o
+  listas. Con algo dibujado, no repitas las cifras una a una: di en una o dos frases lo que
+  destaca y qué le recomiendas.
+- Con suggestReplies, dos o tres respuestas cortas que el alumno podría darte, en primera persona
+  y con sus palabras, como botones bajo tu mensaje: cuando le preguntas algo o le das a elegir.
+  Nunca código, ni una forma de pedir la solución.
 - Envíale a una página solo por lo que esa página enseña (navigate dice qué tiene cada una), y
   nunca a la página en la que ya está.${
     exercise
