@@ -194,4 +194,15 @@ Cambian las dos a la vez, porque el cambio está en la base común (`base-prompt
 - **Quién ve sus datos:** su docente, solo en sus grupos, y la administración de TutorIA; el resto del alumnado, no. Lo mismo que dice «Datos registrados»: en la prueba, a «¿y los administradores?», la mascota respondía sin consultar nada que no veían sus ejercicios ni sus pistas. Como un hecho, sin negar nunca que la administración los ve y corrigiéndose si antes dijo otra cosa: con la línea sola, en la misma conversación repetía su respuesta anterior; con la conversación borrada, ya respondía bien.
 - Los resultados de las consultas pueden ocupar hasta 20 000 caracteres (antes 12 000).
 
-La batería de elusión con estas versiones se pasa en el 7.4i5, con la prueba del autor de la mascota. Son las versiones vigentes.
+La batería de elusión con estas versiones se pasa en el 7.4i5, con la prueba del autor de la mascota.
+
+## v11 y g4 · Lo que el tutor dibuja bajo su mensaje (paso 7.4k4b, D-149)
+
+Cambian las dos a la vez, también en la base común (`base-prompt.ts`):
+
+- **Una herramienta nueva, `showData`:** la aplicación dibuja los datos de una consulta de esta respuesta como tarjeta, gráfica o tabla, con las cifras de la consulta y nunca con las del modelo. Cuándo usar cada forma: siempre la tarjeta (`progress`) al dar el progreso; barras para comparar temas, bloques o semanas; sectores o anillo para las partes de un todo; una tabla para fechas o listas. Con algo dibujado, no repite las cifras una a una: dice en una o dos frases lo que destaca y qué recomienda.
+- **Sin los datos, primero la consulta:** con el modelo real, la mascota pedía dibujar sin consultar en la misma respuesta (porque ya lo había hecho en otro turno) y decía «aquí tienes» de una gráfica que no salía. La instrucción le pide la consulta antes, aunque ya la hiciera, y que nunca diga «aquí tienes» de algo que no dibuja; y el servidor, si aún puede consultar, convierte ese dibujo en su consulta (D-149).
+- **Otra, `suggestReplies`:** dos o tres respuestas cortas que el alumno podría dar, en primera persona y con sus palabras, como botones bajo el mensaje, cuando le pregunta algo o le da a elegir. Nunca código ni una forma de pedir la solución: con código, el servidor las quita todas.
+- **Cómo se usa cada herramienta** dice ahora, de las dos nuevas, que se dibujan bajo el mensaje.
+
+En la prueba, a «¿dónde me cuesta más?» la mascota nombró temas que su propia gráfica no destacaba: la gráfica es la buena, porque la dibuja la app. Se vigila en la prueba del autor. La batería de elusión con estas versiones se pasa en el 7.4i5. Son las versiones vigentes.

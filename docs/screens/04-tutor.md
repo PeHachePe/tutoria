@@ -1,6 +1,6 @@
 # 04 · Tutor
 
-Zona del tutor de `/alumno/ejercicio/:id` · Alumno · Capa 1 (las capas 3 y 4 añaden la voz y las intervenciones proactivas) · 3 h (paso 1.7), 1,5 h las reacciones (1.8), 6,5 h la voz (6.1a a 6.1c) y 4,5 h el tutor proactivo (6.2b y 6.2d) · D-033, D-035, D-064 a D-067, D-088 y D-092
+Zona del tutor de `/alumno/ejercicio/:id` · Alumno · Capa 1 (las capas 3 y 4 añaden la voz y las intervenciones proactivas) · 3 h (paso 1.7), 1,5 h las reacciones (1.8), 6,5 h la voz (6.1a a 6.1c) y 4,5 h el tutor proactivo (6.2b y 6.2d) · D-033, D-035, D-064 a D-067, D-088, D-092 y D-149 (lo que enseña, 7.4k4b)
 
 ## Objetivo
 
@@ -87,6 +87,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
   - **Colgar:** «Colgar», cambiar de ejercicio, entregar o salir. El foco vuelve a «Llamar al tutor».
 
 - **Preguntar por sus datos** (2.5e): «¿cuántos me quedan?», «¿qué asignaturas tengo?», «¿cuántos errores llevo?»: el tutor los consulta con la sesión del alumno (solo ve lo suyo) y responde con ellos; mientras, los tres puntos de siempre. Desde el 7.4k4a, también todo lo que el alumno puede saber de sí mismo, como la mascota de fuera (ficha 15, D-147): sus fechas, dónde le cuesta más, su actividad, las preguntas que le quedan, su cuenta y su profesor, sus bloques, la información de un ejercicio, la ayuda guiada y, solo si lo pregunta, lo que ve su docente. Pedir otro ejercicio por tema, dificultad y asignatura deja el botón para abrirlo.
+- **Lo que enseña** (7.4k4b, D-149): bajo la respuesta, la tarjeta del progreso, unas barras, unos sectores, un anillo o una tabla, en un recuadro con su título, que la app dibuja con los datos de la consulta de esa respuesta, nunca con cifras del modelo. Si la forma pedida no encaja con los datos, la app elige otra. Lo listo para entregar sale siempre en la tarjeta, resaltado. Bajo la última respuesta, dos o tres respuestas sugeridas, que se envían de un clic, y «Otra respuesta», que lleva al campo; nunca con código, y no en un intento entregado. Lo dibujado sigue al recargar, y «Copiar la conversación» lo escribe como texto bajo su respuesta, con las respuestas sugeridas en una línea.
 - **Pedirle que actúe** (2.5e): «ponme uno de bucles», «el siguiente que me queda», «pon el modo oscuro», «resalta la línea 3». El botón de una acción se puede enfocar mientras se ejecuta; si falla, «No se ha podido hacer: …» (con el texto de su botón) y «Reintentar». «Deshacer» devuelve los ajustes que cambió.
 - **Que toque el código** (2.5f, D-052): «arréglame el código», «formatéalo», «ejecuta las pruebas», «entrégalo», o el esqueleto cuando no sabe empezar. Cada uno deja su botón bajo la respuesta: «Aplicar la corrección», «Formatear el código», «Ejecutar las pruebas», «Entregar el ejercicio» o «Poner la función en el editor». Debajo de «Aplicar» se ve el cambio («Línea 5: retrun → return», «Línea 3: falta )»), para que el alumno vea el despiste. Si ya lo corrigió él, dice «Ya lo has corregido tú»; si el código cambió, que la corrección ya no encaja. Hecho, dice qué pasó: «Línea 5 corregida», «Pruebas ejecutadas: 3 de 5 superadas», «Ejercicio entregado» o «Has seguido revisando: no se ha entregado». Con pruebas que fallan por la lógica, no hay arreglo: solo pistas.
 
@@ -158,6 +159,9 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - [x] «Interrumpir» calla al tutor al momento y deja la respuesta entera en el chat; Esc descarta lo que se estaba diciendo y «Corregir» lo deja en el campo (6.1c).
 - [x] Tras 90 segundos sin voz y al ocultar la pestaña, la llamada queda en espera con el micrófono cerrado; colgar, cambiar de ejercicio y entregar lo cierran (6.1c).
 - [ ] axe sin infracciones en claro y oscuro con el dictado en marcha y con la llamada en cada estado (6.1b y 6.1c).
+
+- [ ] «¿Dónde me cuesta más?» dibuja barras por tema y «Mis fechas en una tabla», la tabla, con los datos de la consulta; una gráfica pedida sin datos no sale vacía (7.4k4b, D-149).
+- [ ] Las respuestas sugeridas se envían de un clic, «Otra respuesta» lleva al campo y no hay ninguna con código (7.4k4b).
 
 ## Fuera de alcance
 

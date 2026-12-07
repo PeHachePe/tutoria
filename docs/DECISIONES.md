@@ -4115,3 +4115,29 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Una altura máxima en cada lista** (`max-h-[60vh]`): dejaba dos barras, la de la lista y la de la página.
 
 **Consecuencias:** la migración `20261207100000_tutor_report.sql` y su pgTAP (`tutor_report.test.sql`, la matriz de RLS y los privilegios); `answeredBy` en el contrato del tutor y sus dos almacenes; `TutorService.report()` y `AdminService.listTutorReports()` y `reviewTutorReport()`, simulados en memoria y en Supabase; el diálogo, el menú y `conversationCopyText()`; las fichas 04, 12, 15, 16 y 17; las utilidades `list-page` y `list-zone`; la ayuda guiada de la administración (Asignaturas e Informes en la bienvenida y el menú, y un recorrido de Asignaturas). El recorrido de Informes queda en `PENDIENTES.md`. Su prueba del autor, en el 7.4i5.
+
+## D-149 · Lo que la mascota enseña: la app dibuja los datos de la consulta, y el modelo solo elige cuáles y cómo (07/12/2026)
+
+**Contexto:** el 7.4k4b hace la segunda mitad de D-144: que el tutor enseñe gráficas, tablas y una tarjeta de progreso, y sugiera respuestas. D-143 ya dejó claro que Flash-Lite no suma ni cuenta bien, así que las cifras no pueden salir del modelo. Faltaba decidir quién dibuja, con qué datos, cómo llegan esos datos a la conversación y qué pasa al recargar, copiar o informar.
+
+**Decisión** (el plan, aprobado por el autor; las formas y el detalle técnico, por delegación):
+
+- **Dos herramientas nuevas, de un tipo nuevo, `display`:** se dibujan bajo el mensaje y no se ejecutan nunca, así que llegan ya hechas, no ocupan la lista de lo que hizo el tutor y no van por WebMCP (no son de la app, sino del chat). Valen en los dos tutores.
+  - `showData { query, as }`: los datos de una de ocho consultas (`getMyProgress`, `getDeadlines`, `getMyDifficulties`, `getMyActivity`, `getBlocks`, `getExerciseStats`, `searchExercises` y `getTeacherView`) en una de cinco formas: `progress` (la tarjeta), `bar`, `pie`, `donut` o `table`.
+  - `suggestReplies { replies }`: dos o tres respuestas de 60 caracteres como mucho, como botones bajo la última respuesta, más «Otra respuesta», que lleva al campo. Una con código las quita todas: el alumno la enviaría como suya.
+- **Los datos los pone el servidor, de la consulta de la misma respuesta** (`withShownData`): a cada `showData` le añade lo que devolvió su consulta, que la app ejecutó y le acaba de enviar. Sin esa consulta, o si falló, se quita. Se guardan con las acciones del turno (`actions`, jsonb, sin migración), así que al recargar se dibuja lo mismo, y el informe del 7.4k5 lo lleva tal como lo vio el alumno.
+- **Si el modelo dibuja sin haber consultado**, y la respuesta aún puede consultar, el servidor convierte el dibujo en su consulta: la app la ejecuta y el modelo responde ya con los datos. Salió al probarlo con el modelo real, que dibujaba con datos de un turno anterior y decía «aquí tienes» de algo que no salía. La instrucción también se lo pide (v11 y g4). En una pista, que no consulta nada, el dibujo se quita.
+- **La app decide cómo se ve** (`dataView()`, una función pura): convierte los datos de cada consulta en tarjeta, barras, sectores o tabla. Si la forma pedida no encaja, elige otra: unos sectores sin partes son barras; unas barras todas a cero, una tabla. Las dificultades cuentan las pistas pedidas por tema y, sin ninguna, las ejecuciones. Como mucho 8 barras y 20 filas. La columna de la asignatura se quita cuando todas las filas son de la misma, porque el panel es estrecho; ninguna otra, porque «Vencida» en todas también dice algo.
+- **La tarjeta de progreso dice siempre lo listo para entregar,** resaltado, aunque el modelo no lo nombre (D-143).
+- **Piezas propias, sin librería de gráficas,** en `shared/` y en el muestrario `/dev/ui`: `ShownData` (la figura con su título), `ProgressCard`, `PieChart` (un SVG decorativo con círculos trazados a lo largo de su parte, y una leyenda que es lo que lee el lector de pantalla), `DataTable` (una tabla nativa en una región que se desplaza y que alcanza el teclado) y `BarChart`, que se mueve de `teacher/` a `shared/`. Colores solo con tokens: los de los estados del catálogo, y lo listo para entregar en el terciario.
+- **Copiar y el informe:** «Copiar la conversación» escribe cada dibujo como texto bajo su respuesta (`dataViewText()`) y las respuestas sugeridas en una línea; el informe lleva los datos, y la administración ve la misma gráfica en el diálogo. Al probar un ejercicio, el docente no reenvía los datos al modelo, que lee solo lo que consultó.
+
+**Alternativas:**
+
+- **Que el modelo escriba las cifras de la gráfica:** las inventaría o sumaría mal (D-143).
+- **Una librería de gráficas** (Chart.js, ngx-charts): más peso, un canvas que el lector de pantalla no lee y otros colores; las barras de la app ya eran HTML accesible.
+- **Que el servidor consulte los datos:** las consultas las ejecuta la app, con la sesión del alumno y sus funciones puras (D-147); el servidor solo ve lo que le llega.
+- **Dibujar con los datos de un turno anterior:** pueden haber cambiado, y no siempre están en la conversación que lee el modelo.
+- **Guardar los datos en una columna propia:** una migración para algo que ya cabe en las acciones del turno.
+
+**Consecuencias:** el tipo `display`, `SHOW_DATA`, `SUGGEST_REPLIES`, `isDisplayTool()` y `withShownData()` en el contrato (`tutor-tools.ts`, sin imports, que también importa la función); `data` en `ToolRequest`, `ToolCall` y `ReportedAction`; `askModel()` con `shown`, sus datos y la consulta en lugar del dibujo; la instrucción v11 y g4; `TutorStore` da por hecho lo que se dibuja; el panel, la lista de acciones, la copia, el informe y su diálogo; el tutor simulado dibuja y sugiere; las fichas 04 y 15. Su prueba del autor, en el 7.4i5.

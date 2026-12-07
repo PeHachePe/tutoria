@@ -1,6 +1,6 @@
 # 15 · La mascota por toda el área del alumno
 
-Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) y ≈3 h lo que sabe del alumno (7.4k4a) · D-137 a D-147
+Todas las pantallas del alumno salvo la del ejercicio (`/alumno`, `/alumno/ajustes`, `/alumno/datos`) · Alumno · Capa 1 (con las herramientas del 2.5e) · ≈3 h (7.4k1), ≈3 h el servidor (7.4k2) y ≈1,5 h una sola mascota (7.4k3) ≈3 h lo que sabe del alumno (7.4k4a) y ≈2,5 h lo que enseña (7.4k4b) · D-137 a D-149
 
 ## Objetivo
 
@@ -59,6 +59,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - **Preguntar:** Intro o enviar; Mayús + Intro, nueva línea; las sugerencias, de un clic.
 - **Herramientas:** las consultas, al momento («Ha consultado tu progreso», «Ha consultado tus fechas de entrega», «Ha consultado lo que ve tu docente»…); abrir un ejercicio o ir a los ajustes, con su botón; un ajuste, al momento con «Deshacer». Al abrir un ejercicio, el panel se pliega con la página: allí está su tutor. Nunca hay un botón para ir a la página en la que ya está el alumno: la app lo quita aunque el modelo lo pida (al catálogo con una asignatura sí, porque cambia de pestaña).
 - **Pedir un ejercicio** (7.4k4a): por tema, dificultad y asignatura a la vez («uno medio de bucles de Entorno cliente»): el botón abre el primero que encaja y aún no ha superado, solo de esa asignatura, y dice lo pedido con palabras («Abrir uno de dificultad media», «Abrir uno de «bucles»»). Si no hay ninguno, el tutor lo dice.
+- **Lo que enseña** (7.4k4b, D-149): como en el tutor del ejercicio (ficha 04), la tarjeta del progreso, barras, sectores, anillo o una tabla con los datos de la consulta, y las respuestas sugeridas con «Otra respuesta». Al preguntar «¿qué me queda?», la tarjeta, con lo listo para entregar resaltado. El panel es estrecho: una gráfica o una tabla que no cabe se desplaza dentro de su recuadro, nunca la conversación.
 - **Pedir la solución de un ejercicio:** la broma de siempre y una invitación a abrirlo, donde el tutor tiene las pistas.
 - **Ocultarla:** el ajuste «Mostrar la mascota fuera de los ejercicios» de Ajustes › Mascota. Oculta, no hay conversación general; la del ejercicio sigue.
 - **No guardarla** (7.4k2): «Guardar la conversación en tu cuenta», en Ajustes › Mascota, con su explicación debajo: desactivado, solo dura mientras la pestaña está abierta. Lo ya guardado sigue hasta borrarlo.
@@ -76,6 +77,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - El panel es la región «Tutor», como en el ejercicio; plegado, la respuesta nueva se anuncia una vez en su propia región `polite`.
 - Va después del contenido de la página en el orden del teclado, y nunca roba el foco. Lo que recibe el foco o se desplaza a la vista queda por encima de ella, nunca debajo (WCAG 2.4.11).
 - axe sin infracciones en claro y oscuro, plegada, abierta, con conversación y con la bienvenida.
+- Lo que dibuja (7.4k4b) es una figura con su título; las barras y los sectores son decorativos, y lo que se lee es su lista o su leyenda, con cada cifra separada de su nombre. La tabla es nativa, con su título, en una región que alcanza el teclado para desplazarla. Las respuestas sugeridas son una lista de botones, «Respuestas sugeridas».
 
 ## Criterios de aceptación
 
@@ -95,6 +97,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - [ ] «Llévame a uno medio de entorno cliente» abre uno de dificultad media de esa asignatura, con «Abrir uno de dificultad media» (7.4k4a).
 - [ ] «¿Cuándo tengo que entregar?», «¿Cuántas preguntas me quedan?» y «¿Quién es mi profe?» responden con los datos del alumno y dicen qué han consultado; «¿Qué ve mi profe de mí?» da lo que registra la ficha, sin juzgar, y la mascota no lo saca si no se pregunta (7.4k4a).
 - [ ] Fuera de un ejercicio, «¿cómo voy en Suma?» da sus ejecuciones, fallos y pistas; sin decir cuál, pregunta de cuál (7.4k4a).
+- [ ] «¿Qué me queda?» enseña la tarjeta del progreso y respuestas sugeridas; «Mi progreso en anillo», el anillo; una gráfica que no cabe se desplaza dentro de su recuadro y no ensancha la conversación (7.4k4b, D-149).
 - [ ] Al entrar en un ejercicio y al salir, la mascota no parpadea, no salta (en Windows, se desliza lo que la cabecera) ni cambia de estado (abierta o plegada), y el panel dice en qué conversación está; en el móvil, el ejercicio tiene su pestaña «Tutor» (7.4k3).
 - [ ] Una pregunta sin enviar de la conversación general sigue al volver de un ejercicio, una respuesta que llega dentro sale al volver con su punto, y una ya vista no vuelve a salir como nueva (7.4k3).
 
