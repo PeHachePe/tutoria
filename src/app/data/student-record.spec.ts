@@ -221,6 +221,8 @@ describe('studentRecordOf', () => {
       stuck: false,
       pastedChars: 0,
       helpRequests: 0,
+      absences: 0,
+      awayMs: 0,
     });
     expect(record.groups[0].lastAt).toBe('2026-11-05T09:00:00.000Z');
   });
@@ -242,6 +244,8 @@ describe('studentRecordOf', () => {
           testEvents.paste(counted.id, T0, 30),
           testEvents.helpRequested(counted.id, T0),
           testEvents.focusLost(counted.id, T0),
+          testEvents.focusGained(counted.id, T0 + MINUTE, 90_000),
+          testEvents.focusGained(counted.id, T0 + 2 * MINUTE, 30_000),
           testEvents.hint(other.id, T0),
         ],
       }),
@@ -253,6 +257,8 @@ describe('studentRecordOf', () => {
       hintLevel: 3,
       pastedChars: 150,
       helpRequests: 1,
+      absences: 2,
+      awayMs: 120_000,
       stuck: false,
     });
     expect(record.groups[0].blocks[0].exercises[1].attempt).toMatchObject({

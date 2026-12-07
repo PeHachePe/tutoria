@@ -34,7 +34,7 @@ select set_eq(
     'add_class_group', 'duplicate_class', 'managed_classes', 'class_overview', 'class_roster',
     'search_class_students', 'enroll_class_members', 'remove_class_member', 'class_candidates',
     'match_students', 'school_classes', 'reopen_class', 'set_class_outcomes', 'finished_students',
-    'request_data_deletion'
+    'request_data_deletion', 'my_group_teachers', 'my_tutor_requests'
   ],
   'a signed-in user executes the helpers of the policies and the functions of the app, no other'
 );

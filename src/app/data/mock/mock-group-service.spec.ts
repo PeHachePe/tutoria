@@ -1554,4 +1554,21 @@ describe('MockGroupService', () => {
       await expect(service.listTeachers()).rejects.toMatchObject({ kind: 'forbidden' });
     });
   });
+
+  describe('myTeachers (7.4k4)', () => {
+    it('gives an active student the teacher of each group of theirs', async () => {
+      db.setSession(LUCIA_ID);
+      const teachers = await service.myTeachers();
+      expect(teachers.map(({ groupId }) => groupId)).toEqual(
+        expect.arrayContaining([DAW_GROUP_ID, DAW_WEB_GROUP_ID]),
+      );
+      expect(teachers.every(({ teacherName }) => teacherName.length > 0)).toBe(true);
+    });
+
+    it('gives nothing to a teacher, and a disabled student has no session', async () => {
+      expect(await service.myTeachers()).toEqual([]);
+      db.setSession(DISABLED_STUDENT_ID);
+      await expect(service.myTeachers()).rejects.toMatchObject({ kind: 'unauthorized' });
+    });
+  });
 });

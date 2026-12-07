@@ -31,18 +31,21 @@ export class MockStatsService extends StatsService {
 
   /**
    * As the row level security: a teacher reads a student enrolled in a group they teach, and of
-   * them only those groups (D-062); the administration, any student and all their groups.
+   * them only those groups (D-062); the administration, any student and all their groups; and a
+   * student, their own record, for the queries of the tutor (7.4k4).
    */
   studentRecord(studentId: string): Promise<StudentRecord> {
     return this.network.request(() => {
-      const user = this.db.requireUser('teacher', 'admin');
+      const user = this.db.requireUser('teacher', 'admin', 'student');
+      if (user.role === 'student' && user.id !== studentId) throw new DataError('not_found');
       const tables = this.db.tables();
       const student = tables.users.find(
         (candidate) => candidate.id === studentId && candidate.role === 'student',
       );
       const enrolled = enrolledGroupIds(tables, studentId);
       const groups = tables.groups.filter(
-        (group) => enrolled.has(group.id) && canManageGroup(user, group),
+        (group) =>
+          enrolled.has(group.id) && (user.role === 'student' || canManageGroup(user, group)),
       );
       if (!student || (user.role !== 'admin' && groups.length === 0)) {
         throw new DataError('not_found');

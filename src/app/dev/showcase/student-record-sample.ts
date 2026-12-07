@@ -44,6 +44,8 @@ function attempt(
     stuck: false,
     pastedChars: 0,
     helpRequests: 0,
+    absences: 0,
+    awayMs: 0,
     ...changes,
   };
 }

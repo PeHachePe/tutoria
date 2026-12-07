@@ -7,10 +7,10 @@ import { LanguageService } from '../../core/i18n/language-service';
 import { type ThemePalette, ThemeService } from '../../core/theme-service';
 import { type AppTool, appTool, ToolError } from '../../core/tools/app-tool';
 import { ExerciseService } from '../../data/exercise-service';
-import { exerciseText, subjectName } from '../../data/localized-text';
+import { exerciseText } from '../../data/localized-text';
 import { type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import { SettingsStore } from '../settings/settings-store';
-import { findAssigned, progressSummary, searchAssigned } from './assigned-queries';
+import { ofSubject, pickAssigned, progressSummary, searchAssigned } from './assigned-queries';
 
 /** Every setting a tool can read or change (2.5e), by the names of the contract. */
 export interface StudentSettings {
@@ -72,9 +72,16 @@ export function studentTools(): AppTool[] {
       exercises: searchAssigned(await assigned(), filters, locale),
     })),
     appTool(TUTOR_TOOL.getSettings, () => settings.read()),
-    appTool(TUTOR_TOOL.openExercise, async ({ exercise, attempt }) => {
-      const entry = findAssigned(await assigned(), exercise, locale);
-      if (!entry) throw new ToolError(`No assigned exercise matches «${exercise}»`);
+    appTool(TUTOR_TOOL.openExercise, async ({ exercise, text, difficulty, subject, attempt }) => {
+      if (exercise === undefined && text === undefined && !difficulty && !subject) {
+        throw new ToolError('Say which exercise to open');
+      }
+      const pool = subject ? await ofNamedSubject(subject) : await assigned();
+      const entry = pickAssigned(pool, { exercise, text, difficulty }, locale);
+      if (!entry) {
+        const asked = [exercise, text, difficulty].filter(Boolean).join(', ');
+        throw new ToolError(`No assigned exercise matches «${asked}»`);
+      }
       await router.navigate([APP_PATHS.student.exercise(entry.assignmentId)], {
         queryParams: attempt ? { [STUDENT_PARAMS.attempt]: attempt } : {},
       });
@@ -94,14 +101,16 @@ export function studentTools(): AppTool[] {
     appTool(TUTOR_TOOL.updateSettings, (changes) => settings.apply(changes)),
   ];
 
+  /** The exercises of the subject named, which the student must have. */
+  async function ofNamedSubject(subject: string) {
+    const entries = ofSubject(await assigned(), subject, locale);
+    if (!entries.length) throw new ToolError(`The student has no subject called «${subject}»`);
+    return entries;
+  }
+
   /** The group of the subject named, for the tab of the catalog. */
   async function groupOf(subject: string): Promise<string> {
-    const wanted = subject.toLocaleLowerCase(locale);
-    const entry = (await assigned()).find((each) =>
-      subjectName(each.group.subject, locale).name.toLocaleLowerCase(locale).includes(wanted),
-    );
-    if (!entry) throw new ToolError(`The student has no subject called «${subject}»`);
-    return entry.group.id;
+    return (await ofNamedSubject(subject))[0].group.id;
   }
 }
 

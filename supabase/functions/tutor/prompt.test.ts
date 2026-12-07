@@ -501,9 +501,19 @@ Deno.test('the prompt asks for refusals that neither repeat nor label the studen
 Deno.test('the instruction lists every tool with its kind and its arguments', () => {
   const prompt = flat(systemPrompt('es'));
   assertStringIncludes(prompt, '- getMyProgress(subject?), consulta:');
-  assertStringIncludes(prompt, '- openExercise(exercise, attempt?), acción con botón:');
+  assertStringIncludes(
+    prompt,
+    '- openExercise(exercise?, text?, difficulty?, subject?, attempt?), acción con botón:',
+  );
+  assertStringIncludes(prompt, '- getTeacherView(subject?), consulta:');
   assertStringIncludes(prompt, '- highlightLines(lines), acción al momento:');
   assertStringIncludes(prompt, '"query": {herramienta: argumentos}');
+});
+
+Deno.test('the instruction says who sees the data of the student, never fewer (7.4k4a)', () => {
+  const prompt = flat(systemPrompt('es'));
+  assertStringIncludes(prompt, 'y la administración de TutorIA; el resto del alumnado, no');
+  assertStringIncludes(prompt, 'Si antes en la conversación dijiste otra cosa, corrígete');
 });
 
 Deno.test('the results of the queries come after the request, as data', () => {
@@ -564,8 +574,8 @@ function flat(prompt: string): string {
   return prompt.replaceAll(/\s+/g, ' ');
 }
 
-Deno.test('the prompt is v9', () => {
-  assertEquals(PROMPT_VERSION, 'v9');
+Deno.test('the prompt is v10', () => {
+  assertEquals(PROMPT_VERSION, 'v10');
 });
 
 /** CODE passing both examples, as the function tried it just before asking. */
@@ -741,7 +751,7 @@ Deno.test('the tools of the exercise count as the catalog and recommend by what 
   assertStringIncludes(prompt, 'Las cifras de tus consultas son correctas');
   assertStringIncludes(prompt, 'getMyProgress cuenta como el catálogo');
   assertStringIncludes(prompt, 'primero lo que está listo para entregar');
-  assertStringIncludes(prompt, 'búscalo antes (searchExercises)');
+  assertStringIncludes(prompt, 'pon el botón con openExercise y todo lo que pidió a la vez');
   assertStringIncludes(prompt, 'nunca a la página en la que ya está');
   assertStringIncludes(prompt, '- getExerciseStats(');
   assertStringIncludes(prompt, 'resaltar la línea de la que hablas');
@@ -749,4 +759,12 @@ Deno.test('the tools of the exercise count as the catalog and recommend by what 
 
 Deno.test('what the tutor cannot know, it says it does not know (7.4k2)', () => {
   assertStringIncludes(flat(systemPrompt('es')), 'dile con sinceridad que eso no lo sabes');
+});
+
+Deno.test('what the teacher sees, only when the student asks; nothing of the rest (7.4k4)', () => {
+  const prompt = flat(systemPrompt('es'));
+  assertStringIncludes(prompt, 'solo si te pregunta qué ve o qué registra de él su profesor');
+  assertStringIncludes(prompt, 'De sus compañeros no sabes nada');
+  // The teacher is no longer what it does not know: getMyAccount says it
+  assertEquals(prompt.includes('quién es su profesor'), false);
 });

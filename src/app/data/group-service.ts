@@ -2,6 +2,12 @@ import type { Subject } from './subject';
 import type { ClassGroup, ClassOutcome, SchoolClass } from './user';
 
 /** A group as the screen of its class shows it. */
+/** The name of the teacher of a group of the student (`getMyAccount`, 7.4k4). */
+export interface GroupTeacher {
+  readonly groupId: string;
+  readonly teacherName: string;
+}
+
 export interface ManagedGroup {
   readonly group: ClassGroup;
   readonly subject: Subject;
@@ -139,6 +145,12 @@ export const SCHOOL_YEAR_PATTERN = /^\d{4}\/\d{2}$/;
  * it is created and when the class is enrolled. One with a label is a split, enrolled by hand.
  */
 export abstract class GroupService {
+  /**
+   * The teacher of each group of the student signed in (7.4k4): only the name, which the row
+   * level security keeps from them otherwise. Empty for anybody else.
+   */
+  abstract myTeachers(): Promise<readonly GroupTeacher[]>;
+
   /** Those the user teaches in or created, or all for an administrator. */
   abstract listClasses(): Promise<ManagedClass[]>;
 

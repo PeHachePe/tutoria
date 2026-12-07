@@ -11,6 +11,7 @@ import { RegisteredDataPage } from './registered-data/registered-data-page';
 import { SettingsPage } from './settings/settings-page';
 import { SettingsStore } from './settings/settings-store';
 import { StudentLayout } from './student-layout/student-layout';
+import { selfTools } from './tools/self-tools';
 import { studentTools } from './tools/student-tools';
 import { TutorSpeaker } from './workspace/tutor-speaker';
 import { TutorStore } from './workspace/tutor-store';
@@ -24,7 +25,7 @@ export const studentRoutes: Routes = [
     providers: [
       provideFormFieldDefaults(),
       // The tools of the area, for our tutor and for the agents of the browser (2.5e, D-051)
-      provideAppTools(studentTools),
+      provideAppTools(() => [...studentTools(), ...selfTools()]),
       // The general conversation of the mascot, outside the exercises, and its voice (7.4k, D-139):
       // the workspace provides its own, which hide these inside it
       TutorStore,

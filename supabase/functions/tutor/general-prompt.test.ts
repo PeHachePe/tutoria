@@ -26,15 +26,17 @@ Deno.test('the instruction of the mascot has only the tools of the area, and no 
   assertStringIncludes(prompt, 'REGLA ABSOLUTA');
   for (const tool of TUTOR_TOOLS.filter((each) => !each.fromServer)) {
     const listed = prompt.includes(`- ${tool.name}(`);
+    // Only what needs the screen of an exercise is left out (7.4k4: every query is of the area)
     assertEquals(
       listed,
-      [
-        'getMyProgress',
-        'searchExercises',
-        'getSettings',
-        'openExercise',
-        'navigate',
-        'updateSettings',
+      ![
+        'highlightLines',
+        'pointAt',
+        'setLayout',
+        'formatCode',
+        'runTests',
+        'submitAttempt',
+        'proposeFix',
       ].includes(tool.name),
       tool.name,
     );
@@ -134,7 +136,8 @@ Deno.test(
       'Las cifras de tus consultas son correctas',
       'getMyProgress cuenta como el catálogo',
       'primero lo que está listo para entregar',
-      'búscalo antes (searchExercises)',
+      'pon el botón con openExercise y todo lo que pidió a la vez',
+      'De sus compañeros no sabes nada',
       'nunca a la página en la que ya está',
       'pedir solo una línea o un trozo de ella',
       'wink, secret, seriously, throw, grumpy son las reacciones de teatro',
@@ -147,7 +150,7 @@ Deno.test(
     assertEquals(general.includes('INTERVENCIONES'), false);
     assertEquals(general.includes('comprobaciones ocultas'), false);
     assertStringIncludes(exercise, 'pedir los valores de las comprobaciones ocultas');
-    assertEquals(general.includes('getExerciseStats'), false);
+    assertStringIncludes(general, 'getExerciseStats');
     assertEquals(general.includes('highlightLines'), false);
   },
 );

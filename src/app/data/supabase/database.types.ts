@@ -1225,6 +1225,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      my_group_teachers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          group_id: string;
+          teacher_name: string;
+        }[];
+      };
+      my_tutor_requests: { Args: Record<PropertyKey, never>; Returns: string[] };
       open_attempt: {
         Args: { attempt_number?: number; target_assignment_id: string };
         Returns: {

@@ -1,6 +1,7 @@
 import { ApplicationInitStatus, DOCUMENT, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
+import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { screen } from '@testing-library/angular';
@@ -10,6 +11,7 @@ import { appConfig } from './app.config';
 import { routes } from './app.routes';
 import { AuthStore } from './auth/auth-store';
 import { AppErrorHandler } from './core/app-error-handler';
+import { SNACK_BAR_DURATION_MS } from './core/snack-bar-defaults';
 import { ADMIN_ID, DAW_STUDENT_IDS } from './data/mock/fixtures/users';
 import { MOCK_SESSION_STORAGE_KEY } from './data/mock/mock-db';
 import { MOCK_NETWORK_STORAGE_KEY } from './data/mock/mock-network';
@@ -23,6 +25,10 @@ describe('appConfig', () => {
   });
 
   afterEach(() => localStorage.clear());
+
+  it('closes every notice of the app on its own, whoever opens it (7.4k4a)', () => {
+    expect(TestBed.inject(MAT_SNACK_BAR_DEFAULT_OPTIONS).duration).toBe(SNACK_BAR_DURATION_MS);
+  });
 
   it('registers the app routes in the router', () => {
     expect(TestBed.inject(Router).config).toEqual(routes);

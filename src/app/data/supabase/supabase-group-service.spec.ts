@@ -743,6 +743,14 @@ describe('SupabaseGroupService', () => {
     await expect(service.unenroll('dam', 'lucia')).rejects.toMatchObject({ kind: 'not_found' });
   });
 
+  it('gives the student the teacher of each of their groups (7.4k4)', async () => {
+    server.on('POST', '/rest/v1/rpc/my_group_teachers', {
+      body: [{ group_id: 'g1', teacher_name: 'Marta' }],
+    });
+
+    expect(await service.myTeachers()).toEqual([{ groupId: 'g1', teacherName: 'Marta' }]);
+  });
+
   it('lists the active teachers by name', async () => {
     server.on('GET', '/rest/v1/app_user', {
       body: [

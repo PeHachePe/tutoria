@@ -359,6 +359,15 @@ Deno.test('the format asks for the queries and the actions by name, without minP
     'getMyProgress',
     'searchExercises',
     'getExerciseStats',
+    'getDeadlines',
+    'getMyDifficulties',
+    'getMyActivity',
+    'getTutorQuota',
+    'getMyAccount',
+    'getBlocks',
+    'getExerciseInfo',
+    'getGuideSteps',
+    'getTeacherView',
     'getSettings',
   ]);
   assertEquals(Object.keys(properties.actions.properties).includes('highlightLines'), true);
@@ -385,7 +394,10 @@ Deno.test('the general conversation keeps only the actions and queries of the ar
   ]);
   assertEquals(
     queriesIn(answer({ query: { getExerciseStats: {}, getMyProgress: {} } }), isGeneralTool),
-    [{ name: 'getMyProgress', arguments: {} }],
+    [
+      { name: 'getMyProgress', arguments: {} },
+      { name: 'getExerciseStats', arguments: {} },
+    ],
   );
 });
 
@@ -433,6 +445,16 @@ Deno.test('the format of the general conversation has only the tools of the area
   assertEquals(Object.keys(properties.query.properties), [
     'getMyProgress',
     'searchExercises',
+    'getExerciseStats',
+    'getDeadlines',
+    'getMyDifficulties',
+    'getMyActivity',
+    'getTutorQuota',
+    'getMyAccount',
+    'getBlocks',
+    'getExerciseInfo',
+    'getGuideSteps',
+    'getTeacherView',
     'getSettings',
   ]);
   assertEquals(Object.keys(properties.actions.properties), [

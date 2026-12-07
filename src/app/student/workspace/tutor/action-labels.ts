@@ -16,6 +16,14 @@ export type ActionView =
 /** An id of the database: the tutor names an exercise by it, which says nothing to the student. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The button of an exercise asked for by its difficulty (7.4k2): never the word of the contract. */
+const OPEN_BY_DIFFICULTY: Record<string, string> = {
+  initial: $localize`:@@tutorAction.open.initial:Abrir uno de dificultad inicial`,
+  medium: $localize`:@@tutorAction.open.medium:Abrir uno de dificultad media`,
+  advanced: $localize`:@@tutorAction.open.advanced:Abrir uno de dificultad avanzada`,
+  extension: $localize`:@@tutorAction.open.extension:Abrir uno de ampliación`,
+};
+
 const LANGUAGE_NAMES: Record<string, string> = {
   es: $localize`:@@tutorAction.language.es:español`,
   en: $localize`:@@tutorAction.language.en:inglés`,
@@ -96,6 +104,15 @@ const QUERIES: Record<string, string> = {
   searchExercises: $localize`:@@tutorAction.query.exercises:tus ejercicios`,
   getExerciseStats: $localize`:@@tutorAction.query.stats:tus intentos`,
   getSettings: $localize`:@@tutorAction.query.settings:tus ajustes`,
+  getDeadlines: $localize`:@@tutorAction.query.deadlines:tus fechas de entrega`,
+  getMyDifficulties: $localize`:@@tutorAction.query.difficulties:dónde te cuesta más`,
+  getMyActivity: $localize`:@@tutorAction.query.activity:tu actividad`,
+  getTutorQuota: $localize`:@@tutorAction.query.quota:las preguntas que te quedan`,
+  getMyAccount: $localize`:@@tutorAction.query.account:tu cuenta y tus grupos`,
+  getBlocks: $localize`:@@tutorAction.query.blocks:tus bloques`,
+  getExerciseInfo: $localize`:@@tutorAction.query.exercise:el ejercicio`,
+  getGuideSteps: $localize`:@@tutorAction.query.guide:la ayuda guiada`,
+  getTeacherView: $localize`:@@tutorAction.query.teacher:lo que ve tu docente`,
 };
 
 /** «tu progreso, tus ejercicios»: what the tutor looked up before answering. */
@@ -180,19 +197,8 @@ function buttonOf(call: ToolRequest, code: string): Extract<ActionView, { kind: 
     case 'runTests':
     case 'submitAttempt':
       return { kind: 'button', ...CODE_BUTTONS[call.name] };
-    case 'openExercise': {
-      const exercise = String(args['exercise']);
-      return {
-        kind: 'button',
-        icon: 'arrow_forward',
-        text:
-          exercise === 'next'
-            ? $localize`:@@tutorAction.open.next:Abrir el siguiente ejercicio`
-            : ID.test(exercise)
-              ? $localize`:@@tutorAction.open:Abrir el ejercicio`
-              : $localize`:@@tutorAction.open.named:Abrir «${exercise}:exercise:»`,
-      };
-    }
+    case 'openExercise':
+      return { kind: 'button', icon: 'arrow_forward', text: openText(args) };
     case 'navigate':
       return { kind: 'button', ...PLACES[String(args['to'])] };
     case 'updateSettings': {
@@ -261,4 +267,24 @@ function doneText(call: ToolRequest, result?: unknown): string {
     default:
       return call.name;
   }
+}
+
+/**
+ * The button of an exercise the tutor offers (7.4k4): its title as the tutor wrote it, or what was
+ * asked for, never an id nor a word of the contract.
+ */
+function openText(args: Readonly<Record<string, unknown>>): string {
+  const exercise = args['exercise'] === undefined ? undefined : String(args['exercise']);
+  if (exercise === 'next' || (exercise === undefined && !args['text'] && !args['difficulty'])) {
+    return $localize`:@@tutorAction.open.next:Abrir el siguiente ejercicio`;
+  }
+  if (exercise !== undefined && !Object.hasOwn(OPEN_BY_DIFFICULTY, exercise)) {
+    return ID.test(exercise)
+      ? $localize`:@@tutorAction.open:Abrir el ejercicio`
+      : $localize`:@@tutorAction.open.named:Abrir «${exercise}:exercise:»`;
+  }
+  const difficulty = String(args['difficulty'] ?? exercise);
+  return Object.hasOwn(OPEN_BY_DIFFICULTY, difficulty)
+    ? OPEN_BY_DIFFICULTY[difficulty]
+    : $localize`:@@tutorAction.open.topic:Abrir uno de «${String(args['text'])}:topic:»`;
 }

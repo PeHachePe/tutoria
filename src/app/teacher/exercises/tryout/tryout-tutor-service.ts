@@ -65,6 +65,10 @@ export class TryoutTutorService extends TutorService {
     return this.tutor.clearConversation();
   }
 
+  requestTimes(): Promise<readonly string[]> {
+    return this.tutor.requestTimes();
+  }
+
   private async *answer({ attemptId, ...ask }: TutorRequest): AsyncGenerator<TutorEvent> {
     const preview = this.previewOf(attemptId);
     let meta: AnswerMeta | undefined;

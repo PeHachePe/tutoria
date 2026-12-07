@@ -15,6 +15,9 @@ export type ScriptedTools =
 
 /** The ways of asking that the scripted tutor understands, compared without accents. */
 const PATTERNS = {
+  quota: /preguntas (me )?quedan|questions (do i have )?left|preguntes (em )?queden/,
+  teacher: /profesor|\bprofe\b|teacher|professor/,
+  deadlines: /fecha|plazo|cuando .*entreg|deadline|\bdue\b|termini|quan .*lliur/,
   subjects: /que asignaturas|which subjects|quines assignatures/,
   stats: /errores|fallos|intentos|mistakes|errors|attempts|errades|intents/,
   progress: /cuant|how many|quant|me queda|left to do|have left|em queda/,
@@ -76,6 +79,9 @@ export function scriptedTools(
   const query = (name: string, args: Record<string, unknown> = {}) =>
     results ? answerWith(results, language) : { queries: [{ name, arguments: args }] };
 
+  if (PATTERNS.quota.test(text)) return query('getTutorQuota');
+  if (PATTERNS.teacher.test(text)) return query('getMyAccount');
+  if (PATTERNS.deadlines.test(text)) return query('getDeadlines');
   if (PATTERNS.subjects.test(text)) return query('getMyProgress');
   if (PATTERNS.progress.test(text)) {
     return query(PATTERNS.stats.test(text) ? 'getExerciseStats' : 'getMyProgress');
@@ -138,6 +144,16 @@ export function scriptedTools(
   return null;
 }
 
+interface DeadlineLine {
+  readonly title: string;
+  readonly daysLeft: number;
+}
+
+interface TeacherLine {
+  readonly subject: string;
+  readonly teacher: string | null;
+}
+
 /** The answer once the data arrived: what it says, and the button to open what it found. */
 function answerWith(results: readonly ToolResult[], language: ContentLocale): ScriptedTools {
   const say = TUTOR_SCRIPTS[language].tools;
@@ -164,6 +180,25 @@ function answerWith(results: readonly ToolResult[], language: ContentLocale): Sc
         readonly hints: number;
       };
       return { text: say.stats(runs, failedRuns, hints), actions: [] };
+    }
+    case 'getDeadlines': {
+      const [first] = (result as { readonly deadlines: readonly DeadlineLine[] }).deadlines;
+      return {
+        text: first ? say.deadline(first.title, first.daysLeft) : say.noDeadlines,
+        actions: [],
+      };
+    }
+    case 'getMyAccount': {
+      const { groups } = result as { readonly groups: readonly TeacherLine[] };
+      const names = groups.map((group) => `${group.teacher ?? '—'} (${group.subject})`).join(', ');
+      return { text: say.teachers(names), actions: [] };
+    }
+    case 'getTutorQuota': {
+      const { leftToday, perDay } = result as {
+        readonly leftToday: number;
+        readonly perDay: number;
+      };
+      return { text: say.quota(leftToday, perDay), actions: [] };
     }
     default: {
       const [found] = (result as { readonly exercises: readonly { id: string; title: string }[] })

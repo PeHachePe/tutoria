@@ -49,6 +49,48 @@ describe('scriptedTools', () => {
     });
   });
 
+  it('asks for the due dates, the teachers and the questions left, and answers (7.4k4)', () => {
+    const ask = (message: string) => scriptedTools(message, undefined, 'es');
+    expect(ask('¿Cuándo tengo que entregar?')).toEqual({
+      queries: [{ name: 'getDeadlines', arguments: {} }],
+    });
+    expect(ask('¿Quién es mi profesor?')).toEqual({
+      queries: [{ name: 'getMyAccount', arguments: {} }],
+    });
+    expect(ask('¿Cuántas preguntas me quedan?')).toEqual({
+      queries: [{ name: 'getTutorQuota', arguments: {} }],
+    });
+    const asked: Record<string, string> = {
+      getDeadlines: '¿Qué fechas tengo?',
+      getMyAccount: '¿Y mi profe?',
+      getTutorQuota: '¿Cuántas preguntas me quedan?',
+    };
+    const answer = (name: string, result: unknown) =>
+      scriptedTools(asked[name], [{ name, arguments: {}, result }], 'es');
+    expect(answer('getDeadlines', { deadlines: [{ title: 'Pares', daysLeft: 3 }] })).toEqual({
+      text: 'Lo primero que vence es «Pares», en 3 días.',
+      actions: [],
+    });
+    expect(answer('getDeadlines', { deadlines: [{ title: 'Pares', daysLeft: -1 }] })).toEqual(
+      expect.objectContaining({ text: '«Pares» ya está fuera de plazo: entrégalo cuanto antes.' }),
+    );
+    expect(answer('getDeadlines', { deadlines: [] })).toEqual(
+      expect.objectContaining({ text: TUTOR_SCRIPTS.es.tools.noDeadlines }),
+    );
+    expect(
+      answer('getMyAccount', {
+        groups: [
+          { subject: 'Programación', teacher: 'Marta' },
+          { subject: 'Cliente', teacher: null },
+        ],
+      }),
+    ).toEqual({ text: 'Tus docentes: Marta (Programación), — (Cliente).', actions: [] });
+    expect(answer('getTutorQuota', { leftToday: 58, perDay: 60 })).toEqual({
+      text: 'Hoy te quedan 58 preguntas de 60.',
+      actions: [],
+    });
+  });
+
   it('says it cannot look the data up when the query failed, never making them up', () => {
     const failed = { ...PROGRESS, result: { error: 'offline' } };
     expect(scriptedTools('¿Cuántos me quedan?', [failed], 'ca')).toEqual({
@@ -225,6 +267,23 @@ describe('scriptedTools', () => {
         status: 'in_progress',
       });
       expect(fixed && 'text' in fixed && fixed.text).toContain('2');
+      const asked: Record<string, string> = {
+        getDeadlines: '¿Qué fechas tengo?',
+        getMyAccount: '¿Y mi profe?',
+        getTutorQuota: '¿Cuántas preguntas me quedan?',
+      };
+      const said = (name: string, result: unknown) => {
+        const answer = scriptedTools(asked[name], [{ name, arguments: {}, result }], language);
+        return answer && 'text' in answer ? answer.text : '';
+      };
+      expect(said('getDeadlines', { deadlines: [{ title: 'Pares', daysLeft: 3 }] })).toContain('3');
+      expect(said('getDeadlines', { deadlines: [{ title: 'Pares', daysLeft: -1 }] })).toContain(
+        'Pares',
+      );
+      expect(
+        said('getMyAccount', { groups: [{ subject: 'Programación', teacher: 'Marta' }] }),
+      ).toContain('Marta');
+      expect(said('getTutorQuota', { leftToday: 58, perDay: 60 })).toContain('58');
     }
   });
 });

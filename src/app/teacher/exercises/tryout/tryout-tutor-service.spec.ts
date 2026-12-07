@@ -53,6 +53,7 @@ describe('TryoutTutorService', () => {
         throw new DataError('forbidden');
       },
       clearConversation: () => Promise.reject(new DataError('forbidden')),
+      requestTimes: () => Promise.reject(new DataError('forbidden')),
     };
     TestBed.configureTestingModule({ providers: [{ provide: TutorService, useValue: tutor }] });
     const injector = tryoutInjector([TryoutTutorService]);
@@ -199,5 +200,6 @@ describe('TryoutTutorService', () => {
       collect(service.converse({ requestId: 'r1', message: 'Hola', language: 'es' })),
     ).rejects.toEqual(new DataError('forbidden'));
     await expect(service.clearConversation()).rejects.toEqual(new DataError('forbidden'));
+    await expect(service.requestTimes()).rejects.toEqual(new DataError('forbidden'));
   });
 });

@@ -22,6 +22,9 @@ import { type ScriptedAnswer, scriptedAnswer, scriptedGeneralAnswer } from './sc
 /** Version of the prompt the interactions record (2.6); the scripted tutor follows v0. */
 const PROMPT_VERSION = 'v0';
 
+/** The window of the limit per day of the tutor. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
  * The scripted tutor (4.3): it answers by level and kind with the texts of the fixtures, as `meta`,
  * the text in chunks with short pauses and `done`, like the Edge Function `tutor` will. It also does
@@ -63,6 +66,28 @@ export class MockTutorService extends TutorService {
       this.db.update('generalInteractions', (conversations) =>
         Object.fromEntries(Object.entries(conversations).filter(([owner]) => owner !== userId)),
       );
+    });
+  }
+
+  /**
+   * The turns of the student in the last 24 hours: here, every interaction of theirs, in an attempt
+   * or outside, as the server counts the turns (7.4k4).
+   */
+  requestTimes(): Promise<readonly string[]> {
+    return this.network.request(() => {
+      const userId = this.db.requireUser('student').id;
+      const tables = this.db.tables();
+      const attempts = new Set(
+        tables.attempts.filter((attempt) => attempt.userId === userId).map(({ id }) => id),
+      );
+      const since = Date.parse(now()) - DAY_MS;
+      return [
+        ...tables.interactions.filter((turn) => attempts.has(turn.attemptId)),
+        ...(tables.generalInteractions[userId] ?? []),
+      ]
+        .map((turn) => turn.createdAt)
+        .filter((at) => Date.parse(at) > since)
+        .sort();
     });
   }
 

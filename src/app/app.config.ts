@@ -18,6 +18,7 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { AuthStore } from './auth/auth-store';
 import { provideAppErrorHandler } from './core/app-error-handler';
+import { provideSnackBarDefaults } from './core/snack-bar-defaults';
 import { AppTitleStrategy } from './core/app-title-strategy';
 import { HeadingFocus } from './core/heading-focus';
 import { PreferencesSync } from './core/preferences/preferences-sync';
@@ -31,6 +32,8 @@ export const appConfig: ApplicationConfig = {
     // and to the user with a notice (7.2a)
     provideBrowserGlobalErrorListeners(),
     provideAppErrorHandler(),
+    // Every notice of the app closes on its own, whoever opens it (7.4k4a, D-021)
+    provideSnackBarDefaults(),
     // Route params and data as component inputs; route-provided stores destroyed on leaving (4.5);
     // a tab opened before a deployment loads the new version when a lazy page fails (D-053); and the
     // mascot glides into an exercise and out of it (7.4k3, D-146)

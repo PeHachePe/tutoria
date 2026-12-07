@@ -165,6 +165,24 @@ describe('studentTools', () => {
       ok: false,
       error: 'No assigned exercise matches «química»',
     });
+
+    // Only among the exercises of a subject, when the student names it
+    await run('openExercise', { exercise: 'next', subject: 'basica' });
+    expect(navigate).toHaveBeenLastCalledWith(['/alumno/ejercicio/a-2'], { queryParams: {} });
+    expect(await run('openExercise', { difficulty: 'initial', subject: 'química' })).toEqual({
+      ok: false,
+      error: 'The student has no subject called «química»',
+    });
+    await run('openExercise', { text: 'pares', difficulty: 'initial' });
+    expect(navigate).toHaveBeenLastCalledWith(['/alumno/ejercicio/a-2'], { queryParams: {} });
+    expect(await run('openExercise', { text: 'química', difficulty: 'medium' })).toEqual({
+      ok: false,
+      error: 'No assigned exercise matches «química, medium»',
+    });
+    expect(await run('openExercise', { attempt: 2 })).toEqual({
+      ok: false,
+      error: 'Say which exercise to open',
+    });
   });
 
   it('go to the pages of the area, the catalog on the tab of a subject', async () => {

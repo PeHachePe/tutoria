@@ -5,7 +5,8 @@ import { type AppTool, appTool, ToolError } from '../../../core/tools/app-tool';
 import { exerciseText } from '../../../data/localized-text';
 import { TUTOR_TOOL } from '../../../data/tutor/tutor-tools';
 import { AttemptStore } from '../../../student/workspace/attempt-store';
-import { exerciseStats, workspaceTools } from '../../../student/workspace/workspace-tools';
+import { exerciseStats } from '../../../student/tools/self-queries';
+import { workspaceTools } from '../../../student/workspace/workspace-tools';
 import { TryoutAttemptService } from './tryout-attempt-service';
 import { TRYOUT_EXERCISE } from './tryout-exercise';
 
@@ -21,7 +22,7 @@ export function tryoutTools(): AppTool[] {
   const locale = inject(LanguageService).locale;
 
   return [
-    ...workspaceTools().filter((tool) => tool.name !== TUTOR_TOOL.getExerciseStats.name),
+    ...workspaceTools(),
     appTool(TUTOR_TOOL.getExerciseStats, async () => {
       const attempt = attemptStore.attempt();
       if (!attempt) throw new ToolError('The try is not open yet');

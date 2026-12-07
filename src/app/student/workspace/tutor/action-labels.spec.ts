@@ -10,6 +10,12 @@ const call = (name: string, args: Record<string, unknown>): ToolRequest => ({
 });
 
 describe('queriedText', () => {
+  it('names the queries of what the student can know of themselves (7.4k4)', () => {
+    expect(queriedText(['getDeadlines', 'getTeacherView'])).toBe(
+      'Ha consultado tus fechas de entrega, lo que ve tu docente',
+    );
+  });
+
   it('says what the tutor looked up, leaving out what it does not know', () => {
     expect(queriedText(['getMyProgress', 'searchExercises', 'unknown'])).toBe(
       'Ha consultado tu progreso, tus ejercicios',
@@ -93,6 +99,21 @@ describe('actionView', () => {
     ).toEqual(expect.objectContaining({ text: 'Abrir el ejercicio' }));
     expect(view(call('openExercise', { exercise: 'bucles' }), 'pending')).toEqual(
       expect.objectContaining({ text: 'Abrir «bucles»' }),
+    );
+    expect(view(call('openExercise', { exercise: 'medium' }), 'pending')).toEqual(
+      expect.objectContaining({ text: 'Abrir uno de dificultad media' }),
+    );
+    expect(view(call('openExercise', { exercise: 'extension' }), 'pending')).toEqual(
+      expect.objectContaining({ text: 'Abrir uno de ampliación' }),
+    );
+    expect(view(call('openExercise', { text: 'bucles', difficulty: 'medium' }), 'pending')).toEqual(
+      expect.objectContaining({ text: 'Abrir uno de dificultad media' }),
+    );
+    expect(view(call('openExercise', { text: 'bucles', subject: 'cliente' }), 'pending')).toEqual(
+      expect.objectContaining({ text: 'Abrir uno de «bucles»' }),
+    );
+    expect(view(call('openExercise', { subject: 'cliente' }), 'pending')).toEqual(
+      expect.objectContaining({ text: 'Abrir el siguiente ejercicio' }),
     );
     expect(view(call('navigate', { to: 'settings' }), 'pending')).toEqual({
       kind: 'button',

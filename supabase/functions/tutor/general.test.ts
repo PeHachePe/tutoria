@@ -348,7 +348,7 @@ Deno.test(
         message: '',
         emotion: 'joy',
         intensity: 1,
-        query: { getMyProgress: {}, getExerciseStats: {} },
+        query: { getMyProgress: {}, highlightLines: { lines: [] } },
       }),
       ANSWER,
     ]);
@@ -372,10 +372,10 @@ Deno.test(
     );
     assertEquals(store.waiting.size, 0);
 
-    // Data it did not ask for, or of a query of the exercise, are turned down
+    // Data it did not ask for, or of what is no query of the area, are turned down
     assertEquals((await handle(post({ results }))).status, 400);
-    const stats = [{ name: 'getExerciseStats', arguments: {}, result: {} }];
-    assertEquals((await handle(post({ results: stats }))).status, 400);
+    const marks = [{ name: 'highlightLines', arguments: { lines: [] }, result: {} }];
+    assertEquals((await handle(post({ results: marks }))).status, 400);
   },
 );
 

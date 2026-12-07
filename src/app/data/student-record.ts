@@ -133,11 +133,17 @@ function attemptRecord(
   let runs = 0;
   let pastedChars = 0;
   let helpRequests = 0;
+  let absences = 0;
+  let awayMs = 0;
   for (const event of events) {
     if (event.type === 'run') runs++;
     else if (event.type === 'hint_requested') levels.push(event.detail.level);
     else if (event.type === 'paste') pastedChars += event.detail.length;
     else if (event.type === 'help_requested') helpRequests++;
+    else if (event.type === 'focus_gained') {
+      absences++;
+      awayMs += event.detail.awayMs;
+    }
   }
   return {
     id: attempt.id,
@@ -151,6 +157,8 @@ function attemptRecord(
     stuck: longestFailureStreak(events) >= exercise.maxRepeatedFailures,
     pastedChars,
     helpRequests,
+    absences,
+    awayMs,
   };
 }
 

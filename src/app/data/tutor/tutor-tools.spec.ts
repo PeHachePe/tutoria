@@ -43,14 +43,14 @@ describe('tutor tools', () => {
 });
 
 describe('the tools of the general conversation (7.4k, D-138)', () => {
-  it('are those of the area, none that reads or touches an attempt', () => {
+  it('are those of the area, none that touches an attempt (7.4k4a: every query)', () => {
     const names = TUTOR_TOOLS.map((tool) => tool.name);
     expect(GENERAL_TUTOR_TOOLS.every((name) => names.includes(name))).toBe(true);
     expect(isGeneralTool('getMyProgress')).toBe(true);
     expect(isGeneralTool('updateSettings')).toBe(true);
     expect(isGeneralTool('highlightLines')).toBe(false);
     expect(isGeneralTool('runTests')).toBe(false);
-    expect(isGeneralTool('getExerciseStats')).toBe(false);
+    expect(isGeneralTool('getExerciseStats')).toBe(true);
   });
 });
 

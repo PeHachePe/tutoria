@@ -81,6 +81,30 @@ function counts(entries: readonly AssignedExercise[]): ProgressCounts {
 }
 
 /**
+ * The exercises of the subjects whose name has the words, in the language of the interface or in
+ * the original one, without accents: «uno medio de entorno cliente» opens one of that subject.
+ */
+export function ofSubject(
+  entries: readonly AssignedExercise[],
+  subject: string,
+  locale: ContentLocale,
+): AssignedExercise[] {
+  return entries.filter((entry) => namesSubject(entry.group.subject, subject, locale));
+}
+
+/** Whether the name of a subject has the words, in either language and without accents. */
+export function namesSubject(
+  subject: AssignedExercise['group']['subject'],
+  words: string,
+  locale: ContentLocale,
+): boolean {
+  const wanted = normalized(words);
+  return [subjectName(subject, locale).name, subject.name].some((name) =>
+    normalized(name).includes(wanted),
+  );
+}
+
+/**
  * The assigned exercises that match, best matches first and otherwise in the order of the catalog:
  * words of the title, a topic, the block or the subject (without accents, singular or plural), a
  * status and a difficulty.
@@ -118,6 +142,32 @@ export function findAssigned(
     (a, b) => b.score - a.score || pendingFirst(a.entry) - pendingFirst(b.entry),
   );
   return best?.entry ?? null;
+}
+
+/** What the tutor asks to open (7.4k4): an exercise named, or a topic and a difficulty, or both. */
+export interface ExerciseChoice {
+  readonly exercise?: string;
+  readonly text?: string;
+  readonly difficulty?: Difficulty;
+}
+
+/**
+ * The exercise `openExercise` opens of those given (already of the subject asked for, if any): the
+ * one named, of the difficulty given; else the first match of the topic and the difficulty still to
+ * pass, or any of them; else the one the catalog suggests.
+ */
+export function pickAssigned(
+  entries: readonly AssignedExercise[],
+  { exercise, text, difficulty }: ExerciseChoice,
+  locale: ContentLocale,
+): AssignedExercise | null {
+  const ofDifficulty = difficulty
+    ? entries.filter((entry) => entry.exercise.difficulty === difficulty)
+    : entries;
+  if (exercise) return findAssigned(ofDifficulty, exercise, locale);
+  if (text === undefined && !difficulty) return nextExercise(entries)?.entry ?? null;
+  const matches = scored(ofDifficulty, text, locale).map(({ entry }) => entry);
+  return matches.find((entry) => !PASSED.includes(entry.status)) ?? matches[0] ?? null;
 }
 
 /** The statuses of an exercise already passed, submitted or not. */

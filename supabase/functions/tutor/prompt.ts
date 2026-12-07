@@ -23,7 +23,7 @@ import { type AnswerProblem, signatureOf } from './model-answer.ts';
 import type { ProactiveFacts } from './proactive.ts';
 
 /** Kept with every answer; each version is in docs/prompt-history.md. */
-export const PROMPT_VERSION = 'v9';
+export const PROMPT_VERSION = 'v10';
 
 /** The languages of the interface, which the tutor answers in (D-033). */
 export const TUTOR_LANGUAGES = ['es', 'en', 'ca'] as const;

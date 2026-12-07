@@ -23,6 +23,7 @@ import {
   type SchoolClassEntry,
   type StudentMatch,
   type UserRef,
+  type GroupTeacher,
 } from '../group-service';
 import { isOpenClass, isPastSchoolYear } from '../school-year';
 import { schoolYearShiftDays } from '../school-year-shift';
@@ -35,7 +36,13 @@ import {
   type SchoolClass,
 } from '../user';
 import { copyGroupBlocks } from './copy-group-blocks';
-import { canManageGroup, findRow, lastClassOf, managesClass } from './mock-access';
+import {
+  canManageGroup,
+  enrolledGroupIds,
+  findRow,
+  lastClassOf,
+  managesClass,
+} from './mock-access';
 import { MockDb } from './mock-db';
 import type { MockTables } from './mock-tables';
 import { MockNetwork } from './mock-network';
@@ -50,6 +57,22 @@ import { MockNetwork } from './mock-network';
 export class MockGroupService extends GroupService {
   private readonly db = inject(MockDb);
   private readonly network = inject(MockNetwork);
+
+  /** As `my_group_teachers`: the teacher of each group of a student, nothing for others (a disabled user has no session). */
+  myTeachers(): Promise<readonly GroupTeacher[]> {
+    return this.network.request(() => {
+      const user = this.db.requireUser();
+      const tables = this.db.tables();
+      if (user.role !== 'student') return [];
+      const enrolled = enrolledGroupIds(tables, user.id);
+      return tables.groups
+        .filter((group) => enrolled.has(group.id))
+        .map((group) => ({
+          groupId: group.id,
+          teacherName: findRow(tables.users, group.teacherId).name,
+        }));
+    });
+  }
 
   listClasses(): Promise<ManagedClass[]> {
     return this.network.request(() => {

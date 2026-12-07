@@ -88,8 +88,14 @@ export interface ProgressCounts {
   readonly notStarted: number;
 }
 
+/** DIFFICULTIES of data/exercise.ts: this file has no imports, as the Edge Function reads it. */
+const DIFFICULTY_VALUES = ['initial', 'medium', 'advanced', 'extension'] as const;
+
 /** A few words of a title, a topic or a subject: enough to find it, never a text to process. */
 const SEARCH_TEXT = { type: 'string', minLength: 1, maxLength: 80 } as const;
+
+/** A query that needs nothing more. */
+const NO_PARAMETERS = { type: 'object', properties: {}, additionalProperties: false } as const;
 
 /** The most lines the tutor marks at once: more would point at nothing. */
 export const MAX_HIGHLIGHTS = 5;
@@ -124,8 +130,7 @@ const SEARCH_EXERCISES = {
         description: 'Words of the title, a topic, the block or the subject.',
       },
       status: { type: 'string', enum: TOOL_STATUSES },
-      // DIFFICULTIES of data/exercise.ts: this file has no imports, as the Edge Function reads it
-      difficulty: { type: 'string', enum: ['initial', 'medium', 'advanced', 'extension'] },
+      difficulty: { type: 'string', enum: DIFFICULTY_VALUES },
       limit: { type: 'integer', minimum: 1, maximum: 10, description: '5 if not given.' },
     },
     additionalProperties: false,
@@ -135,7 +140,7 @@ const SEARCH_EXERCISES = {
 const GET_EXERCISE_STATS = {
   name: 'getExerciseStats',
   description:
-    'How the student is doing with an exercise: their attempts, how many times they ran the tests and how many of those runs failed, which tests fail now, the hints they asked for and the level reached. The exercise open now if `exercise` is not given.',
+    'How the student is doing with an exercise: their attempts, how many times they ran the tests and how many of those runs failed, which tests fail now, the hints they asked for and the level reached. The exercise open now if `exercise` is not given; outside an exercise, say which.',
   use: 'query',
   webMcp: true,
   inputSchema: {
@@ -156,13 +161,13 @@ const GET_SETTINGS = {
     "The student's settings: colour theme (light, dark or the system's) and colour palette, language of the interface, tutor reactions, animated emojis, proactive tutor and the mascot's accessories.",
   use: 'query',
   webMcp: true,
-  inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  inputSchema: NO_PARAMETERS,
 } as const satisfies TutorToolDefinition;
 
 const OPEN_EXERCISE = {
   name: 'openExercise',
   description:
-    "Opens one of the student's assigned exercises: by its id (from searchExercises), by words of its title (the pending ones first), by a difficulty (`initial`, `medium`, `advanced` or `extension`) for the first one of it still to pass, or `next` for the one the catalog suggests. To open one by its topic or status, search it first. Optionally an earlier attempt, by its number.",
+    "Opens one of the student's assigned exercises. Give what the student asked for, combined as needed: `exercise`, its id (from searchExercises), words of its title (the pending ones first) or `next` for the one the catalog suggests; `text`, words of a topic or a block, for the first match still to pass; `difficulty`; and `subject`, whenever the student names one, to choose only among its exercises. «A hard one of loops of Cliente» is text `loops`, difficulty `advanced` and subject `Cliente`. Optionally an earlier attempt, by its number.",
   use: 'confirm',
   webMcp: true,
   inputSchema: {
@@ -170,11 +175,14 @@ const OPEN_EXERCISE = {
     properties: {
       exercise: {
         ...SEARCH_TEXT,
-        description: 'The id of an assigned exercise, words of its title, a difficulty, or `next`.',
+        description: 'The id of an assigned exercise, words of its title, or `next`.',
       },
+      text: { ...SEARCH_TEXT, description: 'Words of a topic or a block.' },
+      difficulty: { type: 'string', enum: DIFFICULTY_VALUES },
+      subject: { ...SEARCH_TEXT, description: 'Words of the name of a subject.' },
       attempt: { type: 'integer', minimum: 1, maximum: 50 },
     },
-    required: ['exercise'],
+    minProperties: 1,
     additionalProperties: false,
   },
 } as const satisfies TutorToolDefinition;
@@ -288,11 +296,129 @@ const UPDATE_SETTINGS = {
   },
 } as const satisfies TutorToolDefinition;
 
+/** Optionally only the subjects whose name has these words, as getMyProgress. */
+const SUBJECT_FILTER = {
+  type: 'object',
+  properties: { subject: { ...SEARCH_TEXT, description: 'Words of the name of a subject.' } },
+  additionalProperties: false,
+} as const;
+
+/** The most days a query of dates looks ahead or back: a term. */
+export const MAX_QUERY_DAYS = 120;
+
+/*
+ * What the student can know of themselves (7.4k4, D-144): the queries of their dates, their
+ * difficulties, their activity, their account and the help. Never anything of their classmates,
+ * the hidden tests, what only the teacher sees nor the setting of the system or the AI.
+ */
+const GET_DEADLINES = {
+  name: 'getDeadlines',
+  description:
+    "The due dates of the student's assigned exercises not submitted yet: those overdue and those due in the next `days` (30 if not given), each with its id, title, subject, status, due date and time as the student reads them, and the days left (negative when overdue), the soonest first. Also today's date (`today`): use it when the student asks what day it is. Say the dates as given.",
+  use: 'query',
+  webMcp: true,
+  inputSchema: {
+    type: 'object',
+    properties: {
+      subject: { ...SEARCH_TEXT, description: 'Words of the name of a subject.' },
+      days: { type: 'integer', minimum: 1, maximum: MAX_QUERY_DAYS },
+    },
+    additionalProperties: false,
+  },
+} as const satisfies TutorToolDefinition;
+
+const GET_MY_DIFFICULTIES = {
+  name: 'getMyDifficulties',
+  description:
+    'Where the student struggles, by topic and by block: of the exercises of each, how many are passed, failing or in progress, the runs of the tests, the hints asked for and their highest level, and those where they got stuck (the same test failing run after run). The hardest first. Not for counting what is left: getMyProgress.',
+  use: 'query',
+  webMcp: true,
+  inputSchema: SUBJECT_FILTER,
+} as const satisfies TutorToolDefinition;
+
+const GET_MY_ACTIVITY = {
+  name: 'getMyActivity',
+  description:
+    'When the student worked, week by week, over the last `days` (28 if not given): the exercises started, last worked on and submitted each week, and the days since they last worked.',
+  use: 'query',
+  webMcp: true,
+  inputSchema: {
+    type: 'object',
+    properties: { days: { type: 'integer', minimum: 7, maximum: MAX_QUERY_DAYS } },
+    additionalProperties: false,
+  },
+} as const satisfies TutorToolDefinition;
+
+const GET_TUTOR_QUOTA = {
+  name: 'getTutorQuota',
+  description:
+    'How many questions the student may still ask the tutor: in this minute and in the last 24 hours (one count for every conversation with the tutor), and when the next one is freed if none is left.',
+  use: 'query',
+  webMcp: true,
+  inputSchema: NO_PARAMETERS,
+} as const satisfies TutorToolDefinition;
+
+const GET_MY_ACCOUNT = {
+  name: 'getMyAccount',
+  description:
+    "The student's account and groups: their name and email, and each group with its class, subject, school year and the name of its teacher.",
+  use: 'query',
+  webMcp: true,
+  inputSchema: NO_PARAMETERS,
+} as const satisfies TutorToolDefinition;
+
+const GET_BLOCKS = {
+  name: 'getBlocks',
+  description:
+    'The blocks of each subject of the student, in their order: their title, how many exercises they have and how many are passed, and the nearest due date of those not submitted.',
+  use: 'query',
+  webMcp: true,
+  inputSchema: SUBJECT_FILTER,
+} as const satisfies TutorToolDefinition;
+
+const GET_EXERCISE_INFO = {
+  name: 'getExerciseInfo',
+  description:
+    'What an assigned exercise asks: its title, statement, topics, difficulty, block, subject, due date, the function to write with its parameters, and the examples of the statement with what they should return. Never the hidden tests.',
+  use: 'query',
+  webMcp: true,
+  inputSchema: {
+    type: 'object',
+    properties: {
+      exercise: {
+        ...SEARCH_TEXT,
+        description: 'The id of an assigned exercise or words of its title.',
+      },
+    },
+    required: ['exercise'],
+    additionalProperties: false,
+  },
+} as const satisfies TutorToolDefinition;
+
+const GET_GUIDE_STEPS = {
+  name: 'getGuideSteps',
+  description:
+    'The guided help of the app (behind the question mark of the top bar): each task with what it achieves, whether it is one of the first steps and whether the student already did it. With `task`, the steps of the tasks whose title has those words, to explain how to do it.',
+  use: 'query',
+  webMcp: true,
+  inputSchema: {
+    type: 'object',
+    properties: { task: { ...SEARCH_TEXT, description: 'Words of the title of a task.' } },
+    additionalProperties: false,
+  },
+} as const satisfies TutorToolDefinition;
+
+const GET_TEACHER_VIEW = {
+  name: 'getTeacherView',
+  description:
+    "What the student's teachers see of their work in each exercise, as the page of the student shows it to them: runs, hints and their level, getting stuck, help asked for, characters pasted or dropped into the editor, and the times they left the window with how long. Only when the student asks what their teacher sees or records of them.",
+  use: 'query',
+  webMcp: true,
+  inputSchema: SUBJECT_FILTER,
+} as const satisfies TutorToolDefinition;
+
 /** The longest line a fix may write, which is far more than a line of a first-year exercise. */
 export const MAX_FIX_LINE_LENGTH = 200;
-
-/** No arguments: what it does depends only on the screen of the exercise. */
-const NO_ARGUMENTS = { type: 'object', properties: {}, additionalProperties: false } as const;
 
 /**
  * The tools only our tutor has (2.5f, D-047): they touch the code or the submission, so they pass
@@ -324,7 +450,7 @@ const FORMAT_CODE = {
   description: "Puts the student's code in order: indentation, spaces, semicolons and braces.",
   use: 'confirm',
   webMcp: false,
-  inputSchema: NO_ARGUMENTS,
+  inputSchema: NO_PARAMETERS,
 } as const satisfies TutorToolDefinition;
 
 const RUN_TESTS = {
@@ -332,7 +458,7 @@ const RUN_TESTS = {
   description: "Runs every test of the exercise with the student's code, as «Ejecutar» does.",
   use: 'confirm',
   webMcp: false,
-  inputSchema: NO_ARGUMENTS,
+  inputSchema: NO_PARAMETERS,
 } as const satisfies TutorToolDefinition;
 
 const SUBMIT_ATTEMPT = {
@@ -341,7 +467,7 @@ const SUBMIT_ATTEMPT = {
     'Submits the exercise, only when it passes every test: the student confirms it in the usual dialog, and then the code cannot change.',
   use: 'confirm',
   webMcp: false,
-  inputSchema: NO_ARGUMENTS,
+  inputSchema: NO_PARAMETERS,
 } as const satisfies TutorToolDefinition;
 
 const PROPOSE_FIX = {
@@ -367,6 +493,15 @@ export const TUTOR_TOOL = {
   getMyProgress: GET_MY_PROGRESS,
   searchExercises: SEARCH_EXERCISES,
   getExerciseStats: GET_EXERCISE_STATS,
+  getDeadlines: GET_DEADLINES,
+  getMyDifficulties: GET_MY_DIFFICULTIES,
+  getMyActivity: GET_MY_ACTIVITY,
+  getTutorQuota: GET_TUTOR_QUOTA,
+  getMyAccount: GET_MY_ACCOUNT,
+  getBlocks: GET_BLOCKS,
+  getExerciseInfo: GET_EXERCISE_INFO,
+  getGuideSteps: GET_GUIDE_STEPS,
+  getTeacherView: GET_TEACHER_VIEW,
   getSettings: GET_SETTINGS,
   openExercise: OPEN_EXERCISE,
   navigate: NAVIGATE,
@@ -393,6 +528,16 @@ export const TUTOR_TOOLS: readonly TutorToolDefinition[] = Object.values(TUTOR_T
 export const GENERAL_TUTOR_TOOLS: readonly TutorToolName[] = [
   'getMyProgress',
   'searchExercises',
+  'getExerciseStats',
+  'getDeadlines',
+  'getMyDifficulties',
+  'getMyActivity',
+  'getTutorQuota',
+  'getMyAccount',
+  'getBlocks',
+  'getExerciseInfo',
+  'getGuideSteps',
+  'getTeacherView',
   'getSettings',
   'openExercise',
   'navigate',

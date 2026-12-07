@@ -151,6 +151,12 @@ describe('SupabaseTutorService', () => {
     await expect(collect(service().ask(REQUEST))).rejects.toMatchObject({ kind: 'unknown' });
   });
 
+  it('reads the turns of the student counted today (7.4k4)', async () => {
+    server.on('POST', '/rest/v1/rpc/my_tutor_requests', { body: ['2026-12-06T10:00:00Z'] });
+
+    expect(await service().requestTimes()).toEqual(['2026-12-06T10:00:00Z']);
+  });
+
   describe('the general conversation (7.4k2)', () => {
     const GENERAL = '/rest/v1/general_interaction';
     const row = {

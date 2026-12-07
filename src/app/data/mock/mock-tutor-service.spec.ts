@@ -444,6 +444,21 @@ describe('MockTutorService', () => {
       expect(kept[0].studentMessage).toBe('Hola 1');
     });
 
+    it('gives the student the times of their turns of today, in both conversations (7.4k4)', async () => {
+      setUp();
+      const before = await service.requestTimes();
+      await collect(service.converse(general()));
+      await collect(service.ask(request()));
+      db.setSession(OTHER_STUDENT);
+      await collect(service.converse(general()));
+      db.setSession(STUDENT);
+
+      const times = await service.requestTimes();
+
+      expect(times).toHaveLength(before.length + 2);
+      expect(Date.now() - Date.parse(times.at(-1) ?? '')).toBeLessThan(60_000);
+    });
+
     it('keeps nothing when the student keeps it only in this session, reading its turns (D-140)', async () => {
       setUp();
 

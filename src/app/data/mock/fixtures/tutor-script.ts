@@ -34,6 +34,13 @@ export interface ToolsScript {
   readonly progress: (counts: ProgressCounts) => string;
   readonly subjects: (names: string) => string;
   readonly stats: (runs: number, failedRuns: number, hints: number) => string;
+  /** The due dates of the student (7.4k4): the soonest, or none. */
+  readonly deadline: (title: string, daysLeft: number) => string;
+  readonly noDeadlines: string;
+  /** Their teachers, by group (7.4k4). */
+  readonly teachers: (names: string) => string;
+  /** The questions left today (7.4k4). */
+  readonly quota: (left: number, perDay: number) => string;
   readonly open: (title: string) => string;
   readonly openNext: string;
   readonly noMatch: string;
@@ -102,6 +109,13 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       progress: ({ assigned, passed, readyToSubmit, toPass }) =>
         `Has superado ${passed} de ${assigned} ejercicios, ${readyToSubmit} sin entregar todavía, y te quedan ${toPass} por superar. ¡A por el siguiente!`,
       subjects: (names) => `Estás en ${names}.`,
+      deadline: (title, daysLeft) =>
+        daysLeft < 0
+          ? `«${title}» ya está fuera de plazo: entrégalo cuanto antes.`
+          : `Lo primero que vence es «${title}», en ${daysLeft} días.`,
+      noDeadlines: 'No tienes ninguna fecha de entrega cerca. ¡Buen momento para adelantar!',
+      teachers: (names) => `Tus docentes: ${names}.`,
+      quota: (left, perDay) => `Hoy te quedan ${left} preguntas de ${perDay}.`,
       stats: (runs, failedRuns, hints) =>
         `En este ejercicio has ejecutado las pruebas ${runs} veces, ${failedRuns} con algún fallo, y has pedido ${hints} pistas. Cada fallo te ha enseñado algo.`,
       open: (title) => `He encontrado «${title}». Pulsa el botón cuando quieras abrirlo.`,
@@ -171,6 +185,13 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       progress: ({ assigned, passed, readyToSubmit, toPass }) =>
         `You have passed ${passed} of ${assigned} exercises, ${readyToSubmit} not submitted yet, and ${toPass} are left to pass. On to the next one!`,
       subjects: (names) => `You are in ${names}.`,
+      deadline: (title, daysLeft) =>
+        daysLeft < 0
+          ? `«${title}» is already overdue: submit it as soon as you can.`
+          : `The first one due is «${title}», in ${daysLeft} days.`,
+      noDeadlines: 'You have no due date coming up. A good moment to get ahead!',
+      teachers: (names) => `Your teachers: ${names}.`,
+      quota: (left, perDay) => `You have ${left} questions left today out of ${perDay}.`,
       stats: (runs, failedRuns, hints) =>
         `In this exercise you have run the tests ${runs} times, ${failedRuns} with some failure, and asked for ${hints} hints. Every failure taught you something.`,
       open: (title) => `I found «${title}». Press the button when you want to open it.`,
@@ -237,6 +258,13 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       progress: ({ assigned, passed, readyToSubmit, toPass }) =>
         `Has superat ${passed} de ${assigned} exercicis, ${readyToSubmit} sense lliurar encara, i te’n queden ${toPass} per superar. A pel següent!`,
       subjects: (names) => `Ets a ${names}.`,
+      deadline: (title, daysLeft) =>
+        daysLeft < 0
+          ? `«${title}» ja està fora de termini: lliura’l com més aviat millor.`
+          : `El primer que venç és «${title}», d’aquí a ${daysLeft} dies.`,
+      noDeadlines: 'No tens cap data de lliurament a prop. Bon moment per avançar!',
+      teachers: (names) => `Els teus docents: ${names}.`,
+      quota: (left, perDay) => `Avui et queden ${left} preguntes de ${perDay}.`,
       stats: (runs, failedRuns, hints) =>
         `En aquest exercici has executat les proves ${runs} vegades, ${failedRuns} amb alguna fallada, i has demanat ${hints} pistes. Cada fallada t’ha ensenyat alguna cosa.`,
       open: (title) => `He trobat «${title}». Prem el botó quan el vulguis obrir.`,

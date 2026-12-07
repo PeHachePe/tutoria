@@ -1,6 +1,12 @@
 import type { AttemptStatus } from '../../data/attempt';
 import type { AssignedExercise, AssignedGroup, Difficulty } from '../../data/exercise';
-import { findAssigned, progressSummary, searchAssigned } from './assigned-queries';
+import {
+  findAssigned,
+  ofSubject,
+  pickAssigned,
+  progressSummary,
+  searchAssigned,
+} from './assigned-queries';
 
 const BASIC: AssignedGroup = {
   id: 'dam',
@@ -191,5 +197,39 @@ describe('findAssigned', () => {
     expect(findAssigned(ENTRIES, 'vector', 'es')?.assignmentId).toBe('a-4');
     expect(findAssigned(ENTRIES, 'suma vector', 'es')?.assignmentId).toBe('a-1');
     expect(findAssigned(ENTRIES, 'química', 'es')).toBeNull();
+  });
+});
+
+describe('ofSubject', () => {
+  it('keeps the exercises of the subjects whose name has the words, without accents', () => {
+    expect(ofSubject(ENTRIES, 'avanzada', 'es').map((each) => each.assignmentId)).toEqual(['a-5']);
+    expect(ofSubject(ENTRIES, 'PROGRAMACION basica', 'es')).toHaveLength(4);
+    expect(ofSubject(ENTRIES, 'basic programming', 'en')).toHaveLength(4);
+    expect(ofSubject(ENTRIES, 'química', 'es')).toEqual([]);
+  });
+});
+
+describe('pickAssigned', () => {
+  const pick = (choice: Parameters<typeof pickAssigned>[1]) =>
+    pickAssigned(ENTRIES, choice, 'es')?.assignmentId ?? null;
+
+  it('combines a topic and a difficulty, the first match still to pass', () => {
+    expect(pick({ text: 'bucles' })).toBe('a-3');
+    expect(pick({ text: 'bucles', difficulty: 'medium' })).toBe('a-3');
+    expect(pick({ difficulty: 'advanced' })).toBe('a-5');
+    expect(pick({ text: 'bucles', difficulty: 'advanced' })).toBeNull();
+    const passed = ENTRIES.map((each) => ({ ...each, status: 'submitted' as const }));
+    expect(pickAssigned(passed, { difficulty: 'medium' }, 'es')?.assignmentId).toBe('a-3');
+  });
+
+  it('finds the exercise named, of the difficulty given', () => {
+    expect(pick({ exercise: 'vector' })).toBe('a-4');
+    expect(pick({ exercise: 'vector', difficulty: 'initial' })).toBe('a-4');
+    expect(pick({ exercise: 'recursividad', difficulty: 'initial' })).toBeNull();
+  });
+
+  it('opens the one the catalog suggests without anything else', () => {
+    expect(pick({})).toBe('a-3');
+    expect(pickAssigned([], {}, 'es')).toBeNull();
   });
 });

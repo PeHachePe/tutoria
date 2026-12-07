@@ -31,4 +31,10 @@ export abstract class TutorService {
 
   /** A question of the general conversation, answered as `ask()` does, without hints (D-139). */
   abstract converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent>;
+
+  /**
+   * When the student's turns of the tutor were counted in the last 24 hours, in both conversations,
+   * for `getTutorQuota` (7.4k4): only their own. `forbidden` for the staff.
+   */
+  abstract requestTimes(): Promise<readonly string[]>;
 }

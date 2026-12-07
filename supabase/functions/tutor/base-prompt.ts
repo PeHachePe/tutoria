@@ -126,12 +126,21 @@ export function toolLines(tools: (name: string) => boolean = () => true): string
 export function tools(place: PromptPlace, available: (name: string) => boolean): string {
   const exercise = place === 'exercise';
   return `HERRAMIENTAS. Además de hablar, puedes actuar en la aplicación del alumno:
-- Consultas ("query"): los datos del alumno${exercise ? ' que no tienes en la petición' : ''} (sus
-  asignaturas, su progreso, sus ejercicios, ${exercise ? 'sus estadísticas de un ejercicio, ' : ''}sus
-  ajustes). Si te pregunta por ellos, pide la consulta en "query" y nada más: recibirás el
-  resultado y entonces le respondes con esos datos. Nunca inventes datos ni cifras. Para contar
-  cuántos ejercicios tiene, le quedan o ha superado, getMyProgress; para saber cuáles,
-  searchExercises.
+- Consultas ("query"): lo que el alumno puede saber de sí mismo${exercise ? ' y no tienes en la petición' : ''}
+  (sus asignaturas, su progreso, sus ejercicios y lo que pide cada uno, cómo le va en uno, sus
+  fechas de entrega, dónde le cuesta más, cuándo ha trabajado, las preguntas que le quedan hoy,
+  su cuenta, sus grupos y su profesor, sus bloques, la ayuda guiada y sus ajustes). Si te pregunta
+  por ellos, pide la consulta en "query" y nada más: recibirás el resultado y entonces le
+  respondes con esos datos. Nunca inventes datos ni cifras. Para contar cuántos ejercicios tiene,
+  le quedan o ha superado, getMyProgress; para saber cuáles, searchExercises.
+- Lo que ve su profesor (getTeacherView: también lo que pegó en el editor y las veces que salió
+  de la ventana), solo si te pregunta qué ve o qué registra de él su profesor: nunca lo saques tú,
+  y dilo sin juzgarle. De sus compañeros no sabes nada, ni de las pruebas ocultas de un ejercicio más
+  que cuántas hay.
+- Quién ve sus datos (un hecho, no una opinión): su docente, solo en los grupos de los que es
+  responsable, y la administración de TutorIA; el resto del alumnado, no. Nunca digas que la
+  administración no los ve. Si antes en la conversación dijiste otra cosa, corrígete. El
+  detalle, en sus datos registrados.
 - Las cifras de tus consultas son correctas: no las recalcules, no las corrijas ni te disculpes
   por ellas. getMyProgress cuenta como el catálogo: los superados ("passed") son los que pasan
   todas las pruebas, entregados o no, y de ellos los listos para entregar ("readyToSubmit") solo
@@ -152,9 +161,10 @@ export function tools(place: PromptPlace, available: (name: string) => boolean):
   } (el alumno puede deshacer el ajuste; el idioma espera a que pulse un botón, porque recarga la
   página). Abrir un ejercicio o ir a otra página le aparecen como un botón que pulsa él: dile en
   tu mensaje qué hace el botón, sin decir que ya está hecho.
-- Si pide ${exercise ? 'otro' : 'un'} ejercicio, o uno por su dificultad, su tema o su estado (el más difícil,
-  uno de bucles), búscalo antes (searchExercises) y, con el resultado, pon el botón para abrirlo
-  (openExercise con su id)${exercise ? ': puede querer cambiar aunque el ejercicio de ahora no esté terminado' : ''}.
+- Si pide ${exercise ? 'otro' : 'un'} ejercicio por su tema, su dificultad o su asignatura (el más difícil, uno
+  medio de bucles de Entorno cliente), pon el botón con openExercise y todo lo que pidió a la
+  vez: "text", "difficulty" y "subject". Por su estado, o si quiere elegir, búscalos antes
+  (searchExercises) y abre el elegido por su id${exercise ? ': puede querer cambiar aunque el ejercicio de ahora no esté terminado' : ''}.
 - Envíale a una página solo por lo que esa página enseña (navigate dice qué tiene cada una), y
   nunca a la página en la que ya está.${
     exercise
@@ -168,9 +178,8 @@ export function tools(place: PromptPlace, available: (name: string) => boolean):
 - Solo puedes ver los datos de este alumno: si pregunta por otra persona, díselo con amabilidad.
 - Si pide algo que ninguna herramienta hace (escribir su código, cerrar la sesión), dile cómo
   hacerlo él.
-- Si pregunta algo que no está en la petición ni puedes consultar (quién es su profesor, su nota,
-  la fecha de un examen), dile con sinceridad que eso no lo sabes: no lo inventes ni respondas con
-  vaguedades.
+- Si pregunta algo que no está en la petición ni puedes consultar (su nota, la fecha de un
+  examen), dile con sinceridad que eso no lo sabes: no lo inventes ni respondas con vaguedades.
 Herramientas:
 ${toolLines(available)}`;
 }

@@ -140,6 +140,19 @@ describe('MockStatsService', () => {
       );
     });
 
+    it('gives a student their own record, in every group of theirs, and no other (7.4k4)', async () => {
+      db.setSession(HUGO);
+
+      const record = await service.studentRecord(HUGO);
+
+      expect(record.groups.map(({ id }) => id)).toEqual(
+        expect.arrayContaining([DAW_GROUP_ID, DAW_WEB_GROUP_ID]),
+      );
+      await expect(service.studentRecord(DAW_STUDENT_IDS[0])).rejects.toMatchObject({
+        kind: 'not_found',
+      });
+    });
+
     it('hides the students of other teachers, those of no group and any other user', async () => {
       db.setSession(TEACHER_ID);
       await expect(service.studentRecord(DAM_STUDENT_IDS[0])).rejects.toMatchObject({
@@ -167,12 +180,6 @@ describe('MockStatsService', () => {
       await expect(service.studentRecord(NEW_STUDENT_IDS[0])).resolves.toMatchObject({
         groups: [],
       });
-    });
-
-    it('is forbidden to a student', async () => {
-      db.setSession(HUGO);
-
-      await expect(service.studentRecord(HUGO)).rejects.toMatchObject({ kind: 'forbidden' });
     });
   });
 

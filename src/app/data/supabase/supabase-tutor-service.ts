@@ -75,6 +75,11 @@ export class SupabaseTutorService extends TutorService {
    * «Borrar la conversación» (D-140): every turn of the student signed in. The RLS lets them delete
    * only theirs; the filter says whose, as PostgREST deletes nothing without one.
    */
+  /** The turns of the student the server counted in the last 24 hours (`my_tutor_requests`). */
+  async requestTimes(): Promise<readonly string[]> {
+    return unwrap(await this.supabase.rpc('my_tutor_requests'));
+  }
+
   async clearConversation(): Promise<void> {
     const { data } = await this.supabase.auth.getSession();
     check(

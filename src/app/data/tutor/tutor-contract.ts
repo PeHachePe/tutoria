@@ -105,6 +105,21 @@ export const EMOTION_REACTIONS: Record<Emotion, ReactionKind> = {
 };
 
 /**
+ * Turns of the tutor a user may ask for in a minute: it is what spends the quota and the money of
+ * the provider. A student asks, reads and thinks, so a handful is plenty. A turn is counted before
+ * the model is called (D-063), whatever comes of it; the data the model asks the app for come back
+ * in the same turn. The general conversation counts with the same ones (D-138).
+ */
+export const TUTOR_CALLS_PER_MINUTE = 6;
+
+/**
+ * Turns of the tutor a user may ask for in a day (the last 24 hours): the free plans of the providers
+ * limit the calls of the whole project in a day, so no student may spend the quota of the rest. A
+ * long session of practice is far below it.
+ */
+export const TUTOR_CALLS_PER_DAY = 60;
+
+/**
  * A call to one of the tools of the tutor (2.5e, `tutor-tools.ts`): its name and its arguments,
  * checked by the server against the contract before they reach the app.
  */

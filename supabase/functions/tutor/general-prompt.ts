@@ -19,7 +19,7 @@ import { RECENT_TURNS, resultsTurns, tagged, type TutorLanguage } from './prompt
  * Kept with every answer of the general conversation; each version is in docs/prompt-history.md. A
  * prompt of its own, on the base it shares with that of the exercise (7.4k2, D-141, D-143).
  */
-export const GENERAL_PROMPT_VERSION = 'g2';
+export const GENERAL_PROMPT_VERSION = 'g3';
 
 /** What a question of the general conversation brings to the prompt (7.4k, D-138). */
 export interface GeneralPromptInput {

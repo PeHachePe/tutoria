@@ -120,6 +120,10 @@ export interface StudentAttemptRecord {
   readonly pastedChars: number;
   /** Times the student called the teacher from it (7.4h3). */
   readonly helpRequests: number;
+  /** Times the student left the window of the attempt (7.4k4), as the timeline shows them. */
+  readonly absences: number;
+  /** How long they were out of it, in all. */
+  readonly awayMs: number;
 }
 
 /** An exercise of a block as one student left it. */
@@ -169,7 +173,8 @@ export abstract class StatsService {
   /**
    * A student of the groups of the user and what they did in each (7.4j), with the same row level
    * security as their attempts: a teacher only reads the groups they teach (D-062), the
-   * administration, all of them. `not_found` for a student the user cannot read.
+   * administration, all of them; a student, their own (7.4k4). `not_found` for a student the user
+   * cannot read.
    */
   abstract studentRecord(studentId: string): Promise<StudentRecord>;
   /** The group of the attempt that changed last, of those the user teaches; null without any. */

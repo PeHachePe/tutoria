@@ -18,6 +18,7 @@ import {
   type StudentMatch,
   type ClassSubject,
   type UserRef,
+  type GroupTeacher,
 } from '../group-service';
 import type { ClassOutcome, SchoolClass } from '../user';
 import { SUPABASE_CLIENT } from './supabase-client';
@@ -34,6 +35,14 @@ import { localTimeZone } from './time-zone';
 @Service({ autoProvided: false })
 export class SupabaseGroupService extends GroupService {
   private readonly supabase = inject(SUPABASE_CLIENT);
+
+  async myTeachers(): Promise<readonly GroupTeacher[]> {
+    const rows = unwrap(await this.supabase.rpc('my_group_teachers'));
+    return rows.map(({ group_id, teacher_name }) => ({
+      groupId: group_id,
+      teacherName: teacher_name,
+    }));
+  }
 
   /**
    * Three requests at once: the classes, every group of them (those of other teachers too, which the

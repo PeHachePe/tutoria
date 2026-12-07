@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 import { outputsEqual } from '../../../src/app/data/code-runner/run-result.ts';
-import type { HintLevel, TutorEvent } from '../../../src/app/data/tutor/tutor-contract.ts';
+import {
+  type HintLevel,
+  TUTOR_CALLS_PER_DAY,
+  TUTOR_CALLS_PER_MINUTE,
+  type TutorEvent,
+} from '../../../src/app/data/tutor/tutor-contract.ts';
 import {
   MAX_TOOL_CALLS,
   type ToolCall,
@@ -12,29 +17,17 @@ import type { ModelAnswer } from './model-answer.ts';
 
 // What every turn of the tutor shares, about an attempt or in the general conversation (7.4k2)
 
-/**
- * Turns of the tutor a user may ask for in a minute: it is what spends the quota and the money of
- * the provider. A student asks, reads and thinks, so a handful is plenty. A turn is counted before
- * the model is called (D-063), whatever comes of it; the data the model asks the app for come back
- * in the same turn. The general conversation counts with the same ones (D-138).
- */
-export const TUTOR_CALLS_PER_MINUTE = 6;
-
-/**
- * Turns of the tutor a user may ask for in a day (the last 24 hours): the free plans of the providers
- * limit the calls of the whole project in a day, so no student may spend the quota of the rest. A
- * long session of practice is far below it.
- */
-export const TUTOR_CALLS_PER_DAY = 60;
+// The limits of the turns live in the contract, which the app reads too (getTutorQuota, 7.4k4)
+export { TUTOR_CALLS_PER_DAY, TUTOR_CALLS_PER_MINUTE };
 
 /** Far above the 500 characters of the chat: room for a spoken question (6.1). */
 export const MAX_MESSAGE_LENGTH = 2_000;
 
 /**
- * The data of the queries that come back (2.5e): far above what a student has (42 exercises), well
- * below what would make the call expensive.
+ * The data of the queries that come back (2.5e): room for the record of a student with many
+ * exercises (7.4k4a), well below what would make the call expensive.
  */
-export const MAX_RESULTS_LENGTH = 12_000;
+export const MAX_RESULTS_LENGTH = 20_000;
 
 /**
  * What the queries the model asked for gave, run by the app (2.5e): only the queries of the
