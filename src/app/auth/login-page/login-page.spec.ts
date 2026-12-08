@@ -130,6 +130,18 @@ describe('LoginPage', () => {
     localStorage.clear();
   });
 
+  it('leaves the preferences of the account for after changing a given password (7.4i3)', async () => {
+    const user = await renderLogin({ redirect: '/alumno/ajustes' });
+    service.signIn.mockResolvedValue({ ...STUDENT, mustChangePassword: true });
+
+    await fillIn(user, 'lucia.martin@tutoria.test', 'tutoria');
+    await user.click(submitButton());
+
+    // The role guard sends the user to change it on the way there
+    await waitFor(() => expect(currentUrl()).toBe('/alumno/ajustes'));
+    expect(service.preferences).not.toHaveBeenCalled();
+  });
+
   it('ignores a redirect outside the app', async () => {
     const user = await renderLogin({ redirect: '//evil.example' });
 

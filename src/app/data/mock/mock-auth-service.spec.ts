@@ -4,6 +4,7 @@ import {
   ADMIN_ID,
   DAW_STUDENT_IDS,
   DISABLED_STUDENT_ID,
+  FIRST_SIGN_IN_STUDENT_ID,
   MOCK_PASSWORD,
   TEACHER_ID,
 } from './fixtures/users';
@@ -251,6 +252,28 @@ describe('MockAuthService', () => {
         kind: 'invalid',
       });
       expect(db.tables().passwords[DAW_STUDENT_IDS[0]]).toBeUndefined();
+    });
+  });
+
+  describe('a password given by the administration (7.4i3)', () => {
+    beforeEach(() =>
+      service.signIn({ email: 'claudia.ferrer@tutoria.test', password: MOCK_PASSWORD }),
+    );
+
+    it('signs in, but nothing else is allowed until it is changed, as the RLS', async () => {
+      await expect(service.currentUser()).resolves.toMatchObject({
+        id: FIRST_SIGN_IN_STUDENT_ID,
+        mustChangePassword: true,
+      });
+      await expect(service.markPrivacyNoticeSeen()).rejects.toMatchObject({ kind: 'forbidden' });
+      await expect(service.preferences()).rejects.toMatchObject({ kind: 'forbidden' });
+    });
+
+    it('is no longer asked for once changed, as the trigger password_changed', async () => {
+      await service.changePassword(MOCK_PASSWORD, 'mi-clave-nueva');
+
+      await expect(service.currentUser()).resolves.toMatchObject({ mustChangePassword: false });
+      await expect(service.preferences()).resolves.toBeNull();
     });
   });
 });

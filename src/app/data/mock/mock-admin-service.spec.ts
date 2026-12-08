@@ -101,6 +101,8 @@ describe('MockAdminService', () => {
         role: 'teacher',
         status: 'active',
         privacyNoticeSeenAt: null,
+        // The password was given by the administration: changed on the first sign-in (D-151)
+        mustChangePassword: true,
       });
       expect(user.createdAt).toBe(user.updatedAt);
       expect(db.tables().users).toContainEqual(user);
@@ -153,6 +155,7 @@ describe('MockAdminService', () => {
         email: 'ana.perez@tutoria.test',
         role: 'student',
         status: 'active',
+        mustChangePassword: true,
       });
       expect(db.tables().passwords[result.created[0].id]).toBe('contraseña segura');
     });
@@ -217,13 +220,26 @@ describe('MockAdminService', () => {
       ).resolves.toMatchObject({ status: 'active' });
     });
 
-    it('resets the password without changing anything else', async () => {
+    it('resets the password, to change on the next sign-in, without changing anything else', async () => {
       const before = db.tables().users.find(({ id }) => id === OTHER_TEACHER_ID);
 
       const user = await service.updateUser(OTHER_TEACHER_ID, { password: 'nueva contraseña' });
 
-      expect(user).toEqual({ ...before, updatedAt: user.updatedAt });
+      expect(user).toEqual({ ...before, mustChangePassword: true, updatedAt: user.updatedAt });
       expect(db.tables().passwords[OTHER_TEACHER_ID]).toBe('nueva contraseña');
+    });
+
+    it('resets its own password without asking to change it: the administration chose it', async () => {
+      const user = await service.updateUser(ADMIN_ID, { password: 'nueva contraseña' });
+
+      expect(user.mustChangePassword).toBe(false);
+      expect(db.tables().passwords[ADMIN_ID]).toBe('nueva contraseña');
+    });
+
+    it('does not ask to change the password for other changes', async () => {
+      const user = await service.updateUser(OTHER_TEACHER_ID, { name: 'Javier Ortega' });
+
+      expect(user.mustChangePassword).toBe(false);
     });
 
     it.each([

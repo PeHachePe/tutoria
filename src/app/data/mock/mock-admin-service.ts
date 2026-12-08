@@ -124,7 +124,10 @@ export class MockAdminService extends AdminService {
     return this.db.tables().users.some((user) => user.email === address);
   }
 
-  /** An active account with its password, as Auth and the trigger `create_app_user` make it. */
+  /**
+   * An active account with its password, as Auth and the trigger `create_app_user` make it, which
+   * has to change it on the first sign-in (D-151).
+   */
   private addAccount(name: string, address: string, role: AppUser['role'], password: string) {
     const createdAt = now();
     const user: AppUser = {
@@ -134,6 +137,7 @@ export class MockAdminService extends AdminService {
       role,
       status: 'active',
       privacyNoticeSeenAt: null,
+      mustChangePassword: true,
       createdAt,
       updatedAt: createdAt,
     };
@@ -304,6 +308,8 @@ export class MockAdminService extends AdminService {
       ...target,
       ...profile,
       name: profile.name === undefined ? target.name : validName(profile.name),
+      // A password the administration gives is changed on the next sign-in, unless it is its own
+      ...(password !== undefined && userId !== caller.id && { mustChangePassword: true }),
       updatedAt: now(),
     };
     this.db.update('users', (rows) => rows.map((row) => (row.id === userId ? updated : row)));

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { FakeAuthService, provideSessionOf, restoreSession } from '../../auth/auth-testing';
 import { AuthStore } from '../../auth/auth-store';
 import { AuthService } from '../../data/auth-service';
-import type { Role } from '../../data/user';
+import type { AppUser, Role } from '../../data/user';
 import { settingKey } from '../../student/settings/settings-store';
 import { APP_PATHS } from '../app-paths';
 import { LOCALE_STORAGE_KEY } from '../i18n/locale';
@@ -17,9 +17,12 @@ describe('PreferencesSync', () => {
   let auth: FakeAuthService;
 
   /** The page is in Spanish, the language of the build in the tests. */
-  async function create(role: Role | null = 'student'): Promise<PreferencesSync> {
+  async function create(
+    role: Role | null = 'student',
+    changes: Partial<AppUser> = {},
+  ): Promise<PreferencesSync> {
     TestBed.configureTestingModule({
-      providers: [provideSessionOf(role), { provide: PageReloader, useValue: reloader }],
+      providers: [provideSessionOf(role, changes), { provide: PageReloader, useValue: reloader }],
     });
     auth = TestBed.inject(AuthService) as FakeAuthService;
     await restoreSession();
@@ -44,6 +47,14 @@ describe('PreferencesSync', () => {
 
       await expect(sync.restored()).resolves.toBe(false);
       expect(auth.preferences).not.toHaveBeenCalled();
+    });
+
+    it('leaves them until a password given by the administration is changed (7.4i3)', async () => {
+      const sync = await create('student', { mustChangePassword: true });
+
+      await expect(sync.restored()).resolves.toBe(false);
+      expect(auth.preferences).not.toHaveBeenCalled();
+      expect(auth.savePreferences).not.toHaveBeenCalled();
     });
 
     it('applies the colours of the account, which win over those of the browser', async () => {

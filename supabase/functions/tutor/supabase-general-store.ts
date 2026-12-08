@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Database, Json } from '../../../src/app/data/supabase/database.types.ts';
 import type { Intensity, ToolRequest } from '../../../src/app/data/tutor/tutor-contract.ts';
+import { isOpenAccount } from '../_shared/open-account.ts';
 import type {
   GeneralAccount,
   GeneralRecordOutcome,
@@ -21,11 +22,11 @@ export class SupabaseGeneralStore implements GeneralStore {
   async accountOf(userId: string): Promise<GeneralAccount | null> {
     const { data, error } = await this.admin
       .from('app_user')
-      .select('role, status')
+      .select('role, status, must_change_password')
       .eq('id', userId)
       .maybeSingle();
     if (error) throw new Error(`Reading the account failed: ${error.message}`);
-    return data && { student: data.role === 'student', active: data.status === 'active' };
+    return data && { student: data.role === 'student', active: isOpenAccount(data) };
   }
 
   async recentTurns(userId: string, limit: number): Promise<readonly GeneralTurn[]> {

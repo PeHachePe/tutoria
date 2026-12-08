@@ -8,3 +8,13 @@ export function loginRedirect(router: Router, returnUrl: string): UrlTree {
     queryParams: { [REDIRECT_PARAM]: returnUrl },
   });
 }
+
+/**
+ * The page to change the password the administration gave (7.4i3), with the page to go on to once
+ * changed (`?redirect=`, afterSignInPath).
+ */
+export function passwordChangeRedirect(router: Router, returnUrl: string): UrlTree {
+  return router.createUrlTree([APP_PATHS.passwordChange], {
+    queryParams: { [REDIRECT_PARAM]: returnUrl },
+  });
+}

@@ -3,7 +3,10 @@ import type { RunResult, RunTest } from '../../../src/app/data/code-runner/run-r
 /** What the function needs to know of an attempt before running it. */
 export interface RunAttempt {
   readonly userId: string;
-  /** Whether its owner's account is active (`app_user.status`). */
+  /**
+   * Whether its owner's account may use the app: active and with the password changed if the
+   * administration gave it (`isOpenAccount`, D-151).
+   */
   readonly ownerActive: boolean;
   readonly status: 'in_progress' | 'tests_failed' | 'passed' | 'submitted';
   /** Whether its student still sees its assignment and is in its group (`is_open_attempt`). */

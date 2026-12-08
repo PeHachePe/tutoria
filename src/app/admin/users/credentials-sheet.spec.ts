@@ -36,7 +36,8 @@ describe('printCredentials', () => {
     const strip = document.querySelector(`.${SHEET_CLASS} article`) as HTMLElement;
     expect(strip.textContent).toBe(
       'Tu cuenta de TutorIAAna PérezCorreo: ana@x.esContraseña: abcDEF234567' +
-        'Entra en: https://tutoria.test/login',
+        'Entra en: https://tutoria.test/login' +
+        'La primera vez que entres, te pedirá que elijas otra contraseña que solo sepas tú.',
     );
     expect(strip.querySelectorAll('code')).toHaveLength(3);
     // A name is text, never markup

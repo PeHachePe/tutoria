@@ -113,15 +113,23 @@ export class MockAuthService extends AuthService {
     });
   }
 
-  /** As Supabase Auth: the current one first, and a new one that is not the same. */
+  /**
+   * As Supabase Auth: the current one first, and a new one that is not the same. Also before the
+   * first change the administration asks for, which it clears, as the trigger `password_changed`.
+   */
   changePassword(current: string, next: string): Promise<void> {
     return this.network.request(() => {
-      const { id } = this.db.requireUser();
+      const { id } = this.db.requireSession();
       if (current !== (this.db.tables().passwords[id] ?? MOCK_PASSWORD)) {
         throw new DataError('unauthorized');
       }
       if (next === current) throw new DataError('invalid');
       this.db.update('passwords', (passwords) => ({ ...passwords, [id]: next }));
+      this.db.update('users', (rows) =>
+        rows.map((row) =>
+          row.id === id && row.mustChangePassword ? { ...row, mustChangePassword: false } : row,
+        ),
+      );
     });
   }
 }

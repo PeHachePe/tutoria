@@ -92,6 +92,11 @@ export const DAW_STUDENT_IDS = DAW_STUDENTS.map((_, index) => fixtureId('user', 
 export const DAM_STUDENT_IDS = DAM_STUDENTS.map((_, index) => fixtureId('user', 41 + index));
 export const NEW_STUDENT_IDS = NEW_STUDENTS.map((_, index) => fixtureId('user', 51 + index));
 /**
+ * The last of the new students, whose account the administration has just created: they have to
+ * change the password they were given on their first sign-in (7.4i3, D-151).
+ */
+export const FIRST_SIGN_IN_STUDENT_ID = NEW_STUDENT_IDS[2];
+/**
  * A student of 1.º DAM B who has not opened any exercise yet, to try the guided help from scratch
  * (7.0b1). Apart from the class list, so the attempts of the others keep their ids (pgTAP).
  */
@@ -112,6 +117,7 @@ function user(
     status,
     // Every account starts without having seen the data notice, so the demo shows it
     privacyNoticeSeenAt: null,
+    mustChangePassword: id === FIRST_SIGN_IN_STUDENT_ID,
     createdAt: CREATED_AT,
     updatedAt: CREATED_AT,
   };

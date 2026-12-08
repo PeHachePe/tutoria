@@ -10,7 +10,8 @@ export type PrintWindow = Pick<Window, 'print' | 'addEventListener'>;
 
 /**
  * Prints the accounts created (5.2h) as strips to cut, one a student, to hand each their own in
- * person (D-072): their name, email, password and where to sign in. The sheet is built in the page
+ * person (D-072): their name, email, password and where to sign in, and that they choose their own
+ * on the first sign-in (D-151). The sheet is built in the page
  * itself, not in a frame, as the security policy allows no frames (`frame-src 'none'`), and goes
  * away when the print dialog closes. It is hidden from screen readers: on screen it never shows.
  * Meanwhile the page takes `title`, which the browser proposes as the name of the PDF.
@@ -32,6 +33,11 @@ export function printCredentials(
       field(document, $localize`:@@credentialsSheet.email:Correo`, email),
       field(document, $localize`:@@credentialsSheet.password:Contraseña`, password),
       field(document, $localize`:@@credentialsSheet.signIn:Entra en`, signInUrl),
+      line(
+        document,
+        'p',
+        $localize`:@@credentialsSheet.firstSignIn:La primera vez que entres, te pedirá que elijas otra contraseña que solo sepas tú.`,
+      ),
     );
     sheet.append(strip);
   }

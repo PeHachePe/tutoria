@@ -47,6 +47,11 @@ export class AuthStore {
   readonly sessionEnd = this.sessionEndState.asReadonly();
   /** The student accepted the notice on the registered data (RF-07). */
   readonly privacyNoticeSeen = computed(() => !!this.userState()?.privacyNoticeSeenAt);
+  /**
+   * The administration gave the password and it has not been changed yet (7.4i3, D-151): the role
+   * guards send the user to change it, and the server lets them do nothing else meanwhile.
+   */
+  readonly mustChangePassword = computed(() => !!this.userState()?.mustChangePassword);
 
   async restore(): Promise<void> {
     try {
@@ -124,6 +129,17 @@ export class AuthStore {
     await this.signOut();
     this.sessionEndState.set('expired');
     await this.router.navigateByUrl(loginRedirect(this.router, returnUrl));
+  }
+
+  /**
+   * Changes the password of the signed-in user, who gives the current one (D-128). Throws the
+   * `DataError` of AuthService.changePassword(). Once changed, the server no longer asks for it
+   * (the trigger `password_changed`, in the same transaction as the change), so neither does the app.
+   */
+  async changePassword(current: string, next: string): Promise<void> {
+    await this.auth.changePassword(current, next);
+    const user = this.userState();
+    if (user?.mustChangePassword) this.userState.set({ ...user, mustChangePassword: false });
   }
 
   /**

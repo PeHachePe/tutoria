@@ -42,8 +42,8 @@ export class PreferencesSync {
   }
 
   /**
-   * After signing in on the login, which goes on to `url`. Returns true if the page is loading
-   * again there, in the language of the account.
+   * After signing in on the login, or changing the first password (7.4i3), which goes on to `url`.
+   * Returns true if the page is loading again there, in the language of the account.
    */
   signedIn(url: string): Promise<boolean> {
     this.keepBrowserPreferences();
@@ -56,7 +56,9 @@ export class PreferencesSync {
   }
 
   private async adoptAccount(reload: () => void): Promise<boolean> {
-    if (!this.auth.signedIn()) return false;
+    // Until the password given by the administration is changed, the server keeps the preferences
+    // of the account (D-151): its page calls signedIn() once it is changed
+    if (!this.auth.signedIn() || this.auth.mustChangePassword()) return false;
     let saved: UserPreferences | null;
     try {
       saved = await this.account.load();

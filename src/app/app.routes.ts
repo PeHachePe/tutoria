@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { environment } from '../environments/environment';
 import { guestGuard } from './auth/guest-guard';
 import { homeRedirect } from './auth/home-path';
+import { passwordChangeGuard } from './auth/password-change-guard';
 import { roleGuard } from './auth/role-guard';
 import { SEGMENTS } from './core/app-paths';
 
@@ -17,6 +18,14 @@ export const routes: Routes = [
     title: $localize`:@@login.title:Acceso`,
     canMatch: [guestGuard],
     loadComponent: () => import('./auth/login-page/login-page').then((m) => m.LoginPage),
+  },
+  {
+    // Outside the areas: until it is changed, the server lets the user do nothing else (D-151)
+    path: SEGMENTS.passwordChange,
+    title: $localize`:@@passwordChange.title:Elige tu contraseña`,
+    canMatch: [passwordChangeGuard],
+    loadComponent: () =>
+      import('./auth/password-change-page/password-change-page').then((m) => m.PasswordChangePage),
   },
   {
     path: SEGMENTS.student.area,

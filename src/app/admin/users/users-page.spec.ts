@@ -37,6 +37,7 @@ const LUCIA = USERS[3];
 
 /** Her row alone: by name she is not on the first page. */
 const LUCIA_URL = '/admin/usuarios?buscar=lucia';
+const PASSWORD_PENDING = 'Aún no ha entrado a cambiar la contraseña que le diste';
 
 describe('UsersPage', () => {
   let service: MockAdminService;
@@ -256,7 +257,9 @@ describe('UsersPage', () => {
     expect(createUser.mock.calls[0][0].password).toHaveLength(12);
     expect(text(rows()[0])).toContain('Aaron Abad');
     expect(screen.getByText(`${ACTIVE + 1} cuentas`)).toBeTruthy();
-    expect(open).toHaveBeenCalledWith('Cuenta creada. Entrégale la contraseña en persona.');
+    expect(open).toHaveBeenCalledWith(
+      'Cuenta creada. Entrégale la contraseña en persona: la cambiará al entrar.',
+    );
   });
 
   it('creates the accounts of a list of students, and reloads the list after (5.2h)', async () => {
@@ -455,12 +458,24 @@ describe('UsersPage', () => {
     await openAction(LUCIA.name, 'Restablecer la contraseña');
     const dialog = await openedDialog();
     expect(text(dialog)).toContain(`La contraseña de ${LUCIA.name} cambia`);
+    expect(text(dialog)).toContain('Cuando entre con ella, tendrá que elegir otra.');
     await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'nueva contraseña');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar la contraseña' }));
     await closed();
 
     expect(updateUser).toHaveBeenCalledWith(LUCIA.id, { password: 'nueva contraseña' });
-    expect(open).toHaveBeenCalledWith('Contraseña cambiada. Entrégasela en persona.');
+    expect(open).toHaveBeenCalledWith(
+      'Contraseña cambiada. Entrégasela en persona: la cambiará al entrar.',
+    );
+    // The row says it until its owner changes it (7.4i3)
+    expect(text(rowOf(LUCIA.name))).toContain(PASSWORD_PENDING);
+  });
+
+  it('says who has not changed the password given yet (7.4i3)', async () => {
+    await renderUsers('/admin/usuarios?buscar=ferrer');
+
+    expect(text(rowOf('Claudia Ferrer Ruiz'))).toContain(PASSWORD_PENDING);
+    expect(text(rowOf('Hugo Sánchez Ferrer'))).not.toContain(PASSWORD_PENDING);
   });
 
   it('keeps the password when the dialog is cancelled', async () => {

@@ -22,6 +22,7 @@ function account(email: string, status: AppUser['status'] = 'active'): AppUser {
     role: 'student',
     status,
     privacyNoticeSeenAt: null,
+    mustChangePassword: true,
     createdAt: NOW,
     updatedAt: NOW,
   };

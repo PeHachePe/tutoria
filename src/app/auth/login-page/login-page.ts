@@ -115,9 +115,13 @@ export class LoginPage {
             return undefined;
           }
           // Still submitting until the next page shows, so the button keeps saying "Entrando…". With
-          // the account in another language, the page loads there in it (7.4h2)
+          // the account in another language, the page loads there in it (7.4h2); with a password
+          // given by the administration, only once it is changed: the server keeps the account's
+          // preferences until then, and the role guard sends the user to change it (D-151)
           const target = afterSignInPath(this.redirect());
-          if (await this.preferences.signedIn(target)) return undefined;
+          if (!result.user.mustChangePassword && (await this.preferences.signedIn(target))) {
+            return undefined;
+          }
           await this.router.navigateByUrl(target);
           return undefined;
         },

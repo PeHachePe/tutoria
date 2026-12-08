@@ -22,14 +22,14 @@ import { ExerciseService } from './data/exercise-service';
 import { LiveService } from './data/live-service';
 import { StatsService } from './data/stats-service';
 import { TutorService } from './data/tutor-service';
-import type { Role } from './data/user';
+import type { AppUser, Role } from './data/user';
 import { studentRoutes } from './student/student.routes';
 import { teacherRoutes } from './teacher/teacher.routes';
 
 const NOTICE_SEEN_AT = '2026-09-01T08:00:00.000Z';
 
 describe('app routes', () => {
-  async function visit(role: Role | null, url: string) {
+  async function visit(role: Role | null, url: string, changes: Partial<AppUser> = {}) {
     TestBed.configureTestingModule({
       // jsdom has no viewport: the deferred editor of the workspace stays as its placeholder
       deferBlockBehavior: DeferBlockBehavior.Manual,
@@ -46,7 +46,7 @@ describe('app routes', () => {
         },
         // The data notice of the student area is not under test: open after render, it would race
         // the assertions and hide the page behind its dialog on a slow machine
-        provideSessionOf(role, { privacyNoticeSeenAt: NOTICE_SEEN_AT }),
+        provideSessionOf(role, { privacyNoticeSeenAt: NOTICE_SEEN_AT, ...changes }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useExisting: AppTitleStrategy },
         {
@@ -133,6 +133,15 @@ describe('app routes', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeTruthy();
     expect(document.title).toBe(title);
+  });
+
+  it('opens the page of the first password, outside the areas, with a password given (7.4i3)', async () => {
+    expect(await visit('teacher', '/', { mustChangePassword: true })).toBe(
+      '/contrasena-nueva?redirect=%2Fdocente%2Fen-vivo',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Elige tu contraseña' })).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(document.title).toBe('Elige tu contraseña · TutorIA');
   });
 
   it.each<[Role, string]>([

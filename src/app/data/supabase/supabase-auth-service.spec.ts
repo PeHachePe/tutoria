@@ -39,6 +39,7 @@ describe('SupabaseAuthService', () => {
       role: 'student',
       status: 'active',
       privacyNoticeSeenAt: null,
+      mustChangePassword: false,
       createdAt: '2026-09-01T08:00:00.000Z',
       updatedAt: '2026-09-01T08:00:00.000Z',
     });

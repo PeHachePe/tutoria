@@ -275,6 +275,15 @@
                       >
                     </span>
                   }
+                  @if (row.entry.user.mustChangePassword && !row.disabled) {
+                    <!-- The password the administration gave, still unchanged (7.4i3, D-151) -->
+                    <span class="flex items-center gap-1 text-body-small text-on-surface-variant">
+                      <mat-icon class="size-4! text-[1rem]!" aria-hidden="true">key</mat-icon>
+                      <span i18n="@@users.passwordPending"
+                        >Aún no ha entrado a cambiar la contraseña que le diste</span
+                      >
+                    </span>
+                  }
                   @if (row.finished; as finished) {
                     <!-- Left to disable after the final evaluation (5.2g) -->
                     <span class="flex items-center gap-1 text-body-small text-on-warning-container">

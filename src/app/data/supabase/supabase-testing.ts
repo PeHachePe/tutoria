@@ -150,6 +150,7 @@ export function appUserRow(overrides: Partial<Row<'app_user'>> = {}): Row<'app_u
     role: 'student',
     status: 'active',
     privacy_notice_seen_at: null,
+    must_change_password: false,
     created_at: '2026-09-01T08:00:00+00:00',
     updated_at: '2026-09-01T08:00:00+00:00',
     ...overrides,

@@ -436,7 +436,7 @@ export class UsersPage {
     });
     if (created) {
       this.snackBar.open(
-        $localize`:@@users.created:Cuenta creada. Entrégale la contraseña en persona.`,
+        $localize`:@@users.created:Cuenta creada. Entrégale la contraseña en persona: la cambiará al entrar.`,
       );
     }
   }
@@ -485,7 +485,7 @@ export class UsersPage {
     });
     if (await firstValueFrom(ref.afterClosed())) {
       this.snackBar.open(
-        $localize`:@@users.passwordChanged:Contraseña cambiada. Entrégasela en persona.`,
+        $localize`:@@users.passwordChanged:Contraseña cambiada. Entrégasela en persona: la cambiará al entrar.`,
       );
     }
   }

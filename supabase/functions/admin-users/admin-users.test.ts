@@ -31,6 +31,7 @@ function row(id: string, name: string, role: UserRow['role']): UserRow {
     role,
     status: 'active',
     privacy_notice_seen_at: null,
+    must_change_password: false,
     created_at: '2026-09-01T08:00:00+00:00',
     updated_at: '2026-09-01T08:00:00+00:00',
   };
@@ -86,6 +87,8 @@ class FakeStore implements AdminUsersStore {
   }
   updateProfile(userId: string, changes: ProfileChanges) {
     if (this.failProfile) return Promise.reject(new Error('Database down'));
+    // As `.single()` without the row
+    if (!this.rows.has(userId)) return Promise.reject(new Error('No row'));
     this.calls.push(`profile ${JSON.stringify(changes)}`);
     const updated = { ...this.rows.get(userId)!, ...changes };
     this.rows.set(userId, updated);
@@ -166,8 +169,10 @@ Deno.test('the administration creates an account with its role and password', as
   assertEquals(body.email, 'clara@tutoria.test');
   assertEquals(store.calls, [
     'create clara@tutoria.test',
-    'profile {"name":"Clara","role":"teacher"}',
+    // Given by the administration: changed on the first sign-in (D-151)
+    'profile {"name":"Clara","role":"teacher","must_change_password":true}',
   ]);
+  assertEquals(body.must_change_password, true);
   assertEquals(store.passwords.get(NEW_ID), PASSWORD);
   assertEquals(JSON.stringify(body).includes(PASSWORD), false);
 });
@@ -202,7 +207,11 @@ Deno.test('the name, the role and the password change', async () => {
   assertEquals(response.status, 200);
   const body = await response.json();
   assertEquals([body.name, body.role], ['Lucía', 'teacher']);
-  assertEquals(store.calls, ['password', 'profile {"name":"Lucía","role":"teacher"}']);
+  // The mark goes after the password, whose change in Auth clears it (`password_changed`)
+  assertEquals(store.calls, [
+    'password',
+    'profile {"name":"Lucía","role":"teacher","must_change_password":true}',
+  ]);
   assertEquals(store.passwords.get(STUDENT_ID), 'otra contraseña');
   assertEquals(JSON.stringify(body).includes('otra contraseña'), false);
 });
@@ -217,15 +226,39 @@ Deno.test('a password Auth turns down is invalid, and nothing else changes', asy
   assertEquals(store.calls, []);
 });
 
-Deno.test('a reset of the password alone leaves the row as it is', async () => {
+Deno.test('a reset of the password alone only marks it to change on the next sign-in', async () => {
   const { store, handle } = setup();
 
   const response = await handle(post(update(STUDENT_ID, { password: 'otra contraseña' })));
 
   assertEquals(response.status, 200);
-  assertEquals((await response.json()).name, 'Lucia');
+  const body = await response.json();
+  assertEquals([body.name, body.must_change_password], ['Lucia', true]);
+  assertEquals(store.calls, ['password', 'profile {"must_change_password":true}']);
+});
+
+Deno.test('the administration resetting its own password chose it: no mark', async () => {
+  const { store, handle } = setup();
+
+  const response = await handle(post(update(ADMIN_ID, { password: 'otra contraseña' })));
+
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).must_change_password, false);
   assertEquals(store.calls, ['password']);
 });
+
+Deno.test(
+  'an administration that has not changed the password it was given manages nobody',
+  async () => {
+    const { store, handle } = setup();
+    store.rows.set(ADMIN_ID, { ...store.rows.get(ADMIN_ID)!, must_change_password: true });
+
+    const response = await handle(post(CREATE));
+
+    assertEquals(response.status, 403);
+    assertEquals(store.calls, []);
+  },
+);
 
 Deno.test('disabling closes the data first and then bans; activating, the other way', async () => {
   const { store, handle } = setup();
@@ -300,8 +333,9 @@ Deno.test('the accounts of a list of students are created one after another', as
     result.created.map(({ id, name, email, role }: UserRow) => ({ id, name, email, role })),
     [{ id: NEW_ID, name: 'Ana', email: 'ana@tutoria.test', role: 'student' }],
   );
-  // Only the account: the trigger makes the row of a student with its name
-  assertEquals(store.calls, ['create ana@tutoria.test']);
+  // The trigger makes the row of a student with its name: only the mark is written (D-151)
+  assertEquals(store.calls, ['create ana@tutoria.test', 'profile {"must_change_password":true}']);
+  assertEquals(result.created[0].must_change_password, true);
   assertEquals(store.passwords.get(NEW_ID), PASSWORD);
   assertEquals(JSON.stringify(result).includes(PASSWORD), false);
 });
@@ -315,10 +349,13 @@ Deno.test(
       account.email === 'rota@tutoria.test'
         ? Promise.reject(new Error('Auth down'))
         : createAccount(account);
-    const profileOf = store.profileOf.bind(store);
-    // The row of Bea is not there: her account goes away
-    store.profileOf = (userId) =>
-      store.rows.get(userId)?.name === 'Bea' ? Promise.resolve(null) : profileOf(userId);
+    // The trigger made no row for Bea: her account goes away
+    const createRow = store.createAccount.bind(store);
+    store.createAccount = async (account) => {
+      const id = await createRow(account);
+      if (account.name === 'Bea') store.rows.delete(id);
+      return id;
+    };
 
     const response = await quietly(() =>
       handle(
@@ -337,14 +374,14 @@ Deno.test(
       'create bea@tutoria.test',
       `delete ${NEW_ID}`,
       'create eva@tutoria.test',
+      'profile {"must_change_password":true}',
     ]);
   },
 );
 
 Deno.test('an account left halfway that cannot be removed is only logged', async () => {
   const { store, handle } = setup();
-  store.profileOf = (userId) =>
-    userId === ADMIN_ID ? Promise.resolve(row(ADMIN_ID, 'Admin', 'admin')) : Promise.resolve(null);
+  store.failProfile = true;
   store.deleteAccount = () => Promise.reject(new Error('Auth down'));
 
   const response = await quietly(() => handle(post(createStudents(student('Ana')))));

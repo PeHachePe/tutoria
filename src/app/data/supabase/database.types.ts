@@ -47,6 +47,7 @@ export type Database = {
           created_at: string;
           email: string;
           id: string;
+          must_change_password: boolean;
           name: string;
           privacy_notice_seen_at: string | null;
           role: Database['public']['Enums']['user_role'];
@@ -58,6 +59,7 @@ export type Database = {
           created_at?: string;
           email: string;
           id: string;
+          must_change_password?: boolean;
           name: string;
           privacy_notice_seen_at?: string | null;
           role?: Database['public']['Enums']['user_role'];
@@ -68,6 +70,7 @@ export type Database = {
           created_at?: string;
           email?: string;
           id?: string;
+          must_change_password?: boolean;
           name?: string;
           privacy_notice_seen_at?: string | null;
           role?: Database['public']['Enums']['user_role'];

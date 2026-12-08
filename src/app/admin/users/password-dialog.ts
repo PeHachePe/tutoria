@@ -52,7 +52,7 @@ function passwordSchema(path: SchemaPathTree<PasswordModel>): void {
         <div class="flex flex-col gap-3 app-form-dialog">
           <p class="text-body-medium" i18n="@@passwordDialog.text">
             La contraseña de {{ data.name }} cambia en cuanto la guardes: la anterior deja de
-            servir.
+            servir. Cuando entre con ella, tendrá que elegir otra.
           </p>
           <app-password-field
             [field]="passwordForm.password"

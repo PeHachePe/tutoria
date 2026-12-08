@@ -86,15 +86,25 @@ export class MockDb {
 
   /**
    * The signed-in user, as the server sees it. Throws `unauthorized` if there is none and `forbidden`
-   * if `roles` are given and the user has none of them.
+   * if they have to change the password the administration gave them (as the row level security,
+   * D-151) or `roles` are given and the user has none of them.
    */
   requireUser(...roles: Role[]): AppUser {
+    const user = this.requireSession();
+    if (user.mustChangePassword || (roles.length > 0 && !roles.includes(user.role))) {
+      throw new DataError('forbidden');
+    }
+    return user;
+  }
+
+  /**
+   * The signed-in user, whatever they may do: for what Auth does with the session itself, such as
+   * changing the password. Throws `unauthorized` if there is none.
+   */
+  requireSession(): AppUser {
     const user = this.currentUser();
     if (!user) {
       throw new DataError('unauthorized');
-    }
-    if (roles.length > 0 && !roles.includes(user.role)) {
-      throw new DataError('forbidden');
     }
     return user;
   }

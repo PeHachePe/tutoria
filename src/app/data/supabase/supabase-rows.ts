@@ -33,6 +33,7 @@ export function toAppUser(row: Row<'app_user'>): AppUser {
     role: row.role,
     status: row.status,
     privacyNoticeSeenAt: toIsoOrNull(row.privacy_notice_seen_at),
+    mustChangePassword: row.must_change_password,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };

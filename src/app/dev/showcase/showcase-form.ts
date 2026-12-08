@@ -9,6 +9,11 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { PasswordField } from '../../admin/users/password-field';
+import { ChangePasswordFields } from '../../shared/change-password/change-password-fields';
+import {
+  changePasswordSchema,
+  EMPTY_CHANGE_PASSWORD,
+} from '../../shared/change-password/change-password-form';
 import { focusFirstError } from '../../shared/focus-first-error';
 
 /** Signal Forms with Material fields: validation, errors under each field and submission. */
@@ -28,6 +33,7 @@ import { focusFirstError } from '../../shared/focus-first-error';
     MatSlideToggle,
     MatButton,
     PasswordField,
+    ChangePasswordFields,
   ],
   templateUrl: './showcase-form.html',
 })
@@ -67,4 +73,13 @@ export class ShowcaseForm {
       },
     },
   );
+
+  protected readonly passwordForm = form(signal(EMPTY_CHANGE_PASSWORD), changePasswordSchema, {
+    submission: {
+      action: async () => {
+        this.snackBar.open('Contraseña cambiada', 'Cerrar', { duration: 4000 });
+      },
+      onInvalid: focusFirstError,
+    },
+  });
 }

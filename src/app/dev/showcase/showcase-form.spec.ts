@@ -70,6 +70,26 @@ describe('ShowcaseForm', () => {
     expect(await snackBar.getMessage()).toBe('Ejercicio guardado');
   });
 
+  it('shows the fields to change a password, checked before sending (7.4i3)', async () => {
+    const input = async (label: string) =>
+      (await (await field(label)).getControl(MatInputHarness))!;
+    const save = await loader.getHarness(MatButtonHarness.with({ text: 'Guardar y entrar' }));
+
+    await save.click();
+    expect(await (await field('Contraseña que te dio el centro')).getTextErrors()).toEqual([
+      'Escribe tu contraseña actual',
+    ]);
+
+    await (await input('Contraseña que te dio el centro')).setValue('tutoria');
+    await (await input('Contraseña nueva')).setValue('mi-clave-nueva');
+    await (await input('Repite la contraseña nueva')).setValue('mi-clave-nueva');
+    await save.click();
+    await fixture.whenStable();
+
+    const snackBar = await overlays.getHarness(MatSnackBarHarness);
+    expect(await snackBar.getMessage()).toBe('Contraseña cambiada');
+  });
+
   it('shows the password field of the accounts, which generates one', async () => {
     await (await loader.getHarness(MatButtonHarness.with({ text: /Generar/ }))).click();
 

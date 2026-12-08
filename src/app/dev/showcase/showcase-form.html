@@ -46,3 +46,15 @@
     </button>
   </div>
 </form>
+
+<!-- Changing one's own password (7.4h2) and the first one, given by the administration (7.4i3):
+     the three fields shown or hidden together, with the rules checked before sending -->
+<form [formRoot]="passwordForm" class="mt-6 flex max-w-md flex-col gap-2">
+  <app-change-password-fields
+    [field]="passwordForm"
+    currentLabel="Contraseña que te dio el centro"
+  />
+  <div>
+    <button matButton="filled" type="submit">Guardar y entrar</button>
+  </div>
+</form>

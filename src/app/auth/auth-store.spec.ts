@@ -311,4 +311,55 @@ describe('AuthStore', () => {
       expect(service.markPrivacyNoticeSeen).toHaveBeenCalledOnce();
     });
   });
+
+  describe('the password given by the administration (7.4i3)', () => {
+    const GIVEN = { ...STUDENT, mustChangePassword: true };
+
+    it('says whether it has to be changed', async () => {
+      expect(store.mustChangePassword()).toBe(false);
+      service.currentUser.mockResolvedValue(GIVEN);
+
+      await store.restore();
+
+      expect(store.mustChangePassword()).toBe(true);
+    });
+
+    it('no longer asks for it once changed', async () => {
+      service.currentUser.mockResolvedValue(GIVEN);
+      await store.restore();
+
+      await store.changePassword('tutoria', 'mi-clave-nueva');
+
+      expect(service.changePassword).toHaveBeenCalledWith('tutoria', 'mi-clave-nueva');
+      expect(store.mustChangePassword()).toBe(false);
+      expect(store.user()).toEqual(STUDENT);
+    });
+
+    it('keeps asking for it if the server does not change it', async () => {
+      service.currentUser.mockResolvedValue(GIVEN);
+      await store.restore();
+      service.changePassword.mockRejectedValue(new DataError('unauthorized'));
+
+      await expect(store.changePassword('mal', 'mi-clave-nueva')).rejects.toMatchObject({
+        kind: 'unauthorized',
+      });
+      expect(store.mustChangePassword()).toBe(true);
+    });
+
+    it('leaves the user as it is when it did not have to be changed', async () => {
+      service.currentUser.mockResolvedValue(STUDENT);
+      await store.restore();
+      const before = store.user();
+
+      await store.changePassword('tutoria', 'mi-clave-nueva');
+
+      expect(store.user()).toBe(before);
+    });
+
+    it('stays without a user when there is none, whatever the server answers', async () => {
+      await store.changePassword('tutoria', 'mi-clave-nueva');
+
+      expect(store.user()).toBeNull();
+    });
+  });
 });

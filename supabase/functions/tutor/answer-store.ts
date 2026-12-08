@@ -41,7 +41,10 @@ export interface LastRun {
 /** What the tutor needs to know of an attempt to answer about it. */
 export interface TutorAttempt {
   readonly userId: string;
-  /** Whether its owner's account is active (`app_user.status`). */
+  /**
+   * Whether its owner's account may use the app: active and with the password changed if the
+   * administration gave it (`isOpenAccount`, D-151).
+   */
   readonly ownerActive: boolean;
   readonly status: 'in_progress' | 'tests_failed' | 'passed' | 'submitted';
   /** Whether its student still sees its assignment and is in its group (`is_open_attempt`). */
@@ -168,7 +171,10 @@ export type GeneralRecordOutcome =
 
 /** The general conversation of the mascot (7.4k2, D-140), with `service_role` (`general_interaction`). */
 export interface GeneralStore {
-  /** Whether the user is a student and their account is active; null if there is no such user. */
+  /**
+   * Whether the user is a student and their account may use the app (`isOpenAccount`); null if
+   * there is no such user.
+   */
   accountOf(userId: string): Promise<GeneralAccount | null>;
   /** The latest `limit` turns of the student, oldest first. */
   recentTurns(userId: string, limit: number): Promise<readonly GeneralTurn[]>;

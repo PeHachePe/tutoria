@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Database } from '../../../src/app/data/supabase/database.types.ts';
+import { isOpenAccount } from '../_shared/open-account.ts';
 import type { AiCheckStore } from './ai-check.ts';
 
 /** The session and the role of the caller, with `service_role`. */
@@ -15,10 +16,10 @@ export class SupabaseAiCheckStore implements AiCheckStore {
   async isActiveAdmin(userId: string): Promise<boolean> {
     const { data, error } = await this.admin
       .from('app_user')
-      .select('role, status')
+      .select('role, status, must_change_password')
       .eq('id', userId)
       .maybeSingle();
     if (error) throw new Error(`Reading the user failed: ${error.message}`);
-    return data?.role === 'admin' && data.status === 'active';
+    return data?.role === 'admin' && isOpenAccount(data);
   }
 }

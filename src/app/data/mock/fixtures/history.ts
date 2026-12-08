@@ -236,6 +236,7 @@ export const HISTORY_USERS: readonly AppUser[] = INTAKES.flatMap((intakePlan, in
       role: 'student' as const,
       status: isStillActive(intakePlan, n) ? ('active' as const) : ('disabled' as const),
       privacyNoticeSeenAt: null,
+      mustChangePassword: false,
       createdAt,
       updatedAt: createdAt,
     };

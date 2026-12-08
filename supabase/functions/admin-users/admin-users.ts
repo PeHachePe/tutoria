@@ -30,8 +30,13 @@ export const MAX_ADMIN_BODY_BYTES = 40_000;
 
 export type UserRow = Database['public']['Tables']['app_user']['Row'];
 
-/** What `updateProfile()` writes of `app_user`. */
-export type ProfileChanges = Partial<Pick<UserRow, 'name' | 'role' | 'status'>>;
+/**
+ * What `updateProfile()` writes of `app_user`: also the mark that the password was given by the
+ * administration and has to be changed on the next sign-in (7.4i3, D-151).
+ */
+export type ProfileChanges = Partial<
+  Pick<UserRow, 'name' | 'role' | 'status' | 'must_change_password'>
+>;
 
 /** What `createAccount()` answers when the email already has an account. */
 export const EMAIL_EXISTS = 'email_exists';
@@ -60,7 +65,7 @@ export interface AdminUsersStore {
    */
   createAccount(account: { email: string; password: string; name: string }): Promise<string>;
   deleteAccount(userId: string): Promise<void>;
-  /** Name, role and status of `app_user`; returns the row. */
+  /** Name, role, status and the mark of the password of `app_user`; returns the row. */
   updateProfile(userId: string, changes: ProfileChanges): Promise<UserRow>;
   setBan(userId: string, banned: boolean): Promise<void>;
   setPassword(userId: string, password: string): Promise<void>;
@@ -144,7 +149,8 @@ export function createAdminUsersHandler({
       const callerId = token ? await store.userOf(token) : null;
       if (!callerId) return failure(401, 'Sign in to manage the users');
       const caller = await store.profileOf(callerId);
-      if (caller?.role !== 'admin' || caller.status !== 'active') {
+      // Until they change the password they were given, not even the administration (D-151)
+      if (caller?.role !== 'admin' || caller.status !== 'active' || caller.must_change_password) {
         return failure(403, 'Only the administration manages the users');
       }
       const body = requestSchema.safeParse(await readJson(request, MAX_ADMIN_BODY_BYTES));
@@ -174,8 +180,9 @@ export function createAdminUsersHandler({
 }
 
 /**
- * The trigger `create_app_user` makes the row as a student; then it gets the role it was asked.
- * If that fails, the account goes away: none is left halfway.
+ * The trigger `create_app_user` makes the row as a student; then it gets the role it was asked and
+ * the mark to change the password on the first sign-in. If that fails, the account goes away: none
+ * is left halfway.
  */
 async function create(store: AdminUsersStore, ask: CreateRequest): Promise<Response> {
   const userId = await store.createAccount({
@@ -185,7 +192,14 @@ async function create(store: AdminUsersStore, ask: CreateRequest): Promise<Respo
   });
   if (userId === EMAIL_EXISTS) return failure(409, 'The email already has an account');
   try {
-    return json(200, await store.updateProfile(userId, { name: ask.name, role: ask.role }));
+    return json(
+      200,
+      await store.updateProfile(userId, {
+        name: ask.name,
+        role: ask.role,
+        must_change_password: true,
+      }),
+    );
   } catch (error) {
     await store.deleteAccount(userId);
     throw error;
@@ -193,7 +207,9 @@ async function create(store: AdminUsersStore, ask: CreateRequest): Promise<Respo
 }
 
 /**
- * The password goes first, so a password Auth turns down leaves everything as it was. Then disabling
+ * The password goes first, so a password Auth turns down leaves everything as it was, and the mark to
+ * change it after it: changing the password in Auth clears the mark (the trigger
+ * `password_changed`). The administration resetting its own chose it itself: no mark. Then disabling
  * closes the RLS (`status`) before banning the account in Auth; activating, the other way round, so
  * the account is never open in Auth while the data say it is disabled.
  */
@@ -210,10 +226,14 @@ async function update(
 
   const activates = profile.status === 'active' && target.status !== 'active';
   const disables = profile.status === 'disabled' && target.status !== 'disabled';
+  const writes: ProfileChanges = {
+    ...profile,
+    ...(password !== undefined && userId !== callerId && { must_change_password: true }),
+  };
   if (password !== undefined) await store.setPassword(userId, password);
   if (activates) await store.setBan(userId, false);
   let row = target;
-  if (Object.keys(profile).length > 0) row = await store.updateProfile(userId, profile);
+  if (Object.keys(writes).length > 0) row = await store.updateProfile(userId, writes);
   if (disables) await store.setBan(userId, true);
   return json(200, row);
 }
@@ -254,7 +274,8 @@ async function disable(
 
 /**
  * The accounts of a list of students (5.2h), one after another, as Auth creates them one by one:
- * the trigger `create_app_user` makes each row a student with its name, so nothing else is written.
+ * the trigger `create_app_user` makes each row a student with its name, and only the mark to change
+ * the password on the first sign-in is written (D-151).
  * An email that already has an account goes to `existing`, and one whose creation fails to `failed`
  * (its account removed, if it was made), without stopping the others. The passwords come from the
  * screen, which hands them over in person, and are never answered.
@@ -279,9 +300,8 @@ async function createStudents(
         existing.push(address);
         continue;
       }
-      const row = await store.profileOf(userId);
-      if (!row) throw new Error('The trigger made no row for the account');
-      created.push(row);
+      // Fails if the trigger made no row: the account goes away below
+      created.push(await store.updateProfile(userId, { must_change_password: true }));
     } catch (error) {
       console.error(error);
       failed.push(address);

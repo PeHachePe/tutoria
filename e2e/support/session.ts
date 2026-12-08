@@ -6,6 +6,7 @@ import {
   ADMIN_ID,
   DAM_STUDENT_IDS,
   DAW_STUDENT_IDS,
+  FIRST_SIGN_IN_STUDENT_ID,
   NEW_STUDENT_IDS,
   NEW_TEACHER_ID,
   OTHER_TEACHER_ID,
@@ -24,6 +25,8 @@ export const USERS = {
   studentOtherClass: DAM_STUDENT_IDS[0],
   /** Marina, new this year and in no class yet: the empty catalog. */
   studentWithoutClass: NEW_STUDENT_IDS[0],
+  /** Claudia, with the password the administration gave her: «Elige tu contraseña» (7.4i3). */
+  firstSignIn: FIRST_SIGN_IN_STUDENT_ID,
   teacher: TEACHER_ID,
   /** Javier, of 1.º DAM B, who also gives «Desdoble inglés» in Marta's 1.º DAW A. */
   otherTeacher: OTHER_TEACHER_ID,

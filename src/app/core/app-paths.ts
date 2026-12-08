@@ -5,6 +5,8 @@
  */
 export const SEGMENTS = {
   login: 'login',
+  /** The password given by the administration, changed on the first sign-in (7.4i3). */
+  passwordChange: 'contrasena-nueva',
   student: { area: 'alumno', exercise: 'ejercicio', settings: 'ajustes', data: 'datos' },
   teacher: {
     area: 'docente',
@@ -37,6 +39,7 @@ export const APP_PATHS = {
   /** Leads to the home of the role, or to the login without a session (homeRedirect). */
   root: '/',
   login: `/${SEGMENTS.login}`,
+  passwordChange: `/${SEGMENTS.passwordChange}`,
   student: {
     catalog: `/${student.area}`,
     /** The workspace of an exercise as assigned in a block (2.5c): its attempts are those of the assignment. */
@@ -70,7 +73,10 @@ export const APP_PATHS = {
   },
 } as const;
 
-/** Query parameter of the login with the page to come back to (roleGuard, afterSignInPath). */
+/**
+ * Query parameter of the login and of the page of the first password with the page to come back to
+ * (roleGuard, afterSignInPath).
+ */
 export const REDIRECT_PARAM = 'redirect';
 
 /** Query parameters of the student's screens (2.5c), part of the URLs like the segments. */

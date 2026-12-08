@@ -3,23 +3,29 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import type { Role } from '../data/user';
+import type { AppUser, Role } from '../data/user';
 import { provideSessionOf, restoreSession } from './auth-testing';
 import { guestGuard } from './guest-guard';
 import { homeRedirect } from './home-path';
+import { passwordChangeGuard } from './password-change-guard';
 import { roleGuard } from './role-guard';
 
 @Component({ template: '<h1>Destino</h1>' })
 class Target {}
 
 describe('route guards', () => {
-  async function navigateAs(role: Role | null, url: string): Promise<string> {
+  async function navigateAs(
+    role: Role | null,
+    url: string,
+    changes: Partial<AppUser> = {},
+  ): Promise<string> {
     TestBed.configureTestingModule({
       providers: [
-        provideSessionOf(role),
+        provideSessionOf(role, changes),
         provideRouter([
           { path: '', pathMatch: 'full', redirectTo: homeRedirect },
           { path: 'login', canMatch: [guestGuard], component: Target },
+          { path: 'contrasena-nueva', canMatch: [passwordChangeGuard], component: Target },
           { path: 'alumno', canMatch: [roleGuard('student')], component: Target },
           { path: 'docente/en-vivo', canMatch: [roleGuard('teacher', 'admin')], component: Target },
           { path: 'admin/usuarios', canMatch: [roleGuard('admin')], component: Target },
@@ -82,5 +88,34 @@ describe('route guards', () => {
 
   it('sends a signed-in user from the login to their home', async () => {
     expect(await navigateAs('teacher', '/login')).toBe('/docente/en-vivo');
+  });
+
+  describe('the password given by the administration (7.4i3)', () => {
+    const GIVEN = { mustChangePassword: true };
+
+    it('sends any page of the area to change it first, to go on there afterwards', async () => {
+      expect(await navigateAs('teacher', '/docente/en-vivo?grupo=1', GIVEN)).toBe(
+        '/contrasena-nueva?redirect=%2Fdocente%2Fen-vivo%3Fgrupo%3D1',
+      );
+    });
+
+    it.each<Role>(['student', 'teacher', 'admin'])(
+      'sends a %s there from the root and from the login',
+      async (role) => {
+        expect(await navigateAs(role, '/', GIVEN)).toMatch(/^\/contrasena-nueva\?redirect=/);
+        TestBed.resetTestingModule();
+        expect(await navigateAs(role, '/login', GIVEN)).toMatch(/^\/contrasena-nueva\?redirect=/);
+      },
+    );
+
+    it('opens its page only for whoever has to change it', async () => {
+      expect(await navigateAs('student', '/contrasena-nueva', GIVEN)).toBe('/contrasena-nueva');
+    });
+
+    it('sends its page home once changed, and to the login without a session', async () => {
+      expect(await navigateAs('student', '/contrasena-nueva')).toBe('/alumno');
+      TestBed.resetTestingModule();
+      expect(await navigateAs(null, '/contrasena-nueva')).toBe('/login');
+    });
   });
 });

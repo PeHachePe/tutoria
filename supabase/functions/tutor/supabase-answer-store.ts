@@ -9,6 +9,7 @@ import type {
 } from '../../../src/app/data/tutor/tutor-contract.ts';
 import type { AttemptEvent } from '../../../src/app/shared/proactive-reason.ts';
 import type { TutorChannel } from '../../../src/app/shared/tutor-channel.ts';
+import { isOpenAccount } from '../_shared/open-account.ts';
 import type { ProviderSetting } from '../_shared/provider-setting.ts';
 import { readProviderSetting } from '../_shared/supabase-provider-setting.ts';
 import type {
@@ -45,7 +46,7 @@ export class SupabaseAnswerStore implements AnswerStore {
       this.admin
         .from('attempt')
         .select(
-          'user_id, status, current_code, app_user(status), exercise(title, statement, topics, source_locale, translations, function_name, parameters, test(id, input, expected_output, is_hidden, position)), tutor_interaction(trigger, hint_level, student_message, transcript, emotion, intensity, elusion, actions, created_at)',
+          'user_id, status, current_code, app_user(status, must_change_password), exercise(title, statement, topics, source_locale, translations, function_name, parameters, test(id, input, expected_output, is_hidden, position)), tutor_interaction(trigger, hint_level, student_message, transcript, emotion, intensity, elusion, actions, created_at)',
         )
         .eq('id', attemptId)
         .maybeSingle(),
@@ -66,7 +67,7 @@ export class SupabaseAnswerStore implements AnswerStore {
     if (!data?.exercise || !data.app_user) return null;
     return {
       userId: data.user_id,
-      ownerActive: data.app_user.status === 'active',
+      ownerActive: isOpenAccount(data.app_user),
       status: data.status,
       open: open.data,
       currentCode: data.current_code,

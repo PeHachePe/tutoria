@@ -94,6 +94,8 @@ async function callTheTeacher(page: Page): Promise<void> {
  */
 export const SCREENS: readonly Screen[] = [
   { code: '01-acceso', path: '/login', user: null },
+  // The screen of the first sign-in (7.4i3), out of every area: in the ficha of the login
+  { code: '01b-contrasena', path: '/contrasena-nueva', user: 'firstSignIn' },
   { code: '02-catalogo', path: '/alumno', user: 'studentHalfway' },
   // Exercise 3 (Suma de los elementos de un vector), the model of the statements (2.5), by its
   // assignment in 1.º DAW A: the workspace opens assignments since 2.5c

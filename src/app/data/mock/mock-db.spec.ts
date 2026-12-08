@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 
-import { DAW_STUDENT_IDS, DISABLED_STUDENT_ID, TEACHER_ID } from './fixtures/users';
+import {
+  DAW_STUDENT_IDS,
+  DISABLED_STUDENT_ID,
+  FIRST_SIGN_IN_STUDENT_ID,
+  TEACHER_ID,
+} from './fixtures/users';
 import { SEED, SEED_VERSION } from './fixtures/seed';
 import { MOCK_DB_STORAGE_KEY, MOCK_SESSION_STORAGE_KEY, MockDb } from './mock-db';
 
@@ -208,6 +213,22 @@ describe('MockDb', () => {
       );
       db.setSession(TEACHER_ID);
       expect(db.requireUser('teacher', 'admin').role).toBe('teacher');
+    });
+
+    it('throws forbidden until a password given by the administration is changed, as the RLS', () => {
+      const db = create();
+      db.setSession(FIRST_SIGN_IN_STUDENT_ID);
+
+      expect(() => db.requireUser()).toThrowError(expect.objectContaining({ kind: 'forbidden' }));
+      expect(db.requireSession().id).toBe(FIRST_SIGN_IN_STUDENT_ID);
+    });
+  });
+
+  describe('requireSession', () => {
+    it('throws unauthorized when nobody is signed in', () => {
+      expect(() => create().requireSession()).toThrowError(
+        expect.objectContaining({ kind: 'unauthorized' }),
+      );
     });
   });
 });

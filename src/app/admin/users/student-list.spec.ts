@@ -16,6 +16,7 @@ function account(email: string, changes: Partial<AppUser> = {}): AppUser {
     role: 'student',
     status: 'active',
     privacyNoticeSeenAt: null,
+    mustChangePassword: true,
     createdAt: '2026-09-01T08:00:00Z',
     updatedAt: '2026-09-01T08:00:00Z',
     ...changes,

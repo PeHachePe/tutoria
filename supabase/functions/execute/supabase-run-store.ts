@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { runEventDetail, type RunResult } from '../../../src/app/data/code-runner/run-result.ts';
 import type { Database } from '../../../src/app/data/supabase/database.types.ts';
+import { isOpenAccount } from '../_shared/open-account.ts';
 import type { RecordOutcome, RunAttempt, RunStore } from './run-store.ts';
 
 /** The tables and the function `record_run`, with `service_role`, which skips the RLS. */
@@ -18,7 +19,7 @@ export class SupabaseRunStore implements RunStore {
       this.admin
         .from('attempt')
         .select(
-          'user_id, status, app_user(status), exercise(function_name, test(id, input, expected_output, is_hidden, position))',
+          'user_id, status, app_user(status, must_change_password), exercise(function_name, test(id, input, expected_output, is_hidden, position))',
         )
         .eq('id', attemptId)
         .maybeSingle(),
@@ -29,7 +30,7 @@ export class SupabaseRunStore implements RunStore {
     if (!data?.exercise || !data.app_user) return null;
     return {
       userId: data.user_id,
-      ownerActive: data.app_user.status === 'active',
+      ownerActive: isOpenAccount(data.app_user),
       status: data.status,
       open: open.data,
       functionName: data.exercise.function_name,

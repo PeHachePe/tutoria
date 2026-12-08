@@ -11,6 +11,11 @@ export interface AppUser {
   readonly status: UserStatus;
   /** When the student accepted the notice on the registered data (RF-07), or null before. */
   readonly privacyNoticeSeenAt: string | null;
+  /**
+   * The administration gave the password (a new account, a list of students or a reset): until its
+   * owner changes it, the server lets them do nothing else (7.4i3, D-151).
+   */
+  readonly mustChangePassword: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
