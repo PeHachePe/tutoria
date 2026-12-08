@@ -67,7 +67,7 @@ Reglas comunes:
 
 ### Alumno
 
-**Bienvenida** (versión 1; después del aviso de datos y solo en el catálogo: si entra por un enlace directo a un ejercicio, espera a que llegue a él). Cuenta como vista al terminar o al saltarla, no al empezar: quien cambia de idioma a mitad la vuelve a ver en el suyo. Siete pasos, los botones de la barra seguidos y en su orden:
+**Bienvenida** (versión 1; después del cambio de contraseña del primer acceso, si toca (7.4i3), y del aviso de datos, y solo en el catálogo: si entra por un enlace directo a un ejercicio, espera a que llegue a él). Cuenta como vista al terminar o al saltarla, no al empezar: quien cambia de idioma a mitad la vuelve a ver en el suyo. Siete pasos, los botones de la barra seguidos y en su orden:
 
 1. «¡Hola, {nombre}!» (centrado): quién es y que se puede saltar.
 2. La ayuda: los primeros pasos, cómo se hace cada cosa y el recorrido de cada pantalla.
