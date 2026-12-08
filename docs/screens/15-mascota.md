@@ -70,6 +70,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - **Cargando, error al cargar, respondiendo y respuesta fallida:** los del tutor del ejercicio (ficha 04).
 - **Vacío:** la bienvenida con sus sugerencias.
 - **Oculta** (ajuste): ni mascota ni hueco al final de la página.
+- **Modo examen** (7.4i2, D-137, D-150): con un grupo del alumno en modo examen, la mascota desaparece de toda el área, con su hueco, y encima de cada página sale el aviso del tutor del ejercicio (ficha 04): «Modo examen: tutor apagado. Lo ha activado tu docente de …». Vuelve, como estaba, cuando el docente lo desactiva. El servidor tampoco responde a la conversación general.
 
 ## Accesibilidad
 
@@ -100,6 +101,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - [ ] «¿Qué me queda?» enseña la tarjeta del progreso y respuestas sugeridas; «Mi progreso en anillo», el anillo; una gráfica que no cabe se desplaza dentro de su recuadro y no ensancha la conversación (7.4k4b, D-149).
 - [ ] Al entrar en un ejercicio y al salir, la mascota no parpadea, no salta (en Windows, se desliza lo que la cabecera) ni cambia de estado (abierta o plegada), y el panel dice en qué conversación está; en el móvil, el ejercicio tiene su pestaña «Tutor» (7.4k3).
 - [ ] Una pregunta sin enviar de la conversación general sigue al volver de un ejercicio, una respuesta que llega dentro sale al volver con su punto, y una ya vista no vuelve a salir como nueva (7.4k3).
+- [ ] Con un grupo en modo examen, ni mascota ni hueco al final de la página, y el aviso de por qué en el catálogo, Ajustes y «Datos registrados»; al desactivarlo, la mascota vuelve sin recargar (7.4i2, D-150).
 
 ## Fuera de alcance
 

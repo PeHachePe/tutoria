@@ -73,6 +73,7 @@ Que el docente, en plena clase, decida cuatro cosas de un vistazo:
 - **Ancho disponible** (container queries, no el de la ventana, porque el menú lateral ocupa sitio): la gráfica y la cola, una al lado de otra desde `@4xl` y, por debajo, primero la cola; las filas de la gráfica, con el título a la izquierda desde `@2xl`; la tabla, completa desde `@5xl` y, por debajo, una fila de texto por alumno, también paginada (6 por página).
 - **Animaciones** (con las `animate-*` del tema, y quietas con `prefers-reduced-motion`; el ajuste de animaciones es del alumno): el punto en directo late, los tramos de las barras y las columnas de la franja cambian con transición, las entradas de la cola llegan deslizando y se van al marcarlas, el último punto de cada minigráfica late, una fila destella al cambiar y la mascota de «Todo en orden» saluda al vaciarse la cola.
 - **«Lo último» desaparece** (era el feed del 4.1b): crecía con cada avance y no ayudaba a decidir nada. «Superó tras insistir» sigue como observación de la fila.
+- **«Modo examen»** (7.4i2, D-150): tras los selectores, un interruptor con el tooltip «Apaga el tutor y la mascota de sus alumnos». Activo, la línea de encima del título añade la píldora «Modo examen: tutor apagado».
 
 ## Interacciones
 
@@ -85,6 +86,7 @@ Que el docente, en plena clase, decida cuatro cosas de un vistazo:
 - **Nombre del alumno** (cola o tabla): abre el detalle de su intento, conservando el grupo y el bloque. Sin intento, no es enlace.
 - **Reintentar** (error): vuelve a cargar.
 - Barra de desarrollo, «Simular la clase»: alumnos al azar que abren, ejecutan, piden pistas, preguntan, pegan, salen y entregan, con tres repartos para probar la pantalla: toda la clase en un bloque, medio grupo en dos bloques y cada alumno en un bloque distinto. «Atascar a un alumno», «Atascar en el chat» (un alumno le dice dos veces al tutor que no sabe seguir) y «Provocar un patrón» (un alumno sale, vuelve, pega 420 caracteres y entrega: las observaciones de la tabla).
+- **«Modo examen»:** cambia al momento, para todos los alumnos del grupo, y lo dice con «Modo examen en 1.º DAW A · Desarrollo web: sus alumnos no tienen tutor ni mascota.» (al desactivarlo, «… el tutor vuelve a responder.») y «Deshacer». Si falla, vuelve a como estaba y el aviso dice por qué. Apaga todos los tutores de esos alumnos, también los de otras asignaturas, y la mascota. Es lo mismo que en Grupos (ficha 11).
 
 ## Estados
 
@@ -138,6 +140,7 @@ Ya cumplidos en el 4.1 y el 4.1b, y que siguen valiendo:
 - [x] La pestaña del detalle dice de quién es el intento y qué ejercicio.
 
 - **Llamadas (7.4h3, D-129):** quien llama va el primero en «A quién atender», con «Te ha llamado: <motivo>» y el chip «Te ha llamado» (mano levantada), hasta que la retira, entrega o se marca atendido; también con el ejercicio ya superado. El detalle del intento lo muestra en su línea («Llamó al profesor · …», «Ya no necesita al profesor»).
+- **Modo examen (7.4i2, D-150):** el interruptor apaga el tutor y la mascota de los alumnos del grupo y lo vuelve a encender, con «Deshacer», y la cabecera lo dice mientras está activo.
 
 ## Fuera de alcance
 

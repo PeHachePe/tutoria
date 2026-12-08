@@ -4141,3 +4141,29 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Guardar los datos en una columna propia:** una migración para algo que ya cabe en las acciones del turno.
 
 **Consecuencias:** el tipo `display`, `SHOW_DATA`, `SUGGEST_REPLIES`, `isDisplayTool()` y `withShownData()` en el contrato (`tutor-tools.ts`, sin imports, que también importa la función); `data` en `ToolRequest`, `ToolCall` y `ReportedAction`; `askModel()` con `shown`, sus datos y la consulta en lugar del dibujo; la instrucción v11 y g4; `TutorStore` da por hecho lo que se dibuja; el panel, la lista de acciones, la copia, el informe y su diálogo; el tutor simulado dibuja y sugiere; las fichas 04 y 15. Su prueba del autor, en el 7.4i5.
+
+## D-150 · Modo examen: un interruptor por grupo que apaga todos los tutores del alumno (08/12/2026)
+
+**Contexto:** el 7.4i2 hace el modo examen de D-130 (solo el interruptor: los límites gestionables completos siguen en `TRABAJO-FUTURO.md`), que apaga también la conversación general de la mascota (D-137). Quedaba por decidir dónde se activa, a qué tutores alcanza, cómo lo sabe el servidor, cómo se entera el alumno sin un error y qué pasa con lo que estaba en marcha.
+
+**Decisión** (el plan, el sitio del interruptor y el alcance, aprobados por el autor; el detalle técnico, por delegación):
+
+- **Una columna, `class_group.exam_mode`,** que solo cambia el docente del grupo, o la administración, en una clase abierta: la política de `update` ya limitaba las filas, y la migración da permiso sobre la columna. Nada de tablas ni horarios: se activa al empezar el examen y se desactiva al acabar.
+- **El interruptor, en En vivo y en Grupos:** en En vivo (ficha 06), junto a los selectores, porque es donde el docente vigila el examen; la cabecera lo dice con una píldora mientras está activo. En Grupos (ficha 11), en el menú de cada grupo, con su marca en la columna, para prepararlo antes de clase. Las dos usan `switchExamMode()`: cambia al momento, lo dice con lo que supone para los alumnos y ofrece «Deshacer»; si falla, vuelve como estaba y el aviso dice por qué.
+- **Alcanza a todo el alumno, no solo al grupo:** con cualquier grupo suyo de una clase abierta en modo examen, ningún tutor le responde, de ninguna asignatura, ni la mascota (D-137). Si no, el examen de una asignatura se podría preguntar al tutor de otra. Un grupo de una clase cerrada no cuenta: nadie podría desactivarlo.
+- **El servidor lo comprueba siempre,** antes que nada caro: la función `tutor` pregunta `exam_groups_of()` (solo `service_role`) tras comprobar el intento, y la conversación general tras comprobar la cuenta. Responde 403 con la cabecera `X-Tutor-Off: exam` (`TUTOR_OFF_HEADER`, expuesta por CORS) a todo: una pista, una pregunta, la vuelta de una consulta a medias, una intervención del tutor e incluso una respuesta ya guardada. No cuenta el turno, no llama al modelo ni prueba el código. La prueba de un ejercicio por el docente (4.3e) no tiene intento ni grupo, y sigue respondiendo.
+- **En el cliente, un error con nombre, `tutor_off`,** que `toFunctionDataError()` saca de la cabecera. No se enseña como error: la pregunta vuelve al campo y el área lee otra vez sus grupos en examen.
+- **El área lo sabe al momento, por Realtime:** `EXAM_MODE`, un `InjectionToken` del área como `MASCOT_OPEN` (no un store nuevo de §4.5), lee `my_exam_groups()` con `resource()` y lo vuelve a leer cuando cambia un `class_group` (`watchExamGroups()`; la tabla pasa a la publicación de Realtime y la RLS filtra las filas). Si la lectura falla, los tutores siguen encendidos: el servidor los rechaza igual. La prueba del docente no lo provee.
+- **Lo que ve el alumno:** el aviso `ExamModeNotice` (`role="status"`, en el muestrario `/dev/ui`), que dice que el tutor está apagado, qué docente lo activó (por la asignatura de su grupo) y que puede seguir trabajando y entregar; encima de cada página del área y encima del ejercicio. Sin mascota, sin columna ni pestaña del tutor (el código ocupa su sitio; si estaba en la pestaña, pasa a «Código»), sin atajo «Pregúntale al tutor» y sin llamada.
+- **La llamada en curso cuelga** con un `effect()` de `VoiceCall`: la voz es una API imperativa, y apagar el tutor puede llegar por Realtime, por la respuesta del servidor o al cargar.
+
+**Alternativas:**
+
+- **Solo el tutor de la asignatura del grupo:** dejaba el tutor de otra asignatura, y la mascota, para preguntar durante el examen.
+- **Un horario de examen:** más pantalla y más casos (un examen que se alarga, otro día); el docente ya está en clase para activarlo y desactivarlo.
+- **Solo en Grupos:** el docente vigila el examen desde En vivo, y tendría que cambiar de pantalla.
+- **Comprobarlo en el cliente y no en el servidor:** cualquiera podría saltárselo con las herramientas del navegador.
+- **Leer la columna sin función:** la RLS de `class_group` deja al alumno leer sus grupos, pero la regla de la clase abierta y de todos los grupos tendría que repetirse en el cliente y en la función; `exam_groups_of()` la escribe una vez.
+- **Sondear cada minuto:** tardaría en llegar, y Realtime ya está en la app.
+
+**Consecuencias:** la migración `20261207110000_exam_mode.sql`, que también recrea `class_overview()` con `exam_mode` para Grupos, y su pgTAP (`exam_mode.test.sql`, los privilegios y la publicación de Realtime); `GroupService.setExamMode()`, `TutorService.examGroups()` y `watchExamGroups()`, y `examMode` en `ClassGroup` y `LiveGroup`, simulados y en Supabase; `inExamMode()` en el almacén de la función `tutor`; `EXAM_MODE`, `ExamModeNotice` y `switchExamMode()`; el `TutorStore`, la llamada, la zona del código y la pantalla del ejercicio; las fichas 04, 06, 11 y 15. Su prueba del autor, en el 7.4i5.

@@ -105,6 +105,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - **Micrófono sin permiso, sin micrófono o servicio caído:** un aviso junto al campo, con qué hacer, y lo escrito intacto. En una llamada, además, cuelga.
 - **Respuesta fallida en una llamada:** el tutor dice «No he podido responder» y el chat tiene su «Reintentar»; con demasiadas preguntas, dice cuánto esperar y la llamada queda en espera.
 - **Entregado:** la conversación en solo lectura, sin pie, con la nota «Ejercicio entregado: puedes repasar la conversación, pero el tutor ya no da más pistas». Sin conversación: «En este ejercicio no pediste ayuda al tutor».
+- **Modo examen** (7.4i2, D-150): si el docente de cualquier grupo del alumno, de una clase abierta, lo activa, el tutor de todos sus ejercicios se apaga, de cualquier asignatura. Encima del enunciado y del código, un aviso (`role="status"`, no un error): «Modo examen: tutor apagado. Lo ha activado tu docente de Desarrollo web. Hasta que lo desactive, ni la mascota ni el tutor de los ejercicios responden; puedes seguir trabajando y entregar.» (con varias asignaturas, «Lo han activado tus docentes de … y …»). No hay columna del tutor (el código ocupa su sitio), ni mascota flotante, ni pestaña «Tutor» en el móvil (si estaba en ella, pasa a «Código»), ni atajo «Pregúntale al tutor», ni llamada: una en curso cuelga. Llega al momento, sin recargar, por Realtime. Una pregunta que el servidor rechaza porque el examen empezó mientras tanto vuelve al campo, sin aviso de error, y la pantalla pasa a este estado. Ejecutar, guardar y entregar siguen igual.
 
 ## Accesibilidad
 
@@ -162,6 +163,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 
 - [ ] «¿Dónde me cuesta más?» dibuja barras por tema y «Mis fechas en una tabla», la tabla, con los datos de la consulta; una gráfica pedida sin datos no sale vacía (7.4k4b, D-149).
 - [ ] Las respuestas sugeridas se envían de un clic, «Otra respuesta» lleva al campo y no hay ninguna con código (7.4k4b).
+- [ ] Con un grupo del alumno en modo examen, el tutor de cualquier ejercicio desaparece con el aviso que dice por qué, sin columna, mascota, pestaña, atajo ni llamada, y vuelve al desactivarlo, sin recargar; el servidor no responde ni a una pista, ni a una consulta a medias, ni a una intervención (7.4i2, D-150).
 
 ## Fuera de alcance
 

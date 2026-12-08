@@ -37,6 +37,7 @@ Escritorio, tablet y móvil, en un solo panel que llega hasta el final de la ven
 - Diálogo «Editar 1.º DAW A · 2026/27 · Programación básica»: la asignatura, que se lee con su motivo, el nombre del desdoble (opcional) y, para el administrador, el docente.
 - Diálogo de matrícula («Matricular en …»), ancho (56rem, o la ventana menos un margen) y de alto fijo (44rem, o la ventana) para que no salte al cambiar de pestaña; las listas ocupan el sitio que queda. Una línea con lo que hace y cuatro pestañas: la primera, con «Seleccionar todos (n)» y un filtro pequeño en la misma fila (sin nadie, un icono y el motivo en el centro), es «Sin clase este curso» para la clase (el alumnado activo sin clase en el curso) y «De esta clase» para un grupo (los de la clase que no están en él), «Pegar una lista» (correos o nombres completos, uno por línea, hasta 500; «Buscar en la lista» dice cuántos ha elegido y qué líneas no tienen una cuenta de alumno, o tienen más de una), «De otra clase» («Añadir los de …» por cada otra clase del usuario) y «Buscar» (por nombre o correo). Desde el 5.2g: la primera pestaña de una clase de otro curso se llama «Sin clase en 2027/28» y agrupa a los alumnos por su última clase, cada grupo con su casilla («Promocionan de 1.º DAW A · 2025/26», «Repiten 2.º DAM B · 2025/26», «Sin evaluar en …», «Sin clase anterior»); «Buscar» dice debajo de cada uno de dónde viene, con un aviso si tituló o causó baja y la casilla desactivada si ya está en otra clase de ese curso («Ya está en 1.º DAM B · 2026/27»); «De otra clase» y «Pegar una lista» se saltan a esos y los listan bajo «No se añaden:». Debajo, «Elegidos (n)», «Quitar todos», los elegidos como chips y «Matricular (n)», sin límite: se envían de 50 en 50.
 - Diálogo «Duplicar 1.º DAW A · 2026/27»: nombre (el mismo), curso (un desplegable con el siguiente marcado, o el actual si la clase es más antigua, y los de a cada lado), «Asignaturas» (las del usuario, o todas para el administrador, marcadas) y «Qué traer»: los bloques (marcado), «Con sus fechas» (marcado, solo con los bloques, con la nota de dónde caen) y «Su alumnado (las cuentas activas)» (sin marcar). El botón dice «Copiar 3 asignaturas».
+- **Modo examen (7.4i2, D-150):** en el menú de cada grupo propio, «Activar el modo examen» o «Desactivar el modo examen»; activo, la cabecera de su columna lleva un icono con el título «Modo examen: tutor apagado», que también lee el lector de pantalla.
 
 ## Interacciones
 
@@ -54,6 +55,7 @@ Escritorio, tablet y móvil, en un solo panel que llega hasta el final de la ven
 - **Una clase por alumno y curso (5.2g):** un alumno de otra clase del mismo curso no se matricula en esta ni se ofrece «Añadir a la clase» para él; para cambiarlo de clase, primero se le quita de la suya. Cursar una asignatura de otra clase sigue siendo «Matricular solo aquí…».
 - **Quitar de la clase:** pregunta antes. Sale de la clase y de todas sus asignaturas, también las de otros docentes, y su trabajo se conserva.
 - Cada acción se avisa con un `MatSnackBar`. Un fallo en un diálogo se dice en él; el de una acción del menú, en el aviso. En los dos casos se recarga.
+- **Modo examen:** como el interruptor de En vivo (ficha 06), con el mismo aviso y «Deshacer»; si falla, el aviso dice por qué y el grupo queda como estaba. No se ofrece en una clase cerrada.
 
 ## Estados
 
@@ -94,6 +96,7 @@ Escritorio, tablet y móvil, en un solo panel que llega hasta el final de la ven
 - [x] Las clases de cursos pasados, de solo lectura, con un aviso y «Duplicar…»; la administración las reabre y las vuelve a cerrar (5.2e, D-082).
 - [x] La evaluación final de cada alumno de la clase, también cerrada, con atajos y «Deshacer» (5.2g, D-084).
 - [x] Al matricular, de dónde viene cada alumno; quien tituló o causó baja no se cuela en una lista, y nadie está en dos clases del mismo curso (5.2g).
+- [x] El modo examen de cada grupo propio, desde su menú, con su marca en la columna (7.4i2, D-150).
 
 ## Fuera de alcance
 
