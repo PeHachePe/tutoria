@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { TEACHER_PARAMS } from '../../core/app-paths';
 import { DataError } from '../../data/data-error';
+import { GroupService } from '../../data/group-service';
 import { LiveService } from '../../data/live-service';
 import { testEvents as e } from '../../data/process-event-testing';
 import type { LiveSnapshot } from '../../data/live-service';
@@ -31,14 +32,21 @@ import {
 
 describe('LiveStore', () => {
   let service: FakeLiveService;
+  let setExamMode: ReturnType<typeof vi.fn<(groupId: string, on: boolean) => Promise<void>>>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(NOW);
     service = new FakeLiveService();
     service.snapshots = () => Promise.resolve(groupSnapshot());
+    setExamMode = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), LiveStore, { provide: LiveService, useValue: service }],
+      providers: [
+        provideRouter([]),
+        LiveStore,
+        { provide: LiveService, useValue: service },
+        { provide: GroupService, useValue: { setExamMode } },
+      ],
     });
   });
 
@@ -180,6 +188,54 @@ describe('LiveStore', () => {
 
     expect(service.snapshotCalls.every((call) => call.startsWith('g2/'))).toBe(true);
     expect(store.group()?.id).toBe('g2');
+  });
+
+  describe('the exam mode (7.4i2, D-150)', () => {
+    it('says whether the group followed has it on, from the list', async () => {
+      service.groups = () => Promise.resolve([GROUPS[0], { ...GROUPS[1], examMode: true }]);
+      const store = await create();
+      expect(store.examMode()).toBe(false);
+
+      await open({ [TEACHER_PARAMS.group]: 'g2' });
+      await settle();
+
+      expect(store.examMode()).toBe(true);
+    });
+
+    it('switches it at once, before the server answers', async () => {
+      let answer!: () => void;
+      setExamMode.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const store = await create();
+
+      const switching = store.setExamMode(true);
+
+      expect(store.examMode()).toBe(true);
+      expect(setExamMode).toHaveBeenCalledWith('g1', true);
+      answer();
+      await switching;
+      expect(store.examMode()).toBe(true);
+    });
+
+    it('puts it back as it was when the change fails, which it throws', async () => {
+      const error = new DataError('network');
+      setExamMode.mockRejectedValue(error);
+      const store = await create();
+
+      await expect(store.setExamMode(true)).rejects.toBe(error);
+
+      expect(store.examMode()).toBe(false);
+      expect(store.groups()[0].examMode).toBe(false);
+    });
+
+    it('is off, and does nothing, without a group', async () => {
+      service.groups = () => Promise.resolve([]);
+      const store = await create();
+
+      await store.setExamMode(true);
+
+      expect(store.examMode()).toBe(false);
+      expect(setExamMode).not.toHaveBeenCalled();
+    });
   });
 
   describe('listening()', () => {

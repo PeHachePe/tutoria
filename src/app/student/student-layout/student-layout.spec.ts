@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,8 +9,10 @@ import { AuthStore } from '../../auth/auth-store';
 import { provideSessionOf, restoreSession } from '../../auth/auth-testing';
 import { TourRunner } from '../../core/guide/tour-runner';
 import { AttemptService } from '../../data/attempt-service';
+import type { AssignedGroup } from '../../data/exercise';
 import { ExerciseService } from '../../data/exercise-service';
 import { TutorService } from '../../data/tutor-service';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
 import { provideMascotOpen } from '../floating-tutor/mascot-open';
 import { RegisteredDataPage } from '../registered-data/registered-data-page';
 import { SettingsStore } from '../settings/settings-store';
@@ -21,6 +23,10 @@ import { READING_PAGE_CLASS, StudentLayout, WIDE_PAGE_CLASS } from './student-la
 class Page {}
 
 describe('StudentLayout', () => {
+  /** The groups of the student in exam mode (7.4i2, D-150): none, unless a test switches one on. */
+  const examGroups = signal<readonly AssignedGroup[]>([]);
+  beforeEach(() => examGroups.set([]));
+
   /** The student of provideSessionOf('student') has seen the notice, unless a test says otherwise. */
   async function renderAt(url: string, { noticeSeen = true } = {}) {
     TestBed.configureTestingModule({
@@ -44,6 +50,14 @@ describe('StudentLayout', () => {
         TutorStore,
         provideMascotOpen(),
         { provide: AttemptService, useValue: {} },
+        {
+          provide: EXAM_MODE,
+          useValue: {
+            groups: examGroups,
+            on: computed(() => examGroups().length > 0),
+            check: () => undefined,
+          },
+        },
         { provide: TutorService, useValue: { conversation: () => Promise.resolve([]) } },
         provideRouter([
           { path: 'login', component: Page },
@@ -192,6 +206,42 @@ describe('StudentLayout', () => {
       const panel = screen.getByRole('region', { name: 'Tutor' });
       expect(within(panel).getByText('Conversación general')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Cerrar el tutor' }).ariaExpanded).toBe('true');
+    });
+
+    it('goes during an exam, and the area says why instead (7.4i2, D-150)', async () => {
+      await renderAt('/alumno');
+      expect(mascot()).toBeTruthy();
+      expect(screen.queryByRole('status')).toBeNull();
+
+      examGroups.set([
+        {
+          id: 'web',
+          name: '1.º DAW A',
+          label: null,
+          subject: { id: 's', name: 'Desarrollo web', sourceLocale: 'es', translations: {} },
+          schoolYear: '2026/27',
+        },
+      ]);
+      TestBed.tick();
+
+      expect(mascot()).toBeNull();
+      expect(screen.getByRole('main').classList).not.toContain('pb-24');
+      expect(screen.getByRole('status').textContent).toContain('Modo examen: tutor apagado.');
+    });
+
+    it('leaves the notice of an exam to the exercise, which says it over its code', async () => {
+      examGroups.set([
+        {
+          id: 'web',
+          name: '1.º DAW A',
+          label: null,
+          subject: { id: 's', name: 'Desarrollo web', sourceLocale: 'es', translations: {} },
+          schoolYear: '2026/27',
+        },
+      ]);
+      await renderAt('/alumno/ejercicio/exercise-3');
+
+      expect(screen.queryByText(/Modo examen/)).toBeNull();
     });
 
     it('goes, with its room, when the student hides it', async () => {

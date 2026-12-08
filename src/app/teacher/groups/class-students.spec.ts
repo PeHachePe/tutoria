@@ -319,6 +319,7 @@ describe('ClassStudents', () => {
     await expectMenu(groupActions(AFTERNOON), [
       'Editar',
       'Ver sus bloques',
+      'Activar el modo examen',
       'Matricular solo aquí…',
       'Eliminar',
     ]);
@@ -333,6 +334,35 @@ describe('ClassStudents', () => {
     menu = await openMenu(groupActions(AFTERNOON));
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Eliminar' }));
     expect(remove).toHaveBeenCalledWith(group(AFTERNOON_GROUP_ID));
+  });
+
+  it('switches the exam mode of a group from its menu, and marks the group in exam mode (D-150)', async () => {
+    await render();
+    const switched = vi.fn<(change: { managed: ManagedGroup; on: boolean }) => void>();
+    fixture.componentInstance.examModeChange.subscribe(switched);
+    expect(screen.queryByTitle('Modo examen: tutor apagado')).toBeNull();
+
+    let menu = await openMenu(groupActions(WEB));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Activar el modo examen' }));
+    expect(switched).toHaveBeenCalledWith({ managed: group(DAW_WEB_GROUP_ID), on: true });
+
+    fixture.componentRef.setInput(
+      'groups',
+      groups.map((managed) =>
+        managed.group.id === DAW_WEB_GROUP_ID
+          ? { ...managed, group: { ...managed.group, examMode: true } }
+          : managed,
+      ),
+    );
+    await fixture.whenStable();
+
+    const heads = screen.getAllByRole('columnheader');
+    expect(within(heads[1]).getByTitle('Modo examen: tutor apagado')).toBeTruthy();
+    menu = await openMenu(groupActions(WEB));
+    await userEvent.click(
+      within(menu).getByRole('menuitem', { name: 'Desactivar el modo examen' }),
+    );
+    expect(switched).toHaveBeenLastCalledWith(expect.objectContaining({ on: false }));
   });
 
   it('does not offer to remove a group with work, saying why', async () => {

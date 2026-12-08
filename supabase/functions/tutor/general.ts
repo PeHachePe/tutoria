@@ -11,7 +11,7 @@ import {
   type ToolCall,
 } from '../../../src/app/data/tutor/tutor-tools.ts';
 import { TUTOR_CHANNELS } from '../../../src/app/shared/tutor-channel.ts';
-import { failure, json } from '../_shared/http.ts';
+import { failure, json, tutorOff } from '../_shared/http.ts';
 import type { LlmProvider } from '../_shared/llm-provider.ts';
 import type { ProviderSetting } from '../_shared/provider-setting.ts';
 import type { StudentRequests } from '../_shared/student-requests.ts';
@@ -82,7 +82,10 @@ type GeneralRequest = z.infer<typeof generalSchema>;
 
 export interface GeneralDependencies {
   /** The pending queries and the provider setting, shared with the tutor of the exercise. */
-  readonly store: Pick<AnswerStore, 'keepQueries' | 'takeQueries' | 'providerSetting'>;
+  readonly store: Pick<
+    AnswerStore,
+    'keepQueries' | 'takeQueries' | 'providerSetting' | 'inExamMode'
+  >;
   readonly general: GeneralStore;
   readonly students: StudentRequests;
   readonly providerFor: (setting: ProviderSetting) => LlmProvider;
@@ -113,6 +116,8 @@ export function createGeneralHandler({
     const account = await general.accountOf(userId);
     if (!account?.student) return failure(403, 'Only a student has the general conversation');
     if (!account.active) return failure(403, 'The account is disabled');
+    // In an exam, the mascot would answer what the tutor of the exercise does not (D-137, D-150)
+    if (await store.inExamMode(userId)) return tutorOff();
     const kept = ask.session === undefined;
 
     if (kept) {

@@ -3043,6 +3043,19 @@
     "tutorData.progressLine": "{$name}: {$passed} de {$assigned} superats; llestos per lliurar: {$ready}; lliurats: {$submitted}; per superar: {$toPass}",
     "tutor.copy.replies": "Respostes suggerides: {$replies}",
     "tutor.replies": "Respostes suggerides",
-    "tutor.replies.other": "Una altra resposta"
+    "tutor.replies.other": "Una altra resposta",
+    "examMode.title": "Mode examen: tutor apagat.",
+    "examMode.stillWorks": "Fins que no el desactivi, ni la mascota ni el tutor dels exercicis responen; pots continuar treballant i lliurar.",
+    "examMode.byTeacher": "L'ha activat el teu docent de {$subject}.",
+    "examMode.byTeachers": "L'han activat els teus docents de {$subjects}.",
+    "examMode.switched.on": "Mode examen a {$group}: el seu alumnat no té tutor ni mascota.",
+    "examMode.switched.off": "Mode examen desactivat a {$group}: el tutor torna a respondre.",
+    "examMode.undo": "Desfés",
+    "groups.examMode.off": "Desactiva el mode examen",
+    "groups.examMode.on": "Activa el mode examen",
+    "groups.examMode.label": "Mode examen: tutor apagat",
+    "live.examMode.on": "Mode examen: tutor apagat",
+    "live.examMode.tooltip": "Apaga el tutor i la mascota del seu alumnat",
+    "live.examMode": "Mode examen"
   }
 }

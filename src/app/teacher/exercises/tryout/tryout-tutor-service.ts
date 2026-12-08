@@ -1,6 +1,7 @@
 import { inject, Service } from '@angular/core';
 
 import { DataError } from '../../../data/data-error';
+import type { AssignedGroup } from '../../../data/exercise';
 import type {
   Emotion,
   GeneralInteraction,
@@ -73,6 +74,15 @@ export class TryoutTutorService extends TutorService {
   /** Only a student reports a problem: that of the app answers, which turns the staff down. */
   report(report: TutorReportDraft): Promise<void> {
     return this.tutor.report(report);
+  }
+
+  /** A try is the teacher's: no exam switches it off (D-150). */
+  examGroups(): Promise<readonly AssignedGroup[]> {
+    return Promise.resolve([]);
+  }
+
+  watchExamGroups(): () => void {
+    return () => undefined;
   }
 
   private async *answer({ attemptId, ...ask }: TutorRequest): AsyncGenerator<TutorEvent> {

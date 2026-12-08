@@ -186,6 +186,7 @@ export function groupRow(overrides: Partial<Row<'class_group'>> = {}): Row<'clas
     label: null,
     teacher_id: 'teacher-1',
     subject_id: 'subject-1',
+    exam_mode: false,
     ...overrides,
   };
 }

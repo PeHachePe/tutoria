@@ -66,6 +66,7 @@ describe('ShowcasePage', () => {
       'Ayuda guiada',
       'Bocadillo del tutor',
       'Lo que enseña el tutor',
+      'Modo examen',
       'Resultados de las pruebas',
       'Panel en vivo',
       'Dónde está la clase',

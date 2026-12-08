@@ -20,8 +20,17 @@ import {
   TUTOR_REPORTS_PER_DAY,
   type TutorReportDraft,
 } from '../tutor-report';
-import { findOwnAttempt, findRow, now, requireOpenAttempt } from './mock-access';
+import type { AssignedGroup } from '../exercise';
+import {
+  classOfGroup,
+  examGroupsOf,
+  findOwnAttempt,
+  findRow,
+  now,
+  requireOpenAttempt,
+} from './mock-access';
 import { MockDb } from './mock-db';
+import type { MockTables } from './mock-tables';
 import { MockNetwork } from './mock-network';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
 import { type ScriptedAnswer, scriptedAnswer, scriptedGeneralAnswer } from './scripted-answer';
@@ -140,6 +149,31 @@ export class MockTutorService extends TutorService {
     });
   }
 
+  /** As `my_exam_groups` (D-150): nothing for the staff. */
+  examGroups(): Promise<readonly AssignedGroup[]> {
+    return this.network.request(() => {
+      const user = this.db.requireUser();
+      const tables = this.db.tables();
+      return examGroupsOf(tables, user.id).map((group) => {
+        const { name, schoolYear } = classOfGroup(tables, group);
+        return {
+          id: group.id,
+          name,
+          label: group.label,
+          subject: findRow(tables.subjects, group.subjectId),
+          schoolYear,
+        };
+      });
+    });
+  }
+
+  /** Any change of the groups, also from the teacher in another tab, as Realtime would. */
+  watchExamGroups(onChange: () => void): () => void {
+    return this.db.onChange((tables, previous) => {
+      if (tables.groups !== previous.groups) onChange();
+    });
+  }
+
   /** A question outside any exercise, answered and kept as the server will (7.4k, D-139). */
   converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
     return this.answer(() => this.recordGeneral(request));
@@ -189,6 +223,7 @@ export class MockTutorService extends TutorService {
       throw new DataError('invalid', 'A submitted attempt gets no more help');
     }
     requireOpenAttempt(tables, attempt);
+    checkTutorOn(tables, attempt.userId);
     // In the order they were recorded, oldest first
     const previous = tables.interactions.filter(
       (interaction) => interaction.attemptId === attemptId,
@@ -253,6 +288,7 @@ export class MockTutorService extends TutorService {
   } {
     if (!message.trim()) throw new DataError('invalid', 'A question needs its message');
     const userId = this.db.requireUser('student').id;
+    checkTutorOn(this.db.tables(), userId);
     const kept = this.db.tables().generalInteractions[userId] ?? [];
     const answer = scriptedGeneralAnswer({ message, previous: session ?? kept, language, results });
     if (answer.queries || session) return { answer, interactionId: null };
@@ -351,4 +387,11 @@ function lastInterventionReason(
         : [],
     )
     .at(-1);
+}
+
+/** As the server (D-150): an exam in a group of the student switches off every tutor of theirs. */
+function checkTutorOn(tables: MockTables, userId: string): void {
+  if (examGroupsOf(tables, userId).length > 0) {
+    throw new DataError('tutor_off', 'The tutor is off for an exam');
+  }
 }

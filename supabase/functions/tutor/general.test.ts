@@ -5,7 +5,7 @@ import type { StaffRequests } from '../_shared/staff-requests.ts';
 import type { StudentRequestKind, StudentRequests } from '../_shared/student-requests.ts';
 import type { CodeSandbox } from '../_shared/code-sandbox.ts';
 import { type ChatMessage, type LlmProvider, ProviderError } from '../_shared/llm-provider.ts';
-import type { ToolRequest } from '../../../src/app/data/tutor/tutor-contract.ts';
+import { TUTOR_OFF_HEADER, type ToolRequest } from '../../../src/app/data/tutor/tutor-contract.ts';
 import type {
   AnswerStore,
   GeneralAccount,
@@ -57,9 +57,14 @@ class ExerciseStore implements AnswerStore {
   /** The queries each request waits for, by request and user. */
   readonly waiting = new Map<string, readonly ToolRequest[]>();
   setting: ProviderSetting | null = { models: [FLASH] };
+  /** Whether a group of the student is in exam mode (D-150): none, unless a test says so. */
+  exam = false;
 
   userOf(token: string) {
     return Promise.resolve(token === 'token-lucia' ? 'lucia' : null);
+  }
+  inExamMode(userId: string) {
+    return Promise.resolve(this.exam && userId === 'lucia');
   }
   findAttempt() {
     return Promise.reject(new Error('Not an attempt'));
@@ -253,6 +258,19 @@ Deno.test('only an active student has the general conversation', async () => {
   assertEquals((await handle(post())).status, 403);
   assertEquals((await handle(post({}, 'token-nobody'))).status, 401);
   assertEquals(llm.requests.length, 0);
+});
+
+Deno.test('in an exam the mascot is off too, and says why (D-137, D-150)', async () => {
+  const { handle, store, general, students, llm } = setup();
+  store.exam = true;
+
+  const response = await handle(post());
+
+  assertEquals(response.status, 403);
+  assertEquals(response.headers.get(TUTOR_OFF_HEADER), 'exam');
+  assertEquals(students.claims.length, 0);
+  assertEquals(llm.requests.length, 0);
+  assertEquals(general.recorded, []);
 });
 
 Deno.test('a general question needs its message, and nothing of an exercise', async () => {

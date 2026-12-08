@@ -36,6 +36,7 @@ describe('SupabaseLiveService', () => {
             {
               id: 'daw',
               label: null,
+              exam_mode: true,
               school_class: { name: '1.º DAW A', school_year: '2026/27' },
               subject: subjectRow(),
               class_block: [blockRow({ id: 'b2', position: 2 }), blockRow({ id: 'b1' })],
@@ -64,6 +65,8 @@ describe('SupabaseLiveService', () => {
       ]);
       expect(groups[1].blocks.map((block) => block.id)).toEqual(['b1', 'b2']);
       expect(groups[1].subject.name).toBe('Programación básica');
+      // The switch of the header (D-150)
+      expect(groups[1].examMode).toBe(true);
       const latest = server.sentTo('GET', '/rest/v1/attempt')[0].params;
       expect(latest.get('order')).toBe('updated_at.desc');
       expect(latest.get('limit')).toBe('1');

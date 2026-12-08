@@ -218,7 +218,8 @@ export class CodeZone {
 
   /** Not once submitted; while the tutor answers, there but not pressable (6.2d). */
   protected readonly tutorShortcut = computed<TutorShortcut>(() => {
-    if (this.tutor.readonly()) return 'hidden';
+    // Neither once submitted nor during an exam, when no tutor answers (D-150)
+    if (this.tutor.readonly() || this.tutor.off()) return 'hidden';
     return this.tutor.canAsk() ? 'enabled' : 'disabled';
   });
 

@@ -6,13 +6,15 @@ import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
 import { MatOption, MatSelect, MatSelectTrigger } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 
 import { TEACHER_ALL_BLOCKS, TEACHER_PARAMS } from '../../core/app-paths';
 import { AppTitleStrategy } from '../../core/app-title-strategy';
 import { LanguageService } from '../../core/i18n/language-service';
-import type { LiveExercise, LiveStudent } from '../../data/live-service';
+import type { LiveExercise, LiveGroup, LiveStudent } from '../../data/live-service';
 import { blockTitle, exerciseText, subjectName } from '../../data/localized-text';
 import { groupTitle } from '../../data/group-name';
 import { EmptyState } from '../../shared/empty-state/empty-state';
@@ -38,6 +40,7 @@ import { LiveRhythm } from './live-rhythm';
 import { exercisePosition } from './live-state';
 import { LiveStore } from './live-store';
 import { LiveTable } from './live-table';
+import { switchExamMode } from '../exam-mode-switch';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { CreateClassButton } from '../teacher-guide/create-class-button';
 
@@ -102,6 +105,8 @@ interface FilterTab {
     LiveClass,
     LiveRhythm,
     LiveTable,
+    MatSlideToggle,
+    MatTooltip,
   ],
   templateUrl: './live-page.html',
   // Its own width decides the layout, not the window's: the side menu takes room (D-054)
@@ -297,6 +302,16 @@ export class LivePage {
   protected showChart(filter: ChartFilter): void {
     this.clearFilter();
     this.chartFilter.set(filter);
+  }
+
+  /** «Modo examen» (D-150): the tutor and the mascot of the group's students, off or on again. */
+  protected switchExamMode(group: LiveGroup, on: boolean): void {
+    void switchExamMode(
+      this.snackBar,
+      (value) => this.store.setExamMode(value),
+      on,
+      groupTitle(group.name, subjectName(group.subject, this.locale).name, group.label),
+    );
   }
 
   /** A new group starts at the block the store picks: the block of the previous one is not in it. */

@@ -14,7 +14,7 @@ import type { RunOutcome, RunRequest } from '../../../src/app/data/code-runner/r
 import type { CodeSandbox } from '../_shared/code-sandbox.ts';
 import type { StaffRequestKind, StaffRequests } from '../_shared/staff-requests.ts';
 import type { StudentRequestKind, StudentRequests } from '../_shared/student-requests.ts';
-import type { ToolRequest } from '../../../src/app/data/tutor/tutor-contract.ts';
+import { TUTOR_OFF_HEADER, type ToolRequest } from '../../../src/app/data/tutor/tutor-contract.ts';
 import { MAX_BODY_BYTES } from '../_shared/http.ts';
 import { type ChatMessage, type LlmProvider, ProviderError } from '../_shared/llm-provider.ts';
 import {
@@ -97,9 +97,14 @@ class FakeStore implements AnswerStore {
   setting: ProviderSetting | null = { models: [FLASH] };
   outcome: RecordOutcome | null = null;
   readonly recorded: NewAnswer[] = [];
+  /** Whether a group of the student is in exam mode (D-150): none, unless a test says so. */
+  exam = false;
 
   userOf(token: string) {
     return Promise.resolve(token === 'token-hugo' ? 'hugo' : null);
+  }
+  inExamMode(userId: string) {
+    return Promise.resolve(this.exam && userId === 'hugo');
   }
   findAttempt(attemptId: string) {
     return Promise.resolve(attemptId === ATTEMPT_ID ? this.attempt : null);
@@ -610,6 +615,58 @@ Deno.test('an attempt its student no longer sees has no tutor, nor counts', asyn
   assertEquals((await handle(post())).status, 403);
   assertEquals(students.claims, []);
   assertEquals(llm.requests.length, 0);
+});
+
+Deno.test(
+  'in an exam the tutor never answers: a hint, a query halfway, an intervention (D-150)',
+  async () => {
+    const { handle, store, students, llm, sandbox } = setup([ASKS_PROGRESS]);
+    // The question asks for data, and the teacher switches the exam mode on before they arrive
+    await handle(post(QUESTION));
+    assertEquals(store.waiting.size, 1);
+    const recorded = store.recorded.length;
+    const tried = sandbox.requests.length;
+    store.exam = true;
+
+    for (const body of [{}, { ...QUESTION, results: PROGRESS }, PROACTIVE]) {
+      const response = await handle(post(body));
+      assertEquals(response.status, 403);
+      assertEquals(response.headers.get(TUTOR_OFF_HEADER), 'exam');
+    }
+    // Neither counted, nor asked, nor tried, nor kept: the queries still wait for nothing
+    assertEquals(students.claims.length, 1);
+    assertEquals(llm.requests.length, 1);
+    assertEquals(sandbox.requests.length, tried);
+    assertEquals(store.recorded.length, recorded);
+    assertEquals(store.waiting.size, 1);
+  },
+);
+
+Deno.test('an answer kept before the exam is not given back during it (D-150)', async () => {
+  const { handle, store } = setup();
+  await handle(post());
+  store.answers.push({
+    id: `i-${REQUEST_ID}`,
+    attemptId: ATTEMPT_ID,
+    hintLevel: 1,
+    emotion: 'joy',
+    intensity: 2,
+    transcript: 'Mira la línea 1.',
+    elusion: false,
+    actions: [],
+    answeredBy: { promptVersion: PROMPT_VERSION },
+  });
+  store.exam = true;
+
+  assertEquals((await handle(post())).status, 403);
+});
+
+Deno.test('a teacher tries an exercise in the exam mode of their own groups (D-150)', async () => {
+  const { handle, store } = setup();
+  // Only the students of the group lose the tutor: a preview has no attempt, nor group
+  store.exam = true;
+
+  assertEquals((await handle(postPreview())).status, 200);
 });
 
 Deno.test('a turn is counted before the model is called, per minute and per day', async () => {

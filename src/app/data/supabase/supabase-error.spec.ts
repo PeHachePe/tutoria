@@ -5,6 +5,7 @@ import {
   FunctionsRelayError,
 } from '@supabase/supabase-js';
 
+import { TUTOR_OFF_HEADER } from '../tutor/tutor-contract';
 import { check, toDataError, toFunctionDataError, unwrap } from './supabase-error';
 
 describe('toDataError', () => {
@@ -81,6 +82,14 @@ describe('toFunctionDataError', () => {
       kind: 'rate_limited',
       cause: expect.anything(),
     });
+  });
+
+  it('is tutor_off when the tutor is switched off for an exam, whatever the status (D-150)', () => {
+    const error = new FunctionsHttpError(
+      new Response(null, { status: 403, headers: { [TUTOR_OFF_HEADER]: 'exam' } }),
+    );
+
+    expect(toFunctionDataError(error)).toMatchObject({ kind: 'tutor_off', cause: error });
   });
 
   it('is a network error without an answer, and unavailable when the relay fails', () => {

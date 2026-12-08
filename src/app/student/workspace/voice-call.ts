@@ -1,4 +1,13 @@
-import { computed, DestroyRef, DOCUMENT, inject, Service, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  inject,
+  Service,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import type {
   Listening,
@@ -103,6 +112,7 @@ export class VoiceCall {
       this.voice.tutorVoice() !== undefined &&
       this.voice.canDictate() &&
       !this.tutor.readonly() &&
+      !this.tutor.off() &&
       !this.tutor.loading() &&
       !this.tutor.loadError(),
   );
@@ -136,6 +146,15 @@ export class VoiceCall {
     closed: () => this.hangUp(),
     free: () => this.sendWaiting(),
   };
+
+  /**
+   * The teacher switches the tutor off for an exam while the student talks to it (D-150): the call
+   * ends at once, with the microphone. The change comes from Realtime, the server or a reload, none
+   * of them here, and what it stops is the Web Speech of the browser.
+   */
+  protected readonly hangUpWhenOff = effect(() => {
+    if (this.tutor.off()) untracked(() => this.hangUp());
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.hangUp());

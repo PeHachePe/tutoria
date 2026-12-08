@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, type ParamMap } from '@angular/router';
 
 import { TEACHER_ALL_BLOCKS, TEACHER_PARAMS } from '../../core/app-paths';
+import { GroupService } from '../../data/group-service';
 import { type LiveGroup, LiveService, type LiveUpdate } from '../../data/live-service';
 import { schoolYearOf } from '../../data/school-year';
 import { activityByMinute, LIVE_ACTIVITY_MINUTES } from './activity-by-minute';
@@ -88,6 +89,7 @@ const EMPTY_STATE: LiveState = { exercises: [], students: new Map() };
 @Service({ autoProvided: false })
 export class LiveStore {
   private readonly live = inject(LiveService);
+  private readonly groupService = inject(GroupService);
   private readonly nowState = signal(Date.now());
   /** When the teacher marked each student as attended; a newer reason brings them back. */
   private readonly attendedState = signal(readAttended());
@@ -126,6 +128,13 @@ export class LiveStore {
   readonly group = computed(() => this.request()?.group);
   /** Its blocks in order, hidden ones included. */
   readonly blocks = computed(() => this.group()?.blocks ?? []);
+  /**
+   * Whether the tutor of the group is off for an exam (D-150). From the list, not from `group()`,
+   * which keeps the group it chose while the same one stays chosen.
+   */
+  readonly examMode = computed(
+    () => this.groups().find(({ id }) => id === this.group()?.id)?.examMode ?? false,
+  );
 
   private readonly stateResource = resource({
     params: () => this.request(),
@@ -349,6 +358,26 @@ export class LiveStore {
     return (
       this.groupsResource.status() === 'resolved' && !this.groups().some(({ id }) => id === groupId)
     );
+  }
+
+  /**
+   * Switches the tutor of the group followed off for an exam, or on again (D-150): at once on the
+   * screen, and back as it was if the change fails, which it throws.
+   */
+  async setExamMode(on: boolean): Promise<void> {
+    const groupId = this.group()?.id;
+    if (!groupId) return;
+    const mark = (examMode: boolean) =>
+      this.groupsResource.value.update((groups) =>
+        groups.map((group) => (group.id === groupId ? { ...group, examMode } : group)),
+      );
+    mark(on);
+    try {
+      await this.groupService.setExamMode(groupId, on);
+    } catch (error) {
+      mark(!on);
+      throw error;
+    }
   }
 
   /** Loads again what failed: the groups or the snapshot. */

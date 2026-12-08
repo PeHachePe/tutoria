@@ -113,6 +113,10 @@
     </a>
   </app-load-error>
 } @else {
+  @if (examMode?.on()) {
+    <!-- Instead of the tutor, which is gone during an exam: the code takes its room (D-150) -->
+    <app-exam-mode-notice [groups]="examMode?.groups() ?? []" />
+  }
   <app-workspace-layout
     [detail]="detail.value()"
     [loading]="detail.isLoading()"

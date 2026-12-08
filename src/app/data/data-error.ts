@@ -10,6 +10,8 @@ export type DataErrorKind =
   | 'invalid'
   /** What the write started from is no longer what is saved: another tab or person changed it. */
   | 'conflict'
+  /** The teacher switched the tutor off in a group of the student for an exam (D-150). */
+  | 'tutor_off'
   | 'unknown';
 
 export interface DataErrorOptions extends ErrorOptions {

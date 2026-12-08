@@ -67,6 +67,7 @@ export function toClassGroup(row: Row<'class_group'>): ClassGroup {
     label: row.label,
     teacherId: row.teacher_id,
     subjectId: row.subject_id,
+    examMode: row.exam_mode,
   };
 }
 

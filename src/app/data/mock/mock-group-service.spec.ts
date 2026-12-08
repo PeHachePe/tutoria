@@ -651,6 +651,27 @@ describe('MockGroupService', () => {
     });
   });
 
+  describe('setExamMode', () => {
+    it('switches the tutor of a group of the teacher off for an exam and on again (D-150)', async () => {
+      await service.setExamMode(DAW_GROUP_ID, true);
+      expect(groupById(DAW_GROUP_ID)?.examMode).toBe(true);
+
+      await service.setExamMode(DAW_GROUP_ID, false);
+      expect(groupById(DAW_GROUP_ID)?.examMode).toBe(false);
+    });
+
+    it('does not find a group of another teacher; the administrator switches any', async () => {
+      await expect(service.setExamMode(DAW_ENGLISH_GROUP_ID, true)).rejects.toMatchObject({
+        kind: 'not_found',
+      });
+      expectSeed();
+
+      db.setSession(ADMIN_ID);
+      await service.setExamMode(DAW_ENGLISH_GROUP_ID, true);
+      expect(groupById(DAW_ENGLISH_GROUP_ID)?.examMode).toBe(true);
+    });
+  });
+
   describe('removeGroup', () => {
     it('removes a group nobody started, with its enrollments, blocks and assignments', async () => {
       const groupId = await service.addGroup(DAM_CLASS_ID, {
@@ -1429,6 +1450,12 @@ describe('MockGroupService', () => {
       expect(db.tables().classMembers.find((row) => row.classId === PAST_CLASS_ID)?.outcome).toBe(
         'graduates',
       );
+    });
+
+    it('does not switch the exam mode of a group of a closed class (D-150)', async () => {
+      await expect(service.setExamMode(PAST_GROUP_ID, true)).rejects.toMatchObject({
+        kind: 'not_found',
+      });
     });
 
     it('lists a class of this year as open and one of a past year as closed', async () => {

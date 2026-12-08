@@ -245,4 +245,10 @@ describe('TryoutTutorService', () => {
       }),
     ).rejects.toEqual(new DataError('forbidden'));
   });
+
+  it('is never switched off by an exam: a teacher tries it (D-150)', async () => {
+    await expect(service.examGroups()).resolves.toEqual([]);
+    expect(service.watchExamGroups()).toEqual(expect.any(Function));
+    service.watchExamGroups()();
+  });
 });

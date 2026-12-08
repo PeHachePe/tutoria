@@ -36,6 +36,7 @@ const DAW_BASIC_OVERVIEW = {
   student_count: 24,
   is_started: true,
   is_mine: true,
+  exam_mode: false,
 };
 
 function overviewRow(overrides: Partial<typeof DAW_BASIC_OVERVIEW> = {}) {
@@ -69,7 +70,12 @@ describe('SupabaseGroupService', () => {
         })
         .on('POST', '/rest/v1/rpc/class_overview', {
           body: [
-            overviewRow({ group_id: 'daw-english', label: 'Desdoble inglés', is_mine: false }),
+            overviewRow({
+              group_id: 'daw-english',
+              label: 'Desdoble inglés',
+              is_mine: false,
+              exam_mode: true,
+            }),
             overviewRow(),
             overviewRow({ group_id: 'daw-web', subject_id: 'subject-2' }),
             overviewRow({ group_id: 'dam-basic', class_id: 'dam' }),
@@ -109,6 +115,7 @@ describe('SupabaseGroupService', () => {
           label: 'Desdoble inglés',
           teacherId: 'teacher-1',
           subjectId: 'subject-1',
+          examMode: true,
         },
         subject: expect.objectContaining({ id: 'subject-1', name: 'Programación básica' }),
         teacherName: 'Marta Ibáñez',
@@ -328,6 +335,25 @@ describe('SupabaseGroupService', () => {
       await expect(
         service.addGroup('daw', { subjectId: 's-1', label: null, teacherId: 't-1' }),
       ).rejects.toMatchObject({ kind });
+    });
+  });
+
+  describe('setExamMode', () => {
+    it('switches the exam mode of a group (D-150)', async () => {
+      server.on('PATCH', '/rest/v1/class_group', { body: [{ id: 'daw' }] });
+
+      await expect(service.setExamMode('daw', true)).resolves.toBeUndefined();
+      const [request] = server.sentTo('PATCH', '/rest/v1/class_group');
+      expect(request.params.get('id')).toBe('eq.daw');
+      expect(request.body).toEqual({ exam_mode: true });
+    });
+
+    it('does not find a group the RLS hides, of another teacher or of a closed class', async () => {
+      server.on('PATCH', '/rest/v1/class_group', { body: [] });
+
+      await expect(service.setExamMode('dam', false)).rejects.toMatchObject({
+        kind: 'not_found',
+      });
     });
   });
 

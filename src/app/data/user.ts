@@ -57,6 +57,11 @@ export interface ClassGroup {
   readonly teacherId: string;
   /** What the group studies (2.5c). */
   readonly subjectId: string;
+  /**
+   * The teacher switched the tutor off for an exam (D-150): no tutor of its students answers.
+   * Absent, as in the groups kept before step 7.4i2, it is off.
+   */
+  readonly examMode?: boolean;
 }
 
 /** Table `enrollment`: one row per student and group. */

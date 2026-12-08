@@ -11,7 +11,13 @@ import {
 } from '../tutor';
 import { assignmentId, exerciseId } from './fixtures/exercises';
 import { GENERAL_SCRIPTS, TUTOR_SCRIPTS } from './fixtures/tutor-script';
-import { DAW_GROUP_ID, DAW_STUDENT_IDS, TEACHER_ID } from './fixtures/users';
+import {
+  DAW_CLASS_ID,
+  DAW_GROUP_ID,
+  DAW_STUDENT_IDS,
+  DAW_WEB_GROUP_ID,
+  TEACHER_ID,
+} from './fixtures/users';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
 import { TUTOR_TYPING_MS, typingChunks } from '../tutor/typing';
@@ -364,6 +370,77 @@ describe('MockTutorService', () => {
     const actions = [{ name: 'updateSettings', arguments: { theme: 'dark' } }];
     expect(events[0]).toEqual(expect.objectContaining({ type: 'meta', actions }));
     expect(db.tables().interactions[0].actions).toEqual(actions);
+  });
+
+  describe('the exam mode (7.4i2, D-150)', () => {
+    /** The exam is in the other subject of the class: it switches off every tutor of its students. */
+    function examIn(groupId = DAW_WEB_GROUP_ID) {
+      db.update('groups', (rows) =>
+        rows.map((row) => (row.id === groupId ? { ...row, examMode: true } : row)),
+      );
+    }
+
+    it('lists the groups of the student in exam mode, with their class and subject', async () => {
+      setUp();
+      await expect(service.examGroups()).resolves.toEqual([]);
+
+      examIn();
+
+      const [group, ...others] = await service.examGroups();
+      expect(others).toEqual([]);
+      expect(group).toMatchObject({
+        id: DAW_WEB_GROUP_ID,
+        name: '1.º DAW A',
+        label: null,
+        schoolYear: expect.any(String),
+        subject: { name: 'Desarrollo web en entorno cliente' },
+      });
+      db.setSession(TEACHER_ID);
+      await expect(service.examGroups()).resolves.toEqual([]);
+    });
+
+    it('answers nothing in any exercise nor in the general conversation, and keeps nothing', async () => {
+      setUp();
+      examIn();
+
+      await expect(collect(service.ask(request()))).rejects.toMatchObject({ kind: 'tutor_off' });
+      await expect(
+        collect(service.ask(request({ kind: 'proactive', reason: 'idle' }))),
+      ).rejects.toMatchObject({ kind: 'tutor_off' });
+      await expect(
+        collect(service.converse({ requestId: 'r', message: 'Hola', language: 'es' })),
+      ).rejects.toMatchObject({ kind: 'tutor_off' });
+      expect(db.tables().interactions).toEqual([]);
+      expect(db.tables().generalInteractions).toEqual({});
+    });
+
+    it('does not count a group of a closed class: nobody could switch it back on', async () => {
+      setUp();
+      examIn();
+      db.update('classes', (rows) =>
+        rows.map((row) => (row.id === DAW_CLASS_ID ? { ...row, schoolYear: '2020/21' } : row)),
+      );
+
+      await expect(service.examGroups()).resolves.toEqual([]);
+      await expect(
+        collect(service.converse({ requestId: 'r', message: 'Hola', language: 'es' })),
+      ).resolves.not.toEqual([]);
+    });
+
+    it('tells when the groups change, also from another tab, until it stops', () => {
+      setUp();
+      const onChange = vi.fn();
+      const stop = service.watchExamGroups(onChange);
+
+      db.update('events', () => []);
+      expect(onChange).not.toHaveBeenCalled();
+      examIn();
+      expect(onChange).toHaveBeenCalledOnce();
+
+      stop();
+      examIn(DAW_GROUP_ID);
+      expect(onChange).toHaveBeenCalledOnce();
+    });
   });
 
   describe('trying an exercise as a student (4.3e)', () => {

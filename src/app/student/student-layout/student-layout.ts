@@ -16,6 +16,8 @@ import { ThemeMenu } from '../../shared/theme-menu/theme-menu';
 import { UserMenu } from '../../shared/user-menu/user-menu';
 import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
 import { FloatingTutor } from '../floating-tutor/floating-tutor';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
+import { ExamModeNotice } from '../exam-mode/exam-mode-notice';
 import { MASCOT_OPEN } from '../floating-tutor/mascot-open';
 import { DataNoticeDialog } from '../registered-data/data-notice-dialog';
 import { SettingsStore } from '../settings/settings-store';
@@ -60,6 +62,7 @@ export const WIDE_PAGE_CLASS = 'max-w-[100rem]';
     UserMenu,
     FloatingTutor,
     ReactionOverlay,
+    ExamModeNotice,
   ],
   templateUrl: './student-layout.html',
 })
@@ -95,12 +98,14 @@ export class StudentLayout {
   protected readonly accountLinks = ACCOUNT_LINKS;
 
   private readonly settings = inject(SettingsStore);
+  /** During an exam there is no mascot: it would answer what the tutor does not (D-137, D-150). */
+  protected readonly examMode = inject(EXAM_MODE);
   /**
    * The mascot with the general conversation (7.4k, D-138), unless the student hid it; never in an
    * exercise, which has the tutor of its own.
    */
   protected readonly mascot = computed(
-    () => this.settings.mascotEverywhere() && !this.onExercise(),
+    () => this.settings.mascotEverywhere() && !this.examMode.on() && !this.onExercise(),
   );
   /** Open or folded, as it was in the exercise the student comes from (7.4k3, D-146). */
   protected readonly mascotOpen = inject(MASCOT_OPEN);

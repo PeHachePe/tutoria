@@ -53,7 +53,9 @@ export class SupabaseLiveService extends LiveService {
     const groups = unwrap(
       await this.supabase
         .from('class_group')
-        .select('id, label, school_class(name, school_year), subject(*), class_block(*)'),
+        .select(
+          'id, label, exam_mode, school_class(name, school_year), subject(*), class_block(*)',
+        ),
     );
     const latest = await Promise.all(groups.map((group) => this.latestBlockId(group.id)));
     return groups
@@ -65,6 +67,7 @@ export class SupabaseLiveService extends LiveService {
         subject: toSubject(group.subject),
         blocks: group.class_block.map(toClassBlock).sort((a, b) => a.position - b.position),
         latestBlockId: latest[index],
+        examMode: group.exam_mode,
       }))
       .sort(compareGroups);
   }

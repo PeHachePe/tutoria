@@ -186,6 +186,7 @@ export type Database = {
       class_group: {
         Row: {
           class_id: string;
+          exam_mode: boolean;
           id: string;
           label: string | null;
           subject_id: string;
@@ -194,6 +195,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           class_id: string;
+          exam_mode?: boolean;
           id?: string;
           label?: string | null;
           subject_id: string;
@@ -201,6 +203,7 @@ export type Database = {
         };
         Update: {
           class_id?: string;
+          exam_mode?: boolean;
           id?: string;
           label?: string | null;
           subject_id?: string;
@@ -1014,6 +1017,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           class_id: string;
+          exam_mode: boolean;
           group_id: string;
           is_mine: boolean;
           is_started: boolean;
@@ -1130,6 +1134,23 @@ export type Database = {
           id: string;
           name: string;
         }[];
+      };
+      exam_groups_of: {
+        Args: { target_user_id: string };
+        Returns: {
+          class_id: string;
+          exam_mode: boolean;
+          id: string;
+          label: string | null;
+          subject_id: string;
+          teacher_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'class_group';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       exercise_student_counts: {
         Args: Record<PropertyKey, never>;
@@ -1284,6 +1305,23 @@ export type Database = {
           to: 'exercise_assignment';
           isOneToOne: true;
           isSetofReturn: false;
+        };
+      };
+      my_exam_groups: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          class_id: string;
+          exam_mode: boolean;
+          id: string;
+          label: string | null;
+          subject_id: string;
+          teacher_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'class_group';
+          isOneToOne: false;
+          isSetofReturn: true;
         };
       };
       my_group_teachers: {

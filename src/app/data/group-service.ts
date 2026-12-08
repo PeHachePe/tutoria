@@ -194,6 +194,12 @@ export abstract class GroupService {
   abstract removeGroup(groupId: string): Promise<void>;
 
   /**
+   * Switches the tutor of the group off for an exam, or on again (D-150); `not_found` for a group
+   * of others or of a closed class.
+   */
+  abstract setExamMode(groupId: string, on: boolean): Promise<void>;
+
+  /**
    * The class with the name and year of `draft` (created, or joined if it exists) with a copy of each
    * group given, with its subject, label and teacher and what `options` brings, all or none; it
    * returns the class. `not_found` for a class the user does not look after or a group of others,

@@ -105,6 +105,15 @@ export class SupabaseAnswerStore implements AnswerStore {
     };
   }
 
+  async inExamMode(userId: string): Promise<boolean> {
+    const { data, error } = await this.admin
+      .rpc('exam_groups_of', { target_user_id: userId })
+      .select('id')
+      .limit(1);
+    if (error) throw new Error(`Reading the exam mode failed: ${error.message}`);
+    return data.length > 0;
+  }
+
   async findActivity(attemptId: string): Promise<AttemptActivity | null> {
     const [attempt, events, browser] = await Promise.all([
       this.admin

@@ -2,6 +2,7 @@ import type { Attempt } from '../attempt';
 import { DataError } from '../data-error';
 import type { ExerciseAssignment } from '../exercise';
 import type { AppUser, ClassGroup, ClassOutcome, SchoolClass } from '../user';
+import { isOpenClass } from '../school-year';
 import type { MockTables } from './mock-tables';
 
 /**
@@ -52,6 +53,20 @@ export function lastClassOf(
 export function enrolledGroupIds(tables: MockTables, userId: string): ReadonlySet<string> {
   return new Set(
     tables.enrollments.filter((enrollment) => enrollment.userId === userId).map((e) => e.groupId),
+  );
+}
+
+/**
+ * The groups of open classes of a student in exam mode, as `exam_groups_of` (D-150): while there is
+ * one, none of their tutors answers.
+ */
+export function examGroupsOf(tables: MockTables, userId: string): ClassGroup[] {
+  const enrolled = enrolledGroupIds(tables, userId);
+  return tables.groups.filter(
+    (group) =>
+      group.examMode === true &&
+      enrolled.has(group.id) &&
+      isOpenClass(classOfGroup(tables, group), new Date()),
   );
 }
 

@@ -34,6 +34,10 @@
   [class]="onExercise() ? widePageClass : readingPageClass"
   [class.pb-24]="mascot()"
 >
+  @if (examMode.on() && !onExercise()) {
+    <!-- The mascot is gone during an exam, so the page says why (D-150); the workspace says it too -->
+    <app-exam-mode-notice class="mb-6" [groups]="examMode.groups()" />
+  }
   <router-outlet />
 </main>
 

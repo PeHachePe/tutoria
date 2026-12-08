@@ -3,7 +3,7 @@
     class="app-fill-tabs min-h-0 flex-1"
     mat-stretch-tabs
     preserveContent
-    [selectedIndex]="selectedTab()"
+    [selectedIndex]="shownTab()"
     (selectedIndexChange)="selectTab($event)"
   >
     <mat-tab label="Ejercicio" i18n-label="@@workspace.tab.exercise">
@@ -29,28 +29,30 @@
         (askTutor)="askFromResults($event)"
       />
     </mat-tab>
-    <mat-tab [aria-label]="tutorTabName()">
-      <ng-template mat-tab-label>
-        <!-- With an answer not seen yet, a dot; in a call, an icon, as the microphone may be open in
+    @if (!tutorOff()) {
+      <mat-tab [aria-label]="tutorTabName()">
+        <ng-template mat-tab-label>
+          <!-- With an answer not seen yet, a dot; in a call, an icon, as the microphone may be open in
              another tab (2.11). The tab's name says both in one text (tutorTabName) -->
-        <span class="flex items-center gap-1.5" [appGuideAnchor]="anchors.workspaceTabTutor">
-          <span i18n="@@workspace.tab.tutor">Tutor</span>
-          @if (tutorUnread()) {
-            <span class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
-          }
-          @if (call?.active()) {
-            <!-- Important: the colour of the tab label would win over it -->
-            <mat-icon
-              class="size-4! text-[1rem]! text-primary!"
-              [class]="call?.microphoneOpen() ? 'motion-safe:animate-pulse' : ''"
-              aria-hidden="true"
-              >{{ call?.microphoneOpen() ? 'mic' : 'call' }}</mat-icon
-            >
-          }
-        </span>
-      </ng-template>
-      <app-tutor-panel [compact]="true" [exercise]="exercise()" />
-    </mat-tab>
+          <span class="flex items-center gap-1.5" [appGuideAnchor]="anchors.workspaceTabTutor">
+            <span i18n="@@workspace.tab.tutor">Tutor</span>
+            @if (tutorUnread()) {
+              <span class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
+            }
+            @if (call?.active()) {
+              <!-- Important: the colour of the tab label would win over it -->
+              <mat-icon
+                class="size-4! text-[1rem]! text-primary!"
+                [class]="call?.microphoneOpen() ? 'motion-safe:animate-pulse' : ''"
+                aria-hidden="true"
+                >{{ call?.microphoneOpen() ? 'mic' : 'call' }}</mat-icon
+              >
+            }
+          </span>
+        </ng-template>
+        <app-tutor-panel [compact]="true" [exercise]="exercise()" />
+      </mat-tab>
+    }
   </mat-tab-group>
 } @else {
   <!-- As in the prototype (figure 17): the statement over the code, the tutor in its own column,
@@ -59,7 +61,7 @@
   <div
     class="grid min-h-0 flex-1 gap-1"
     [class]="
-      floatingTutor()
+      floatingTutor() || tutorOff()
         ? 'grid-cols-[minmax(0,1fr)]'
         : 'grid-cols-[minmax(0,1fr)_auto_var(--tutor-width)]'
     "
@@ -102,7 +104,7 @@
         (askTutor)="askFromResults($event)"
       />
     </div>
-    @if (!floatingTutor()) {
+    @if (!floatingTutor() && !tutorOff()) {
       <app-splitter
         [appGuideAnchor]="anchors.codeSplitter"
         orientation="vertical"
@@ -122,7 +124,7 @@
   <!-- Chosen by the student, with the code expanded or on a tablet: the tutor folds into the mascot,
        which opens it over the corner of the code (D-033). The same mascot as out of the exercise,
        open or folded as it was there (7.4k3) -->
-  @if (floatingTutor()) {
+  @if (floatingTutor() && !tutorOff()) {
     <app-floating-tutor
       [(open)]="tutorOpen"
       [autofocus]="focusFloating()"

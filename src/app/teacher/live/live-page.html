@@ -30,6 +30,15 @@
           <span aria-hidden="true">·</span>
           <span i18n="@@live.offAir.last">última actividad: {{ last | date: 'EEE d MMM' }}</span>
         }
+        @if (store.examMode()) {
+          <!-- The switch is on the right; this says, by the title, what it means (D-150) -->
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-tertiary-container px-2.5 py-0.5 text-on-tertiary-container"
+          >
+            <mat-icon class="size-4! text-[1rem]!" aria-hidden="true">quiz</mat-icon>
+            <span i18n="@@live.examMode.on">Modo examen: tutor apagado</span>
+          </span>
+        }
       </p>
       <!-- Focusable from code: a link to another block goes away while it loads, so the focus comes here -->
       <h1 #heading tabindex="-1" class="text-headline-medium" ngPreserveWhitespaces>
@@ -99,6 +108,18 @@
             }
           </mat-select>
         </mat-form-field>
+        <!-- In class, where the exam is watched: the tutor and the mascot of its students (D-150) -->
+        @if (store.group(); as group) {
+          <mat-slide-toggle
+            class="self-center"
+            [checked]="store.examMode()"
+            (change)="switchExamMode(group, $event.checked)"
+            matTooltip="Apaga el tutor y la mascota de sus alumnos"
+            i18n-matTooltip="@@live.examMode.tooltip"
+            i18n="@@live.examMode"
+            >Modo examen</mat-slide-toggle
+          >
+        }
       </div>
     }
   </header>

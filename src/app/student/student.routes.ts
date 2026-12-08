@@ -6,6 +6,7 @@ import { provideFormFieldDefaults } from '../core/form-field-defaults';
 import { provideAppTools } from '../core/tools/app-tool';
 import { MASCOT_ACCESSORIES } from '../shared/mascot/mascot-accessories';
 import { CatalogPage } from './catalog/catalog-page';
+import { provideExamMode } from './exam-mode/exam-mode';
 import { provideMascotOpen } from './floating-tutor/mascot-open';
 import { RegisteredDataPage } from './registered-data/registered-data-page';
 import { SettingsPage } from './settings/settings-page';
@@ -32,6 +33,8 @@ export const studentRoutes: Routes = [
       TutorSpeaker,
       // Whether the one mascot is open, the same in an exercise and out of it (7.4k3, D-146)
       provideMascotOpen(),
+      // Whether an exam switched every tutor of the student off (7.4i2, D-150)
+      provideExamMode(),
       // Every mascot of the area wears what the student chose in the settings (1.9)
       {
         provide: MASCOT_ACCESSORIES,

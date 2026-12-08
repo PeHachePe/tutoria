@@ -201,6 +201,7 @@ export function mockLiveGroups(
           .filter((block) => block.groupId === group.id)
           .sort((a, b) => a.position - b.position),
         latestBlockId: assignments.find((a) => a.id === latest?.assignmentId)?.blockId ?? null,
+        examMode: group.examMode === true,
       };
     })
     .sort(compareGroups);

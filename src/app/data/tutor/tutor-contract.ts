@@ -7,6 +7,12 @@
 
 export type HintLevel = 1 | 2 | 3;
 
+/**
+ * The header of a refusal of the tutor switched off (`exam`, the exam mode, D-150), so the app
+ * shows it is off instead of an error.
+ */
+export const TUTOR_OFF_HEADER = 'X-Tutor-Off';
+
 /** The most concrete hint: asking for another one stays there (2.6). */
 export const MAX_HINT_LEVEL: HintLevel = 3;
 

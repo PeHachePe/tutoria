@@ -24,6 +24,8 @@ import { TutorSpeaker } from './tutor-speaker';
 import { BrowserSignals } from './browser-signals';
 import { ProactivityMonitor } from './proactivity-monitor';
 import { VoiceCall } from './voice-call';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
+import { ExamModeNotice } from '../exam-mode/exam-mode-notice';
 import { WorkspaceLayout } from './workspace-layout';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
@@ -53,6 +55,7 @@ import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
     LoadingSkeleton,
     Skeleton,
     WorkspaceLayout,
+    ExamModeNotice,
   ],
   templateUrl: './workspace-page.html',
   host: {
@@ -100,6 +103,8 @@ export class WorkspacePage {
   private readonly speaker = inject(TutorSpeaker);
   /** A call waits on hold with the tab hidden: the microphone is never open out of sight (2.11). */
   private readonly call = inject(VoiceCall);
+  /** The exam mode of the area (D-150); none in a teacher's try. */
+  protected readonly examMode = inject(EXAM_MODE, { optional: true });
   /** The tutor that steps in on its own, with the thresholds of the exercise (2.7). */
   private readonly proactivity = inject(ProactivityMonitor);
 

@@ -1,3 +1,5 @@
+import { TUTOR_OFF_HEADER } from '../../../src/app/data/tutor/tutor-contract.ts';
+
 /**
  * Answers of the Edge Functions to the browser. The app calls them from another origin, with the
  * session in the `Authorization` header and never with cookies, so any origin may call.
@@ -6,7 +8,7 @@ export const CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Expose-Headers': 'Retry-After',
+  'Access-Control-Expose-Headers': `Retry-After, ${TUTOR_OFF_HEADER}`,
 };
 
 export function json(
@@ -27,6 +29,11 @@ export function failure(
   headers: Record<string, string> = {},
 ): Response {
   return json(status, { message }, headers);
+}
+
+/** A tutor switched off: none of the student's tutors answers during an exam (D-150). */
+export function tutorOff(): Response {
+  return failure(403, 'The tutor is off for an exam', { [TUTOR_OFF_HEADER]: 'exam' });
 }
 
 /** The answer to the preflight of the browser. */

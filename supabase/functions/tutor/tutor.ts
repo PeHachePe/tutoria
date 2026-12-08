@@ -20,6 +20,7 @@ import {
   preflight,
   readJson,
   tooLarge,
+  tutorOff,
 } from '../_shared/http.ts';
 import { MAX_CODE_LENGTH } from '../../../src/app/data/code-runner/run-limits.ts';
 import type { AnswerStore, RecordedAnswer, TutorAttempt } from './answer-store.ts';
@@ -188,6 +189,9 @@ export function createTutorHandler({
       if (attempt.status === 'submitted') return failure(409, 'The attempt is submitted');
       // Hidden, not open yet or out of the group: what the student no longer sees has no tutor
       if (!attempt.open) return failure(403, 'The exercise is not open');
+      // An exam in any group of the student switches off every tutor, before anything is counted,
+      // replayed or answered: also the data of a query halfway and an intervention (D-150)
+      if (await store.inExamMode(userId)) return tutorOff();
 
       const answered = await store.findAnswer(ask.requestId);
       if (answered) return replay(answered, ask.attemptId);

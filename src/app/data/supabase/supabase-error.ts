@@ -5,6 +5,7 @@ import {
 } from '@supabase/supabase-js';
 
 import { DataError, type DataErrorKind } from '../data-error';
+import { TUTOR_OFF_HEADER } from '../tutor/tutor-contract';
 
 /** What a failure of supabase-js carries, from PostgREST or from Auth. */
 export interface SupabaseFailure {
@@ -82,6 +83,10 @@ export function toDataError(failure: SupabaseFailure, retryAfterSeconds?: number
 export function toFunctionDataError(error: Error): DataError {
   if (error instanceof FunctionsHttpError) {
     const response = error.context as Response;
+    // The tutor is off for an exam: a state of the app, not an error (D-150)
+    if (response.headers.get(TUTOR_OFF_HEADER)) {
+      return new DataError('tutor_off', error.message, { cause: error });
+    }
     const retryAfter = Number(response.headers.get('Retry-After'));
     return toDataError(
       { message: error.message, status: response.status },

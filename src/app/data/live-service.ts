@@ -21,6 +21,8 @@ export interface LiveGroup {
   readonly blocks: readonly ClassBlock[];
   /** The block of the attempt that changed last, or null if nobody has started yet. */
   readonly latestBlockId: string | null;
+  /** Whether the tutor is off for an exam (D-150): the switch of the header. */
+  readonly examMode: boolean;
 }
 
 /** A student of the group. */

@@ -26,10 +26,12 @@ import {
   type TutorTrigger,
 } from '../../data/tutor';
 import type { ProcessEvent } from '../../data/process-event';
+import { DataError } from '../../data/data-error';
 import { TutorService } from '../../data/tutor-service';
 import { isDisplayTool, type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import type { LineMark } from '../../shared/code-editor/line-mark';
 import type { Reaction } from '../../shared/reactions/reaction';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
 import { SessionConversation } from '../floating-tutor/session-conversation';
 import { SettingsStore } from '../settings/settings-store';
 import { studentPageAt } from '../tools/student-tools';
@@ -224,6 +226,10 @@ export class TutorStore {
   readonly loadError = computed(() => this.history.error());
   /** A submitted attempt keeps its conversation, but gets no more help (2.4). */
   readonly readonly = computed(() => this.attemptStore?.readonly() ?? false);
+  /** The exam mode of the area (D-150); none in a teacher's try. */
+  private readonly examMode = inject(EXAM_MODE, { optional: true });
+  /** An exam switched every tutor of the student off: nothing is sent, not even an intervention. */
+  readonly off = computed(() => this.examMode?.on() ?? false);
   readonly answering = computed(() =>
     this.turnsState().some((turn) => turn.status === 'answering'),
   );
@@ -233,7 +239,12 @@ export class TutorStore {
    */
   readonly codeTooLong = computed(() => this.attemptStore?.codeTooLong() ?? false);
   readonly canAsk = computed(
-    () => this.history.hasValue() && !this.readonly() && !this.answering() && !this.codeTooLong(),
+    () =>
+      this.history.hasValue() &&
+      !this.readonly() &&
+      !this.off() &&
+      !this.answering() &&
+      !this.codeTooLong(),
   );
 
   /** The level «Pedir pista» has reached in this attempt: 0 before the first hint. */
@@ -409,8 +420,10 @@ export class TutorStore {
         }
         this.patch(id, (turn) => ({ answer: turn.answer + event.text }));
       }
-    } catch {
+    } catch (error) {
       drop();
+      // An intervention shows nothing when it fails, but the area learns the tutor is off (D-150)
+      if (error instanceof DataError && error.kind === 'tutor_off') this.examMode?.check();
       return false;
     } finally {
       this.interveningState.set(false);
@@ -597,6 +610,14 @@ export class TutorStore {
       patch(() => ({ status: 'done' }));
       if (!this.kept()) this.keepSession();
     } catch (error) {
+      if (error instanceof DataError && error.kind === 'tutor_off') {
+        // The teacher switched the tutor off before Realtime said so: the area shows it is off,
+        // the turn goes and the question is back in the field, as if never sent (D-150)
+        this.turnsState.update((turns) => turns.filter((turn) => turn.id !== id));
+        if (message !== undefined && !this.drafting()) this.draftState.set(message);
+        this.examMode?.check();
+        return false;
+      }
       // What arrived of the answer is dropped: retrying asks again from the start
       patch(() => ({
         status: 'failed',

@@ -12,6 +12,7 @@ import type { TutorEvent } from '../../data/tutor';
 import { TutorService } from '../../data/tutor-service';
 import { SettingsStore } from '../settings/settings-store';
 import { StudentVoice } from '../settings/student-voice';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
 import { AttemptStore } from './attempt-store';
 import { TutorSpeaker } from './tutor-speaker';
 import { TutorStore } from './tutor-store';
@@ -69,6 +70,7 @@ function controlled() {
 describe('VoiceCall', () => {
   let attempt: ReturnType<typeof signal<Attempt | undefined>>;
   let submitted: ReturnType<typeof signal<boolean>>;
+  const examOn = signal(false);
   let answers: ReturnType<typeof controlled>[];
   let asked: string[];
   /** How each request said it arrived (7.4i1). */
@@ -84,6 +86,7 @@ describe('VoiceCall', () => {
     localStorage.clear();
     attempt = signal<Attempt | undefined>(attemptOf('a1'));
     submitted = signal(false);
+    examOn.set(false);
     answers = [];
     asked = [];
     channels = [];
@@ -97,6 +100,10 @@ describe('VoiceCall', () => {
         provideFakeSpeech(fake),
         { provide: AuthStore, useValue: { userId: signal('u1') } },
         { provide: AuthService, useValue: new FakeAuthService() },
+        {
+          provide: EXAM_MODE,
+          useValue: { on: examOn, groups: signal([]), check: () => undefined },
+        },
         {
           provide: AttemptStore,
           useValue: { attempt, readonly: computed(() => submitted()), codeTooLong: signal(false) },
@@ -192,6 +199,18 @@ describe('VoiceCall', () => {
     submitted.set(false);
     settings.setVoice(false);
     TestBed.tick();
+    expect(call.canCall()).toBe(false);
+  });
+
+  it('cannot call during an exam, and hangs up at once when the teacher switches it on (D-150)', async () => {
+    await startCall();
+    expect(call.active()).toBe(true);
+
+    examOn.set(true);
+    await flush();
+
+    expect(call.active()).toBe(false);
+    expect(call.microphoneOpen()).toBe(false);
     expect(call.canCall()).toBe(false);
   });
 

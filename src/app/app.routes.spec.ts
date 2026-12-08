@@ -62,7 +62,14 @@ describe('app routes', () => {
         },
         { provide: CodeRunnerService, useValue: {} },
         { provide: EventService, useValue: {} },
-        { provide: TutorService, useValue: {} },
+        {
+          provide: TutorService,
+          useValue: {
+            // No exam: the area keeps its tutors (7.4i2, D-150)
+            examGroups: () => Promise.resolve([]),
+            watchExamGroups: () => () => undefined,
+          },
+        },
         {
           provide: LiveService,
           useValue: { listGroups: () => Promise.resolve([]), watch: () => () => undefined },

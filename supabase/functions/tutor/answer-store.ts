@@ -181,6 +181,11 @@ export interface AnswerStore {
   /** The user of a session token, or `null` if it is not valid. */
   userOf(token: string): Promise<string | null>;
   findAttempt(attemptId: string): Promise<TutorAttempt | null>;
+  /**
+   * Whether a group of an open class of the student is in exam mode: then none of their tutors
+   * answers (`exam_groups_of`, D-150).
+   */
+  inExamMode(userId: string): Promise<boolean>;
   /** What the reason of an intervention is checked against; `null` if the attempt is gone. */
   findActivity(attemptId: string): Promise<AttemptActivity | null>;
   findAnswer(requestId: string): Promise<RecordedAnswer | null>;

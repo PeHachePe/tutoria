@@ -3043,6 +3043,19 @@
     "tutorData.progressLine": "{$name}: {$passed} of {$assigned} passed; ready to submit: {$ready}; submitted: {$submitted}; to pass: {$toPass}",
     "tutor.copy.replies": "Suggested replies: {$replies}",
     "tutor.replies": "Suggested replies",
-    "tutor.replies.other": "Another reply"
+    "tutor.replies.other": "Another reply",
+    "examMode.title": "Exam mode: tutor off.",
+    "examMode.stillWorks": "Until they turn it off, neither the mascot nor the tutor of the exercises answers; you can keep working and submit.",
+    "examMode.byTeacher": "Your {$subject} teacher turned it on.",
+    "examMode.byTeachers": "Your {$subjects} teachers turned it on.",
+    "examMode.switched.on": "Exam mode in {$group}: its students have no tutor or mascot.",
+    "examMode.switched.off": "Exam mode off in {$group}: the tutor answers again.",
+    "examMode.undo": "Undo",
+    "groups.examMode.off": "Turn off exam mode",
+    "groups.examMode.on": "Turn on exam mode",
+    "groups.examMode.label": "Exam mode: tutor off",
+    "live.examMode.on": "Exam mode: tutor off",
+    "live.examMode.tooltip": "Turns off the tutor and the mascot of its students",
+    "live.examMode": "Exam mode"
   }
 }

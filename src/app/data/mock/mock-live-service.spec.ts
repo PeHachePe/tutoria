@@ -52,6 +52,21 @@ describe('MockLiveService', () => {
       );
       expect(daw.blocks.some((block) => block.isHidden)).toBe(true);
       expect(daw.latestBlockId).toBe(fixtureId('block', DAW_RESIT_BLOCK));
+      expect(daw.examMode).toBe(false);
+    });
+
+    it('says which groups are in exam mode (D-150)', async () => {
+      db.setSession(TEACHER_ID);
+      db.update('groups', (rows) =>
+        rows.map((row) => (row.id === DAW_GROUP_ID ? { ...row, examMode: true } : row)),
+      );
+
+      const groups = await service.listGroups();
+
+      expect(groups.map(({ id, examMode }) => [id, examMode])).toEqual([
+        [DAW_WEB_GROUP_ID, false],
+        [DAW_GROUP_ID, true],
+      ]);
     });
 
     it('lists every group for an administrator, null without attempts', async () => {

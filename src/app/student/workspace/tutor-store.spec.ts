@@ -17,6 +17,7 @@ import type {
 import { TutorService } from '../../data/tutor-service';
 import { appTool, ToolError, ToolRegistry } from '../../core/tools/app-tool';
 import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
 import { SessionConversation } from '../floating-tutor/session-conversation';
 import { SettingsStore } from '../settings/settings-store';
 import { AttemptStore } from './attempt-store';
@@ -1425,6 +1426,86 @@ describe('TutorStore', () => {
       expect(session.clear).not.toHaveBeenCalled();
       expect(general.turns()).toHaveLength(1);
     });
+  });
+});
+
+describe('TutorStore in an exam (7.4i2, D-150)', () => {
+  const on = signal(false);
+  let ask: ReturnType<typeof vi.fn<TutorService['ask']>>;
+  let check: ReturnType<typeof vi.fn<() => void>>;
+  let store: TutorStore;
+
+  beforeEach(() => {
+    on.set(false);
+    ask = vi.fn<TutorService['ask']>(() => failing(new DataError('tutor_off')));
+    check = vi.fn<() => void>();
+    const attempt = signal<Attempt | undefined>(attemptOf('a1'));
+    TestBed.configureTestingModule({
+      providers: [
+        TutorStore,
+        {
+          provide: AttemptStore,
+          useValue: { attempt, readonly: signal(false), codeTooLong: signal(false) },
+        },
+        {
+          provide: AttemptService,
+          useValue: { history: (id: string) => Promise.resolve(historyOf(attemptOf(id))) },
+        },
+        { provide: TutorService, useValue: { ask } },
+        { provide: EXAM_MODE, useValue: { on, groups: signal([]), check } },
+      ],
+    });
+    store = TestBed.inject(TutorStore);
+  });
+
+  async function loaded(): Promise<void> {
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(store.loading()).toBe(false);
+    });
+  }
+
+  it('asks nothing while the tutor is off, not even an intervention', async () => {
+    await loaded();
+    on.set(true);
+
+    expect(store.off()).toBe(true);
+    expect(store.canAsk()).toBe(false);
+    expect(await store.ask('¿Qué hago?', 'typed')).toBe(false);
+    expect(await store.intervene('idle')).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('shows no error when the server says it is off: the question goes back to the field', async () => {
+    await loaded();
+
+    expect(await store.ask('¿Qué hago?', 'typed')).toBe(false);
+
+    expect(store.turns()).toEqual([]);
+    expect(store.draft()).toBe('¿Qué hago?');
+    expect(check).toHaveBeenCalledOnce();
+  });
+
+  it('keeps what the student started writing meanwhile, and a hint has nothing to put back', async () => {
+    await loaded();
+    const asking = store.ask('¿Qué hago?', 'typed');
+    store.setDraft('Otra cosa');
+    await asking;
+    expect(store.draft()).toBe('Otra cosa');
+
+    store.setDraft('');
+    expect(await store.requestHint()).toBe(false);
+    expect(store.draft()).toBe('');
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the area know when an intervention finds it off, without a turn', async () => {
+    await loaded();
+
+    expect(await store.intervene('idle')).toBe(false);
+
+    expect(store.turns()).toEqual([]);
+    expect(check).toHaveBeenCalledOnce();
   });
 });
 

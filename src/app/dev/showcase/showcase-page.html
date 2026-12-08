@@ -524,6 +524,17 @@
     </div>
   </section>
 
+  <section aria-labelledby="exam-title" class="flex flex-col gap-3">
+    <h2 id="exam-title" class="text-title-large">Modo examen</h2>
+    <p class="text-body-medium text-on-surface-variant">
+      Lo que ve el alumno en lugar del tutor cuando un docente apaga el tutor de un grupo (7.4i2):
+      arriba de cada página y, en el ejercicio, sobre el editor, que ocupa el sitio del tutor.
+    </p>
+    @for (groups of examModeSamples; track $index) {
+      <app-exam-mode-notice [groups]="groups" />
+    }
+  </section>
+
   <section aria-labelledby="results-title" class="flex flex-col gap-3">
     <h2 id="results-title" class="text-title-large">Resultados de las pruebas</h2>
     <div class="flex flex-wrap items-center gap-2">

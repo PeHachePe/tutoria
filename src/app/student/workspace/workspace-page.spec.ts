@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { LOCALE_ID, signal, type WritableSignal } from '@angular/core';
+import { computed, LOCALE_ID, signal, type WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { undo } from '@codemirror/commands';
@@ -39,6 +39,8 @@ import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-t
 import { StudentVoice } from '../settings/student-voice';
 import { COMPACT_WORKSPACE_QUERY } from './workspace-layout';
 import { WorkspacePage } from './workspace-page';
+import { EXAM_MODE } from '../exam-mode/exam-mode';
+import type { AssignedGroup } from '../../data/exercise';
 
 /** The detail of a seed exercise (0-based index), as the exercise service returns it. */
 function detailOf(index: number): ExerciseDetail {
@@ -128,6 +130,8 @@ interface Setup {
   locale?: string;
   /** Whether the mascot of the area is open (7.4k3); none, as in a teacher's try. */
   mascotOpen?: WritableSignal<boolean>;
+  /** The groups of the student in exam mode (D-150); without it, none, as in a teacher's try. */
+  examGroups?: WritableSignal<readonly AssignedGroup[]>;
 }
 
 describe('WorkspacePage', () => {
@@ -164,6 +168,7 @@ describe('WorkspacePage', () => {
     settle = true,
     locale = 'es',
     mascotOpen,
+    examGroups,
   }: Setup = {}) {
     const reload = vi.fn();
     const save = vi.fn(saveCode);
@@ -177,6 +182,16 @@ describe('WorkspacePage', () => {
       providers: [
         { provide: PageReloader, useValue: { reload } },
         mascotOpen ? { provide: MASCOT_OPEN, useValue: mascotOpen } : [],
+        examGroups
+          ? {
+              provide: EXAM_MODE,
+              useValue: {
+                groups: examGroups,
+                on: computed(() => examGroups().length > 0),
+                check: () => undefined,
+              },
+            }
+          : [],
         { provide: LOCALE_ID, useValue: locale },
         provideRouter([]),
         AttemptStore,
@@ -1133,6 +1148,54 @@ describe('WorkspacePage', () => {
       await fixture.whenStable();
 
       expect(text(tutorTab())).toBe('Tutor');
+    });
+  });
+
+  describe('in an exam (7.4i2, D-150)', () => {
+    const EXAM: AssignedGroup = {
+      id: 'web',
+      name: '1.º DAW A',
+      label: null,
+      subject: { id: 's', name: 'Desarrollo web', sourceLocale: 'es', translations: {} },
+      schoolYear: '2026/27',
+    };
+
+    it('has no tutor: the code takes its column, and the page says why', async () => {
+      const examGroups = signal<readonly AssignedGroup[]>([]);
+      const { fixture } = await renderPage({ examGroups });
+      expect(screen.getByRole('region', { name: 'Tutor' })).toBeTruthy();
+      expect(document.querySelector('app-exam-mode-notice')).toBeNull();
+
+      examGroups.set([EXAM]);
+      await fixture.whenStable();
+
+      expect(screen.queryByRole('region', { name: 'Tutor' })).toBeNull();
+      expect(screen.queryByRole('separator', { name: 'Ancho del código' })).toBeNull();
+      expect(text(document.querySelector('app-exam-mode-notice'))).toContain(
+        'Lo ha activado tu docente de Desarrollo web.',
+      );
+    });
+
+    it('has no mascot when the tutor would float, nor «Pregúntale al tutor» in the results', async () => {
+      const { fixture } = await renderPage({ examGroups: signal([EXAM]) });
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Ampliar el código' }));
+      await userEvent.setup().click(screen.getByRole('button', { name: /Ejecutar pruebas/ }));
+      await fixture.whenStable();
+
+      expect(screen.queryByRole('button', { name: /^Abrir el tutor/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Pregúntale al tutor/ })).toBeNull();
+    });
+
+    it('has no tab of the tutor on a phone, and shows the code instead of it', async () => {
+      const examGroups = signal<readonly AssignedGroup[]>([]);
+      const { fixture } = await renderPage({ compact: true, examGroups });
+      await userEvent.setup().click(screen.getAllByRole('tab')[2]);
+
+      examGroups.set([EXAM]);
+      await fixture.whenStable();
+
+      expect(screen.getAllByRole('tab').map(text)).toEqual(['Ejercicio', 'Código']);
+      expect(screen.getByRole('tab', { name: 'Código', selected: true })).toBeTruthy();
     });
   });
 

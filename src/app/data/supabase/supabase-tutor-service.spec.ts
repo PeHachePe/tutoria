@@ -1,11 +1,17 @@
 import { MediaMatcher } from '@angular/cdk/layout';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { TestBed } from '@angular/core/testing';
 
 import { DataError } from '../data-error';
 import type { TutorEvent, TutorPreviewRequest, TutorRequest } from '../tutor';
 import { TUTOR_TYPING_MS } from '../tutor/typing';
 import { SUPABASE_CLIENT } from './supabase-client';
-import { appUserRow, FakeSupabaseServer, provideFakeSupabase } from './supabase-testing';
+import {
+  appUserRow,
+  FakeSupabaseServer,
+  provideFakeSupabase,
+  subjectRow,
+} from './supabase-testing';
 import { SupabaseTutorService } from './supabase-tutor-service';
 import type { TutorReportDraft } from '../tutor-report';
 import { reportedTurn } from '../tutor-report-testing';
@@ -157,6 +163,56 @@ describe('SupabaseTutorService', () => {
     server.on('POST', '/rest/v1/rpc/my_tutor_requests', { body: ['2026-12-06T10:00:00Z'] });
 
     expect(await service().requestTimes()).toEqual(['2026-12-06T10:00:00Z']);
+  });
+
+  describe('the exam mode (7.4i2, D-150)', () => {
+    it('reads the groups of the session in exam mode, with their class and subject', async () => {
+      server.on('POST', '/rest/v1/rpc/my_exam_groups', {
+        body: [
+          {
+            id: 'web',
+            label: 'Tarde',
+            school_class: { name: '1.º DAW A', school_year: '2026/27' },
+            subject: subjectRow({ name: 'Desarrollo web' }),
+          },
+        ],
+      });
+
+      expect(await service().examGroups()).toEqual([
+        {
+          id: 'web',
+          name: '1.º DAW A',
+          label: 'Tarde',
+          schoolYear: '2026/27',
+          subject: expect.objectContaining({ name: 'Desarrollo web' }),
+        },
+      ]);
+      const [request] = server.sentTo('POST', '/rest/v1/rpc/my_exam_groups');
+      expect(request.params.get('select')).toContain('school_class(name,school_year)');
+    });
+
+    it('tells every change of the groups Realtime lets through, until it stops', () => {
+      let changed: (() => void) | undefined;
+      const channel = {
+        on: (_type: string, filter: { table: string; event: string }, handler: () => void) => {
+          expect(filter).toMatchObject({ table: 'class_group', event: 'UPDATE' });
+          changed = handler;
+          return channel;
+        },
+        subscribe: () => channel,
+      } as unknown as RealtimeChannel;
+      const client = TestBed.inject(SUPABASE_CLIENT);
+      vi.spyOn(client, 'channel').mockReturnValue(channel);
+      vi.spyOn(client, 'removeChannel').mockResolvedValue('ok');
+      const onChange = vi.fn();
+
+      const stop = service().watchExamGroups(onChange);
+      changed?.();
+      stop();
+
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(client.removeChannel).toHaveBeenCalledWith(channel);
+    });
   });
 
   describe('«Informar de un problema» (7.4k5)', () => {

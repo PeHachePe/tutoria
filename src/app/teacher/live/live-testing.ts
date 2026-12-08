@@ -199,6 +199,7 @@ export const GROUPS: LiveGroup[] = [
     subject: SUBJECTS[0],
     blocks: [block('b1', 1), block('b2', 2)],
     latestBlockId: 'b2',
+    examMode: false,
   },
   {
     id: 'g2',
@@ -208,6 +209,7 @@ export const GROUPS: LiveGroup[] = [
     subject: SUBJECTS[0],
     blocks: [],
     latestBlockId: null,
+    examMode: false,
   },
 ];
 

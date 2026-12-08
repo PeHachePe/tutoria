@@ -341,6 +341,16 @@ const OUTCOME_OPTIONS = [...CLASS_OUTCOMES, null].map((value) => ({
                   >
                     <span class="sr-only">{{ column.title }}</span>
                     <span class="flex items-center justify-center">
+                      @if (column.managed.group.examMode) {
+                        <!-- Said at sight and to a screen reader, before the menu (D-150) -->
+                        <mat-icon
+                          class="me-1 size-4! text-[1rem]! text-tertiary"
+                          aria-hidden="true"
+                          [title]="examModeLabel"
+                          >quiz</mat-icon
+                        >
+                        <span class="sr-only">{{ examModeLabel }}</span>
+                      }
                       <span aria-hidden="true" class="text-title-small">{{ column.initials }}</span>
                       @if (column.managed.mine) {
                         <button
@@ -372,6 +382,24 @@ const OUTCOME_OPTIONS = [...CLASS_OUTCOMES, null].map((value) => ({
                             <span i18n="@@groups.blocks">Ver sus bloques</span>
                           </a>
                           @if (!readOnly()) {
+                            <!-- The tutor and the mascot of its students, off for an exam (D-150) -->
+                            <button
+                              mat-menu-item
+                              type="button"
+                              (click)="
+                                examModeChange.emit({
+                                  managed: column.managed,
+                                  on: !column.managed.group.examMode,
+                                })
+                              "
+                            >
+                              <mat-icon aria-hidden="true">quiz</mat-icon>
+                              @if (column.managed.group.examMode) {
+                                <span i18n="@@groups.examMode.off">Desactivar el modo examen</span>
+                              } @else {
+                                <span i18n="@@groups.examMode.on">Activar el modo examen</span>
+                              }
+                            </button>
                             <button
                               mat-menu-item
                               type="button"
@@ -641,6 +669,9 @@ export class ClassStudents {
   readonly addGroup = output();
   readonly editGroup = output<ManagedGroup>();
   readonly removeGroup = output<ManagedGroup>();
+  /** «Activar el modo examen» and «Desactivar…» of a group (D-150): the page switches it. */
+  readonly examModeChange = output<{ readonly managed: ManagedGroup; readonly on: boolean }>();
+  protected readonly examModeLabel = $localize`:@@groups.examMode.label:Modo examen: tutor apagado`;
 
   protected readonly blocksPath = APP_PATHS.teacher.blocks;
 

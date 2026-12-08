@@ -686,6 +686,37 @@ describe('GroupsPage', () => {
     });
   });
 
+  it('switches the tutor of a group off for an exam and on again, marking its column (D-150)', async () => {
+    await render();
+    expect(screen.queryByTitle('Modo examen: tutor apagado')).toBeNull();
+
+    await userEvent.click(await action(`1.º DAW A · ${BASIC}`, 'Activar el modo examen'));
+    await settle();
+
+    expect(
+      screen.getByText(
+        `Modo examen en 1.º DAW A · ${BASIC}: sus alumnos no tienen tutor ni mascota.`,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTitle('Modo examen: tutor apagado')).toBeTruthy();
+
+    await userEvent.click(await action(`1.º DAW A · ${BASIC}`, 'Desactivar el modo examen'));
+    await settle();
+    expect(screen.queryByTitle('Modo examen: tutor apagado')).toBeNull();
+  });
+
+  it('says it could not switch the exam mode, and shows the group as it is', async () => {
+    await render();
+
+    const item = await action(`1.º DAW A · ${BASIC}`, 'Activar el modo examen');
+    TestBed.inject(MockNetwork).failNextRequest('network');
+    await userEvent.click(item);
+    await settle();
+
+    expect(screen.getByText(/Sin conexión/)).toBeTruthy();
+    expect(screen.queryByTitle('Modo examen: tutor apagado')).toBeNull();
+  });
+
   it('warns of a group it could not remove', async () => {
     await render();
     await addSubject(ADVANCED);

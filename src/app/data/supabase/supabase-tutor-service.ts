@@ -2,6 +2,7 @@ import { MediaMatcher } from '@angular/cdk/layout';
 import { inject, Service } from '@angular/core';
 
 import { DataError } from '../data-error';
+import type { AssignedGroup } from '../exercise';
 import {
   GENERAL_CONVERSATION_SHOWN,
   type GeneralInteraction,
@@ -18,6 +19,7 @@ import { TutorService } from '../tutor-service';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { check, toFunctionDataError, unwrap } from './supabase-error';
+import { toSubject } from './supabase-rows';
 
 /** The Edge Function of the tutor (`supabase/functions/tutor`). */
 export const TUTOR_FUNCTION = 'tutor';
@@ -43,6 +45,33 @@ export class SupabaseTutorService extends TutorService {
 
   ask(request: TutorRequest): AsyncIterable<TutorEvent> {
     return this.answer(request);
+  }
+
+  /** `my_exam_groups` gives those of the session, with the class and subject the RLS lets it read. */
+  async examGroups(): Promise<readonly AssignedGroup[]> {
+    const rows = unwrap(
+      await this.supabase
+        .rpc('my_exam_groups')
+        .select('id, label, school_class(name, school_year), subject(*)'),
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.school_class.name,
+      label: row.label,
+      subject: toSubject(row.subject),
+      schoolYear: row.school_class.school_year,
+    }));
+  }
+
+  /** Realtime of `class_group`: the RLS lets the student see only the changes of their groups. */
+  watchExamGroups(onChange: () => void): () => void {
+    const channel = this.supabase
+      .channel('exam-mode')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'class_group' }, () =>
+        onChange(),
+      )
+      .subscribe();
+    return () => void this.supabase.removeChannel(channel);
   }
 
   /** The same function, with the exercise instead of the attempt (4.3e, D-061). */

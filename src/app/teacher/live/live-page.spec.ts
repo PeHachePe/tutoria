@@ -8,7 +8,10 @@ import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { TEACHER_PARAMS } from '../../core/app-paths';
+import { of } from 'rxjs';
+
 import { DataError } from '../../data/data-error';
+import { GroupService } from '../../data/group-service';
 import { LiveService, type LiveSnapshot } from '../../data/live-service';
 import { testEvents } from '../../data/process-event-testing';
 import { LOADING_INDICATOR_DELAY_MS } from '../../shared/skeleton/loading-skeleton';
@@ -69,6 +72,7 @@ const OFF_CLASS = testSnapshot({
 
 describe('LivePage', () => {
   let service: FakeLiveService;
+  const groupService = { setExamMode: () => Promise.resolve() };
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
@@ -85,7 +89,12 @@ describe('LivePage', () => {
   async function renderPage(query: Record<string, string> = {}, snapshot?: LiveSnapshot) {
     if (snapshot) service.snapshots = () => Promise.resolve(snapshot);
     const view = await render(LivePage, {
-      providers: [provideRouter([]), LiveStore, { provide: LiveService, useValue: service }],
+      providers: [
+        provideRouter([]),
+        LiveStore,
+        { provide: LiveService, useValue: service },
+        { provide: GroupService, useValue: groupService },
+      ],
     });
     const router = view.fixture.debugElement.injector.get(Router);
     await router.navigate([], { queryParams: query });
@@ -252,6 +261,43 @@ describe('LivePage', () => {
     expect(screen.getByRole('button', { name: 'Marcar como atendido: Bea' })).toBeTruthy();
   });
 
+  it('switches the tutor of the group off for an exam, says it over the title, with «Deshacer» (D-150)', async () => {
+    const { fixture, user } = await renderPage();
+    const toggle = screen.getByRole('switch', { name: 'Modo examen' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByText('Modo examen: tutor apagado')).toBeNull();
+
+    let undo = false;
+    const notice = vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({
+      afterDismissed: () => of({ dismissedByAction: undo }),
+    } as never);
+    const switched = vi.spyOn(groupService, 'setExamMode');
+    await user.click(toggle);
+    await fixture.whenStable();
+
+    expect(switched).toHaveBeenCalledWith('g1', true);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('Modo examen: tutor apagado')).toBeTruthy();
+    expect(notice).toHaveBeenCalledWith(
+      `Modo examen en 1.º DAW A · ${GROUPS[0].subject.name}: sus alumnos no tienen tutor ni mascota.`,
+      'Deshacer',
+    );
+
+    undo = true;
+    await user.click(toggle);
+    await fixture.whenStable();
+    expect(notice).toHaveBeenCalledWith(
+      `Modo examen desactivado en 1.º DAW A · ${GROUPS[0].subject.name}: el tutor vuelve a responder.`,
+      'Deshacer',
+    );
+    expect(switched.mock.calls).toEqual([
+      ['g1', true],
+      ['g1', false],
+      ['g1', true],
+    ]);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('finds a student by name, without minding accents nor capitals', async () => {
     const { fixture, user } = await renderPage();
 
@@ -370,6 +416,7 @@ describe('LivePage', () => {
         provideRouter([]),
         LiveStore,
         { provide: LiveService, useValue: service },
+        { provide: GroupService, useValue: groupService },
         { provide: LOCALE_ID, useValue: 'en' },
       ],
     });
@@ -422,7 +469,12 @@ describe('LivePage', () => {
   it('shows the skeletons and announces the wait only past the threshold', async () => {
     service.snapshots = () => new Promise(() => undefined);
     const { fixture, container } = await render(LivePage, {
-      providers: [provideRouter([]), LiveStore, { provide: LiveService, useValue: service }],
+      providers: [
+        provideRouter([]),
+        LiveStore,
+        { provide: LiveService, useValue: service },
+        { provide: GroupService, useValue: groupService },
+      ],
     });
     await Promise.resolve();
     fixture.detectChanges();

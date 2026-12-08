@@ -50,6 +50,7 @@ import {
 import { ClassStudents } from './class-students';
 import { DuplicateDialog, type DuplicateDialogData } from './duplicate-dialog';
 import { toDuplicateOptions } from './duplicate-form';
+import { switchExamMode } from '../exam-mode-switch';
 import { groupActionMessage } from './group-action-message';
 import { GroupDialog, type GroupDialogData } from './group-dialog';
 import { toGroupChanges } from './group-form';
@@ -421,8 +422,29 @@ export class GroupsPage {
     if (saved === true) this.snackBar.open($localize`:@@groups.saved:Cambios guardados`);
   }
 
+  /** The group as its class and its subject say it: «1.º DAW A · Desarrollo web». */
+  private groupName(managed: ManagedGroup): string {
+    return `${this.current()?.managed.schoolClass.name} · ${subjectLine(managed, this.locale)}`;
+  }
+
+  /** The tutor and the mascot of its students, off for an exam or on again (D-150). */
+  protected switchExamMode(managed: ManagedGroup, on: boolean): void {
+    void switchExamMode(
+      this.snackBar,
+      async (value) => {
+        try {
+          await this.service.setExamMode(managed.group.id, value);
+        } finally {
+          this.classes.reload();
+        }
+      },
+      on,
+      this.groupName(managed),
+    );
+  }
+
   protected async removeGroup(managed: ManagedGroup): Promise<void> {
-    const name = `${this.current()?.managed.schoolClass.name} · ${subjectLine(managed, this.locale)}`;
+    const name = this.groupName(managed);
     const confirmed = await confirmAction(this.dialog, {
       title: $localize`:@@groups.remove.title:¿Eliminar el grupo ${name}:name:?`,
       text: $localize`:@@groups.remove.confirm:Se eliminará «${name}:name:» con sus bloques y su matrícula. No se puede deshacer.`,

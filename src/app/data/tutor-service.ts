@@ -5,6 +5,7 @@ import type {
   TutorPreviewRequest,
   TutorRequest,
 } from './tutor';
+import type { AssignedGroup } from './exercise';
 import type { TutorReportDraft } from './tutor-report';
 
 /**
@@ -44,4 +45,17 @@ export abstract class TutorService {
    * administration. `rate_limited` past a few a day; `forbidden` for the staff.
    */
   abstract report(report: TutorReportDraft): Promise<void>;
+
+  /**
+   * The groups of the student, of open classes, whose teacher switched the tutor off for an exam
+   * (D-150): while there is one, none of their tutors answers, and every request fails with
+   * `tutor_off`. Empty for the staff.
+   */
+  abstract examGroups(): Promise<readonly AssignedGroup[]>;
+
+  /**
+   * Calls `onChange` when a group of the user may have entered or left the exam mode, so the area
+   * reads `examGroups()` again; it returns how to stop.
+   */
+  abstract watchExamGroups(onChange: () => void): () => void;
 }

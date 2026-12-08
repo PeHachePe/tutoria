@@ -272,6 +272,15 @@ export class WorkspaceLayout {
   });
   /** Where the tutor points, for the statement. */
   protected readonly pointer = this.tutor.pointer;
+  /**
+   * During an exam there is no tutor at all (D-150): no column, tab, mascot or call. The code takes
+   * its room, and the page says why.
+   */
+  protected readonly tutorOff = this.tutor.off;
+  /** The tab shown: that of the tutor is gone during an exam, and the code is shown instead. */
+  protected readonly shownTab = computed(() =>
+    this.tutorOff() ? Math.min(this.selectedTab(), TUTOR_TAB - 1) : this.selectedTab(),
+  );
   private readonly tutorVisible = computed(() => {
     if (this.compact()) return this.selectedTab() === TUTOR_TAB;
     return !this.floatingTutor() || this.tutorOpen();

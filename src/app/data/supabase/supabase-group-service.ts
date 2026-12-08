@@ -62,6 +62,7 @@ export class SupabaseGroupService extends GroupService {
         label: row.label,
         teacherId: row.teacher_id,
         subjectId: row.subject_id,
+        examMode: row.exam_mode,
       },
       // Every group has a subject that exists (foreign key)
       subject: subjectById.get(row.subject_id)!,
@@ -167,6 +168,17 @@ export class SupabaseGroupService extends GroupService {
       await this.supabase
         .from('class_group')
         .update({ label: changes.label?.trim() || null, teacher_id: changes.teacherId })
+        .eq('id', groupId)
+        .select('id'),
+    );
+    if (changed.length === 0) throw new DataError('not_found');
+  }
+
+  async setExamMode(groupId: string, on: boolean): Promise<void> {
+    const changed = unwrap(
+      await this.supabase
+        .from('class_group')
+        .update({ exam_mode: on })
         .eq('id', groupId)
         .select('id'),
     );

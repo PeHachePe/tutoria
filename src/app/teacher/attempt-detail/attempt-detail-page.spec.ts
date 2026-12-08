@@ -12,6 +12,7 @@ import { PageReloader } from '../../core/page-reloader';
 import { DataError } from '../../data/data-error';
 import { LiveService } from '../../data/live-service';
 import { testEvents as e } from '../../data/process-event-testing';
+import { GroupService } from '../../data/group-service';
 import { LiveStore } from '../live/live-store';
 import {
   ago,
@@ -80,6 +81,7 @@ describe('AttemptDetailPage', () => {
         provideRouter([{ path: '**', title: 'Detalle del intento', children: [] }]),
         { provide: TitleStrategy, useExisting: AppTitleStrategy },
         LiveStore,
+        { provide: GroupService, useValue: {} },
         { provide: LiveService, useValue: service },
         { provide: PageReloader, useValue: { reload } },
       ],

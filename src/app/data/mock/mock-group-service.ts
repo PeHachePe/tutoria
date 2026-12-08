@@ -217,6 +217,16 @@ export class MockGroupService extends GroupService {
     });
   }
 
+  setExamMode(groupId: string, on: boolean): Promise<void> {
+    return this.network.request(() => {
+      // As the RLS, which changes no row of a group of others or of a closed class
+      this.checkOpenClass(this.findGroup(groupId).classId, 'not_found');
+      this.db.update('groups', (rows) =>
+        rows.map((row) => (row.id === groupId ? { ...row, examMode: on } : row)),
+      );
+    });
+  }
+
   removeGroup(groupId: string): Promise<void> {
     return this.network.request(() => {
       // As the RLS, which deletes no row: as a group somebody started

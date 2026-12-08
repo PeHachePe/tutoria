@@ -223,6 +223,7 @@
         (addGroup)="addGroup(option)"
         (editGroup)="editGroup(option, $event)"
         (removeGroup)="removeGroup($event)"
+        (examModeChange)="switchExamMode($event.managed, $event.on)"
       />
     </section>
   } @else {
