@@ -361,5 +361,76 @@ describe('AuthStore', () => {
 
       expect(store.user()).toBeNull();
     });
+
+    describe('a session open while the administration resets the password', () => {
+      let router: Router;
+
+      /** The tab shown again, as the browser tells it. */
+      function showTab(state: DocumentVisibilityState = 'visible'): void {
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+
+      beforeEach(async () => {
+        router = TestBed.inject(Router);
+        service.currentUser.mockResolvedValue(STUDENT);
+        await store.restore();
+        await router.navigateByUrl('/alumno/ejercicio/1?tab=code');
+        service.currentUser.mockClear();
+      });
+
+      afterEach(() => vi.restoreAllMocks());
+
+      it('goes to choose the password, and on to the page it was in, when the tab is shown again', async () => {
+        service.currentUser.mockResolvedValue(GIVEN);
+
+        showTab();
+        await vi.waitFor(() => expect(router.url).toMatch(/^\/contrasena-nueva/));
+
+        expect(store.mustChangePassword()).toBe(true);
+        expect(router.parseUrl(router.url).queryParams).toEqual({
+          redirect: '/alumno/ejercicio/1?tab=code',
+        });
+      });
+
+      it('does nothing while the tab is hidden, or if nothing changed', async () => {
+        showTab('hidden');
+        expect(service.currentUser).not.toHaveBeenCalled();
+
+        showTab();
+        await vi.waitFor(() => expect(service.currentUser).toHaveBeenCalledOnce());
+        await Promise.resolve();
+
+        expect(store.mustChangePassword()).toBe(false);
+        expect(router.url).toBe('/alumno/ejercicio/1?tab=code');
+      });
+
+      it('leaves it be when the account cannot be read, or is another one', async () => {
+        service.currentUser.mockRejectedValueOnce(new DataError('network'));
+        showTab();
+        await vi.waitFor(() => expect(service.currentUser).toHaveBeenCalledOnce());
+        service.currentUser.mockResolvedValueOnce({ ...GIVEN, id: 'someone-else' });
+        showTab();
+        await vi.waitFor(() => expect(service.currentUser).toHaveBeenCalledTimes(2));
+        await Promise.resolve();
+
+        expect(store.mustChangePassword()).toBe(false);
+        expect(router.url).toBe('/alumno/ejercicio/1?tab=code');
+      });
+
+      it('does not ask again when it already has to be changed, nor without a session', async () => {
+        service.currentUser.mockResolvedValue(GIVEN);
+        showTab();
+        await vi.waitFor(() => expect(store.mustChangePassword()).toBe(true));
+        service.currentUser.mockClear();
+
+        showTab();
+        expect(service.currentUser).not.toHaveBeenCalled();
+
+        service.sessionListener?.(null);
+        showTab();
+        expect(service.currentUser).not.toHaveBeenCalled();
+      });
+    });
   });
 });

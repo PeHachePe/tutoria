@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { computed, inject, Service, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -5,7 +6,7 @@ import { PageReloader } from '../core/page-reloader';
 import { AuthService, Credentials } from '../data/auth-service';
 import { DataError, DataErrorKind } from '../data/data-error';
 import type { AppUser } from '../data/user';
-import { loginRedirect } from './login-redirect';
+import { loginRedirect, passwordChangeRedirect } from './login-redirect';
 
 /**
  * Why the user is on the login without having signed out: the session ended elsewhere (another tab,
@@ -28,6 +29,7 @@ export class AuthStore {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly reloader = inject(PageReloader);
+  private readonly document = inject(DOCUMENT);
 
   private readonly userState = signal<AppUser | null>(null);
   private readonly sessionEndState = signal<SessionEnd | null>(null);
@@ -64,6 +66,10 @@ export class AuthStore {
     if (!this.watching) {
       this.watching = true;
       this.auth.watchSession((userId) => this.sessionChanged(userId));
+      // Not a signal nor an effect: the browser tells us, once, that the tab is shown again
+      this.document.addEventListener('visibilitychange', () => {
+        if (this.document.visibilityState === 'visible') void this.readAccountAgain();
+      });
     }
   }
 
@@ -155,6 +161,25 @@ export class AuthStore {
       if (this.userState()?.id === saved.id) this.userState.set(saved);
     } catch {
       // Seen in this visit only: it is asked again next time.
+    }
+  }
+
+  /**
+   * Back to the tab: the administration may have reset the password meanwhile (7.4i3, D-151). From
+   * then on the server lets this session read only its own account, so everything else would fail
+   * with errors of loading: if the account now has to change it, the user goes to do it, and on to
+   * the page they were in. Any other failure is left as it was: the session decides about itself.
+   */
+  private async readAccountAgain(): Promise<void> {
+    const before = this.userState();
+    if (!before || before.mustChangePassword) return;
+    try {
+      const user = await this.auth.currentUser();
+      if (user?.id !== before.id || !user.mustChangePassword) return;
+      this.userState.set(user);
+      await this.router.navigateByUrl(passwordChangeRedirect(this.router, this.router.url));
+    } catch {
+      // No answer now: it will be asked again the next time the tab is shown
     }
   }
 
