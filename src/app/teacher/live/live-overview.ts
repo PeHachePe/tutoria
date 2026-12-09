@@ -1,7 +1,7 @@
 import type { Attempt, AttemptStatus } from '../../data/attempt';
 import type { Test } from '../../data/exercise';
 import { LIVE_WINDOW_MINUTES, type LiveExercise, type LiveStudent } from '../../data/live-service';
-import type { LiveRow } from './live-row';
+import { lastStudentActivity, type LiveRow } from './live-row';
 import { exercisePosition, type LiveState, type StudentActivity } from './live-state';
 
 const MINUTE_MS = 60_000;
@@ -95,7 +95,7 @@ export function exerciseOverview(
       .map((exercise) => {
         const members = activities
           .map((activity) => member(activity, exercise))
-          .filter((m) => m.attempt !== undefined && Date.parse(m.attempt.updatedAt) >= from);
+          .filter((m) => m.attempt !== undefined && activityAt(m.activity, m.attempt) >= from);
         return overviewOf(exercise, members);
       })
       .filter((overview) => overview.total > 0)
@@ -141,6 +141,15 @@ function member(activity: StudentActivity, exercise: LiveExercise): Member {
     activity,
     attempt: latestAttempt(activity.attempts, exercise),
   };
+}
+
+/** The last thing the student did on an attempt, which may be older than the session (4.1d). */
+function activityAt(activity: StudentActivity, attempt: Attempt): number {
+  return lastStudentActivity(
+    attempt,
+    activity.events.filter((event) => event.attemptId === attempt.id),
+    activity.interactions.filter((interaction) => interaction.attemptId === attempt.id),
+  );
 }
 
 function latestAttempt(attempts: readonly Attempt[], exercise: LiveExercise): Attempt | undefined {

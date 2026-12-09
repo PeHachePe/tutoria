@@ -1,4 +1,4 @@
-import type { Attempt } from '../../data/attempt';
+import type { Attempt, AttemptHistory } from '../../data/attempt';
 import type { LiveExercise, LiveSnapshot, LiveStudent, LiveUpdate } from '../../data/live-service';
 import type { ProcessEvent } from '../../data/process-event';
 import type { TutorInteraction } from '../../data/tutor';
@@ -79,9 +79,8 @@ function applyInteraction(state: LiveState, interaction: TutorInteraction): Live
 }
 
 function applyAttempt(state: LiveState, attempt: Attempt): LiveState {
-  const activity = state.students.get(attempt.userId);
-  const inGroup = state.exercises.some((entry) => entry.assignmentId === attempt.assignmentId);
-  if (!activity || !inGroup) {
+  const activity = activityOfAttempt(state, attempt);
+  if (!activity) {
     return state;
   }
   const others = activity.attempts.filter((candidate) => candidate.id !== attempt.id);
@@ -96,6 +95,91 @@ function applyEvent(state: LiveState, event: ProcessEvent): LiveState {
     return state;
   }
   return withStudent(state, { ...activity, events: [...activity.events, event] });
+}
+
+/**
+ * The attempts whose history the state lacks once it applies `updates` (4.1d), each once: those it
+ * does not know with an event or a tutor interaction, as a student back at an attempt older than the
+ * session who only talks to the tutor, which does not move `updated_at`; and those of the group
+ * that enter with a change but started before `since`, the moment the snapshot was read, which
+ * come without what happened in them before.
+ */
+export function missingHistories(
+  state: LiveState,
+  updates: readonly LiveUpdate[],
+  since: number,
+): string[] {
+  const missing = new Set<string>();
+  updates.reduce((current, update) => {
+    const attemptId = missingHistory(current, update, since);
+    if (attemptId) missing.add(attemptId);
+    return applyLiveUpdate(current, update);
+  }, state);
+  return [...missing];
+}
+
+/**
+ * The state with an attempt read whole (4.1d): its events and tutor interactions join those it has,
+ * none twice, and the attempt stays as it is if a live change already brought a newer version. An
+ * attempt of another group, or of a student who is not in it, leaves the very same state.
+ */
+export function withAttemptHistory(state: LiveState, history: AttemptHistory): LiveState {
+  const { attempt } = history;
+  const activity = activityOfAttempt(state, attempt);
+  if (!activity) {
+    return state;
+  }
+  const known = activity.attempts.find((candidate) => candidate.id === attempt.id);
+  const attempts =
+    known && Date.parse(known.updatedAt) >= Date.parse(attempt.updatedAt)
+      ? activity.attempts
+      : [...activity.attempts.filter((candidate) => candidate !== known), attempt];
+  return withStudent(state, {
+    ...activity,
+    attempts,
+    events: withNew(activity.events, history.events),
+    interactions: withNew(activity.interactions, history.interactions),
+  });
+}
+
+/** The attempt of a change whose history the state lacks, or null. */
+function missingHistory(state: LiveState, update: LiveUpdate, since: number): string | null {
+  switch (update.type) {
+    case 'attempt': {
+      const { attempt } = update;
+      const entersOld =
+        !knowsAttempt(state, attempt.id) &&
+        activityOfAttempt(state, attempt) !== undefined &&
+        Date.parse(attempt.startedAt) < since;
+      return entersOld ? attempt.id : null;
+    }
+    case 'event':
+      return unknownAttempt(state, update.event.attemptId);
+    case 'interaction':
+      return unknownAttempt(state, update.interaction.attemptId);
+  }
+}
+
+function unknownAttempt(state: LiveState, attemptId: string): string | null {
+  return knowsAttempt(state, attemptId) ? null : attemptId;
+}
+
+function knowsAttempt(state: LiveState, attemptId: string): boolean {
+  return [...state.students.values()].some(({ attempts }) =>
+    attempts.some((attempt) => attempt.id === attemptId),
+  );
+}
+
+/** What its student has done, if the attempt is of a student and an exercise of the group. */
+function activityOfAttempt(state: LiveState, attempt: Attempt): StudentActivity | undefined {
+  const inGroup = state.exercises.some((entry) => entry.assignmentId === attempt.assignmentId);
+  return inGroup ? state.students.get(attempt.userId) : undefined;
+}
+
+/** The rows it has and, after them, those of `more` it does not have yet. */
+function withNew<T extends { readonly id: string }>(rows: readonly T[], more: readonly T[]): T[] {
+  const known = new Set(rows.map(({ id }) => id));
+  return [...rows, ...more.filter(({ id }) => !known.has(id))];
 }
 
 function withStudent(state: LiveState, activity: StudentActivity): LiveState {

@@ -115,9 +115,11 @@ export function liveRow(
 /**
  * The last thing the student did on an attempt (D-068): saving code, running, submitting, asking
  * for a hint, pasting, coming back to the window or asking the tutor. Leaving the window and the
- * interventions of the tutor are not the student's doing.
+ * interventions of the tutor are not the student's doing. Also what decides, with the whole class,
+ * which exercises have activity in the session (4.1d): talking to the tutor does not move
+ * `updated_at`.
  */
-function lastStudentActivity(
+export function lastStudentActivity(
   attempt: Attempt,
   events: readonly ProcessEvent[],
   interactions: readonly TutorInteraction[],

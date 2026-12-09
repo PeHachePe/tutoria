@@ -20,9 +20,9 @@ import { compareGroups } from '../group-name';
 const MINUTE_MS = 60_000;
 
 /**
- * The live panel over MockDb. `watch()` compares the tables after each change: they are immutable,
- * so a row that is not the same object as before is new or changed. With the simulator of the dev
- * toolbar, or a student in another tab, the panel moves as with Realtime.
+ * The live panel over MockDb. `watch()` compares the tables after each change and tells the rows
+ * that are new or changed (`changedRows()`). With the simulator of the dev toolbar, or a student in
+ * another tab, the panel moves as with Realtime.
  */
 @Service({ autoProvided: false })
 export class MockLiveService extends LiveService {
@@ -130,30 +130,39 @@ export class MockLiveService extends LiveService {
       const assignmentIds = new Set(
         tables.assignments.filter((a) => a.groupId === groupId).map((a) => a.id),
       );
-      const known = new Set<object>(previous.attempts);
       const attempts = tables.attempts.filter(
         (attempt) => attempt.assignmentId !== null && assignmentIds.has(attempt.assignmentId),
       );
       const attemptIds = new Set(attempts.map((attempt) => attempt.id));
-      const knownEvents = new Set<object>(previous.events);
-      const knownInteractions = new Set<object>(previous.interactions);
-      for (const attempt of attempts.filter((row) => !known.has(row))) {
+      for (const attempt of changedRows(attempts, previous.attempts)) {
         onUpdate({ type: 'attempt', attempt });
       }
-      for (const event of tables.events) {
-        if (!knownEvents.has(event) && attemptIds.has(event.attemptId)) {
-          onUpdate({ type: 'event', event });
-        }
+      for (const event of changedRows(tables.events, previous.events)) {
+        if (attemptIds.has(event.attemptId)) onUpdate({ type: 'event', event });
       }
-      for (const interaction of tables.interactions) {
-        if (!knownInteractions.has(interaction) && attemptIds.has(interaction.attemptId)) {
-          onUpdate({ type: 'interaction', interaction });
-        }
+      for (const interaction of changedRows(tables.interactions, previous.interactions)) {
+        if (attemptIds.has(interaction.attemptId)) onUpdate({ type: 'interaction', interaction });
       }
     });
     // MockDb tells every change from the start: nothing to wait for
     return { ready: Promise.resolve(), stop };
   }
+}
+
+/**
+ * The rows that are new or changed, as Realtime tells them. A change of this tab keeps the other
+ * rows as the same objects; a save of another tab brings them all again, read from localStorage,
+ * so a row that is not the same object is compared with the one of the same id (D-159).
+ */
+function changedRows<T extends { readonly id: string }>(
+  rows: readonly T[],
+  previous: readonly T[],
+): T[] {
+  const same = new Set<T>(previous);
+  const before = new Map(previous.map((row) => [row.id, row]));
+  return rows.filter(
+    (row) => !same.has(row) && JSON.stringify(row) !== JSON.stringify(before.get(row.id)),
+  );
 }
 
 /** An assignment as the panel reads it: the exercise with its tests in order, and its block. */

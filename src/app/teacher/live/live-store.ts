@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, type ParamMap } from '@angular/router';
 
 import { TEACHER_ALL_BLOCKS, TEACHER_PARAMS } from '../../core/app-paths';
+import type { AttemptHistory } from '../../data/attempt';
 import { GroupService } from '../../data/group-service';
 import { type LiveGroup, LiveService, type LiveUpdate } from '../../data/live-service';
 import { schoolYearOf } from '../../data/school-year';
@@ -13,7 +14,14 @@ import { type AttentionReason, ATTENTION_ORDER } from './live-attention';
 import { liveFigures } from './live-figures';
 import { exerciseOverview } from './live-overview';
 import { liveRow, type LiveRow } from './live-row';
-import { applyLiveUpdate, liveState, type LiveState, type StudentActivity } from './live-state';
+import {
+  applyLiveUpdate,
+  liveState,
+  type LiveState,
+  missingHistories,
+  type StudentActivity,
+  withAttemptHistory,
+} from './live-state';
 import { rhythmReading } from './rhythm-reading';
 
 /** How often the clock of the panel moves: the same as the check of the proactive tutor (2.7). */
@@ -70,6 +78,17 @@ export interface LiveRequest {
 interface LoadedState {
   readonly state: LiveState;
   readonly blockId: string | null;
+}
+
+/**
+ * A load of a snapshot and what it reads after it (4.1d): when it started, which decides whether an
+ * attempt that enters with a change has a history it lacks, and the attempts it read whole (null) or
+ * is reading, with the changes that wait for them.
+ */
+interface Load {
+  readonly generation: number;
+  readonly since: number;
+  readonly reads: Map<string, LiveUpdate[] | null>;
 }
 
 /** A group nobody has loaded yet: no exercises and no students. */
@@ -140,15 +159,18 @@ export class LiveStore {
     params: () => this.request(),
     loader: async ({ params: { group, blockId }, abortSignal }): Promise<LoadedState> => {
       this.stopWatching();
-      const generation = ++this.generation;
-      let pending: LiveUpdate[] | null = [];
+      // Before the snapshot: an attempt started later is in it or arrives whole, live
+      const load: Load = { generation: ++this.generation, since: Date.now(), reads: new Map() };
+      const { generation } = load;
+      const arrived: LiveUpdate[] = [];
+      let pending: LiveUpdate[] | null = arrived;
       const watch = this.live.watch(group.id, (update) => {
         if (generation !== this.generation) return;
         if (pending) {
           pending.push(update);
         } else {
           this.nowState.set(Date.now());
-          this.stateResource.update((loaded) => loaded && withUpdate(loaded, update));
+          this.receive(load, update);
         }
       });
       this.stopWatching = watch.stop;
@@ -167,7 +189,21 @@ export class LiveStore {
           snapshot = await this.live.snapshot(group.id, shown);
         }
       }
-      const state = pending.reduce(applyLiveUpdate, liveState(snapshot));
+      let state = liveState(snapshot);
+      // What arrived meanwhile of an attempt it lacks waits for its history, read before showing:
+      // a read here cannot end before the resource takes its value, which would discard it
+      const toRead = () => missingHistories(state, arrived, load.since).filter(isNew(load));
+      for (let attemptIds = toRead(); attemptIds.length > 0; attemptIds = toRead()) {
+        for (const attemptId of attemptIds) load.reads.set(attemptId, null);
+        const read = await Promise.allSettled(attemptIds.map((id) => this.live.attemptDetail(id)));
+        abortSignal.throwIfAborted();
+        state = read.reduce(
+          (current, result) =>
+            result.status === 'fulfilled' ? withAttemptHistory(current, result.value) : current,
+          state,
+        );
+      }
+      state = arrived.reduce(applyLiveUpdate, state);
       // The resource takes the value in this same task: later changes come in other tasks
       pending = null;
       return { state, blockId: shown };
@@ -345,6 +381,39 @@ export class LiveStore {
     sessionStorage.setItem(ATTENDED_STORAGE_KEY, JSON.stringify(Object.fromEntries(attended)));
   }
 
+  /**
+   * A live change once the snapshot is shown. One of an attempt it lacks (4.1d) waits, with those
+   * that follow it, for the history of the attempt; the rest apply at once.
+   */
+  private receive(load: Load, update: LiveUpdate): void {
+    const attemptId = attemptIdOf(update);
+    const waiting = load.reads.get(attemptId);
+    if (waiting) {
+      waiting.push(update);
+      return;
+    }
+    const state = this.state();
+    const missing = state && missingHistories(state, [update], load.since).find(isNew(load));
+    if (missing) {
+      void this.readHistory(load, missing, [update]);
+    } else {
+      this.stateResource.update((loaded) => loaded && withUpdate(loaded, update));
+    }
+  }
+
+  /**
+   * Reads an attempt whole and applies it with the changes that waited for it. Read only once: one
+   * of another group (an administrator hears them all), hidden by the RLS or that failed leaves what
+   * waited to apply as before (D-159).
+   */
+  private async readHistory(load: Load, attemptId: string, waiting: LiveUpdate[]): Promise<void> {
+    load.reads.set(attemptId, waiting);
+    const history = await this.live.attemptDetail(attemptId).catch(() => null);
+    if (load.generation !== this.generation) return;
+    load.reads.set(attemptId, null);
+    this.stateResource.update((loaded) => loaded && withHistory(loaded, history, waiting));
+  }
+
   /** The changes of the group arrive: whoever waited for it, or for a group never watched, goes on. */
   private heard(groupId: string): void {
     this.listeningTo = groupId;
@@ -417,6 +486,36 @@ function rowsOf(state: LiveState, now: number): LiveRow[] {
 
 /** The loaded state after a live change: the very same if the change concerns nothing of it. */
 function withUpdate(loaded: LoadedState, update: LiveUpdate): LoadedState {
-  const state = applyLiveUpdate(loaded.state, update);
+  return withState(loaded, applyLiveUpdate(loaded.state, update));
+}
+
+/** The loaded state with an attempt read whole, if it could, and the changes that waited for it. */
+function withHistory(
+  loaded: LoadedState,
+  history: AttemptHistory | null,
+  updates: readonly LiveUpdate[],
+): LoadedState {
+  const read = history ? withAttemptHistory(loaded.state, history) : loaded.state;
+  return withState(loaded, updates.reduce(applyLiveUpdate, read));
+}
+
+function withState(loaded: LoadedState, state: LiveState): LoadedState {
   return state === loaded.state ? loaded : { ...loaded, state };
+}
+
+/** The attempt a live change is about. */
+function attemptIdOf(update: LiveUpdate): string {
+  switch (update.type) {
+    case 'attempt':
+      return update.attempt.id;
+    case 'event':
+      return update.event.attemptId;
+    case 'interaction':
+      return update.interaction.attemptId;
+  }
+}
+
+/** Whether a load has not read, nor is reading, an attempt yet. */
+function isNew(load: Load): (attemptId: string) => boolean {
+  return (attemptId) => !load.reads.has(attemptId);
 }

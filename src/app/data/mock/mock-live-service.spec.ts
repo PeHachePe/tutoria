@@ -5,7 +5,7 @@ import type { Attempt } from '../attempt';
 import type { LiveUpdate } from '../live-service';
 import { assignmentId, DAW_RESIT_BLOCK } from './fixtures/exercises';
 import { fixtureId } from './fixtures/fixture-id';
-import { SEED } from './fixtures/seed';
+import { SEED, SEED_VERSION } from './fixtures/seed';
 import {
   ADMIN_ID,
   DAM_GROUP_ID,
@@ -14,7 +14,7 @@ import {
   DAW_WEB_GROUP_ID,
   TEACHER_ID,
 } from './fixtures/users';
-import { MockDb } from './mock-db';
+import { MOCK_DB_STORAGE_KEY, MockDb } from './mock-db';
 import { MockLiveService } from './mock-live-service';
 import { MockNetwork } from './mock-network';
 
@@ -311,6 +311,36 @@ describe('MockLiveService', () => {
         { type: 'attempt', attempt: attempt() },
         { type: 'event', event },
         { type: 'interaction', interaction },
+      ]);
+    });
+
+    it('tells only what another tab changed, though its save brings every row again', () => {
+      db.setSession(TEACHER_ID);
+      const interaction = { ...SEED.interactions[0], id: 'answer', attemptId: 'new-attempt' };
+      db.update('attempts', (rows) => [...rows, attempt()]);
+      db.update('interactions', (rows) => [...rows, interaction]);
+      const updates = watch();
+      const saved = db.tables();
+      const changed: Attempt = { ...attempt(), status: 'passed' };
+      const rated = { ...interaction, elusion: true };
+      const event = { ...SEED.events[0], id: 'new-event', attemptId: 'new-attempt' };
+      const otherTab = {
+        version: SEED_VERSION,
+        tables: {
+          ...saved,
+          attempts: saved.attempts.map((row) => (row.id === changed.id ? changed : row)),
+          events: [...saved.events, event],
+          interactions: saved.interactions.map((row) => (row.id === rated.id ? rated : row)),
+        },
+      };
+      localStorage.setItem(MOCK_DB_STORAGE_KEY, JSON.stringify(otherTab));
+
+      window.dispatchEvent(new StorageEvent('storage', { key: MOCK_DB_STORAGE_KEY }));
+
+      expect(updates).toEqual([
+        { type: 'attempt', attempt: changed },
+        { type: 'event', event },
+        { type: 'interaction', interaction: rated },
       ]);
     });
 

@@ -7,9 +7,9 @@ import { DataError } from '../../data/data-error';
 import { GroupService } from '../../data/group-service';
 import { LiveService } from '../../data/live-service';
 import { testEvents as e } from '../../data/process-event-testing';
-import type { LiveSnapshot } from '../../data/live-service';
+import type { LiveAttemptDetail, LiveSnapshot } from '../../data/live-service';
 import { LIVE_ACTIVITY_MINUTES } from './activity-by-minute';
-import { testInteraction } from './live-testing';
+import { STUDENTS, testDetail, testInteraction } from './live-testing';
 import {
   ATTENDED_STORAGE_KEY,
   LIVE_CLOCK_MS,
@@ -143,7 +143,7 @@ describe('LiveStore', () => {
     const store = await create();
     vi.setSystemTime(NOW + 5000);
 
-    service.send({ type: 'attempt', attempt: testAttempt('a1', 'ana', { updatedAt: NOW }) });
+    service.send({ type: 'attempt', attempt: testAttempt('a1', 'ana', { startedAt: NOW }) });
 
     expect(store.rows()[0].attempt?.id).toBe('a1');
     expect(store.now()).toBe(NOW + 5000);
@@ -347,7 +347,7 @@ describe('LiveStore', () => {
 
     service.send({
       type: 'attempt',
-      attempt: testAttempt('a3', 'ana', { assignmentId: 'as3', updatedAt: NOW }),
+      attempt: testAttempt('a3', 'ana', { assignmentId: 'as3', startedAt: NOW }),
     });
 
     expect(store.rows()[0]).toMatchObject({ exercise: OTHER_BLOCK_EXERCISES[0], position: 1 });
@@ -363,6 +363,156 @@ describe('LiveStore', () => {
     });
 
     expect(store.rows()).toBe(rows);
+  });
+
+  describe('an attempt that is not in the snapshot (4.1d)', () => {
+    interface HeldDetails {
+      resolve: (detail: LiveAttemptDetail) => void;
+      reject: () => void;
+    }
+
+    /** Bea's attempt of yesterday, with the hint she asked for then. */
+    const old = testAttempt('old', 'bea', { startedAt: ago(24 * 60), updatedAt: ago(24 * 60) });
+    const oldHint = e.hint('old', ago(24 * 60));
+    const oldDetail = testDetail({
+      student: STUDENTS[1],
+      attempt: old,
+      events: [oldHint],
+      interactions: [],
+    });
+
+    /** Answers of `attemptDetail()` that each test resolves or rejects when it wants. */
+    function heldDetails(): HeldDetails {
+      const held: HeldDetails = { resolve: () => undefined, reject: () => undefined };
+      service.details = () =>
+        new Promise((resolve, reject) => {
+          held.resolve = resolve;
+          held.reject = () => reject(new DataError('not_found'));
+        });
+      return held;
+    }
+
+    it('reads it when a tutor interaction of it arrives, with what happened in it before', async () => {
+      service.details = () => Promise.resolve(oldDetail);
+      const store = await create();
+      const interaction = testInteraction('old', NOW);
+
+      service.send({ type: 'interaction', interaction });
+      await settle();
+
+      expect(service.attemptDetail).toHaveBeenCalledWith('old');
+      expect(store.rows()[1].attempt).toEqual(old);
+      expect(store.activityOf('old')).toMatchObject({
+        events: [oldHint],
+        interactions: [interaction],
+      });
+    });
+
+    it('reads it once, and applies after it what arrives while it reads', async () => {
+      const held = heldDetails();
+      const store = await create();
+      const hint = e.hint('old', NOW);
+      const interaction = testInteraction('old', NOW);
+
+      service.send({ type: 'event', event: hint });
+      service.send({ type: 'interaction', interaction });
+      expect(store.activityOf('old')).toBeUndefined();
+      held.resolve({ ...oldDetail, events: [oldHint, hint] });
+      await settle();
+
+      expect(service.attemptDetail).toHaveBeenCalledOnce();
+      expect(store.activityOf('old')).toMatchObject({
+        events: [oldHint, hint],
+        interactions: [interaction],
+      });
+    });
+
+    it('reads the history of an old attempt that enters with a change, not of a new one', async () => {
+      service.details = () => Promise.resolve(oldDetail);
+      const store = await create();
+      const saved = { ...old, updatedAt: new Date(NOW).toISOString() };
+
+      service.send({ type: 'attempt', attempt: testAttempt('new', 'cai', { startedAt: NOW }) });
+      service.send({ type: 'attempt', attempt: saved });
+      await settle();
+
+      expect(service.attemptDetail.mock.calls).toEqual([['old']]);
+      expect(store.activityOf('old')).toMatchObject({ attempts: [saved], events: [oldHint] });
+    });
+
+    it('does not read again one it could not read, and applies what arrived as before', async () => {
+      const held = heldDetails();
+      const store = await create();
+      const saved = { ...old, updatedAt: new Date(NOW).toISOString() };
+
+      service.send({ type: 'attempt', attempt: saved });
+      held.reject();
+      await settle();
+      service.send({ type: 'event', event: e.run('old', NOW) });
+      await settle();
+
+      expect(service.attemptDetail).toHaveBeenCalledOnce();
+      expect(store.activityOf('old')).toMatchObject({
+        attempts: [saved],
+        events: [{ type: 'run' }],
+      });
+    });
+
+    it('reads one of another group once, and leaves the state as it was', async () => {
+      service.details = () =>
+        Promise.resolve({ ...oldDetail, attempt: { ...old, assignmentId: 'elsewhere' } });
+      const store = await create();
+      const rows = store.rows();
+
+      service.send({ type: 'event', event: e.run('old', NOW) });
+      await settle();
+      service.send({ type: 'event', event: e.run('old', NOW) });
+      await settle();
+
+      expect(service.attemptDetail).toHaveBeenCalledOnce();
+      expect(store.rows()).toBe(rows);
+    });
+
+    it('reads those of the changes that arrive while the snapshot loads', async () => {
+      const interaction = testInteraction('old', NOW);
+      service.details = () => Promise.resolve(oldDetail);
+      service.duringSnapshot = () => service.send({ type: 'interaction', interaction });
+
+      const store = await create();
+
+      expect(service.attemptDetail).toHaveBeenCalledOnce();
+      expect(store.activityOf('old')).toMatchObject({
+        events: [oldHint],
+        interactions: [interaction],
+      });
+    });
+
+    it('loads anyway when it cannot read one that arrived while the snapshot loaded', async () => {
+      service.details = () => Promise.reject(new DataError('not_found'));
+      service.duringSnapshot = () =>
+        service.send({ type: 'interaction', interaction: testInteraction('old', NOW) });
+
+      const store = await create();
+      service.send({ type: 'event', event: e.run('old', NOW) });
+      await settle();
+
+      expect(service.attemptDetail).toHaveBeenCalledOnce();
+      expect(store.selection()?.blockId).toBe('b2');
+      expect(store.activityOf('old')).toBeUndefined();
+    });
+
+    it('drops a read of a selection left behind', async () => {
+      const held = heldDetails();
+      const store = await create();
+
+      service.send({ type: 'event', event: e.run('old', NOW) });
+      await open({ [TEACHER_PARAMS.block]: 'b1' });
+      await settle();
+      held.resolve(oldDetail);
+      await settle();
+
+      expect(store.activityOf('old')).toBeUndefined();
+    });
   });
 
   it('moves the clock every 15 s and stops it and the watch when destroyed', async () => {

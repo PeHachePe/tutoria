@@ -9,6 +9,7 @@ import {
   NOW,
   STUDENTS,
   testAttempt,
+  testInteraction,
   testRows,
   testSnapshot,
 } from './live-testing';
@@ -89,6 +90,15 @@ describe('exerciseOverview', () => {
       });
       expect(exercises[1].total).toBe(1);
       expect(elsewhere).toEqual([]);
+    });
+
+    it('counts an older attempt whose student talks to the tutor now (4.1d)', () => {
+      const { exercises } = overview(
+        { attempts, interactions: [testInteraction('c2', ago(1))] },
+        null,
+      );
+
+      expect(exercises.map((item) => item.exercise.assignmentId)).toEqual(['as3', 'as1', 'as2']);
     });
 
     it('keeps the order of the snapshot on a tie', () => {
