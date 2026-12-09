@@ -16,6 +16,7 @@ import { TutorService } from '../../../data/tutor-service';
 import { SettingsStore, settingKey } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
 import { AttemptStore } from '../attempt-store';
+import type { UnsupportedReason } from '../../settings/unsupported-reason';
 import { TutorSpeaker } from '../tutor-speaker';
 import { TutorStore } from '../tutor-store';
 import { type CallNotice, type CallState, VoiceCall } from '../voice-call';
@@ -128,6 +129,7 @@ function fakeSpeaker({ available = true } = {}) {
     ready: signal(true),
     speakingTurnId,
     saying: signal<string | null>(null),
+    said: signal<readonly string[]>([]),
     listen: vi.fn((turnId: string) => speakingTurnId.set(turnId)),
     stop: vi.fn(() => speakingTurnId.set(null)),
   };
@@ -144,6 +146,9 @@ function fakeCall({ canOffer = true } = {}) {
     heard: signal(''),
     microphoneOpen: signal(false),
     notice: signal<CallNotice | null>(null),
+    unsupported: signal<UnsupportedReason | null>(null),
+    ring: vi.fn(),
+    stopRinging: vi.fn(),
     start: vi.fn(() => state.set('listening')),
     hangUp: vi.fn(() => state.set(null)),
     hold: vi.fn(() => state.set('standby')),
@@ -1073,6 +1078,25 @@ describe('TutorPanel', () => {
       expect(screen.queryByRole('button', { name: /El tutor está hablando/ })).toBeNull();
     });
 
+    it('highlights the sentence the voice says, only in the answer it says (7.4n7a)', async () => {
+      const speaker = fakeSpeaker();
+      const { fixture } = await renderPanel({ interactions: past, speaker });
+      const highlighted = () =>
+        [...document.querySelectorAll('[data-answer] .bg-tertiary')].map(
+          (each) => each.textContent,
+        );
+      expect(highlighted()).toEqual([]);
+
+      speaker.listen('i-Empieza en cero.');
+      speaker.said.set(['Empieza en cero.']);
+      fixture.detectChanges();
+      expect(highlighted()).toEqual(['Empieza en cero.']);
+
+      speaker.stop();
+      fixture.detectChanges();
+      expect(highlighted()).toEqual([]);
+    });
+
     it('silences the tutor from the header, wherever the answer is', async () => {
       const speaker = fakeSpeaker();
       const { fixture } = await renderPanel({ interactions: past, speaker });
@@ -1224,6 +1248,27 @@ describe('TutorPanel', () => {
       expect(screen.queryByRole('button', { name: 'Llamar al tutor' })).toBeNull();
     });
 
+    it.each([
+      ['no-recognition', 'Tu navegador no reconoce la voz.'],
+      ['no-voice', 'Tu navegador no tiene una voz en este idioma.'],
+    ] as const)(
+      'shows «Llamar al tutor» struck through and disabled where the browser cannot: %s (D-163)',
+      async (reason, why) => {
+        const call = fakeCall({ canOffer: false });
+        call.unsupported.set(reason);
+        const { fixture } = await renderPanel({ call, speaker: fakeSpeaker() });
+        const button = callButton();
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(button.textContent).toContain('phone_disabled');
+        fireEvent.mouseEnter(button);
+        fixture.detectChanges();
+        await vi.waitFor(() => expect(document.body.textContent).toContain(why));
+        fireEvent.click(button);
+        expect(call.ring).not.toHaveBeenCalled();
+        expect(call.start).not.toHaveBeenCalled();
+      },
+    );
+
     it("has no call in the teacher's preview", async () => {
       await renderPanel();
       expect(screen.queryByRole('button', { name: 'Llamar al tutor' })).toBeNull();
@@ -1236,6 +1281,8 @@ describe('TutorPanel', () => {
       await userEvent.click(callButton());
       fixture.detectChanges();
 
+      // It rings while it gets ready, and VoiceCall stops it on connecting (7.4n7a)
+      expect(call.ring).toHaveBeenCalledOnce();
       expect(call.start).toHaveBeenCalledOnce();
       expect(callCard()).toBeTruthy();
       expect(callButton().getAttribute('aria-label')).toBe('En llamada');
@@ -1346,6 +1393,9 @@ describe('TutorPanel', () => {
       await userEvent.click(callButton());
       fixture.detectChanges();
       expect(call.start).not.toHaveBeenCalled();
+      // The notice is read in silence
+      expect(call.ring).toHaveBeenCalledOnce();
+      expect(call.stopRinging).toHaveBeenCalledOnce();
       await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
       fixture.detectChanges();
       expect(call.start).toHaveBeenCalledOnce();
@@ -1458,6 +1508,8 @@ describe('TutorPanel', () => {
         );
         expect(voiceSetting()).toBe('false');
         expect(view.call.start).not.toHaveBeenCalled();
+        // The ring that started with the press stops (7.4n7a)
+        expect(view.call.stopRinging).toHaveBeenCalledOnce();
       });
 
       it('takes the notice away when the student tries again', async () => {

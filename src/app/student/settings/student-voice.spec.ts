@@ -309,6 +309,36 @@ describe('StudentVoice', () => {
       expect(voice.callReadiness()).toBe('no-voice');
     });
 
+    it('says why the browser cannot call or dictate, without loading anything (7.4n7a)', async () => {
+      setup({ provide: SpeechLoader, useValue: { load, recognitionSupported: false } });
+      TestBed.tick();
+      expect(voice.recognitionUnsupported()).toBe(true);
+      expect(voice.callUnsupported()).toBe('no-recognition');
+      expect(load).not.toHaveBeenCalled();
+
+      TestBed.resetTestingModule();
+      setup();
+      TestBed.tick();
+      expect(voice.recognitionUnsupported()).toBe(false);
+      expect(voice.callUnsupported()).toBeNull();
+    });
+
+    it('follows what the browser answers once the voice is on (7.4n7a)', async () => {
+      fake.place = 'none';
+      setup();
+      await placed();
+      expect(voice.recognitionUnsupported()).toBe(true);
+      expect(voice.callUnsupported()).toBe('no-recognition');
+
+      TestBed.resetTestingModule();
+      fake.place = 'device';
+      fake.voiceList = [alex];
+      setup();
+      await placed();
+      expect(voice.recognitionUnsupported()).toBe(false);
+      expect(voice.callUnsupported()).toBe('no-voice');
+    });
+
     it('is still preparing to call while the voices are looked for', async () => {
       let found!: (voices: (typeof jorge)[]) => void;
       vi.spyOn(fake, 'voices').mockReturnValue(new Promise((resolve) => (found = resolve)));

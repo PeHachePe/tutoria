@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { AuthStore } from '../../auth/auth-store';
 import { FakeAuthService } from '../../auth/auth-testing';
 import { AuthService } from '../../data/auth-service';
+import { CallSounds } from '../../core/speech/call-sounds';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
 import type { Attempt, AttemptHistory } from '../../data/attempt';
 import { AttemptService } from '../../data/attempt-service';
@@ -81,6 +82,13 @@ describe('VoiceCall', () => {
   let speaker: TutorSpeaker;
   let call: VoiceCall;
   let mark: ReturnType<typeof vi.fn<Performance['mark']>>;
+  /** The sounds of the call, heard as what they were asked (7.4n7a). */
+  let sounds: {
+    ring: ReturnType<typeof vi.fn>;
+    connect: ReturnType<typeof vi.fn>;
+    hangUp: ReturnType<typeof vi.fn>;
+    stop: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     localStorage.clear();
@@ -92,8 +100,15 @@ describe('VoiceCall', () => {
     channels = [];
     fake = new FakeSpeechService();
     fake.voiceList = [{ id: 'jorge', name: 'Jorge', lang: 'es-ES' }];
+    sounds = {
+      ring: vi.fn(),
+      connect: vi.fn(() => Promise.resolve()),
+      hangUp: vi.fn(),
+      stop: vi.fn(),
+    };
     TestBed.configureTestingModule({
       providers: [
+        { provide: CallSounds, useValue: sounds },
         TutorStore,
         TutorSpeaker,
         VoiceCall,
@@ -237,6 +252,10 @@ describe('VoiceCall', () => {
       expect(voice.callReadiness()).toBe('failed');
     });
     expect(call.canOffer()).toBe(false);
+    // In sight, struck through, with why (7.4n7a, D-163); not where the attempt takes no questions
+    expect(call.unsupported()).toBe('no-recognition');
+    submitted.set(true);
+    expect(call.unsupported()).toBeNull();
   });
 
   it('cannot call during an exam, and hangs up at once when the teacher switches it on (D-150)', async () => {
@@ -266,11 +285,13 @@ describe('VoiceCall', () => {
 
   it('does not open the microphone if the call ended or waits before «Te escucho» ends', async () => {
     call.start();
+    await flush();
     call.hangUp();
     await flush();
     expect(fake.listening).toBe(false);
 
     call.start();
+    await flush();
     call.hold();
     await flush();
     expect(call.state()).toBe('standby');
@@ -466,6 +487,53 @@ describe('VoiceCall', () => {
       answer.end();
       await flush();
       expect(asked.at(-1)).toBe('Espera no entiendo');
+    });
+
+    it('does an order said over the tutor once it is fixed, and keeps speaking (7.4n7a)', async () => {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Fíjate en qué devuelve la función. Y');
+      await flush();
+      fake.hear('más despacio', false);
+      await flush();
+      expect(call.state()).toBe('speaking');
+      expect(settings.speechRate()).toBe('normal');
+      fake.hear('más despacio');
+      await flush();
+      expect(settings.speechRate()).toBe('slow');
+      expect(call.state()).toBe('speaking');
+    });
+
+    it('hangs up with «cuelga» said over the tutor', async () => {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Fíjate en qué devuelve la función. Y');
+      await flush();
+      fake.hear('cuelga');
+      await flush();
+      expect(call.active()).toBe(false);
+    });
+
+    it('says the answer again with «repite» said over it', async () => {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Mira el bucle. Y');
+      await flush();
+      fake.hear('repite');
+      await flush();
+      expect(fake.sentences.filter((each) => each === 'Mira el bucle.')).toHaveLength(2);
+      expect(call.state()).toBe('speaking');
+    });
+
+    it('takes an order the tutor itself says for its echo', async () => {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Así el bucle va más despacio. Y');
+      await flush();
+      fake.hear('más despacio');
+      await flush();
+      expect(settings.speechRate()).toBe('normal');
+      expect(call.state()).toBe('speaking');
     });
 
     it('listens again with a microphone of its own once the tutor is done', async () => {
@@ -705,6 +773,134 @@ describe('VoiceCall', () => {
       await startCall();
       TestBed.resetTestingModule();
       expect(fake.listening).toBe(false);
+    });
+  });
+
+  describe('orders said alone (7.4n7a)', () => {
+    /** The student says it, and is silent. */
+    async function sayOrder(order: string) {
+      fake.hear(order);
+      await flush();
+      await vi.advanceTimersByTimeAsync(CALL_TIMES.turnSilenceMs);
+      await flush();
+    }
+
+    it('hangs up with «cuelga», sending nothing to the tutor', async () => {
+      await startCall();
+      await sayOrder('Cuelga, gracias');
+      expect(call.active()).toBe(false);
+      expect(asked).toEqual([]);
+    });
+
+    it('says the last answer again with «repite», and listens after it', async () => {
+      await startCall();
+      await answerWhole(await sayQuestion(), 'Mira el bucle.');
+      await sayOrder('repite');
+      expect(asked).toHaveLength(1);
+      expect(fake.sentences.at(-1)).toBe('Mira el bucle.');
+      expect(call.state()).toBe('speaking');
+      fake.finish();
+      await flush();
+      expect(call.state()).toBe('listening');
+    });
+
+    it('says there is nothing to repeat before any answer', async () => {
+      await startCall();
+      await sayOrder('repite');
+      expect(fake.sentences.at(-1)).toBe('Aún no te he respondido nada que repetir.');
+      fake.finish();
+      await flush();
+      expect(call.state()).toBe('listening');
+      expect(fake.listening).toBe(true);
+    });
+
+    it('speaks slower or faster, says so at the new speed and keeps it, up to its end', async () => {
+      await startCall();
+      await sayOrder('más despacio');
+      expect(settings.speechRate()).toBe('slow');
+      expect(fake.spoken.at(-1)).toMatchObject({
+        sentence: 'Vale, más despacio.',
+        options: { rate: 'slow' },
+      });
+      fake.finish();
+      await flush();
+      await sayOrder('más despacio');
+      expect(settings.speechRate()).toBe('slow');
+      expect(fake.sentences.at(-1)).toBe('Ya hablo lo más despacio que puedo.');
+      fake.finish();
+      await flush();
+      await sayOrder('más deprisa');
+      fake.finish();
+      await flush();
+      await sayOrder('más deprisa');
+      expect(settings.speechRate()).toBe('fast');
+      expect(fake.sentences.at(-1)).toBe('Vale, más deprisa.');
+      fake.finish();
+      await flush();
+      await sayOrder('más deprisa');
+      expect(fake.sentences.at(-1)).toBe('Ya hablo lo más deprisa que puedo.');
+    });
+
+    it('listens to nothing more if it hung up while answering an order', async () => {
+      await startCall();
+      await sayOrder('más despacio');
+      call.hangUp();
+      await flush();
+      expect(call.active()).toBe(false);
+      expect(fake.listening).toBe(false);
+    });
+
+    it('sends a question with an order inside it', async () => {
+      await startCall();
+      await sayQuestion('repite la última pista');
+      expect(asked).toEqual(['Repite la última pista']);
+    });
+  });
+
+  describe('its sounds (7.4n7a)', () => {
+    it('rings the ring the student chose, and stops it', () => {
+      call.ring();
+      expect(sounds.ring).toHaveBeenLastCalledWith('trill');
+      settings.setRingStyle('melody');
+      call.ring();
+      expect(sounds.ring).toHaveBeenLastCalledWith('melody');
+      call.stopRinging();
+      expect(sounds.stop).toHaveBeenCalledOnce();
+    });
+
+    it('connects before «Te escucho»', async () => {
+      let connected!: () => void;
+      sounds.connect.mockReturnValueOnce(new Promise<void>((resolve) => (connected = resolve)));
+      call.start();
+      await flush();
+      expect(fake.sentences).toEqual([]);
+      connected();
+      await flush();
+      expect(fake.sentences).toEqual(['Te escucho.']);
+    });
+
+    it('says nothing if it hung up while connecting', async () => {
+      let connected!: () => void;
+      sounds.connect.mockReturnValueOnce(new Promise<void>((resolve) => (connected = resolve)));
+      call.start();
+      call.hangUp();
+      connected();
+      await flush();
+      expect(fake.sentences).toEqual([]);
+    });
+
+    it('stops ringing when the call cannot start', () => {
+      submitted.set(true);
+      call.start();
+      expect(sounds.stop).toHaveBeenCalledOnce();
+      expect(sounds.connect).not.toHaveBeenCalled();
+    });
+
+    it('hangs up with its notes, once', async () => {
+      await startCall();
+      call.hangUp();
+      call.hangUp();
+      expect(sounds.hangUp).toHaveBeenCalledOnce();
     });
   });
 });

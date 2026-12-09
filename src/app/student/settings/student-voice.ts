@@ -10,6 +10,7 @@ import type {
   Transcript,
 } from '../../core/speech/speech-service';
 import { SettingsStore } from './settings-store';
+import type { UnsupportedReason } from './unsupported-reason';
 
 /**
  * How ready the voice is for what the student asked (7.4i6): `off`, `preparing` (the code downloads
@@ -85,6 +86,19 @@ export class StudentVoice {
   readonly canOffer = computed(() => {
     const place = this.recognition();
     return place === undefined ? this.loader.recognitionSupported : place !== 'none';
+  });
+  /**
+   * This browser cannot recognise speech at all (7.4n7a): it says so without loading anything, and
+   * with the voice on what the browser answered wins. «Dictar» and the call show it, disabled.
+   */
+  readonly recognitionUnsupported = computed(() => {
+    const place = this.recognition();
+    return place === undefined ? !this.loader.recognitionSupported : place === 'none';
+  });
+  /** Why a call is not possible in this browser (7.4n7a); null while it may be. */
+  readonly callUnsupported = computed<UnsupportedReason | null>(() => {
+    if (this.recognitionUnsupported()) return 'no-recognition';
+    return this.callReadiness() === 'no-voice' ? 'no-voice' : null;
   });
   /** The voice is on but the code of the speech did not download (offline, a stale chunk). */
   private readonly loadFailed = computed(

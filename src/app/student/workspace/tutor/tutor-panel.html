@@ -110,7 +110,8 @@
     </mat-menu>
   }
   <!-- A call with the tutor (6.1c). During one it stays, disabled, so the focus comes back to it -->
-  @if (call && (call.canOffer() || call.active())) {
+  <!-- Where the browser cannot, struck through and disabled with the reason (D-163) -->
+  @if (call && (call.canOffer() || call.active() || call.unsupported())) {
     <button
       #callButton
       matIconButton
@@ -118,16 +119,14 @@
       type="button"
       class="self-start"
       disabledInteractive
-      [disabled]="call.active() || callStart.starting()"
+      [disabled]="call.active() || callStart.starting() || call.unsupported() !== null"
       [attr.aria-busy]="callStart.starting()"
       [attr.aria-label]="call.active() ? ongoingLabel : callLabel"
-      [matTooltip]="
-        call.active() ? ongoingLabel : callStart.starting() ? preparingLabel : callLabel
-      "
+      [matTooltip]="callTooltip(call)"
       (click)="startCall()"
     >
       <mat-icon [class.text-primary]="call.active()">{{
-        call.active() ? 'phone_in_talk' : 'call'
+        call.active() ? 'phone_in_talk' : call.unsupported() ? 'phone_disabled' : 'call'
       }}</mat-icon>
     </button>
   }
@@ -342,7 +341,11 @@
                   ></span>
                   <span class="sr-only" i18n="@@tutor.typing">El tutor está escribiendo…</span>
                 } @else {
-                  <app-tutor-message [text]="turn.answer" [typing]="turn.status === 'answering'" />
+                  <app-tutor-message
+                    [text]="turn.answer"
+                    [typing]="turn.status === 'answering'"
+                    [spoken]="spoken().turnId === turn.id ? spoken().said : nothingSaid"
+                  />
                 }
               </div>
               <!-- The data of a query, drawn by the app: never figures of the model (7.4k4b) -->

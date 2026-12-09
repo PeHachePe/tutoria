@@ -1,3 +1,4 @@
+import { CallSounds, type RingStyle } from '../../core/speech/call-sounds';
 import { Component, computed, ErrorHandler, inject, signal } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
@@ -262,6 +263,20 @@ export class ShowcasePage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly errors = inject(ErrorHandler);
   protected readonly settings = inject(SettingsStore);
+  /** The sounds of a call, to hear them (7.4n7a). */
+  protected readonly sounds = inject(CallSounds);
+  /** The rings to choose from, by ear (7.4n7a). */
+  protected readonly ringSamples: readonly { style: RingStyle; name: string }[] = [
+    { style: 'trill', name: 'Trino' },
+    { style: 'bells', name: 'Campanitas' },
+    { style: 'drops', name: 'Gotas' },
+    { style: 'melody', name: 'Melodía' },
+  ];
+  /** An answer while the voice says its second sentence, highlighted (7.4n7a). */
+  protected readonly spokenSample = {
+    text: 'Vas bien. Fíjate en qué devuelve `sum` cuando la lista está **vacía**. ¿Lo pruebas?',
+    said: ['Vas bien.', 'Fíjate en qué devuelve sum cuando la lista está vacía.'],
+  };
 
   protected readonly modes: { value: ThemeMode; label: string; icon: string }[] = [
     { value: 'light', label: 'Claro', icon: 'light_mode' },

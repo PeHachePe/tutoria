@@ -70,21 +70,23 @@
           [attr.aria-pressed]="dictating()"
           [attr.aria-busy]="start.starting()"
           [matTooltip]="
-            start.starting()
+            unsupported() ??
+            (start.starting()
               ? preparingTooltip
               : dictating()
                 ? stopDictatingTooltip
-                : dictateTooltip
+                : dictateTooltip)
           "
           disabledInteractive
-          [disabled]="inCall() || start.starting()"
+          [disabled]="inCall() || start.starting() || unsupported() !== null"
           (click)="toggleDictation()"
         >
+          <!-- Struck through where the browser cannot (D-163) -->
           <mat-icon
             [class.text-primary]="dictating()"
             [class.animate-pulse]="start.starting()"
             class="motion-reduce:animate-none"
-            >mic</mat-icon
+            >{{ unsupported() ? 'mic_off' : 'mic' }}</mat-icon
           >
         </button>
       }

@@ -132,14 +132,31 @@ describe('TutorComposer, dictating', () => {
     vi.useRealTimers();
   });
 
+  it("offers no «Dictar» in the teacher's preview", async () => {
+    await renderComposer({ speaker: false });
+    expect(dictateButton()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enviar la pregunta' })).toBeTruthy();
+  });
+
   it.each([
     ['in a browser without recognition', { voice: false, supported: false }],
     ['when the browser says it cannot recognise', { place: 'none' as const }],
-    ["in the teacher's preview", { speaker: false }],
-  ])('offers no «Dictar» %s', async (_, setup) => {
-    await renderComposer(setup);
-    expect(dictateButton()).toBeNull();
-    expect(screen.getByRole('button', { name: 'Enviar la pregunta' })).toBeTruthy();
+  ])('shows «Dictar» struck through and disabled, with why, %s (D-163)', async (_, setup) => {
+    const view = await renderComposer(setup);
+    const button = dictateButton() as HTMLElement;
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.textContent).toContain('mic_off');
+    // Reachable with the keyboard, and its tooltip says why
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.mouseEnter(button);
+    view.fixture.detectChanges();
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('Tu navegador no reconoce la voz.'),
+    );
+    fireEvent.click(button);
+    view.fixture.detectChanges();
+    expect(view.fake.listening).toBe(false);
   });
 
   describe('with the voice off (7.4i6)', () => {

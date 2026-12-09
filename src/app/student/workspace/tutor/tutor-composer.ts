@@ -19,6 +19,7 @@ import { MAX_CODE_LENGTH } from '../../../data/code-runner/run-limits';
 import { createDebouncer } from '../../../shared/create-debouncer';
 import { SettingsStore } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
+import { UNSUPPORTED_REASONS } from '../../settings/unsupported-reason';
 import { voiceStart } from '../../settings/voice-start';
 import { TutorSpeaker } from '../tutor-speaker';
 import { TutorStore } from '../tutor-store';
@@ -121,8 +122,15 @@ export class TutorComposer {
     () => this.store.canAsk() && this.model().message.trim() !== '' && this.questionForm().valid(),
   );
 
-  /** Offered with the voice off too, wherever the browser recognises speech (7.4i6). */
-  protected readonly canDictate = computed(() => this.speaker !== null && this.voice.canOffer());
+  /**
+   * Offered with the voice off too (7.4i6), and where the browser does not recognise speech,
+   * disabled and struck through with the reason (7.4n7a, D-163). Not in the teacher's preview.
+   */
+  protected readonly canDictate = computed(() => this.speaker !== null);
+  /** Why this browser cannot dictate; null where it can. */
+  protected readonly unsupported = computed(() =>
+    this.voice.recognitionUnsupported() ? UNSUPPORTED_REASONS['no-recognition'] : null,
+  );
   protected readonly inCall = computed(() => this.call?.active() ?? false);
   protected readonly dictating = signal(false);
   /**
@@ -179,8 +187,8 @@ export class TutorComposer {
    * voice off it turns it on and starts once the browser is ready (7.4i6).
    */
   protected toggleDictation(): void {
-    // Disabled but reachable during a call or while it prepares, so the click still arrives
-    if (this.inCall() || this.start.starting()) return;
+    // Disabled but reachable during a call, while it prepares or unsupported: the click still arrives
+    if (this.inCall() || this.start.starting() || this.unsupported()) return;
     if (this.dictating()) {
       this.start.dismiss();
       this.stopDictation();

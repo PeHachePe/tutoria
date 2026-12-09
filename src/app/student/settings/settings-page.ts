@@ -1,3 +1,4 @@
+import { CallSounds, type RingStyle } from '../../core/speech/call-sounds';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -6,6 +7,7 @@ import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-
 import { MatIcon } from '@angular/material/icon';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { DataDeletionRequest } from '../registered-data/data-deletion-request';
 import { map } from 'rxjs';
@@ -26,6 +28,7 @@ import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
 import { MascotConversation } from './mascot-conversation';
 import { SettingsStore } from './settings-store';
 import { StudentVoice } from './student-voice';
+import { UNSUPPORTED_REASONS } from './unsupported-reason';
 import { voiceRegion } from './voice-options';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
@@ -50,6 +53,13 @@ const RATE_CHOICES: readonly { readonly rate: SpeechRate; readonly label: string
   { rate: 'slow', label: $localize`:@@settings.voice.rate.slow:Lenta` },
   { rate: 'normal', label: $localize`:@@settings.voice.rate.normal:Normal` },
   { rate: 'fast', label: $localize`:@@settings.voice.rate.fast:Rápida` },
+];
+
+const RING_CHOICES: readonly { readonly style: RingStyle; readonly label: string }[] = [
+  { style: 'trill', label: $localize`:@@settings.voice.ring.trill:Trino` },
+  { style: 'bells', label: $localize`:@@settings.voice.ring.bells:Campanitas` },
+  { style: 'drops', label: $localize`:@@settings.voice.ring.drops:Gotas` },
+  { style: 'melody', label: $localize`:@@settings.voice.ring.melody:Melodía` },
 ];
 
 const REACTION_CHOICES: readonly {
@@ -110,6 +120,7 @@ export function sampleReaction(tryIndex: number): Omit<Reaction, 'id'> {
     MatButtonToggleGroup,
     MatIcon,
     MatIconButton,
+    MatTooltip,
     MatRadioButton,
     MatRadioGroup,
     MatSlideToggle,
@@ -126,6 +137,8 @@ export class SettingsPage {
   private readonly theme = inject(ThemeService);
   private readonly language = inject(LanguageService);
   protected readonly voice = inject(StudentVoice);
+  /** Said where a toggle of the call cannot work in this browser (7.4n7a, D-163). */
+  protected readonly noRecognition = UNSUPPORTED_REASONS['no-recognition'];
   private readonly password = inject(ChangePassword);
   private readonly user = inject(AuthStore).user;
   protected readonly email = computed(() => this.user()?.email ?? '');
@@ -153,6 +166,21 @@ export class SettingsPage {
   );
   protected readonly dataPath = APP_PATHS.student.data;
   protected readonly rateChoices = RATE_CHOICES;
+  protected readonly ringChoices = RING_CHOICES;
+  private readonly sounds = inject(CallSounds);
+  protected readonly sampleRingLabel = $localize`:@@settings.voice.ring.sample:Probar el tono`;
+
+  /** A ring chosen sounds once, as the voices do with «Probar» (7.4n7a). */
+  protected chooseRing(style: RingStyle): void {
+    this.settings.setRingStyle(style);
+    this.sounds.sample(style);
+  }
+
+  /** «Probar el tono»: the one chosen, once; disabled but reachable where it cannot call. */
+  protected sampleRing(): void {
+    if (this.voice.recognitionUnsupported()) return;
+    this.sounds.sample(this.settings.ringStyle());
+  }
   protected readonly localeName = LOCALE_NAMES[this.locale];
   /** The robotic and joke voices of macOS, hidden until asked for, unless it is the tutor's. */
   protected readonly showAllVoices = signal(false);

@@ -3141,6 +3141,20 @@
     "guide.student.readStatement.button.text": "The tutor reads it aloud, even if you do not have its answers read, and explains it in other words. If the voice is off, pressing it turns it on.",
     "guide.student.readStatement.button.action": "Press «Read me the statement»",
     "guide.student.readStatement.answer.title": "Its explanation",
-    "guide.student.readStatement.answer.text": "It stays in the conversation, in case you want to read it again. It does not count as a hint."
+    "guide.student.readStatement.answer.text": "It stays in the conversation, in case you want to read it again. It does not count as a hint.",
+    "settings.voice.ring": "Call ringtone",
+    "settings.voice.ring.hint": "It plays while the call gets ready.",
+    "settings.voice.ring.trill": "Trill",
+    "settings.voice.ring.bells": "Little bells",
+    "settings.voice.ring.drops": "Drops",
+    "settings.voice.ring.melody": "Melody",
+    "settings.voice.ring.sample": "Try the ringtone",
+    "voice.unsupported.noRecognition": "Your browser does not recognise speech. Try Chrome, Edge or Safari.",
+    "voice.unsupported.noVoice": "Your browser has no voice in this language.",
+    "call.order.slower": "OK, slower.",
+    "call.order.faster": "OK, faster.",
+    "call.order.slowest": "I am already speaking as slowly as I can.",
+    "call.order.fastest": "I am already speaking as fast as I can.",
+    "call.order.nothingToRepeat": "I have not answered anything yet to repeat."
   }
 }

@@ -136,6 +136,11 @@ export class TutorSpeaker {
     this.start(turn);
   }
 
+  /** «Repite» said over the tutor in a call (7.4n7a): the answer it says, again from its start. */
+  repeat(): void {
+    if (this.turnId) this.listen(this.turnId);
+  }
+
   /**
    * The next new answer is said aloud whatever the settings, because the student asked to be read to
    * (7.4n1). It is for one answer: the first one that arrives, said or not.

@@ -9,16 +9,20 @@ import {
   untracked,
 } from '@angular/core';
 
-import type {
-  Listening,
-  ListeningEnd,
-  ListenError,
-  Transcript,
+import { LanguageService } from '../../core/i18n/language-service';
+import { CallSounds } from '../../core/speech/call-sounds';
+import {
+  type Listening,
+  type ListeningEnd,
+  type ListenError,
+  SPEECH_RATES,
+  type Transcript,
 } from '../../core/speech/speech-service';
 import { createDebouncer, type Debouncer } from '../../shared/create-debouncer';
 import { SettingsStore } from '../settings/settings-store';
 import { StudentVoice } from '../settings/student-voice';
-import { isEcho } from './is-echo';
+import { type CallCommand, callCommand } from './call-command';
+import { isEcho, isFragment } from './is-echo';
 import { appendDictation } from './tutor/append-dictation';
 import { callFailurePhrase } from './tutor/call-failure-phrase';
 import { MAX_QUESTION_LENGTH } from './tutor/question-limit';
@@ -60,6 +64,15 @@ export const CALL_MARKS = {
 /** What the call says first: a fixed sentence, not a turn. */
 const GREETING = $localize`:@@call.greeting:Te escucho.`;
 
+/** What the tutor answers to an order of the call said alone (7.4n7a). */
+const ORDER_REPLIES = {
+  slower: $localize`:@@call.order.slower:Vale, más despacio.`,
+  faster: $localize`:@@call.order.faster:Vale, más deprisa.`,
+  slowest: $localize`:@@call.order.slowest:Ya hablo lo más despacio que puedo.`,
+  fastest: $localize`:@@call.order.fastest:Ya hablo lo más deprisa que puedo.`,
+  nothingToRepeat: $localize`:@@call.order.nothingToRepeat:Aún no te he respondido nada que repetir.`,
+} as const;
+
 /**
  * Where the call is inside: the tutor's answer is thinking until it sounds, and a fixed sentence
  * (the failure of an answer) is the tutor speaking.
@@ -82,6 +95,8 @@ export class VoiceCall {
   private readonly voice = inject(StudentVoice);
   private readonly settings = inject(SettingsStore);
   private readonly document = inject(DOCUMENT);
+  private readonly locale = inject(LanguageService).locale;
+  private readonly sounds = inject(CallSounds);
 
   private readonly phase = signal<Phase | null>(null);
   /** The answer the call follows, once it has arrived. */
@@ -120,6 +135,13 @@ export class VoiceCall {
       this.takesQuestions() &&
       this.voice.canOffer() &&
       !['failed', 'no-voice'].includes(this.voice.callReadiness()),
+  );
+  /**
+   * Why this browser cannot call (7.4n7a), where the conversation takes questions: «Llamar al tutor»
+   * is then in sight, disabled and struck through, with the reason. Null while a call may be.
+   */
+  readonly unsupported = computed(() =>
+    this.takesQuestions() ? this.voice.callUnsupported() : null,
   );
   /** The conversation takes questions. */
   private readonly takesQuestions = computed(
@@ -173,26 +195,47 @@ export class VoiceCall {
     inject(DestroyRef).onDestroy(() => this.hangUp());
   }
 
-  /** «Llamar al tutor»: says «Te escucho» and, once said, listens. */
+  /**
+   * «Llamar al tutor» was pressed (7.4n7a): it rings while the voice and the microphone get ready,
+   * until the call starts or cannot.
+   */
+  ring(): void {
+    this.sounds.ring(this.settings.ringStyle());
+  }
+
+  /** The call will not start now (the notice of the audio, or the voice failed): the ring stops. */
+  stopRinging(): void {
+    this.sounds.stop();
+  }
+
+  /** «Llamar al tutor»: a click, «Te escucho» and, once said, it listens. */
   start(): void {
-    if (!this.canCall() || this.phase()) return;
+    if (!this.canCall() || this.phase()) {
+      this.sounds.stop();
+      return;
+    }
     this.noticeState.set(null);
     this.quickCloses = 0;
     this.speaker.follow(this.follower);
     this.phase.set('listening');
-    // Said with the microphone closed: it would hear the tutor
-    void this.speaker.say(GREETING).then(() => {
-      if (this.phase() === 'listening' && !this.listening) this.openMicrophone(this.standbyTimer);
+    void this.sounds.connect().then(() => {
+      // Hung up during the click
+      if (this.phase() !== 'listening' || this.listening) return;
+      // Said with the microphone closed: it would hear the tutor
+      void this.speaker.say(GREETING).then(() => {
+        if (this.phase() === 'listening' && !this.listening) this.openMicrophone(this.standbyTimer);
+      });
     });
   }
 
-  /** «Colgar», and another exercise, a submitted attempt or leaving the screen. */
+  /** «Colgar», and another exercise, a submitted attempt or leaving the screen: with the beeps. */
   hangUp(): void {
     if (!this.phase()) return;
     this.speaker.follow(null);
     this.quiet();
     this.phase.set(null);
     this.speaker.stop();
+    this.sounds.hangUp();
   }
 
   /** «Interrumpir», and Control alone: silences the tutor at once, and listens. */
@@ -272,7 +315,15 @@ export class VoiceCall {
     if (phase === 'answer') {
       // Only with «Interrumpir al tutor hablando»: the tutor heard through the speakers is not the
       // student. The recognition comes late, so the sentence before counts too
-      if (isEcho(text, this.speaker.said().slice(-2).join(' '))) return;
+      const spoken = this.speaker.said().slice(-2).join(' ');
+      // An order said alone does not interrupt (7.4n7a): it is done once the browser fixes it. One
+      // the tutor says itself is its echo
+      const command = callCommand(text, this.locale);
+      if (command && !isFragment(text, spoken)) {
+        if (final) this.obeyWhileSpeaking(command);
+        return;
+      }
+      if (isEcho(text, spoken)) return;
       this.phase.set('hearing');
       this.answerId.set(null);
       this.speaker.stop();
@@ -292,11 +343,68 @@ export class VoiceCall {
   /** The student was silent: the question goes, and the tutor thinks it with the microphone closed. */
   private endTurn(): void {
     const question = this.heardState();
+    const command = callCommand(question, this.locale);
     this.quiet();
+    if (command) {
+      this.obey(command);
+      return;
+    }
     this.phase.set('answer');
     performance.mark(CALL_MARKS.lastWord, { startTime: this.lastWordAt });
     this.waiting = question;
     this.sendWaiting();
+  }
+
+  /** An order said alone as the turn of the student (7.4n7a): done, and not sent to the tutor. */
+  private obey(command: CallCommand): void {
+    if (command === 'hang-up') {
+      this.hangUp();
+      return;
+    }
+    if (command === 'repeat') {
+      const last = this.tutor
+        .turns()
+        .filter((turn) => turn.status === 'done' && turn.answer)
+        .at(-1);
+      // Said again as a new answer: the call follows it, as with «Escuchar»
+      if (last && this.speaker.ready()) this.speaker.listen(last.id);
+      else this.sayThenListen(ORDER_REPLIES.nothingToRepeat);
+      return;
+    }
+    const changed = this.changeRate(command);
+    const slower = command === 'slower';
+    // Said at the new speed, which is how the student hears that it changed
+    this.sayThenListen(
+      changed
+        ? ORDER_REPLIES[slower ? 'slower' : 'faster']
+        : ORDER_REPLIES[slower ? 'slowest' : 'fastest'],
+    );
+  }
+
+  /** An order said over the tutor: it keeps speaking, unless the order is to stop or repeat. */
+  private obeyWhileSpeaking(command: CallCommand): void {
+    if (command === 'hang-up') this.hangUp();
+    else if (command === 'repeat') this.speaker.repeat();
+    // From its next sentence: each one takes the speed when it starts
+    else this.changeRate(command);
+  }
+
+  /** One step slower or faster, kept in the settings; whether there was a step to take. */
+  private changeRate(command: 'slower' | 'faster'): boolean {
+    const index =
+      SPEECH_RATES.indexOf(this.settings.speechRate()) + (command === 'slower' ? -1 : 1);
+    const rate = SPEECH_RATES[index];
+    if (!rate) return false;
+    this.settings.setSpeechRate(rate);
+    return true;
+  }
+
+  /** The tutor says a fixed sentence, and then it is the turn of the student. */
+  private sayThenListen(sentence: string): void {
+    this.phase.set('phrase');
+    void this.speaker.say(sentence).then(() => {
+      if (this.phase() === 'phrase') this.afterTutor();
+    });
   }
 
   /** Sends the question said, unless the tutor still writes an answer: then, once it is whole. */

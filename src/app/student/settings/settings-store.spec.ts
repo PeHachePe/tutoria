@@ -153,6 +153,18 @@ describe('SettingsStore', () => {
     ]);
   });
 
+  it('rings with the trill until the student chooses another ring, per user (7.4n7a)', () => {
+    expect(store.ringStyle()).toBe('trill');
+    store.setRingStyle('melody');
+    expect(store.ringStyle()).toBe('melody');
+    expect(localStorage.getItem(settingKey('ringStyle', 'u1'))).toBe('melody');
+    localStorage.setItem(settingKey('ringStyle', 'u2'), 'pulses');
+    userId.set('u2');
+    expect(store.ringStyle()).toBe('trill');
+    userId.set('u1');
+    expect(store.ringStyle()).toBe('melody');
+  });
+
   it('takes an unknown saved speed as normal and an empty voice as none', () => {
     localStorage.setItem(settingKey('speechRate', 'u2'), 'turbo');
     localStorage.setItem(settingKey('tutorVoice', 'u2'), '');

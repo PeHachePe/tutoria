@@ -3141,6 +3141,20 @@
     "guide.student.readStatement.button.text": "El tutor te’l llegeix en veu alta, encara que no et llegeixi les respostes, i te l’explica amb altres paraules. Si la veu està apagada, prémer-lo l’activa.",
     "guide.student.readStatement.button.action": "Prem «Llegeix-me l’enunciat»",
     "guide.student.readStatement.answer.title": "La seva explicació",
-    "guide.student.readStatement.answer.text": "Queda a la conversa, per si vols tornar a llegir-la. No compta com una pista."
+    "guide.student.readStatement.answer.text": "Queda a la conversa, per si vols tornar a llegir-la. No compta com una pista.",
+    "settings.voice.ring": "To de trucada",
+    "settings.voice.ring.hint": "Sona mentre la trucada es prepara.",
+    "settings.voice.ring.trill": "Trinat",
+    "settings.voice.ring.bells": "Campanetes",
+    "settings.voice.ring.drops": "Gotes",
+    "settings.voice.ring.melody": "Melodia",
+    "settings.voice.ring.sample": "Prova el to",
+    "voice.unsupported.noRecognition": "El teu navegador no reconeix la veu. Prova amb Chrome, Edge o Safari.",
+    "voice.unsupported.noVoice": "El teu navegador no té cap veu en aquest idioma.",
+    "call.order.slower": "D'acord, més a poc a poc.",
+    "call.order.faster": "D'acord, més de pressa.",
+    "call.order.slowest": "Ja parlo tan a poc a poc com puc.",
+    "call.order.fastest": "Ja parlo tan de pressa com puc.",
+    "call.order.nothingToRepeat": "Encara no t'he respost res per repetir."
   }
 }

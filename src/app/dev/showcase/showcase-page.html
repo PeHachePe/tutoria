@@ -461,6 +461,37 @@
         </div>
       }
     </div>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
+        <h3 class="text-title-medium">Sonidos (7.4n7a)</h3>
+        <p class="text-body-small text-on-surface-variant">
+          Hechos con Web Audio, sin ficheros y a volumen bajo. El tono se repite hasta que la
+          llamada está lista; «Conectar» lo para, tras sonar entero una vez, con el clic.
+        </p>
+        <p class="text-label-large text-on-surface-variant">
+          Llamar, con los tonos que elige el alumno en Ajustes
+        </p>
+        <div class="flex flex-wrap gap-2">
+          @for (ring of ringSamples; track ring.style) {
+            <button matButton="tonal" type="button" (click)="sounds.ring(ring.style)">
+              {{ ring.name }}
+            </button>
+          }
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button matButton="tonal" type="button" (click)="sounds.connect()">Conectar</button>
+          <button matButton="tonal" type="button" (click)="sounds.hangUp()">Colgar</button>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
+        <h3 class="text-title-medium">La frase que dice el tutor (7.4n7a)</h3>
+        <app-tutor-message
+          class="rounded-2xl rounded-ss-sm bg-surface-container-high px-3 py-2 text-body-medium"
+          [text]="spokenSample.text"
+          [spoken]="spokenSample.said"
+        />
+      </div>
+    </div>
   </section>
 
   <section aria-labelledby="guide-title" class="flex flex-col gap-3">

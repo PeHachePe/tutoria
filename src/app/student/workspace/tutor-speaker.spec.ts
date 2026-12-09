@@ -591,6 +591,18 @@ describe('TutorSpeaker', () => {
       expect(frees).toBe(1);
     });
 
+    it('says the answer it says again from its start with repeat(), and nothing in silence (7.4n7a)', async () => {
+      speaker.repeat();
+      await settle();
+      expect(events).toEqual([]);
+      const answer = await ask();
+      answer.say('Mira el bucle. Y');
+      await settle();
+      speaker.repeat();
+      await settle();
+      expect(fake.sentences).toEqual(['Mira el bucle.', 'Mira el bucle.']);
+    });
+
     it('says an answer of the history with «Escuchar»', async () => {
       speaker.listen(tutor.turns()[0].id);
       await settle();

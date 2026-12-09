@@ -388,44 +388,113 @@
               </p>
             </div>
             <!-- Only where a call can listen (6.1c): the two ways to cut the tutor in it, one stop
-                 of the guide -->
-            @if (voice.canDictate()) {
+                 of the guide. Where the browser cannot, disabled and struck through, with the reason
+                 in place of the hint, which the toggle already reads out (7.4n7a, D-163) -->
+            @if (voice.recognition()) {
+              <!-- The ring while a call gets ready (7.4n7a): each one sounds once on choosing it -->
+              <div class="flex flex-col gap-2">
+                <h3 id="settings-ring" class="text-title-small" i18n="@@settings.voice.ring">
+                  Tono de llamada
+                </h3>
+                <div class="flex max-w-full flex-wrap items-center gap-2">
+                  <div class="max-w-full overflow-x-auto">
+                    <mat-button-toggle-group
+                      aria-labelledby="settings-ring"
+                      aria-describedby="settings-ring-hint"
+                      hideSingleSelectionIndicator
+                      disabledInteractive
+                      [disabled]="voice.recognitionUnsupported()"
+                      [value]="settings.ringStyle()"
+                      (change)="chooseRing($event.value)"
+                    >
+                      @for (choice of ringChoices; track choice.style) {
+                        <mat-button-toggle [value]="choice.style">
+                          <span [class.line-through]="voice.recognitionUnsupported()">{{
+                            choice.label
+                          }}</span>
+                        </mat-button-toggle>
+                      }
+                    </mat-button-toggle-group>
+                  </div>
+                  <button
+                    matIconButton
+                    type="button"
+                    disabledInteractive
+                    [disabled]="voice.recognitionUnsupported()"
+                    [attr.aria-label]="sampleRingLabel"
+                    [matTooltip]="sampleRingLabel"
+                    (click)="sampleRing()"
+                  >
+                    <mat-icon>play_arrow</mat-icon>
+                  </button>
+                </div>
+                <p id="settings-ring-hint" class="text-body-small text-on-surface-variant">
+                  @if (voice.recognitionUnsupported()) {
+                    {{ noRecognition }}
+                  } @else {
+                    <ng-container i18n="@@settings.voice.ring.hint"
+                      >Suena mientras la llamada se prepara.</ng-container
+                    >
+                  }
+                </p>
+              </div>
               <div class="flex flex-col gap-5" [appGuideAnchor]="anchors.settingsInterrupt">
                 <div class="flex flex-col gap-1">
                   <mat-slide-toggle
                     aria-describedby="settings-interrupt-hint"
+                    disabledInteractive
+                    [disabled]="voice.recognitionUnsupported()"
                     [checked]="settings.interruptBySpeaking()"
                     (change)="settings.setInterruptBySpeaking($event.checked)"
-                    i18n="@@settings.voice.interruptBySpeaking"
                   >
-                    Interrumpir al tutor hablando
+                    <span
+                      [class.line-through]="voice.recognitionUnsupported()"
+                      i18n="@@settings.voice.interruptBySpeaking"
+                      >Interrumpir al tutor hablando</span
+                    >
                   </mat-slide-toggle>
                   <p
                     id="settings-interrupt-hint"
                     class="ps-14 text-body-small text-on-surface-variant"
-                    i18n="@@settings.voice.interruptBySpeaking.hint"
                   >
-                    En una llamada, el micrófono sigue abierto mientras te habla. Mejor con
-                    auriculares: con altavoces, puede oír al tutor y cortarle sin querer.
+                    @if (voice.recognitionUnsupported()) {
+                      {{ noRecognition }}
+                    } @else {
+                      <ng-container i18n="@@settings.voice.interruptBySpeaking.hint"
+                        >En una llamada, el micrófono sigue abierto mientras te habla. Mejor con
+                        auriculares: con altavoces, puede oír al tutor y cortarle sin
+                        querer.</ng-container
+                      >
+                    }
                   </p>
                 </div>
                 <!-- Control alone (D-087): only on or off, not another key (7.4m, D-155) -->
                 <div class="flex flex-col gap-1">
                   <mat-slide-toggle
                     aria-describedby="settings-control-hint"
+                    disabledInteractive
+                    [disabled]="voice.recognitionUnsupported()"
                     [checked]="settings.controlInterrupts()"
                     (change)="settings.setControlInterrupts($event.checked)"
-                    i18n="@@settings.voice.controlInterrupts"
                   >
-                    Interrumpir al tutor con la tecla Control
+                    <span
+                      [class.line-through]="voice.recognitionUnsupported()"
+                      i18n="@@settings.voice.controlInterrupts"
+                      >Interrumpir al tutor con la tecla Control</span
+                    >
                   </mat-slide-toggle>
                   <p
                     id="settings-control-hint"
                     class="ps-14 text-body-small text-on-surface-variant"
-                    i18n="@@settings.voice.controlInterrupts.hint"
                   >
-                    En una llamada, pulsar y soltar Control lo calla. Apágalo si lo cortas sin
-                    querer al empezar un atajo.
+                    @if (voice.recognitionUnsupported()) {
+                      {{ noRecognition }}
+                    } @else {
+                      <ng-container i18n="@@settings.voice.controlInterrupts.hint"
+                        >En una llamada, pulsar y soltar Control lo calla. Apágalo si lo cortas sin
+                        querer al empezar un atajo.</ng-container
+                      >
+                    }
                   </p>
                 </div>
               </div>

@@ -40,6 +40,7 @@ import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { SettingsStore } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
+import { UNSUPPORTED_REASONS } from '../../settings/unsupported-reason';
 import { quickVoices, voiceRegion } from '../../settings/voice-options';
 import { voiceStart, type VoiceStartFailure } from '../../settings/voice-start';
 import { AttemptStore } from '../attempt-store';
@@ -103,6 +104,9 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
   }
   return offset;
 }
+
+/** No sentence said: the same one each time, so the messages do not change for nothing. */
+const NOTHING_SAID: readonly string[] = [];
 
 /**
  * The tutor zone of the workspace (ficha 04): the chat with the tutor (RF-05, CU-02). The student asks
@@ -193,6 +197,12 @@ export class TutorPanel {
   protected readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call with the tutor (6.1c); none in the teacher's preview either. */
   protected readonly call = inject(VoiceCall, { optional: true });
+  /** The answer the voice says, and its sentences said so far, to highlight the last (7.4n7a). */
+  protected readonly spoken = computed(() => ({
+    turnId: this.speaker?.speakingTurnId() ?? null,
+    said: this.speaker?.said() ?? NOTHING_SAID,
+  }));
+  protected readonly nothingSaid = NOTHING_SAID;
   protected readonly voice = inject(StudentVoice);
   protected readonly settings = inject(SettingsStore);
   private readonly language = inject(LanguageService).locale;
@@ -434,7 +444,10 @@ export class TutorPanel {
   protected readonly callStart = voiceStart(
     this.voice.callReadiness,
     () => this.openCall(),
-    (reason) => this.callUnavailable.set(reason),
+    (reason) => {
+      this.call?.stopRinging();
+      this.callUnavailable.set(reason);
+    },
   );
 
   private readonly composer = viewChild<TutorComposer>('composer');
@@ -469,18 +482,30 @@ export class TutorPanel {
     }
   }
 
+  /** What «Llamar al tutor» says on hover: the reason, where the browser cannot (7.4n7a). */
+  protected callTooltip(call: VoiceCall): string {
+    const unsupported = call.unsupported();
+    if (call.active()) return this.ongoingLabel;
+    if (unsupported) return UNSUPPORTED_REASONS[unsupported];
+    return this.callStart.starting() ? this.preparingLabel : this.callLabel;
+  }
+
   /** «Llamar al tutor»: with the voice off, it turns it on first (7.4i6). */
   protected startCall(): void {
-    // «En llamada» is disabled but reachable, so the click still arrives
-    if (this.call?.active() || this.callStart.starting()) return;
+    // «En llamada» and an unsupported call are disabled but reachable, so the click still arrives
+    if (this.call?.active() || this.call?.unsupported() || this.callStart.starting()) return;
     this.callUnavailable.set(null);
+    this.call?.ring();
     this.callStart.press();
   }
 
   /** The voice is ready: the first time the audio leaves the device, the notice first. */
   private openCall(): void {
-    if (this.voice.needsAudioNotice()) this.callNoticeOpen.set(true);
-    else this.call?.start();
+    if (this.voice.needsAudioNotice()) {
+      // The student reads the notice in silence, and the call starts after it with a click
+      this.call?.stopRinging();
+      this.callNoticeOpen.set(true);
+    } else this.call?.start();
   }
 
   /** «Entendido»: not again for this student, and the call starts. */

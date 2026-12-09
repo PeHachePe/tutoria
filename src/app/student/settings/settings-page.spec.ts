@@ -10,6 +10,7 @@ import { FakeAuthService, userWith } from '../../auth/auth-testing';
 import { AuthService } from '../../data/auth-service';
 import { AuthStore } from '../../auth/auth-store';
 import { LanguageService } from '../../core/i18n/language-service';
+import { CallSounds } from '../../core/speech/call-sounds';
 import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-testing';
 import { ThemeService } from '../../core/theme-service';
 import { ChangePassword } from '../../shared/change-password/change-password';
@@ -334,6 +335,42 @@ describe('SettingsPage', () => {
       expect(screen.getByText(/pulsar y soltar Control lo calla/)).toBeTruthy();
       await user.click(control);
       expect(settings.controlInterrupts()).toBe(false);
+    });
+
+    it('chooses the ring of a call, which sounds once, as «Probar el tono» does (7.4n7a)', async () => {
+      const { user, settings } = await turnVoiceOn();
+      const sample = vi.spyOn(TestBed.inject(CallSounds), 'sample');
+      const ring = await screen.findByRole('radiogroup', { name: 'Tono de llamada' });
+      expect(ring.getAttribute('aria-describedby')).toBe('settings-ring-hint');
+      const trill = within(ring).getByRole('radio', { name: 'Trino' });
+      expect(trill.getAttribute('aria-checked')).toBe('true');
+      await user.click(within(ring).getByRole('radio', { name: 'Melodía' }));
+      expect(settings.ringStyle()).toBe('melody');
+      expect(sample).toHaveBeenLastCalledWith('melody');
+      await user.click(screen.getByRole('button', { name: 'Probar el tono' }));
+      expect(sample).toHaveBeenCalledTimes(2);
+    });
+
+    it('strikes through what a call needs where the browser cannot recognise, saying why (D-163)', async () => {
+      fake.place = 'none';
+      const { user, settings } = await turnVoiceOn();
+      const why = 'Tu navegador no reconoce la voz. Prueba con Chrome, Edge o Safari.';
+      const interrupt = await screen.findByRole('switch', {
+        name: 'Interrumpir al tutor hablando',
+      });
+      expect(interrupt.getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getByText('Interrumpir al tutor hablando').classList).toContain('line-through');
+      expect(document.getElementById('settings-interrupt-hint')?.textContent?.trim()).toBe(why);
+      expect(document.getElementById('settings-control-hint')?.textContent?.trim()).toBe(why);
+      expect(document.getElementById('settings-ring-hint')?.textContent?.trim()).toBe(why);
+      await user.click(interrupt);
+      expect(settings.interruptBySpeaking()).toBe(false);
+
+      const sample = vi.spyOn(TestBed.inject(CallSounds), 'sample');
+      const probar = screen.getByRole('button', { name: 'Probar el tono' });
+      expect(probar.getAttribute('aria-disabled')).toBe('true');
+      await user.click(probar);
+      expect(sample).not.toHaveBeenCalled();
     });
 
     it('folds, silences the tutor and keeps the choice when turned off', async () => {

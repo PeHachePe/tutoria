@@ -2,6 +2,7 @@ import { inject, linkedSignal, Service, type Signal, type WritableSignal } from 
 
 import { AuthStore } from '../../auth/auth-store';
 import { AccountPreferences } from '../../core/preferences/account-preferences';
+import { RING_STYLES, type RingStyle } from '../../core/speech/call-sounds';
 import { SPEECH_RATES, type SpeechRate } from '../../core/speech/speech-service';
 import type { UserPreferences } from '../../data/user-preferences';
 import { REACTION_MODES, type ReactionMode } from '../../shared/reactions/reaction';
@@ -21,6 +22,7 @@ const STORAGE_KEYS = {
   audioNoticeSeen: 'tutoria.audio-notice-seen',
   interruptBySpeaking: 'tutoria.interrupt-by-speaking',
   controlInterrupts: 'tutoria.control-interrupts',
+  ringStyle: 'tutoria.ring-style',
   mascotEverywhere: 'tutoria.mascot-everywhere',
   mascotWelcomeSeen: 'tutoria.mascot-welcome-seen',
   mascotHistory: 'tutoria.mascot-history',
@@ -84,6 +86,10 @@ export class SettingsStore {
    * mistake with a shortcut begun and dropped halfway (7.4m, D-155).
    */
   private readonly controlInterruptsState = this.flag('controlInterrupts', true);
+  /** The ring while a call gets ready (7.4n7a); the trill until the student chooses another. */
+  private readonly ringStyleState = this.setting<RingStyle>('ringStyle', (saved) =>
+    toRingStyle(saved),
+  );
   private readonly mascotEverywhereState = this.flag('mascotEverywhere', true);
   private readonly mascotWelcomeSeenState = this.flag('mascotWelcomeSeen', false);
   /**
@@ -105,6 +111,7 @@ export class SettingsStore {
   readonly audioNoticeSeen = this.audioNoticeSeenState.asReadonly();
   readonly interruptBySpeaking = this.interruptBySpeakingState.asReadonly();
   readonly controlInterrupts = this.controlInterruptsState.asReadonly();
+  readonly ringStyle = this.ringStyleState.asReadonly();
   readonly mascotEverywhere = this.mascotEverywhereState.asReadonly();
   readonly mascotWelcomeSeen = this.mascotWelcomeSeenState.asReadonly();
   readonly mascotHistory = this.mascotHistoryState.asReadonly();
@@ -123,6 +130,7 @@ export class SettingsStore {
     audioNoticeSeen: this.audioNoticeSeenState,
     interruptBySpeaking: this.interruptBySpeakingState,
     controlInterrupts: this.controlInterruptsState,
+    ringStyle: this.ringStyleState,
     mascotEverywhere: this.mascotEverywhereState,
     mascotWelcomeSeen: this.mascotWelcomeSeenState,
     mascotHistory: this.mascotHistoryState,
@@ -180,6 +188,11 @@ export class SettingsStore {
   /** «Interrumpir al tutor con la tecla Control» (7.4m, D-155). */
   setControlInterrupts(on: boolean): void {
     this.update('controlInterrupts', this.controlInterruptsState, on);
+  }
+
+  /** «Tono de llamada» (7.4n7a). */
+  setRingStyle(style: RingStyle): void {
+    this.update('ringStyle', this.ringStyleState, style);
   }
 
   /** «Mostrar la mascota fuera de los ejercicios» (7.4k, D-138). */
@@ -240,6 +253,10 @@ export class SettingsStore {
 
 function toReactionMode(saved: string | null): ReactionMode {
   return REACTION_MODES.find((mode) => mode === saved) ?? 'full';
+}
+
+function toRingStyle(saved: string | null): RingStyle {
+  return RING_STYLES.find((style) => style === saved) ?? 'trill';
 }
 
 function toSpeechRate(saved: string | null): SpeechRate {

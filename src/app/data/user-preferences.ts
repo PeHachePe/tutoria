@@ -21,6 +21,8 @@ export interface UserPreferences {
   readonly interruptBySpeaking?: boolean;
   /** Whether Control alone silences the tutor in a call (7.4m, D-087, D-155). */
   readonly controlInterrupts?: boolean;
+  /** The ring while a call gets ready (7.4n7a): `trill`, `bells`, `drops` or `melody`. */
+  readonly ringStyle?: string;
   /** The mascot with the general conversation outside the exercises (7.4k, D-138). */
   readonly mascotEverywhere?: boolean;
   /** Whether its welcome was seen: it shows once (7.4k). */

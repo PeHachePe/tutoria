@@ -1,4 +1,4 @@
-import { isEcho, MIN_OWN_WORDS } from './is-echo';
+import { isEcho, isFragment, MIN_OWN_WORDS } from './is-echo';
 
 describe('isEcho', () => {
   const spoken = 'Fíjate en qué devuelve la función. ¿Qué pasa cuando el bucle acaba?';
@@ -24,5 +24,23 @@ describe('isEcho', () => {
   it('is an empty text, which interrupts nothing', () => {
     expect(isEcho('', spoken)).toBe(true);
     expect(isEcho(' ¿? ', spoken)).toBe(true);
+  });
+});
+
+describe('isFragment', () => {
+  const spoken = 'Así el bucle va más despacio. ¿Lo ves?';
+
+  it('is a piece of what the tutor says, word for word', () => {
+    expect(isFragment('Más despacio', spoken)).toBe(true);
+    expect(isFragment('lo ves', spoken)).toBe(true);
+  });
+
+  it('is not the same words in another order, or with one of its own', () => {
+    expect(isFragment('despacio más', spoken)).toBe(false);
+    expect(isFragment('más deprisa', spoken)).toBe(false);
+  });
+
+  it('is never nothing said', () => {
+    expect(isFragment('', spoken)).toBe(false);
   });
 });
