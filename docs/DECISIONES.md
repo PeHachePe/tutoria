@@ -4375,3 +4375,20 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - El botón enciende la voz como los de D-154, así que una sola decisión del alumno (pulsarlo) basta, y la nota «He activado la voz» se queda hasta la siguiente pulsación del botón o hasta salir del ejercicio.
 - Si el modelo cambiara, hay que volver a mirar la respuesta al botón con el tutor real (`start:local`): la detección y su nota viven en `asksToReadStatement` y `READ_STATEMENT_NOTE`, y los tests de Deno cubren que la nota sale con el botón y no con «No entiendo el enunciado».
 - La ayuda guiada gana una baliza (`statement-read`) y la tarea «Que el tutor te lea el enunciado», y dos textos existentes mencionan la espera.
+
+## D-158 · Practicar parte del editor vacío: se descarta partir del código entregado (09/12/2026)
+
+**Contexto:** D-156 puso en el 7.4n2 una idea de `TRABAJO-FUTURO.md` (fila del 2.5c, «si el alumnado lo pide»): que «Practicar de nuevo» abra el intento nuevo con el código entregado en lugar de vacío. Hoy `retry_attempt` y el servicio simulado crean el intento siguiente con `current_code` vacío, como pide el 2.5c (D-046).
+
+**Decisión:** no se hace. «Practicar de nuevo» sigue empezando con el editor vacío.
+
+- **Practicar es volver a resolver.** Lo que más ayuda a aprender es recuperar la solución de memoria (práctica de recuperación). Con el código entregado en el editor no queda nada que recordar ni que razonar: basta «Ejecutar pruebas» y «Entregar».
+- **Lo poco que aportaba ya está:** quien quiera repasar lo que entregó abre el intento anterior, en solo lectura, con el selector de intentos (2.5c).
+- **Nadie lo ha pedido,** que era la condición de la fila.
+
+**Alternativas:**
+
+- **Partir siempre del código entregado,** como decía la fila: rebaja la práctica a repetir un clic (arriba).
+- **Una opción aparte, «Mejorar mi solución»,** junto a «Practicar de nuevo»: sirve para otra cosa (refactorizar o probar otro enfoque), no para practicar. Pide un parámetro en el contrato, en `retry_attempt` y en los dos servicios, más textos y tests, para un uso que nadie ha pedido. Queda como idea si el alumnado lo pide.
+
+**Consecuencias:** el 7.4n2 se cierra sin código, solo con esta decisión. La fila sale de la priorización de `TRABAJO-FUTURO.md`, y la idea del 2.5c pasa a ser «Mejorar mi solución», con la misma condición. El 2.5c, la ficha 03 y la ayuda guiada no cambian: ya dicen que la práctica empieza vacía.
