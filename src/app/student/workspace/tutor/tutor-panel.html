@@ -382,6 +382,7 @@
                   <!-- «¿Te ha ayudado?» (7.4i4): the question in words only under the latest answer -->
                   @if (rating()) {
                     <app-answer-rating
+                      [appGuideAnchor]="anchors.tutorRating"
                       [helpful]="turn.helpful"
                       [ask]="last && turn.helpful === undefined"
                       [failed]="store.ratingFailed() === turn.id"

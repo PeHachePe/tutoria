@@ -425,6 +425,12 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     },
     {
       screen: 'workspace',
+      anchor: A.tutorRating,
+      title: $localize`:@@guide.student.beacon.rating.title:¿Te ha ayudado?`,
+      text: $localize`:@@guide.student.beacon.rating.text:Dile con un pulgar si esa respuesta te sirvió. Lo verá tu docente, para saber qué ayuda de verdad; puedes cambiarlo o quitarlo cuando quieras.`,
+    },
+    {
+      screen: 'workspace',
       anchor: A.hint,
       title: $localize`:@@guide.student.beacon.hint.title:Pedir pista`,
       text: $localize`:@@guide.student.beacon.hint.text:El tutor te da una pista para avanzar. Si no basta, pide otra: cada una ayuda un poco más.`,

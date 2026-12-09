@@ -54,6 +54,7 @@ export const STUDENT_ANCHORS = {
   tutorConversation: 'tutor-conversation',
   tutorSuggestions: 'tutor-suggestions',
   tutorListen: 'tutor-listen',
+  tutorRating: 'tutor-rating',
   tutorQuestion: 'tutor-question',
   tutorDictate: 'tutor-dictate',
   tutorSend: 'tutor-send',

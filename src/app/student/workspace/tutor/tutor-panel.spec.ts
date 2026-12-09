@@ -931,6 +931,15 @@ describe('TutorPanel', () => {
       expect(thumbs('Sí, me ha ayudado')[1].getAttribute('aria-pressed')).toBe('false');
     });
 
+    it('is a piece of the guided help, which explains what the thumb is for', async () => {
+      await renderPanel({ interactions: past });
+
+      const rating = screen.getAllByRole('group', {
+        name: '¿Te ha ayudado? Lo verá tu docente.',
+      })[0];
+      expect(rating.closest('app-answer-rating')?.getAttribute('data-guide')).toBe('tutor-rating');
+    });
+
     it('asks nothing in the try of the teacher, where nothing is kept (4.3e)', async () => {
       await renderPanel({ interactions: past, preview: true, role: 'teacher' });
 

@@ -3080,6 +3080,8 @@
     "detail.chip.unhelpful": "{VAR_PLURAL, plural, =1 {1 resposta del tutor no li va servir} other {{INTERPOLATION} respostes del tutor no li van servir}}",
     "live.reason.unhelpful": "Diu que les {$INTERPOLATION} últimes respostes del tutor no li serveixen",
     "live.chip.unhelpful": "Les pistes no li serveixen",
-    "student.pattern.unhelpful": "Va dir que el tutor no li servia en {$ICU}"
+    "student.pattern.unhelpful": "Va dir que el tutor no li servia en {$ICU}",
+    "guide.student.beacon.rating.title": "T'ha ajudat?",
+    "guide.student.beacon.rating.text": "Digues-li amb un polze si aquesta resposta t'ha servit. Ho veurà el teu docent, per saber què ajuda de debò; ho pots canviar o treure quan vulguis."
   }
 }

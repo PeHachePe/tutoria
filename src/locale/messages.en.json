@@ -3080,6 +3080,8 @@
     "detail.chip.unhelpful": "{VAR_PLURAL, plural, =1 {1 answer of the tutor did not help them} other {{INTERPOLATION} answers of the tutor did not help them}}",
     "live.reason.unhelpful": "Says the last {$INTERPOLATION} answers of the tutor are no help to them",
     "live.chip.unhelpful": "The hints are no help",
-    "student.pattern.unhelpful": "Said the tutor was no help in {$ICU}"
+    "student.pattern.unhelpful": "Said the tutor was no help in {$ICU}",
+    "guide.student.beacon.rating.title": "Did it help you?",
+    "guide.student.beacon.rating.text": "Tell it with a thumb whether that answer helped you. Your teacher will see it, to know what really helps; you can change it or take it back whenever you want."
   }
 }
