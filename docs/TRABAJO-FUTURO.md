@@ -22,12 +22,7 @@ Por interés y, dentro de él, de la más corta a la más larga. Las cuatro de p
 
 ### 2. Mejoras rápidas, para hacer varias de golpe
 
-Ninguna pasa de 2 h y cada lote toca una misma zona, así que cabe en una sesión: **Emojis**, ≈ 1–1,5 h con Haiku. Los lotes Voz y Tutor se hicieron en el 7.4m, el de Pantallas en el 7.4n4 (D-160) y el de Cuentas en el 7.4n5 (D-161); este se hace en la 1.0, en el 7.4n6 (D-156). Un lote va con el modelo que pide su fila más exigente. Las dos de emojis van juntas porque tiran en sentidos contrarios (menos peso, más calidad) y se ajustan a la vez.
-
-| Lote   | Qué (sección)                                                 | Horas   | Modelo | Effort | Coste | Interés |
-| ------ | ------------------------------------------------------------- | ------- | ------ | ------ | ----- | ------- |
-| Emojis | Aligerar `public/reactions/` (Alumnado) , en el 7.4n6         | 0,5 h   | Haiku  | medium | poco  | ★       |
-| Emojis | Mejor calidad de los emojis animados (Alumnado) , en el 7.4n6 | 0,5–1 h | Haiku  | medium | poco  | ★       |
+Todos los lotes se hicieron: Voz y Tutor en el 7.4m, Pantallas en el 7.4n4 (D-160), Cuentas en el 7.4n5 (D-161) y Emojis, el último, en el 7.4n6 (D-162). No queda ninguna mejora rápida.
 
 ### 3. Medianas: mucho valor, esfuerzo medio
 
@@ -123,11 +118,9 @@ Aparte, porque el proyecto se mantiene en los planes gratuitos: tienen sentido s
 
 ## Alumnado y reacciones
 
-| Desde | Qué                                                                                                                                                                                                                                 | Cuándo tendría sentido                                     |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 1.8   | Recetas de las reacciones en el back (por ejemplo en `app_setting`) y editables desde la administración, sin desplegar; hoy son datos en el cliente (`REACTION_RECIPES`, D-036)                                                     | Si las recetas cambian a menudo                            |
-| 1.8   | `public/reactions/` pesa unos 13 MB en el repositorio; si molesta, aligerar los animados (160 px, menos variantes) con `npm run emojis -- --force` (D-037)                                                                          | Si el peso del repositorio molesta                         |
-| 2.4   | Mejor calidad de los emojis animados: hoy 192 px y calidad 72, y se notan los artefactos. Con la descarga en segundo plano (D-043) caben 256 px y más calidad; medir el peso total y ajustar `SIZE` y `QUALITY` de `npm run emojis` | Junto a la fila siguiente, con `npm run emojis -- --force` |
+| Desde | Qué                                                                                                                                                                             | Cuándo tendría sentido          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1.8   | Recetas de las reacciones en el back (por ejemplo en `app_setting`) y editables desde la administración, sin desplegar; hoy son datos en el cliente (`REACTION_RECIPES`, D-036) | Si las recetas cambian a menudo |
 
 ## Docente y analítica
 

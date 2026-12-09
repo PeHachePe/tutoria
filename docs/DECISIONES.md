@@ -4478,3 +4478,36 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Sin migración ni cambios en las funciones: `matchStudents()` y `enrollInClass()` ya admitían a la administración. `admin/users/student-list.ts` importa `enrollBlocker()` y `blockerLine()` de `teacher/groups/enroll-choice.ts`, como el formulario de asignaturas importa de `teacher/exercises`.
 - La comprobación de las sesiones se hizo contra el Supabase local; el proyecto de la nube lleva la versión de Auth que Supabase despliegue, normalmente más nueva.
 - Corrige la nota de D-072 sobre las sesiones. Las tres filas salen de `TRABAJO-FUTURO.md`, y de la ficha 10 la línea de «Fuera de alcance» sobre matricular desde el alta.
+
+## D-162 · Lote «Emojis»: los animados a 256 px, sin reescalar, y con el canal alfa más ligero (09/12/2026)
+
+**Contexto:** las dos filas del lote «Emojis» de D-156, en el 7.4n6, que tiran en sentidos contrarios: aligerar `public/reactions/` (fila del 1.8, D-037) y mejorar la calidad de los animados (fila del 2.4, D-043). Antes de tocar nada se comprobó cada una.
+
+- **Calidad:** los PNG animados de Microsoft vienen a 256 px y `npm run emojis` los reducía a 192, de modo que el navegador volvía a ampliarlos (la figura central mide de 9 a 13,5 rem, hasta 216 px, y más en pantallas de densidad alta). Ampliados al doble, se veían los brazos del mono con bloques y los degradados con bandas; a tamaño real, apenas.
+- **Peso:** 13,6 MB en el árbol de trabajo, que no estorban a Vercel (caché de 7 días, sin service worker) ni al alumno: al entrar baja unos 320 KB (`still/` y `mini/`) y, poco a poco en segundo plano, los 40 animados, una sola vez por semana de caché. Lo que no se puede aligerar es el historial de git (53 MB): regenerar añade los ficheros nuevos y no se reescribe.
+
+**Decisión:**
+
+- **`SIZE` = 256, `QUALITY` = 72 y `alphaQuality` = 70 en los animados.**
+  - 256 es el tamaño de la fuente: no hay remuestreo. Con las mismas opciones, 256 pesa un 8 % menos que 192, porque el reescalado metía ruido que el WebP gastaba bits en conservar.
+  - El canal alfa, que por defecto se guarda al 100 %, es la parte más pesada de un WebP animado con transparencia: a 70 ahorra otro 15 % y no se ve (es una silueta suave, no detalle).
+  - `EMOJI_SIZE_PX` del overlay pasa a 256, el tamaño intrínseco.
+  - Los estáticos (`still/`, 256 px y calidad 85) y los pequeños (`mini/`) no cambian: pesan unos pocos KB.
+- **Resultado:** los 45 animados pasan de 13,6 a 11,0 MB (−19 %). En la muestra de 6 emojis, −23 %; el total sale algo menos porque entran los que comprimen peor.
+- **Valores medidos con la muestra** (seis emojis, 2.141 KB hoy): 256 · q72, −8 %; 256 · q60 · alfa 70, −28 %; 256 · q72 · alfa 70, −23 %; 256 · q80 · alfa 70, −11 %. Entre q60, q72 y q80 no hay diferencia visible a tamaño real; ampliado, q60 muestra algo de bandeado y q80 no mejora a q72, aunque pesa un 16 % más.
+- **El script codifica 4 animados a la vez** (`CONCURRENCY`): cada uno tarda uno o dos minutos con un solo núcleo, y `--force` pasa de una hora a un cuarto.
+
+**Alternativas:**
+
+- **160 o 128 px, como proponía la fila del 1.8:** ahorra un 18 % o menos y emborrona; descartado.
+- **224 px:** obliga a reescalar y sale peor y más pesado que 256.
+- **Calidad 80 o más:** más peso para una mejora que no se ve.
+- **Calidad 60:** 6 % menos, a cambio de bandas leves al ampliar; se queda en 72.
+- **Menos variantes de emojis:** recorta el catálogo de reacciones (D-037), y el peso no lo justifica.
+- **No precargar todos los animados, sino solo los más usados:** sería el ahorro real para el alumno (en una visita se ven tres o cuatro de los cuarenta), pero cambia la política de descarga de D-043; no se hace aquí.
+
+**Consecuencias:**
+
+- Sin tests nuevos: no cambia ninguna lógica, solo el tamaño de las imágenes y una constante de su atributo `width`/`height`.
+- El historial de git crece unos 11 MB con los ficheros nuevos; el árbol de trabajo y el despliegue, no.
+- Las dos filas salen de `TRABAJO-FUTURO.md`, que se queda sin mejoras rápidas. La ficha 05 llamaba «Emojis 3D» al ajuste que ya es «Emojis animados»: corregida.
