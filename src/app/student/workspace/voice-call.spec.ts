@@ -202,6 +202,43 @@ describe('VoiceCall', () => {
     expect(call.canCall()).toBe(false);
   });
 
+  it('is offered with the voice off, and while the voice is on unless a call is not possible (7.4i6)', async () => {
+    expect(call.canOffer()).toBe(true);
+    submitted.set(true);
+    expect(call.canOffer()).toBe(false);
+    submitted.set(false);
+
+    // The voice off: still offered, as the browser recognises speech
+    settings.setVoice(false);
+    TestBed.tick();
+    expect(call.canCall()).toBe(false);
+    expect(call.canOffer()).toBe(true);
+
+    // The voice on but the browser has no voice of the language: nothing to call with
+    fake.voiceList = [];
+    fake.changeVoices([]);
+    settings.setVoice(true);
+    const voice = TestBed.inject(StudentVoice);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(voice.callReadiness()).toBe('no-voice');
+    });
+    expect(call.canOffer()).toBe(false);
+  });
+
+  it('is not offered when the browser cannot recognise', async () => {
+    fake.place = 'none';
+    settings.setVoice(false);
+    TestBed.tick();
+    settings.setVoice(true);
+    const voice = TestBed.inject(StudentVoice);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(voice.callReadiness()).toBe('failed');
+    });
+    expect(call.canOffer()).toBe(false);
+  });
+
   it('cannot call during an exam, and hangs up at once when the teacher switches it on (D-150)', async () => {
     await startCall();
     expect(call.active()).toBe(true);

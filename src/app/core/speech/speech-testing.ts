@@ -134,5 +134,8 @@ export class FakeSpeechService extends SpeechService {
 }
 
 export function provideFakeSpeech(fake: FakeSpeechService): Provider {
-  return { provide: SpeechLoader, useValue: { load: () => Promise.resolve(fake) } };
+  return {
+    provide: SpeechLoader,
+    useValue: { load: () => Promise.resolve(fake), recognitionSupported: true },
+  };
 }

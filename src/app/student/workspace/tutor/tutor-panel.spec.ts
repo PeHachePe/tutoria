@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { provideSessionOf, restoreSession } from '../../../auth/auth-testing';
+import type { RecognitionPlace } from '../../../core/speech/speech-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../../core/speech/speech-testing';
 import type { Attempt, AttemptHistory, StoredAttemptStatus } from '../../../data/attempt';
 import { appTool, ToolRegistry } from '../../../core/tools/app-tool';
@@ -13,6 +14,7 @@ import { DataError } from '../../../data/data-error';
 import type { HintLevel, TutorEvent, TutorInteraction, TutorRequest } from '../../../data/tutor';
 import { TutorService } from '../../../data/tutor-service';
 import { SettingsStore, settingKey } from '../../settings/settings-store';
+import { StudentVoice } from '../../settings/student-voice';
 import { AttemptStore } from '../attempt-store';
 import { TutorSpeaker } from '../tutor-speaker';
 import { TutorStore } from '../tutor-store';
@@ -105,6 +107,8 @@ interface Setup {
   call?: FakeCall;
   /** The speech of the browser, with the voice on; none leaves it off. */
   speech?: FakeSpeechService;
+  /** With a speech, whether the voice starts on (7.4i6); on by default. */
+  voice?: boolean;
   /** The exercise, whose title heads the conversation downloaded. */
   exercise?: Exercise;
   /** What copying to the clipboard does: true once copied. */
@@ -130,12 +134,12 @@ function fakeSpeaker({ available = true } = {}) {
 type FakeSpeaker = ReturnType<typeof fakeSpeaker>;
 
 /** What the panel reads of a call, and what it asks of it. */
-function fakeCall({ canCall = true } = {}) {
+function fakeCall({ canOffer = true } = {}) {
   const state = signal<CallState | null>(null);
   return {
     state,
     active: computed(() => state() !== null),
-    canCall: signal(canCall),
+    canOffer: signal(canOffer),
     heard: signal(''),
     microphoneOpen: signal(false),
     notice: signal<CallNotice | null>(null),
@@ -164,12 +168,13 @@ async function renderPanel({
   speaker,
   call,
   speech,
+  voice = true,
   exercise,
   copy = () => true,
   preview = false,
   rateAnswer = () => Promise.resolve(),
 }: Setup = {}) {
-  if (speech) localStorage.setItem(settingKey('voice', 'student-1'), 'true');
+  if (speech) localStorage.setItem(settingKey('voice', 'student-1'), String(voice));
   const attempt = signal(attemptOf(status));
   let hints = interactions.filter((interaction) => interaction.trigger === 'hint').length;
   const askTutor = vi.fn<TutorService['ask']>(
@@ -1015,6 +1020,22 @@ describe('TutorPanel', () => {
     // The voice turned on for one of them must not reach the others
     afterEach(() => localStorage.clear());
 
+    const jorge = { id: 'jorge', name: 'Jorge', lang: 'es-ES' };
+
+    /** The panel with the voice on and ready, where the call starts at once (7.4i6). */
+    async function renderCalling(options: Setup & { place?: RecognitionPlace } = {}) {
+      const { place = 'device', ...setup } = options;
+      const speech = new FakeSpeechService();
+      speech.voiceList = [jorge];
+      speech.place = place;
+      const view = await renderPanel({ speaker: fakeSpeaker(), speech, ...setup });
+      await vi.waitFor(() => {
+        view.fixture.detectChanges();
+        expect(TestBed.inject(StudentVoice).callReadiness()).toBe('ready');
+      });
+      return { ...view, speech };
+    }
+
     function callButton(): HTMLElement {
       return screen.getByRole('button', { name: /Llamar al tutor|En llamada/ });
     }
@@ -1024,7 +1045,7 @@ describe('TutorPanel', () => {
     }
 
     it('offers «Llamar al tutor» only where the call can be made', async () => {
-      await renderPanel({ call: fakeCall({ canCall: false }), speaker: fakeSpeaker() });
+      await renderPanel({ call: fakeCall({ canOffer: false }), speaker: fakeSpeaker() });
       expect(screen.queryByRole('button', { name: 'Llamar al tutor' })).toBeNull();
     });
 
@@ -1035,7 +1056,7 @@ describe('TutorPanel', () => {
 
     it('calls, shows the card and keeps «En llamada» disabled but reachable', async () => {
       const call = fakeCall();
-      const { fixture } = await renderPanel({ interactions: past, call, speaker: fakeSpeaker() });
+      const { fixture } = await renderCalling({ interactions: past, call, speaker: fakeSpeaker() });
       expect(mascots()).toHaveLength(1);
       await userEvent.click(callButton());
       fixture.detectChanges();
@@ -1055,7 +1076,7 @@ describe('TutorPanel', () => {
     it('shows only the face of the card while the chat is empty', async () => {
       const call = fakeCall();
       call.state.set('thinking');
-      await renderPanel({ call, speaker: fakeSpeaker() });
+      await renderCalling({ call, speaker: fakeSpeaker() });
       expect(mascots()).toHaveLength(1);
       expect(mascots()[0].classList).toContain('mascot-thinking');
     });
@@ -1063,7 +1084,7 @@ describe('TutorPanel', () => {
     it('moves the mascot with each state of the call', async () => {
       const call = fakeCall();
       const speaker = fakeSpeaker();
-      const { fixture } = await renderPanel({ interactions: past, call, speaker });
+      const { fixture } = await renderCalling({ interactions: past, call, speaker });
       const moods: Partial<Record<CallState, string>> = {
         hearing: 'mascot-chat',
         thinking: 'mascot-thinking',
@@ -1082,7 +1103,7 @@ describe('TutorPanel', () => {
     it('shows «Hablando» only in the card while in a call', async () => {
       const call = fakeCall();
       const speaker = fakeSpeaker();
-      const { fixture } = await renderPanel({ interactions: past, call, speaker });
+      const { fixture } = await renderCalling({ interactions: past, call, speaker });
       call.state.set('speaking');
       speaker.listen('i-Mira el bucle.');
       speaker.saying.set('Mira el bucle.');
@@ -1095,7 +1116,7 @@ describe('TutorPanel', () => {
 
     it('pauses and keeps talking from the card', async () => {
       const call = fakeCall();
-      const { fixture } = await renderPanel({ call, speaker: fakeSpeaker() });
+      const { fixture } = await renderCalling({ call, speaker: fakeSpeaker() });
       call.state.set('listening');
       fixture.detectChanges();
       await userEvent.click(screen.getByRole('button', { name: 'Pausar' }));
@@ -1107,7 +1128,7 @@ describe('TutorPanel', () => {
 
     it('leaves what was said in the field with «Corregir», with the focus', async () => {
       const call = fakeCall();
-      const { fixture } = await renderPanel({ call, speaker: fakeSpeaker() });
+      const { fixture } = await renderCalling({ call, speaker: fakeSpeaker() });
       call.state.set('hearing');
       call.heard.set('por qué falla');
       fixture.detectChanges();
@@ -1120,7 +1141,7 @@ describe('TutorPanel', () => {
 
     it('gives the focus back to «Llamar al tutor» on hanging up', async () => {
       const call = fakeCall();
-      const { fixture } = await renderPanel({ call, speaker: fakeSpeaker() });
+      const { fixture } = await renderCalling({ call, speaker: fakeSpeaker() });
       await userEvent.click(callButton());
       fixture.detectChanges();
       await userEvent.click(screen.getByRole('button', { name: 'Colgar' }));
@@ -1132,7 +1153,7 @@ describe('TutorPanel', () => {
 
     it('moves no focus when the state changes', async () => {
       const call = fakeCall();
-      const { fixture } = await renderPanel({ call, speaker: fakeSpeaker() });
+      const { fixture } = await renderCalling({ call, speaker: fakeSpeaker() });
       await userEvent.click(callButton());
       fixture.detectChanges();
       const field = screen.getByRole('textbox', { name: 'Pregunta al tutor' });
@@ -1146,13 +1167,7 @@ describe('TutorPanel', () => {
 
     it('says where the audio goes before the first call', async () => {
       const call = fakeCall();
-      const speech = new FakeSpeechService();
-      speech.voiceList = [{ id: 'jorge', name: 'Jorge', lang: 'es-ES' }];
-      const { fixture } = await renderPanel({ call, speaker: fakeSpeaker(), speech });
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(screen.getByRole('button', { name: 'Dictar' })).toBeTruthy();
-      });
+      const { fixture } = await renderCalling({ call, place: 'server' });
       await userEvent.click(callButton());
       fixture.detectChanges();
       expect(call.start).not.toHaveBeenCalled();
@@ -1161,6 +1176,110 @@ describe('TutorPanel', () => {
       expect(call.start).toHaveBeenCalledOnce();
       expect(TestBed.inject(SettingsStore).audioNoticeSeen()).toBe(true);
       expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
+    });
+
+    describe('with the voice off (7.4i6)', () => {
+      const note =
+        'He activado la voz del tutor. Puedes desactivarla en Ajustes › Hablar con el tutor por voz.';
+      const voiceSetting = () => localStorage.getItem(settingKey('voice', 'student-1'));
+
+      async function renderOff({ place = 'device' as RecognitionPlace, voices = [jorge] } = {}) {
+        const speech = new FakeSpeechService();
+        speech.voiceList = voices;
+        speech.place = place;
+        const call = fakeCall();
+        const view = await renderPanel({ call, speaker: fakeSpeaker(), speech, voice: false });
+        return { ...view, call, speech };
+      }
+
+      async function alerted(view: Awaited<ReturnType<typeof renderOff>>) {
+        await vi.waitFor(() => {
+          view.fixture.detectChanges();
+          expect(screen.queryByRole('alert')).toBeTruthy();
+        });
+      }
+
+      it('offers «Llamar al tutor» and turns the voice on to call, saying so', async () => {
+        const view = await renderOff();
+        expect(voiceSetting()).toBe('false');
+        expect(callButton().getAttribute('aria-busy')).toBe('false');
+
+        fireEvent.click(callButton());
+        view.fixture.detectChanges();
+        expect(voiceSetting()).toBe('true');
+        expect(callButton().getAttribute('aria-busy')).toBe('true');
+        expect(callButton().getAttribute('aria-disabled')).toBe('true');
+        expect(view.call.start).not.toHaveBeenCalled();
+
+        await vi.waitFor(() => expect(view.call.start).toHaveBeenCalledOnce());
+        view.fixture.detectChanges();
+        expect(screen.getByText(note)).toBeTruthy();
+        expect(callButton().getAttribute('aria-busy')).toBe('false');
+      });
+
+      it('does not call twice when pressed again while it prepares', async () => {
+        const view = await renderOff();
+        fireEvent.click(callButton());
+        fireEvent.click(callButton());
+        await vi.waitFor(() => expect(view.call.start).toHaveBeenCalled());
+        expect(view.call.start).toHaveBeenCalledOnce();
+      });
+
+      it('tells where the audio goes before the call, and takes the note away on hanging up', async () => {
+        const view = await renderOff({ place: 'server' });
+        fireEvent.click(callButton());
+        await vi.waitFor(() => {
+          view.fixture.detectChanges();
+          expect(screen.getByRole('button', { name: 'Entendido' })).toBeTruthy();
+        });
+        expect(view.call.start).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+        view.fixture.detectChanges();
+        expect(view.call.start).toHaveBeenCalledOnce();
+        expect(screen.getByText(note)).toBeTruthy();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Colgar' }));
+        view.fixture.detectChanges();
+        expect(screen.queryByText(note)).toBeNull();
+      });
+
+      it('goes back to off, and says why, when the browser has no voice of the language', async () => {
+        const view = await renderOff({ voices: [{ id: 'alex', name: 'Alex', lang: 'en-US' }] });
+        fireEvent.click(callButton());
+        await alerted(view);
+
+        expect(screen.getByRole('alert').textContent).toContain(
+          'Tu navegador no tiene una voz en este idioma, así que no puedo llamarte.',
+        );
+        expect(voiceSetting()).toBe('false');
+        expect(view.call.start).not.toHaveBeenCalled();
+        expect(screen.queryByText(note)).toBeNull();
+      });
+
+      it('goes back to off, and says so, when the browser cannot recognise', async () => {
+        const view = await renderOff({ place: 'none' });
+        fireEvent.click(callButton());
+        await alerted(view);
+
+        expect(screen.getByRole('alert').textContent).toContain(
+          'El reconocimiento de voz no está disponible ahora',
+        );
+        expect(voiceSetting()).toBe('false');
+        expect(view.call.start).not.toHaveBeenCalled();
+      });
+
+      it('takes the notice away when the student tries again', async () => {
+        const view = await renderOff({ voices: [] });
+        fireEvent.click(callButton());
+        await alerted(view);
+
+        view.speech.voiceList = [jorge];
+        fireEvent.click(callButton());
+        view.fixture.detectChanges();
+        expect(screen.queryByRole('alert')).toBeNull();
+        await vi.waitFor(() => expect(view.call.start).toHaveBeenCalledOnce());
+      });
     });
 
     it('says why a call ended by itself', async () => {

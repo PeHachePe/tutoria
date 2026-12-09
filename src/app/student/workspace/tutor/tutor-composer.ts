@@ -19,11 +19,13 @@ import { MAX_CODE_LENGTH } from '../../../data/code-runner/run-limits';
 import { createDebouncer } from '../../../shared/create-debouncer';
 import { SettingsStore } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
+import { voiceStart } from '../../settings/voice-start';
 import { TutorSpeaker } from '../tutor-speaker';
 import { TutorStore } from '../tutor-store';
 import { VoiceCall } from '../voice-call';
 import { appendDictation } from './append-dictation';
 import { AudioNotice } from './audio-notice';
+import { VoiceTurnedOnNote } from './voice-turned-on-note';
 import { listenErrorMessage } from './listen-error-message';
 import { MAX_QUESTION_LENGTH } from './question-limit';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
@@ -49,6 +51,7 @@ const COUNTER_FROM = 400;
     DecimalPipe,
     GuideAnchor,
     AudioNotice,
+    VoiceTurnedOnNote,
     CdkTextareaAutosize,
     FormRoot,
     FormField,
@@ -84,6 +87,7 @@ export class TutorComposer {
   protected readonly counterFrom = COUNTER_FROM;
   protected readonly dictateTooltip = $localize`:@@tutor.dictate:Dictar`;
   protected readonly stopDictatingTooltip = $localize`:@@tutor.dictate.stop:Dejar de dictar`;
+  protected readonly preparingTooltip = $localize`:@@tutor.dictate.preparing:Preparando el micrófono…`;
 
   /** It starts with what was being written: the field may come back after the tutor was folded. */
   protected readonly model = signal({ message: this.store.draft() });
@@ -98,6 +102,7 @@ export class TutorComposer {
           const { message } = field().value();
           if (!this.canSend()) return undefined;
           this.stopDictation();
+          this.start.dismiss();
           // Read before the field empties, which starts it again
           const channel = this.store.draftChannel();
           // As the Angular guide does after a submission: empty, and untouched again
@@ -116,9 +121,19 @@ export class TutorComposer {
     () => this.store.canAsk() && this.model().message.trim() !== '' && this.questionForm().valid(),
   );
 
-  protected readonly canDictate = computed(() => this.speaker !== null && this.voice.canDictate());
+  /** Offered with the voice off too, wherever the browser recognises speech (7.4i6). */
+  protected readonly canDictate = computed(() => this.speaker !== null && this.voice.canOffer());
   protected readonly inCall = computed(() => this.call?.active() ?? false);
   protected readonly dictating = signal(false);
+  /**
+   * Pressed with the voice off or still loading: it turns it on, says so and starts when the browser
+   * is ready, or tells that it could not (7.4i6).
+   */
+  protected readonly start = voiceStart(
+    this.voice.dictationReadiness,
+    () => this.begin(),
+    () => this.dictationError.set('service-unavailable'),
+  );
   protected readonly dictationError = signal<ListenError | null>(null);
   protected readonly noticeOpen = signal(false);
   /** The dictation ended in silence without the browser giving any text: said gently, not an error. */
@@ -159,13 +174,17 @@ export class TutorComposer {
     void submit(this.questionForm);
   }
 
-  /** «Dictar»: starts, or stops; the first time the audio leaves the device, the notice first. */
+  /**
+   * «Dictar»: starts, or stops; the first time the audio leaves the device, the notice first. With the
+   * voice off it turns it on and starts once the browser is ready (7.4i6).
+   */
   protected toggleDictation(): void {
-    // Disabled but reachable during a call, so the click still arrives
-    if (this.inCall()) return;
-    if (this.dictating()) this.stopDictation();
-    else if (this.voice.needsAudioNotice()) this.noticeOpen.set(true);
-    else this.startDictation();
+    // Disabled but reachable during a call or while it prepares, so the click still arrives
+    if (this.inCall() || this.start.starting()) return;
+    if (this.dictating()) {
+      this.start.dismiss();
+      this.stopDictation();
+    } else this.start.press();
     this.focus();
   }
 
@@ -183,6 +202,7 @@ export class TutorComposer {
     this.stopDictation();
     this.dictationError.set(null);
     this.nothingHeard.set(false);
+    this.start.dismiss();
   }
 
   /** Esc stops the dictation, and only that: the floating tutor stays open. */
@@ -199,6 +219,12 @@ export class TutorComposer {
 
   protected errorMessage(error: ListenError): string {
     return listenErrorMessage(error, this.locale);
+  }
+
+  /** The browser is ready: the notice of the audio first, if it is due, and then the microphone. */
+  private begin(): void {
+    if (this.voice.needsAudioNotice()) this.noticeOpen.set(true);
+    else this.startDictation();
   }
 
   private startDictation(): void {

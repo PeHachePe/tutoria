@@ -81,7 +81,7 @@
     </mat-menu>
   }
   <!-- A call with the tutor (6.1c). During one it stays, disabled, so the focus comes back to it -->
-  @if (call && (call.canCall() || call.active())) {
+  @if (call && (call.canOffer() || call.active())) {
     <button
       #callButton
       matIconButton
@@ -89,9 +89,12 @@
       type="button"
       class="self-start"
       disabledInteractive
-      [disabled]="call.active()"
+      [disabled]="call.active() || callStart.starting()"
+      [attr.aria-busy]="callStart.starting()"
       [attr.aria-label]="call.active() ? ongoingLabel : callLabel"
-      [matTooltip]="call.active() ? ongoingLabel : callLabel"
+      [matTooltip]="
+        call.active() ? ongoingLabel : callStart.starting() ? preparingLabel : callLabel
+      "
       (click)="startCall()"
     >
       <mat-icon [class.text-primary]="call.active()">{{
@@ -461,8 +464,11 @@
     @if (callNoticeOpen()) {
       <app-audio-notice (accepted)="acceptCallNotice()" />
     }
+    @if (callStart.turnedOn()) {
+      <app-voice-turned-on-note />
+    }
     @if (call; as call) {
-      @if (call.notice(); as notice) {
+      @if (callUnavailable() ?? call.notice(); as notice) {
         <div
           role="alert"
           class="flex items-center gap-2 rounded-lg bg-error-container p-3 text-on-error-container"

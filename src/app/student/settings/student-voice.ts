@@ -11,6 +11,13 @@ import type {
 } from '../../core/speech/speech-service';
 import { SettingsStore } from './settings-store';
 
+/**
+ * How ready the voice is for what the student asked (7.4i6): `off`, `preparing` (the code downloads
+ * and the browser says where it listens), `ready`, `failed` (the code did not come, or the browser
+ * cannot recognise) or `no-voice` (it can listen but has no voice of the language to speak with).
+ */
+export type VoiceReadiness = 'off' | 'preparing' | 'ready' | 'failed' | 'no-voice';
+
 /** What «Probar» says with each voice. */
 const SAMPLE = $localize`:@@settings.voice.sample:Hola, soy tu tutor. ¿Seguimos con el ejercicio?`;
 
@@ -70,6 +77,31 @@ export class StudentVoice {
   readonly canDictate = computed(() => {
     const place = this.recognition();
     return place !== undefined && place !== 'none';
+  });
+  /**
+   * «Dictar» is offered (7.4i6): the browser has speech recognition, which it says without loading
+   * anything, so it is there with the voice off. With the voice on, what the browser answered wins.
+   */
+  readonly canOffer = computed(() => {
+    const place = this.recognition();
+    return place === undefined ? this.loader.recognitionSupported : place !== 'none';
+  });
+  /** The voice is on but the code of the speech did not download (offline, a stale chunk). */
+  private readonly loadFailed = computed(
+    () => this.settings.voice() && this.speechResource.status() === 'resolved' && !this.speech(),
+  );
+  /** How ready the voice is to dictate (7.4i6): off, still preparing, ready or not possible. */
+  readonly dictationReadiness = computed<VoiceReadiness>(() => {
+    if (!this.settings.voice()) return 'off';
+    if (this.loadFailed() || this.recognition() === 'none') return 'failed';
+    return this.recognition() === undefined ? 'preparing' : 'ready';
+  });
+  /** The same for a call, which also needs a voice of the language to speak with (7.4i6). */
+  readonly callReadiness = computed<VoiceReadiness>(() => {
+    const dictation = this.dictationReadiness();
+    if (dictation !== 'ready') return dictation;
+    if (this.voicesLoading()) return 'preparing';
+    return this.tutorVoice() ? 'ready' : 'no-voice';
   });
   /** The audio leaves the device and the student has not been told yet (2.11). */
   readonly needsAudioNotice = computed(() => {

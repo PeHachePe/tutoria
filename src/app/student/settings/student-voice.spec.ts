@@ -240,6 +240,90 @@ describe('StudentVoice', () => {
       },
     );
 
+    it('offers dictating with the voice off where the browser recognises, loading nothing (7.4i6)', () => {
+      setup();
+      TestBed.tick();
+      expect(voice.canOffer()).toBe(true);
+      expect(voice.speech()).toBeUndefined();
+
+      TestBed.resetTestingModule();
+      setup({ provide: SpeechLoader, useValue: { load, recognitionSupported: false } });
+      TestBed.tick();
+      expect(voice.canOffer()).toBe(false);
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('offers dictating while the browser is asked, and then follows its answer', async () => {
+      fake.place = 'none';
+      setup();
+      settings.setVoice(true);
+      TestBed.tick();
+      expect(voice.recognition()).toBeUndefined();
+      expect(voice.canOffer()).toBe(true);
+      await vi.waitFor(() => expect(voice.recognition()).toBe('none'));
+      expect(voice.canOffer()).toBe(false);
+    });
+
+    it('says how ready it is to dictate: off, preparing, ready or failed', async () => {
+      setup();
+      TestBed.tick();
+      expect(voice.dictationReadiness()).toBe('off');
+      settings.setVoice(true);
+      TestBed.tick();
+      expect(voice.dictationReadiness()).toBe('preparing');
+      await placed();
+      expect(voice.dictationReadiness()).toBe('ready');
+
+      TestBed.resetTestingModule();
+      fake.place = 'none';
+      setup();
+      await placed();
+      expect(voice.dictationReadiness()).toBe('failed');
+    });
+
+    it('fails to be ready when the code of the speech cannot be downloaded', async () => {
+      setup({
+        provide: SpeechLoader,
+        useValue: { load: () => Promise.reject(new Error('offline')), recognitionSupported: true },
+      });
+      settings.setVoice(true);
+      TestBed.tick();
+      await vi.waitFor(() => expect(voice.dictationReadiness()).toBe('failed'));
+      expect(voice.callReadiness()).toBe('failed');
+    });
+
+    it('says how ready it is to call: it also needs a voice of the language', async () => {
+      setup();
+      TestBed.tick();
+      expect(voice.callReadiness()).toBe('off');
+      settings.setVoice(true);
+      TestBed.tick();
+      expect(voice.callReadiness()).toBe('preparing');
+      await placed();
+      expect(voice.callReadiness()).toBe('ready');
+
+      TestBed.resetTestingModule();
+      fake.voiceList = [alex];
+      setup();
+      await placed();
+      expect(voice.callReadiness()).toBe('no-voice');
+    });
+
+    it('is still preparing to call while the voices are looked for', async () => {
+      let found!: (voices: (typeof jorge)[]) => void;
+      vi.spyOn(fake, 'voices').mockReturnValue(new Promise((resolve) => (found = resolve)));
+      setup();
+      settings.setVoice(true);
+      TestBed.tick();
+      await vi.waitFor(() => {
+        TestBed.tick();
+        expect(voice.recognition()).toBeDefined();
+      });
+      expect(voice.callReadiness()).toBe('preparing');
+      found([jorge]);
+      await vi.waitFor(() => expect(voice.callReadiness()).toBe('ready'));
+    });
+
     it('dictates without voices of the language', async () => {
       fake.voiceList = [alex];
       setup();

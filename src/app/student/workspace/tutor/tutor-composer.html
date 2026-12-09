@@ -2,6 +2,9 @@
   @if (noticeOpen()) {
     <app-audio-notice class="mb-2 block" (accepted)="acceptNotice()" />
   }
+  @if (start.turnedOn()) {
+    <app-voice-turned-on-note class="mb-2 block" />
+  }
   @if (dictationError(); as error) {
     <div
       role="alert"
@@ -60,12 +63,24 @@
           i18n-aria-label="@@tutor.dictate"
           [appGuideAnchor]="anchors.tutorDictate"
           [attr.aria-pressed]="dictating()"
-          [matTooltip]="dictating() ? stopDictatingTooltip : dictateTooltip"
+          [attr.aria-busy]="start.starting()"
+          [matTooltip]="
+            start.starting()
+              ? preparingTooltip
+              : dictating()
+                ? stopDictatingTooltip
+                : dictateTooltip
+          "
           disabledInteractive
-          [disabled]="inCall()"
+          [disabled]="inCall() || start.starting()"
           (click)="toggleDictation()"
         >
-          <mat-icon [class.text-primary]="dictating()">mic</mat-icon>
+          <mat-icon
+            [class.text-primary]="dictating()"
+            [class.animate-pulse]="start.starting()"
+            class="motion-reduce:animate-none"
+            >mic</mat-icon
+          >
         </button>
       }
       <button

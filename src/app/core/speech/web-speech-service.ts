@@ -1,11 +1,11 @@
 import { DOCUMENT, inject, Service } from '@angular/core';
 
 import type { AppLocale } from '../i18n/locale';
-import type {
-  RecognitionAvailability,
-  RecognitionConstructor,
-  RecognitionOptions,
-  RecognitionWindow,
+import {
+  type RecognitionAvailability,
+  type RecognitionConstructor,
+  type RecognitionOptions,
+  recognitionOf,
 } from './speech-recognition-api';
 import {
   type Listening,
@@ -76,9 +76,7 @@ export class WebSpeechService extends SpeechService {
   /** Grows with each stop, so a sentence still waiting for the voices is not said after it. */
   private stops = 0;
 
-  private readonly Recognition: RecognitionConstructor | undefined =
-    (this.window as RecognitionWindow | null)?.SpeechRecognition ??
-    (this.window as RecognitionWindow | null)?.webkitSpeechRecognition;
+  private readonly Recognition: RecognitionConstructor | undefined = recognitionOf(this.window);
   /** The languages the last `recognition()` found on the device: they are recognised there. */
   private readonly onDevice = new Set<AppLocale>();
 

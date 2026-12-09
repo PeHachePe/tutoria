@@ -108,9 +108,22 @@ export class VoiceCall {
   readonly notice = this.noticeState.asReadonly();
   /** A voice to speak with, the recognition of the browser and a conversation that takes questions. */
   readonly canCall = computed(
+    () => this.voice.tutorVoice() !== undefined && this.voice.canDictate() && this.takesQuestions(),
+  );
+  /**
+   * «Llamar al tutor» is in sight (7.4i6): with the voice off wherever the browser recognises speech,
+   * and with it on while it is still preparing or when a call is possible. Pressing it with the voice
+   * off turns it on.
+   */
+  readonly canOffer = computed(
     () =>
-      this.voice.tutorVoice() !== undefined &&
-      this.voice.canDictate() &&
+      this.takesQuestions() &&
+      this.voice.canOffer() &&
+      !['failed', 'no-voice'].includes(this.voice.callReadiness()),
+  );
+  /** The conversation takes questions. */
+  private readonly takesQuestions = computed(
+    () =>
       !this.tutor.readonly() &&
       !this.tutor.off() &&
       !this.tutor.loading() &&

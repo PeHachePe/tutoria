@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { AuthStore } from '../../../auth/auth-store';
 import { AuthService } from '../../../data/auth-service';
 import { FakeAuthService } from '../../../auth/auth-testing';
+import { SpeechLoader } from '../../../core/speech/speech-loader';
 import type { RecognitionPlace } from '../../../core/speech/speech-service';
 import { FakeSpeechService, provideFakeSpeech } from '../../../core/speech/speech-testing';
 import { settingKey } from '../../settings/settings-store';
@@ -28,6 +29,10 @@ interface Setup {
   codeTooLong?: boolean;
   /** Floating, without the help of the keys (7.4h3). */
   compact?: boolean;
+  /** Whether the browser has speech recognition at all (7.4i6). */
+  supported?: boolean;
+  /** The code of the speech cannot be downloaded (7.4i6). */
+  offline?: boolean;
 }
 
 async function renderComposer({
@@ -38,6 +43,8 @@ async function renderComposer({
   inCall = false,
   codeTooLong = false,
   compact = false,
+  supported = true,
+  offline = false,
 }: Setup = {}) {
   localStorage.setItem(settingKey('voice', 'u1'), String(voice));
   localStorage.setItem(settingKey('audioNoticeSeen', 'u1'), String(noticeSeen));
@@ -71,16 +78,27 @@ async function renderComposer({
         },
       },
       provideFakeSpeech(fake),
+      supported && !offline
+        ? []
+        : {
+            provide: SpeechLoader,
+            useValue: {
+              load: () => (offline ? Promise.reject(new Error('offline')) : Promise.resolve(fake)),
+              recognitionSupported: supported,
+            },
+          },
       speaker ? [{ provide: TutorSpeaker, useValue: { stop: stopSpeaking } }] : [],
       speaker && inCall !== null
         ? [{ provide: VoiceCall, useValue: { active: signal(inCall) } }]
         : [],
     ],
   });
-  if (voice && place !== 'none' && speaker) {
+  if (voice && place !== 'none' && speaker && !offline) {
+    // «Dictar» is in sight before the browser says where it listens: a press then would wait for it
     await vi.waitFor(() => {
       view.fixture.detectChanges();
       expect(dictateButton()).toBeTruthy();
+      expect(TestBed.inject(StudentVoice).recognition()).toBeDefined();
     });
   } else {
     await view.fixture.whenStable();
@@ -115,13 +133,146 @@ describe('TutorComposer, dictating', () => {
   });
 
   it.each([
-    ['with the voice off', { voice: false }],
-    ['without recognition', { place: 'none' as const }],
+    ['in a browser without recognition', { voice: false, supported: false }],
+    ['when the browser says it cannot recognise', { place: 'none' as const }],
     ["in the teacher's preview", { speaker: false }],
   ])('offers no «Dictar» %s', async (_, setup) => {
     await renderComposer(setup);
     expect(dictateButton()).toBeNull();
     expect(screen.getByRole('button', { name: 'Enviar la pregunta' })).toBeTruthy();
+  });
+
+  describe('with the voice off (7.4i6)', () => {
+    type View = Awaited<ReturnType<typeof renderComposer>>;
+    const voiceSetting = () => localStorage.getItem(settingKey('voice', 'u1'));
+    const note =
+      'He activado la voz del tutor. Puedes desactivarla en Ajustes › Hablar con el tutor por voz.';
+
+    function press(view: View) {
+      fireEvent.click(dictateButton() as HTMLElement);
+      view.fixture.detectChanges();
+    }
+
+    async function listening(view: View) {
+      await vi.waitFor(() => {
+        view.fixture.detectChanges();
+        expect(view.fake.listening).toBe(true);
+      });
+    }
+
+    async function alerted(view: View) {
+      await vi.waitFor(() => {
+        view.fixture.detectChanges();
+        expect(screen.queryByRole('alert')).toBeTruthy();
+      });
+    }
+
+    it('offers «Dictar», enabled, without turning the voice on', async () => {
+      await renderComposer({ voice: false });
+      expect(dictateButton()).toBeTruthy();
+      expect(dictateButton()?.hasAttribute('aria-disabled')).toBe(false);
+      expect(dictateButton()?.getAttribute('aria-busy')).toBe('false');
+      expect(voiceSetting()).toBe('false');
+    });
+
+    it('turns the voice on, says so and dictates, busy until the browser is ready', async () => {
+      const view = await renderComposer({ voice: false, place: 'device' });
+      press(view);
+
+      expect(voiceSetting()).toBe('true');
+      expect(dictateButton()?.getAttribute('aria-busy')).toBe('true');
+      expect(dictateButton()?.getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getByRole('status').textContent).toContain(note);
+
+      await listening(view);
+      expect(dictateButton()?.getAttribute('aria-busy')).toBe('false');
+      expect(dictateButton()?.getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('status').textContent).toContain(note);
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('does not start twice when pressed again while it prepares', async () => {
+      const view = await renderComposer({ voice: false });
+      press(view);
+      press(view);
+      await view.fixture.whenStable();
+      await listening(view);
+      expect(view.fake.listens).toHaveLength(1);
+    });
+
+    it('tells where the audio goes first, and dictates after «Entendido»', async () => {
+      const view = await renderComposer({ voice: false, place: 'server' });
+      press(view);
+      await vi.waitFor(() => {
+        view.fixture.detectChanges();
+        expect(screen.getByRole('button', { name: 'Entendido' })).toBeTruthy();
+      });
+      expect(view.fake.listening).toBe(false);
+      expect(voiceSetting()).toBe('true');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+      view.fixture.detectChanges();
+      expect(view.fake.listening).toBe(true);
+    });
+
+    it.each(['stops', 'types', 'sends'] as const)(
+      'takes the note away when the student %s',
+      async (action) => {
+        const view = await renderComposer({ voice: false });
+        press(view);
+        await listening(view);
+        hear(view, 'hola');
+        expect(screen.getByText(note)).toBeTruthy();
+
+        if (action === 'stops') fireEvent.click(dictateButton() as HTMLElement);
+        else if (action === 'types') await userEvent.type(field(), 'x');
+        else await userEvent.click(screen.getByRole('button', { name: 'Enviar la pregunta' }));
+        view.fixture.detectChanges();
+        expect(screen.queryByText(note)).toBeNull();
+      },
+    );
+
+    it('goes back to off and says so when the browser turns out not to recognise', async () => {
+      const view = await renderComposer({ voice: false, place: 'none' });
+      press(view);
+      await alerted(view);
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        'El reconocimiento de voz no está disponible ahora',
+      );
+      expect(voiceSetting()).toBe('false');
+      expect(screen.queryByText(note)).toBeNull();
+      expect(view.fake.listening).toBe(false);
+    });
+
+    it('goes back to off and says so when the code of the voice cannot be downloaded', async () => {
+      const view = await renderComposer({ voice: false, offline: true });
+      await userEvent.type(field(), 'Mi duda');
+      press(view);
+      await alerted(view);
+
+      expect(voiceSetting()).toBe('false');
+      expect(field().value).toBe('Mi duda');
+      expect(dictateButton()?.getAttribute('aria-busy')).toBe('false');
+    });
+
+    it('leaves the voice on, as it was, when it was on and its code is not there', async () => {
+      const view = await renderComposer({ voice: true, offline: true });
+      await vi.waitFor(() =>
+        expect(TestBed.inject(StudentVoice).dictationReadiness()).toBe('failed'),
+      );
+      press(view);
+      await alerted(view);
+      expect(voiceSetting()).toBe('true');
+      expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it('does not say it turned the voice on when it was already on', async () => {
+      const view = await renderComposer({ voice: true, place: 'device' });
+      press(view);
+      await listening(view);
+      expect(screen.queryByText(note)).toBeNull();
+    });
   });
 
   it('starts listening, says so once and keeps the focus in the field', async () => {

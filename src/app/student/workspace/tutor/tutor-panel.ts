@@ -38,11 +38,13 @@ import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { SettingsStore } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
+import { voiceStart, type VoiceStartFailure } from '../../settings/voice-start';
 import { AttemptStore } from '../attempt-store';
 import { TutorSpeaker } from '../tutor-speaker';
 import { TutorStore, type TutorTurn } from '../tutor-store';
 import { type CallNotice, VoiceCall } from '../voice-call';
 import { AudioNotice } from './audio-notice';
+import { VoiceTurnedOnNote } from './voice-turned-on-note';
 import { CallBar } from './call-bar';
 import { HINT_LEVELS, HintLevelMeter } from './hint-level-meter';
 import { TutorComposer } from './tutor-composer';
@@ -109,6 +111,7 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
   selector: 'app-tutor-panel',
   imports: [
     GuideAnchor,
+    VoiceTurnedOnNote,
     DatePipe,
     NgTemplateOutlet,
     MatButton,
@@ -379,8 +382,20 @@ export class TutorPanel {
 
   protected readonly callLabel = $localize`:@@call.start:Llamar al tutor`;
   protected readonly ongoingLabel = $localize`:@@call.ongoing:En llamada`;
+  protected readonly preparingLabel = $localize`:@@call.preparing:Preparando el micrófono…`;
   /** Where the audio goes, said before the first call as before the first dictation (2.11). */
   protected readonly callNoticeOpen = signal(false);
+  /** The voice could not be prepared for a call (7.4i6): said where the notices of a call go. */
+  protected readonly callUnavailable = signal<VoiceStartFailure | null>(null);
+  /**
+   * «Llamar al tutor» is in sight with the voice off (7.4i6, D-154): pressing it turns the voice on and
+   * the call starts, after the notice of the audio if it is due, once the browser is ready.
+   */
+  protected readonly callStart = voiceStart(
+    this.voice.callReadiness,
+    () => this.openCall(),
+    (reason) => this.callUnavailable.set(reason),
+  );
 
   private readonly composer = viewChild<TutorComposer>('composer');
   private readonly callButton = viewChild('callButton', { read: ElementRef<HTMLElement> });
@@ -414,10 +429,16 @@ export class TutorPanel {
     }
   }
 
-  /** «Llamar al tutor»: the first time the audio leaves the device, the notice first. */
+  /** «Llamar al tutor»: with the voice off, it turns it on first (7.4i6). */
   protected startCall(): void {
     // «En llamada» is disabled but reachable, so the click still arrives
-    if (this.call?.active()) return;
+    if (this.call?.active() || this.callStart.starting()) return;
+    this.callUnavailable.set(null);
+    this.callStart.press();
+  }
+
+  /** The voice is ready: the first time the audio leaves the device, the notice first. */
+  private openCall(): void {
     if (this.voice.needsAudioNotice()) this.callNoticeOpen.set(true);
     else this.call?.start();
   }
@@ -437,11 +458,15 @@ export class TutorPanel {
 
   /** «Colgar»: the focus goes back to «Llamar al tutor», as the bar that had it is gone. */
   protected hangUp(): void {
+    this.callStart.dismiss();
     this.call?.hangUp();
     afterNextRender(() => this.callButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  protected callNoticeMessage(notice: CallNotice): string {
+  protected callNoticeMessage(notice: CallNotice | 'no-voice'): string {
+    if (notice === 'no-voice') {
+      return $localize`:@@call.noVoice:Tu navegador no tiene una voz en este idioma, así que no puedo llamarte. Puedes dictar o seguir escribiendo.`;
+    }
     return notice === 'unstable'
       ? $localize`:@@call.unstable:La llamada se ha cortado: el micrófono se cierra solo. Puedes volver a llamar o seguir escribiendo.`
       : listenErrorMessage(notice, this.language);

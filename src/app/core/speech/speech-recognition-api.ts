@@ -37,3 +37,11 @@ export interface RecognitionWindow {
   readonly SpeechRecognition?: RecognitionConstructor;
   readonly webkitSpeechRecognition?: RecognitionConstructor;
 }
+
+/** The recognition a window offers, standard or prefixed; undefined where the browser has none. */
+export function recognitionOf(
+  window: object | null | undefined,
+): RecognitionConstructor | undefined {
+  const api = window as RecognitionWindow | null | undefined;
+  return api?.SpeechRecognition ?? api?.webkitSpeechRecognition;
+}
