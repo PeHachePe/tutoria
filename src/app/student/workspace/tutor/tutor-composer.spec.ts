@@ -324,7 +324,7 @@ describe('TutorComposer, dictating', () => {
 
   it.each([
     ['not-allowed', 'No tengo permiso para usar el micrófono'],
-    ['no-microphone', 'No encuentro ningún micrófono'],
+    ['no-microphone', 'No consigo usar el micrófono'],
     ['service-unavailable', 'El reconocimiento de voz no está disponible ahora'],
     ['language-not-supported', 'Tu navegador no reconoce la voz en español'],
   ] as const)('says what failed with %s, keeping what was written', async (error, text) => {

@@ -110,7 +110,7 @@ describe('actionView', () => {
       expect.objectContaining({ text: 'Abrir uno de dificultad media' }),
     );
     expect(view(call('openExercise', { text: 'bucles', subject: 'cliente' }), 'pending')).toEqual(
-      expect.objectContaining({ text: 'Abrir uno de «bucles»' }),
+      expect.objectContaining({ text: 'Practicar «bucles»' }),
     );
     expect(view(call('openExercise', { subject: 'cliente' }), 'pending')).toEqual(
       expect.objectContaining({ text: 'Abrir el siguiente ejercicio' }),
@@ -131,6 +131,23 @@ describe('actionView', () => {
       icon: 'play_arrow',
       text: 'Te señalo las comprobaciones ocultas',
     });
+  });
+
+  it('says that nothing matches, instead of failing, when there is no exercise to open (7.4i5)', () => {
+    expect(
+      view(call('openExercise', { text: 'xyz' }), 'done', { opened: null, reason: 'nothing' }),
+    ).toEqual({
+      kind: 'note',
+      icon: 'search_off',
+      text: 'No he encontrado ningún ejercicio de «xyz»',
+      undo: false,
+    });
+    expect(view(call('openExercise', { exercise: 'xyz' }), 'done', { opened: null })).toEqual(
+      expect.objectContaining({ text: 'No he encontrado ese ejercicio' }),
+    );
+    expect(view(call('openExercise', { text: 'bucles' }), 'done', { opened: 'Suma' })).toEqual(
+      expect.objectContaining({ text: 'Ejercicio abierto' }),
+    );
   });
 
   it('says what it did once done, what failed, and what it offered in an earlier visit', () => {

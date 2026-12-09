@@ -161,9 +161,10 @@ describe('studentTools', () => {
       queryParams: { intento: 2 },
     });
 
+    // Nothing matches: not a failure, the chat says it (7.4i5)
     expect(await run('openExercise', { exercise: 'química' })).toEqual({
-      ok: false,
-      error: 'No assigned exercise matches «química»',
+      ok: true,
+      result: { opened: null, reason: 'No assigned exercise matches «química»' },
     });
 
     // Only among the exercises of a subject, when the student names it
@@ -176,8 +177,8 @@ describe('studentTools', () => {
     await run('openExercise', { text: 'pares', difficulty: 'initial' });
     expect(navigate).toHaveBeenLastCalledWith(['/alumno/ejercicio/a-2'], { queryParams: {} });
     expect(await run('openExercise', { text: 'química', difficulty: 'medium' })).toEqual({
-      ok: false,
-      error: 'No assigned exercise matches «química, medium»',
+      ok: true,
+      result: { opened: null, reason: 'No assigned exercise matches «química, medium»' },
     });
     expect(await run('openExercise', { attempt: 2 })).toEqual({
       ok: false,

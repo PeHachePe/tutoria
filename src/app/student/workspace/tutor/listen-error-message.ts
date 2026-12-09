@@ -10,8 +10,9 @@ export function listenErrorMessage(error: ListenError, language: AppLocale): str
   switch (error) {
     case 'not-allowed':
       return $localize`:@@voice.error.notAllowed:No tengo permiso para usar el micrófono. Dámelo desde el icono de la barra de direcciones, o sigue escribiendo.`;
+    // Chrome says the same when there is none and when Windows does not let it use it (7.4i5)
     case 'no-microphone':
-      return $localize`:@@voice.error.noMicrophone:No encuentro ningún micrófono. Conecta uno, o sigue escribiendo.`;
+      return $localize`:@@voice.error.noMicrophone:No consigo usar el micrófono. Comprueba que está conectado y que el sistema deja usarlo al navegador (en Windows, Configuración › Privacidad › Micrófono), o sigue escribiendo.`;
     case 'service-unavailable':
       return $localize`:@@voice.error.serviceUnavailable:El reconocimiento de voz no está disponible ahora. Inténtalo más tarde, o sigue escribiendo.`;
     case 'language-not-supported':

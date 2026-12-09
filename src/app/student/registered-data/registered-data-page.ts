@@ -54,7 +54,7 @@ const RECORDED: readonly DataItem[] = [
     // The general conversation of the mascot (7.4k2, D-138): only its student reads it
     icon: 'pets',
     title: $localize`:@@myData.recorded.mascot:La conversación con la mascota fuera de los ejercicios`,
-    detail: $localize`:@@myData.recorded.mascot.detail:Lo que le preguntas y lo que te responde, y si le pides la solución. Solo la ves tú: tu docente no la ve. En Ajustes › Mascota puedes borrarla entera o dejar de guardarla.`,
+    detail: $localize`:@@myData.recorded.mascot.detail:Lo que le preguntas y lo que te responde. Solo la ves tú: tu docente no la ve. En Ajustes › Mascota puedes borrarla entera o dejar de guardarla.`,
   },
   {
     icon: 'content_paste',

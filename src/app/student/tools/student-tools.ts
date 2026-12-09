@@ -79,8 +79,9 @@ export function studentTools(): AppTool[] {
       const pool = subject ? await ofNamedSubject(subject) : await assigned();
       const entry = pickAssigned(pool, { exercise, text, difficulty }, locale);
       if (!entry) {
+        // Not a failure of the tool: nothing the student has matches, which the chat says (7.4i5)
         const asked = [exercise, text, difficulty].filter(Boolean).join(', ');
-        throw new ToolError(`No assigned exercise matches «${asked}»`);
+        return { opened: null, reason: `No assigned exercise matches «${asked}»` };
       }
       await router.navigate([APP_PATHS.student.exercise(entry.assignmentId)], {
         queryParams: attempt ? { [STUDENT_PARAMS.attempt]: attempt } : {},

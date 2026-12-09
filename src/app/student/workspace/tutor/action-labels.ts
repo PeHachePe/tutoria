@@ -159,6 +159,20 @@ export function actionView({ call, status, result }: TurnAction, code = ''): Act
       undo: false,
     };
   }
+  // Nothing of the student matches what the tutor offered to open: no failure, so nothing to retry
+  if (status === 'done' && call.name === 'openExercise') {
+    if ((result as { readonly opened?: string | null } | undefined)?.opened === null) {
+      const topic = call.arguments['text'];
+      return {
+        kind: 'note',
+        icon: 'search_off',
+        text: topic
+          ? $localize`:@@tutorAction.notFound.topic:No he encontrado ningún ejercicio de «${String(topic)}:topic:»`
+          : $localize`:@@tutorAction.notFound:No he encontrado ese ejercicio`,
+        undo: false,
+      };
+    }
+  }
   // Of an earlier visit: what it offered may never have been pressed
   if (status === 'past' && waitsForStudent(call)) {
     return {
@@ -286,5 +300,5 @@ function openText(args: Readonly<Record<string, unknown>>): string {
   const difficulty = String(args['difficulty'] ?? exercise);
   return Object.hasOwn(OPEN_BY_DIFFICULTY, difficulty)
     ? OPEN_BY_DIFFICULTY[difficulty]
-    : $localize`:@@tutorAction.open.topic:Abrir uno de «${String(args['text'])}:topic:»`;
+    : $localize`:@@tutorAction.open.topic:Practicar «${String(args['text'])}:topic:»`;
 }

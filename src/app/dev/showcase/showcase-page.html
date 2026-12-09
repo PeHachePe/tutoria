@@ -511,7 +511,7 @@
       Bajo una respuesta (7.4k4b): el modelo elige una consulta y una forma, y la app la dibuja con
       los datos de la consulta, nunca con cifras del modelo. La tarjeta de progreso dice siempre lo
       listo para entregar. Si la forma no encaja con los datos, la app elige otra. Debajo de la
-      última respuesta, las respuestas sugeridas y «Otra respuesta», que lleva al campo.
+      última respuesta, las respuestas sugeridas; el campo está siempre para decir otra cosa.
     </p>
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       @for (sample of tutorDataSamples; track sample.caption) {
@@ -522,11 +522,7 @@
       }
     </div>
     <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
-      <app-suggested-replies
-        [replies]="sampleReplies"
-        (pick)="pickedReply.set($event)"
-        (other)="pickedReply.set('Otra respuesta')"
-      />
+      <app-suggested-replies [replies]="sampleReplies" (pick)="pickedReply.set($event)" />
       <p class="text-body-small text-on-surface-variant" aria-live="polite">
         @if (pickedReply(); as picked) {
           Has elegido: {{ picked }}

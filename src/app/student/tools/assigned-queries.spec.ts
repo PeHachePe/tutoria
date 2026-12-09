@@ -174,6 +174,36 @@ describe('searchAssigned', () => {
   });
 });
 
+describe('words of code in a search (7.4i5)', () => {
+  const CODE = [
+    entry('c1', 'Año bisiesto', 'not_started', { topics: ['Condicionales', 'operadores lógicos'] }),
+    entry('c2', 'Contar los pares', 'not_started', { topics: ['Bucles'] }),
+    entry('c3', 'Primera en mayúscula', 'not_started', { topics: ['Cadenas'] }),
+    entry('c4', 'Suma', 'not_started', { topics: ['Vectores'] }),
+  ];
+  const ids = (text: string) => searchAssigned(CODE, { text }, 'es').map((each) => each.id);
+
+  it('finds the topic by the word a student says, even if it is shorter than three letters', () => {
+    expect(ids('if')).toEqual(['a-c1']);
+    expect(ids('else')).toEqual(['a-c1']);
+    expect(ids('while')).toEqual(['a-c2']);
+    expect(ids('for')).toEqual(['a-c2']);
+    expect(ids('arrays')).toEqual(['a-c4']);
+    expect(ids('strings')).toEqual(['a-c3']);
+  });
+
+  it('opens the exercise of the topic for «if», as for «condicionales»', () => {
+    expect(pickAssigned(CODE, { text: 'if' }, 'es')?.assignmentId).toBe('a-c1');
+    expect(pickAssigned(CODE, { text: 'condicionales' }, 'es')?.assignmentId).toBe('a-c1');
+  });
+
+  it('leaves out the words that say nothing, however short, and a single letter', () => {
+    expect(ids('un if de')).toEqual(['a-c1']);
+    expect(ids('de la')).toEqual([]);
+    expect(ids('x')).toEqual([]);
+  });
+});
+
 describe('findAssigned', () => {
   it('finds the exercise the catalog suggests with next', () => {
     expect(findAssigned(ENTRIES, 'next', 'es')?.assignmentId).toBe('a-3');

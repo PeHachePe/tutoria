@@ -322,9 +322,6 @@ describe('ShowcasePage', () => {
     shown.getByRole('button', { name: 'Ponme el siguiente' }).click();
     await fixture.whenStable();
     expect(section.textContent).toContain('Has elegido: Ponme el siguiente');
-    shown.getByRole('button', { name: 'Otra respuesta' }).click();
-    await fixture.whenStable();
-    expect(section.textContent).toContain('Has elegido: Otra respuesta');
   });
 
   it('rates an answer of the tutor, and takes the thumb back («¿Te ha ayudado?», 7.4i4)', async () => {

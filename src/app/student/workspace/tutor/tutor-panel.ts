@@ -78,7 +78,7 @@ const SUGGESTIONS = {
 /** What the general conversation suggests (7.4k): its data, an exercise and a doubt of syntax. */
 const GENERAL_SUGGESTIONS = [
   $localize`:@@tutor.general.suggestion.left:¿Qué me queda por hacer?`,
-  $localize`:@@tutor.general.suggestion.loops:Ponme uno de bucles`,
+  $localize`:@@tutor.general.suggestion.loops:Practicar bucles`,
   $localize`:@@tutor.general.suggestion.for:¿Cómo se escribe un bucle for?`,
 ];
 
@@ -449,11 +449,6 @@ export class TutorPanel {
 
   protected errorMessage(turn: TutorTurn): string {
     return tutorErrorMessage(turn.error);
-  }
-
-  /** «Otra respuesta»: none of those suggested, so the field, to write it (7.4k4b). */
-  protected writeOther(): void {
-    this.composer()?.focus();
   }
 
   /** A question the app wrote for the student, from a suggestion. */

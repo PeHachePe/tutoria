@@ -34,9 +34,9 @@ describe('MascotConversation', () => {
     return userEvent.setup();
   }
 
-  /** «Borrar la conversación», and the dialog that asks first, once it has the focus. */
+  /** «Borrar la conversación general», and the dialog that asks first, once it has the focus. */
   async function askToClear(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
-    await user.click(screen.getByRole('button', { name: 'Borrar la conversación' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar la conversación general' }));
     const dialog = await screen.findByRole('dialog');
     await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     return dialog;
@@ -58,7 +58,9 @@ describe('MascotConversation', () => {
     const user = await renderPrivacy();
 
     const dialog = await askToClear(user);
-    expect(within(dialog).getByText('¿Borrar toda la conversación con la mascota?')).toBeTruthy();
+    expect(
+      within(dialog).getByText('¿Borrar toda la conversación general con la mascota?'),
+    ).toBeTruthy();
     expect(within(dialog).getByText(/No se puede deshacer/)).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Borrar todo' }));
 

@@ -41,8 +41,18 @@ export interface ExerciseFilters {
 /** The exercises a search gives when it does not say how many. */
 export const DEFAULT_SEARCH_LIMIT = 5;
 
-/** Shorter words («de», «un») say nothing about an exercise. */
-const MIN_WORD_LENGTH = 3;
+/** A single letter says nothing about an exercise; two can («if»). */
+const MIN_WORD_LENGTH = 2;
+
+/**
+ * Words that say nothing about an exercise, in the three languages: a search looks for the others,
+ * however short they are (7.4i5).
+ */
+const STOP_WORDS: ReadonlySet<string> = new Set([
+  ...['de', 'del', 'la', 'las', 'el', 'los', 'un', 'una', 'uno', 'unos', 'unas', 'en', 'con'],
+  ...['por', 'que', 'para', 'sobre', 'of', 'the', 'an', 'and', 'to', 'one', 'about', 'some'],
+  ...['els', 'les', 'amb', 'per', 'uns', 'unes'],
+]);
 
 /** The progress of each group of the student, one per subject, optionally only some subjects. */
 export function progressSummary(
@@ -193,7 +203,8 @@ function scored(
   return all
     .map(({ entry }) => {
       const haystack = searchableText(entry, locale);
-      return { entry, score: words.filter((word) => haystack.includes(word)).length };
+      const score = words.filter((options) => options.some((word) => haystack.includes(word)));
+      return { entry, score: score.length };
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score);
@@ -214,12 +225,34 @@ function searchableText(entry: AssignedExercise, locale: ContentLocale): string 
   );
 }
 
-/** The words that say something, as stems: «vectores» finds «vector» and «bucle» finds «bucles». */
-function wordsOf(text: string): string[] {
+/**
+ * The words of code that name a topic of the catalog, as stems and in the three languages: «if» is
+ * what a student says and «Condicionales» is what the exercise says (7.4i5). Each is a stem of the
+ * words the texts use, so one of them is enough to find the exercise.
+ */
+const TERM_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  if: ['condicional', 'conditional'],
+  else: ['condicional', 'conditional'],
+  switch: ['condicional', 'conditional'],
+  for: ['bucle', 'loop'],
+  while: ['bucle', 'loop'],
+  loop: ['bucle', 'loop'],
+  array: ['vector', 'array'],
+  string: ['caden', 'string'],
+};
+
+/**
+ * The words that say something, each with the stems that may say it: «vectores» finds «vector» and
+ * «bucle» finds «bucles», and «if» finds «condicionales» although it is shorter than any word.
+ */
+function wordsOf(text: string): (readonly string[])[] {
   return normalized(text)
     .split(/[^a-z0-9]+/)
-    .filter((word) => word.length >= MIN_WORD_LENGTH)
-    .map((word) => (word.length > 4 ? word.replace(/e?s$/, '') : word));
+    .map((word) => (word.length > 4 ? word.replace(/e?s$/, '') : word))
+    .flatMap((stem): (readonly string[])[] => {
+      if (Object.hasOwn(TERM_ALIASES, stem)) return [TERM_ALIASES[stem]];
+      return stem.length >= MIN_WORD_LENGTH && !STOP_WORDS.has(stem) ? [[stem]] : [];
+    });
 }
 
 function matchesStatus(

@@ -936,7 +936,7 @@ function studentTasks(keys: EditorKeys): readonly GuideTask[] {
         },
         {
           title: $localize`:@@guide.student.talk.end.title:Nunca se graba el audio`,
-          text: $localize`:@@guide.student.talk.end.text:Si no ves estos botones, activa «Hablar con el tutor por voz» en Ajustes.`,
+          text: $localize`:@@guide.student.talk.end.text:Si no ves estos botones, activa «Hablar con el tutor por voz» en Ajustes. Si no te oye, mira que el sistema deje usar el micrófono al navegador (en Windows, Configuración › Privacidad › Micrófono).`,
         },
       ],
     },

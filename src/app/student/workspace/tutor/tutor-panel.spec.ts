@@ -271,11 +271,7 @@ describe('TutorPanel', () => {
       const suggestions = within(screen.getByRole('list', { name: 'Preguntas sugeridas' }));
       expect(
         suggestions.getAllByRole('button').map((button) => button.textContent?.trim()),
-      ).toEqual([
-        '¿Qué me queda por hacer?',
-        'Ponme uno de bucles',
-        '¿Cómo se escribe un bucle for?',
-      ]);
+      ).toEqual(['¿Qué me queda por hacer?', 'Practicar bucles', '¿Cómo se escribe un bucle for?']);
     });
 
     it('sends a suggestion as a question of the general conversation', async () => {
@@ -846,11 +842,6 @@ describe('TutorPanel', () => {
       expect(screen.queryByRole('list', { name: 'Lo que ha hecho el tutor' })).toBeNull();
       const replies = screen.getByRole('list', { name: 'Respuestas sugeridas' });
 
-      await user.click(within(replies).getByRole('button', { name: 'Otra respuesta' }));
-      expect(document.activeElement).toBe(
-        screen.getByRole('textbox', { name: 'Pregunta al tutor' }),
-      );
-
       await user.click(within(replies).getByRole('button', { name: 'Ponme otro' }));
       await fixture.whenStable();
       expect(askTutor).toHaveBeenLastCalledWith(
@@ -1182,7 +1173,7 @@ describe('TutorPanel', () => {
       );
       call.notice.set('no-microphone');
       fixture.detectChanges();
-      expect(screen.getByRole('alert').textContent).toContain('No encuentro ningún micrófono.');
+      expect(screen.getByRole('alert').textContent).toContain('No consigo usar el micrófono.');
     });
   });
 });

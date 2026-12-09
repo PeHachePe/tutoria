@@ -392,14 +392,13 @@
                 </div>
               }
             </div>
-            <!-- What the student might answer, and always another reply of their own (7.4k4b) -->
+            <!-- What the student might answer; the field is there for anything else (7.4k4b) -->
             @if (last && item.replies.length > 0 && !store.readonly()) {
               <app-suggested-replies
                 class="mt-1"
                 [replies]="item.replies"
                 [disabled]="!store.canAsk()"
                 (pick)="ask($event)"
-                (other)="writeOther()"
               />
             }
             <!-- The tutor turned down a request for the solution: the ways that do help (D-044) -->

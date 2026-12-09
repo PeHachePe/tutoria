@@ -27,7 +27,7 @@ const PATTERNS = {
   donut: /anillo|donut|\banell\b/,
   progress: /cuant|how many|quant|me queda|left to do|have left|em queda|progres/,
   next: /siguiente|next one|seguent/,
-  open: /ponme|abre(me)?|otro ejercicio|another exercise|open (an?|another)|posa'?m|obre|un altre/,
+  open: /ponme|practic(ar|a|e)|practis|abre(me)?|otro ejercicio|another exercise|open (an?|another)|posa'?m|obre|un altre/,
   dark: /(modo|tema) oscuro|dark (mode|theme)|(mode|tema) fosc/,
   light: /(modo|tema) claro|light (mode|theme)|(mode|tema) clar/,
   palette: /\b(color|colour|paleta|palette|tema|theme)\b/,
@@ -63,8 +63,8 @@ export interface ScriptedCode {
   readonly status: AttemptStatus;
 }
 
-/** «de bucles», «about loops»: the topic of the exercise asked for. */
-const TOPIC = /(?:de|about|sobre) ([a-z]+)\s*[?!.]*$/;
+/** «de bucles», «about loops», «practicar bucles»: the topic of the exercise asked for. */
+const TOPIC = /(?:(?:de|about|sobre)|practic(?:ar|a|e)|practis(?:e)?) ([a-z]+)\s*[?!.]*$/;
 
 /** «la línea 3», «line 3», «la línia 3». */
 const LINE = /(?:linea|line|linia) (\d+)/;

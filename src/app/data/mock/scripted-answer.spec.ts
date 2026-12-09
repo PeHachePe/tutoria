@@ -343,8 +343,15 @@ describe('scripted answer', () => {
       expect(general('¿Qué me queda por hacer?').queries).toEqual([
         { name: 'getMyProgress', arguments: {} },
       ]);
+      // «Practicar …» asks for the topic, also a word of code (7.4i5)
+      expect(general('Practicar bucles').queries).toEqual([
+        { name: 'searchExercises', arguments: { text: 'bucles', status: 'pending' } },
+      ]);
+      expect(general('practicar if').queries).toEqual([
+        { name: 'searchExercises', arguments: { text: 'if', status: 'pending' } },
+      ]);
 
-      const answer = general('Ponme uno de bucles', {
+      const answer = general('Practicar bucles', {
         results: [
           {
             name: 'searchExercises',

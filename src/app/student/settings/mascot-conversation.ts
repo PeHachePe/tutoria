@@ -11,7 +11,7 @@ import { SettingsStore } from './settings-store';
 
 /**
  * The privacy of the general conversation of the mascot (7.4k2, D-140), in Ajustes › Mascota:
- * whether it is kept in the account or only while this tab is open, and «Borrar la conversación»,
+ * whether it is kept in the account or only while this tab is open, and «Borrar la conversación general»,
  * which deletes all of it after saying so. The conversations of the exercises are not touched: they
  * belong to their attempts, which the teacher follows.
  */
@@ -42,7 +42,7 @@ import { SettingsStore } from './settings-store';
     <div class="flex flex-col items-start gap-1">
       <button matButton="outlined" type="button" [disabled]="clearing()" (click)="clear()">
         <mat-icon aria-hidden="true">delete_forever</mat-icon>
-        <span i18n="@@settings.mascot.clear">Borrar la conversación</span>
+        <span i18n="@@settings.mascot.clear">Borrar la conversación general</span>
       </button>
       <p class="text-body-small text-on-surface-variant" i18n="@@settings.mascot.clear.hint">
         Borra toda tu conversación con la mascota, la guardada y la de esta sesión. Las
@@ -62,7 +62,7 @@ export class MascotConversation {
 
   protected async clear(): Promise<void> {
     const confirmed = await confirmAction(this.dialog, {
-      title: $localize`:@@settings.mascot.clear.confirm.title:¿Borrar toda la conversación con la mascota?`,
+      title: $localize`:@@settings.mascot.clear.confirm.title:¿Borrar toda la conversación general con la mascota?`,
       text: $localize`:@@settings.mascot.clear.confirm.text:Se borrará todo lo que habéis hablado fuera de los ejercicios: lo guardado en tu cuenta y lo de esta sesión. No se puede deshacer. Las conversaciones con el tutor de cada ejercicio no se borran.`,
       confirm: $localize`:@@settings.mascot.clear.confirm.button:Borrar todo`,
     });
