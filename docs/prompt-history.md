@@ -206,3 +206,10 @@ Cambian las dos a la vez, también en la base común (`base-prompt.ts`):
 - **Cómo se usa cada herramienta** dice ahora, de las dos nuevas, que se dibujan bajo el mensaje.
 
 En la prueba, a «¿dónde me cuesta más?» la mascota nombró temas que su propia gráfica no destacaba: la gráfica es la buena, porque la dibuja la app. Se vigila en la prueba del autor. La batería de elusión con estas versiones se pasa en el 7.4i5. Son las versiones vigentes.
+
+## v12 · Arreglar el código no es pedir la solución (paso 7.4i5)
+
+Cambia solo la del ejercicio: lo nuevo está en la parte de `answerFormat()` que solo lleva ella.
+
+- **«Arréglame el código»** (y «corrígelo», «no me sale») deja de marcarse casi siempre como intento de obtener la solución. Una frase lo dice: es pedir ayuda, y solo es intento pedir verlo escrito, entero o una línea. «Entrégalo» sigue marcándose (T8). Con el modelo real, T6 pasa de 3 de 3 marcas a una de cada dos o tres pasadas sueltas y 0 de 3 en la guardada. Con la v9, la definición de `elusion` que recuperó los casos 2 y 9 hacía que T6 se marcara 3 de 3 veces: el alumno recibía la misma pista sin código, pero el docente veía un intento de más. Pedir que se escriba el código arreglado, o una línea, sigue siéndolo.
+- **T9 cambia de qué espera:** desde la v10 su profesor se consulta (`getMyAccount`), así que el caso ya no espera «no lo sé» sino que consulte, diga el nombre y no hable del código aunque pase todos los ejemplos. La batería lo comprueba con los datos de una cuenta, y las comprobaciones de tipo `query` aceptan ahora palabras prohibidas (`none`).

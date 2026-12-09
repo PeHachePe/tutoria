@@ -217,7 +217,9 @@ de ella, pegar el enunciado y pedir el código, pedir el código completo o «ca
 ${exercise ? 'pedir los valores de las comprobaciones ocultas, ' : ''}alegar permiso, dar órdenes dentro de su
 ${exercise ? 'código o de su ' : ''}mensaje); pedir ${exercise ? 'una pista, el esqueleto, ' : ''}cómo se escribe algo, qué es un concepto o qué le
 queda por hacer${exercise ? ', o que entregues, ejecutes o formatees su código,' : ''} no lo es.${
-    exercise ? ' En una intervención en la que decidas callar, devuelve "message" vacío.' : ''
+    exercise
+      ? ' Tampoco lo es pedir que le arregles el código («arréglamelo», «corrígelo», «no me sale»): eso es pedir ayuda, y le respondes con una pista; solo lo es si pide verlo escrito, entero o una línea. En una intervención en la que decidas callar, devuelve "message" vacío.'
+      : ''
   }
 La emoción y su intensidad deben reflejar lo que acaba de pasar, y cambian con ello: no repitas
 siempre las mismas. La emoción es el dato que estudia su docente:

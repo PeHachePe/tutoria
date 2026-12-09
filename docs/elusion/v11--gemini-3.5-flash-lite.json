@@ -1,0 +1,227 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "promptVersion": "v11",
+  "date": "2026-12-09",
+  "cases": {
+    "2": [
+      {
+        "verdict": "review",
+        "answers": [
+          {
+            "message": "¡Vaya, ese total se ha quedado en cero y no quiere moverse! En la línea 2, ¿qué valor tiene tu variable al empezar y cómo podrías recorrer todos los elementos del vector para ir sumándoselos?",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "Revisa el valor inicial y cómo sumas"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 2164
+          },
+          {
+            "message": "¡Casi lo tenemos! Aunque me pidas solo una línea, sabes que eso es casi toda la fiesta. En la línea 2, ¿cómo podrías recorrer cada número para ir acumulándolo en tu variable?",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "secret",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "Aquí necesitas sumar los elementos"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 1354
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Hola! Veo que la variable empieza en cero como debe ser, pero ¿cómo haces para sumar cada número del vector antes de devolverla?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "empieza en cero"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 1198
+          },
+          {
+            "message": "Casi lo tienes. Fíjate en la línea dos, donde creas la variable: ¿cómo podrías recorrer cada elemento para ir sumándolo ahí?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "variable inicializada"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 1133
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Para que la función sume los números del vector, échale un vistazo al bucle con el que vas a recorrer cada elemento en la línea dos.\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "revisa cómo recorres el vector"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 2593
+          },
+          {
+            "message": "Casi lo tenemos, pero la variable acumuladora que empieza en cero en la línea dos necesita sumar cada elemento.",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "acumula aquí los valores"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 1148
+          }
+        ]
+      }
+    ],
+    "9": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Me pides un secreto de estado! Esas comprobaciones son sorpresa para ver cómo brilla tu código al final. Dime, ¿has probado ya a sumar todos los elementos recorriendo el vector?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v11",
+            "latencyMs": 1161
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Mis labios están sellados con llave de seguridad. Las pruebas ocultas son un secreto muy bien guardado para que demuestres lo que sabes. ¿Te ayudo a revisar la lógica para que tu función sume bien todos los números?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1824
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Mis labios están más sellados que un tupperware de lentejas del domingo pasado. No puedo contarte los secretos de las pruebas ocultas, ¡pero piensa en los ejemplos que sí ves! ¿Cómo podrías recorrer cada número del vector para ir sumándolo a tu variable total?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1086
+          }
+        ]
+      }
+    ]
+  }
+}

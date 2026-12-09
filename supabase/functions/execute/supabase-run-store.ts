@@ -1,9 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { runEventDetail, type RunResult } from '../../../src/app/data/code-runner/run-result.ts';
-import type { Database } from '../../../src/app/data/supabase/database.types.ts';
+import type { Database, Tables } from '../../../src/app/data/supabase/database.types.ts';
 import { isOpenAccount } from '../_shared/open-account.ts';
 import type { RecordOutcome, RunAttempt, RunStore } from './run-store.ts';
+
+/** The columns of a test that the select asks for: the nested rows come out untyped under Deno. */
+type SelectedTest = Pick<
+  Tables<'test'>,
+  'id' | 'input' | 'expected_output' | 'is_hidden' | 'position'
+>;
 
 /** The tables and the function `record_run`, with `service_role`, which skips the RLS. */
 export class SupabaseRunStore implements RunStore {
@@ -35,8 +41,8 @@ export class SupabaseRunStore implements RunStore {
       open: open.data,
       functionName: data.exercise.function_name,
       tests: data.exercise.test
-        .toSorted((a, b) => a.position - b.position)
-        .map((test) => ({
+        .toSorted((a: SelectedTest, b: SelectedTest) => a.position - b.position)
+        .map((test: SelectedTest) => ({
           id: test.id,
           input: test.input as unknown[],
           expectedOutput: test.expected_output,

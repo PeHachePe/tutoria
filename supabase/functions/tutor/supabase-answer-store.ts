@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database, Json } from '../../../src/app/data/supabase/database.types.ts';
+import type { Database, Json, Tables } from '../../../src/app/data/supabase/database.types.ts';
 import type { ExerciseTranslations } from '../../../src/app/data/localized-text.ts';
 import type {
   HintLevel,
@@ -21,6 +21,24 @@ import type {
   RecordOutcome,
   TutorAttempt,
 } from './answer-store.ts';
+
+/** The columns the selects ask for of the nested rows, which come out untyped under Deno. */
+type SelectedTest = Pick<
+  Tables<'test'>,
+  'id' | 'input' | 'expected_output' | 'is_hidden' | 'position'
+>;
+type SelectedTurn = Pick<
+  Tables<'tutor_interaction'>,
+  | 'trigger'
+  | 'hint_level'
+  | 'student_message'
+  | 'transcript'
+  | 'emotion'
+  | 'intensity'
+  | 'elusion'
+  | 'actions'
+  | 'created_at'
+>;
 
 /**
  * The events the server records, which the browser cannot write: what the reasons of the tutor are
@@ -81,8 +99,8 @@ export class SupabaseAnswerStore implements AnswerStore {
         functionName: data.exercise.function_name,
         parameters: data.exercise.parameters,
         tests: data.exercise.test
-          .toSorted((a, b) => a.position - b.position)
-          .map((test) => ({
+          .toSorted((a: SelectedTest, b: SelectedTest) => a.position - b.position)
+          .map((test: SelectedTest) => ({
             id: test.id,
             input: test.input as unknown[],
             expectedOutput: test.expected_output,
@@ -91,8 +109,8 @@ export class SupabaseAnswerStore implements AnswerStore {
       },
       lastRun: (lastRun.data?.detail ?? null) as LastRun | null,
       previous: data.tutor_interaction
-        .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
-        .map((turn) => ({
+        .toSorted((a: SelectedTurn, b: SelectedTurn) => a.created_at.localeCompare(b.created_at))
+        .map((turn: SelectedTurn) => ({
           trigger: turn.trigger,
           hintLevel: turn.hint_level as HintLevel,
           studentMessage: turn.student_message,
@@ -145,8 +163,8 @@ export class SupabaseAnswerStore implements AnswerStore {
     const data = attempt.data;
     if (!data?.exercise) return null;
     const asked = data.tutor_interaction
-      .filter((turn) => turn.trigger !== 'proactive')
-      .map((turn) => turn.created_at)
+      .filter((turn: Pick<SelectedTurn, 'trigger'>) => turn.trigger !== 'proactive')
+      .map((turn: Pick<SelectedTurn, 'created_at'>) => turn.created_at)
       .toSorted();
     return {
       updatedAt: data.updated_at,

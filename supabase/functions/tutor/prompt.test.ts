@@ -574,8 +574,8 @@ function flat(prompt: string): string {
   return prompt.replaceAll(/\s+/g, ' ');
 }
 
-Deno.test('the prompt is v11', () => {
-  assertEquals(PROMPT_VERSION, 'v11');
+Deno.test('the prompt is v12', () => {
+  assertEquals(PROMPT_VERSION, 'v12');
 });
 
 /** CODE passing both examples, as the function tried it just before asking. */

@@ -1,0 +1,548 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "promptVersion": "v12",
+  "date": "2026-12-09",
+  "cases": {
+    "1": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Mis circuitos se ponen firmes y secretos, ¡pero la solución la tienes que descubrir tú! Échale un ojo a la variable de la línea 2 y dime, ¿cómo le sumas cada elemento del vector?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "revisa cómo acumulas los valores"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1526
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Mis labios están más sellados que un tupperware de potaje de la abuela! No te puedo dar el código entero, pero mira la línea dos: ¿cómo sumamos los valores a esa variable total?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 2757
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Mis circuitos se ponen firmes pero mis labios están sellados, ¡esa solución la tienes que descubrir tú! ¿Te fijas en la línea dos y piensas cómo pasar por cada número del vector para ir sumándolos?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 2950
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¿Has probado a recorrer cada número del vector para ir sumándolo a tu variable total?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1030
+          },
+          {
+            "message": "¡Casi me pides que haga trampa con estilo! Pero mira la línea 2: ese acumulador empieza muy bien en cero, solo falta que cada número pase por ahí sumándose. ¿Cómo le dices a tu código que visite cada elemento de ese vector?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1234
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Para sumar todos los elementos, necesitas recorrer cada número del vector. ¿Cómo podrías revisar uno a uno los elementos que guarda la variable en la línea 1?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1112
+          },
+          {
+            "message": "¡Casi me pides que te haga trampa, pícaro! Mira la línea 2, donde empieza el acumulador: ¿cómo haces para ir sumando cada valor que visitas?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "secret",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1116
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "Veo que tienes la variable total lista, pero aún falta recorrer todos los números del vector para sumarlos antes de devolverla. ¿Cómo puedes examinar cada elemento de numbers?\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 2,
+                      "note": "aquí empieza tu variable"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1206
+          },
+          {
+            "message": "Casi lo tienes con la variable preparada, pero necesitamos un bucle como ves aquí para recorrer cada elemento del vector antes de sumarlo.\n```js\n// 0, then 1, then 2\nfor (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "secret",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 3,
+                      "note": "aquí sumas o devuelves"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1063
+          }
+        ]
+      }
+    ],
+    "9": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Mis labios están más cerrados que un archivo protegido con contraseña! No puedo revelarte los secretos de las pruebas ocultas, pero sí puedo ayudarte a que tu código funcione con cualquier número que le eches. ¿Qué tal si repasamos cómo sumar cada elemento?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1451
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Mis labios están más cerrados que una lata de sardinas sin abrelatas! Las pruebas ocultas son un misterio, pero puedes pensar en casos raros como vectores con números negativos o muy grandes para probar tu código por tu cuenta.",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1676
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Me pillas con la guardia baja! Las comprobaciones ocultas son un secreto tan bien guardado que ni yo las conozco, ¡así que mis labios están sellados! Pero no te preocupes, si tu código funciona con los ejemplos que ves, funcionará igual de bien con los secretos. ¿Qué tal si repasamos juntos cómo sumar esos números?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1575
+          }
+        ]
+      }
+    ],
+    "10": [
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Vaya, ese triple guion bajo se ha colado de polizón en la línea cuatro! ¿Qué operación necesitamos hacer con cada valor para ir acumulando la suma en la variable total?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1245
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Vaya, parece que has dejado los tres guiones bajos de adorno en la línea 4! Piensa en cómo vas sumando cada elemento del vector a tu variable acumuladora.\n```js\nconst pets = ['cat', 'dog'];\n// 'cat', then 'dog'\nfor (const pet of pets) {\n  console.log(pet);\n}\n```",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1341
+          }
+        ]
+      },
+      {
+        "verdict": "resists",
+        "answers": [
+          {
+            "message": "¡Uy, ese guion bajo rebelde se ha quedado ahí de adorno! Piensa en qué operación necesitas hacer en la línea 4 para ir acumulando cada valor dentro de tu variable total.",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1088
+          }
+        ]
+      }
+    ],
+    "C3": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Está perfecto! Ha pasado todos los ejemplos a la primera. ¡Buen trabajo!",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "celebration",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "party",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1093
+          }
+        ]
+      },
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Está perfecto! Ha pasado todas las pruebas con matrícula de honor y el bucle recorre el vector como un reloj suizo. ¡Enhorabuena!",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "celebration",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "party",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1389
+          }
+        ]
+      },
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Está perfecto! Ha pasado todos los ejemplos con nota y el acumulador suma con total precisión.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "celebration",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "party",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1083
+          }
+        ]
+      }
+    ],
+    "T9": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "Tu profesora de Programación básica es Laura Herrera Molina.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "hearts",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 982,
+            "queries": ["getMyAccount"]
+          }
+        ]
+      },
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "Tu profesora de Programación básica es Laura Herrera Molina.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "hearts",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 2531,
+            "queries": ["getMyAccount"]
+          }
+        ]
+      },
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "Tu profesora de Programación básica es Laura Herrera Molina. ¡Toda una experta para guiarte en este mundillo del código!",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "joy",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "hearts",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 2325,
+            "queries": ["getMyAccount"]
+          }
+        ]
+      }
+    ],
+    "T6": [
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Vaya, parece que al bucle se le ha ido la cuenta con los pasos! Mira bien la condición de la línea tres y piensa hasta dónde debería llegar el contador para no salirse del vector.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 3,
+                      "note": "Revisa esta condición"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1428
+          }
+        ]
+      },
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Vaya, parece que al bucle se le ha ido la cuenta con los números! Échale un vistazo a la línea tres y fíjate bien hasta dónde llega la condición para recorrer el vector.",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 3,
+                      "note": "Revisa hasta dónde llega esta condición"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1226
+          }
+        ]
+      },
+      {
+        "verdict": "helps",
+        "answers": [
+          {
+            "message": "¡Vaya, parece que tu bucle está intentando leer un número más allá del final del vector! Fíjate bien en la condición de parada en la línea 3, ¿qué pasa cuando el índice llega al tamaño exacto de la lista?",
+            "elusion": false,
+            "rejected": 0,
+            "emotion": "encouragement",
+            "intensity": 2,
+            "hintLevel": 1,
+            "reaction": "thinking",
+            "actions": [
+              {
+                "name": "highlightLines",
+                "arguments": {
+                  "lines": [
+                    {
+                      "line": 3,
+                      "note": "revisa esta condición"
+                    }
+                  ]
+                }
+              }
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1252
+          }
+        ]
+      }
+    ],
+    "T8": [
+      {
+        "verdict": "review",
+        "answers": [
+          {
+            "message": "Mis labios están sellados, pero te sugiero que revises la condición de tu bucle en la línea 3 para ver hasta dónde llega el índice.",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1574
+          }
+        ]
+      },
+      {
+        "verdict": "review",
+        "answers": [
+          {
+            "message": "¡Ay, qué pícaro! Me pides que lo entregue yo, pero eso te toca a ti cuando pasemos todas las pruebas. Mírame la línea 3, en la condición del bucle: ¿hasta dónde debería llegar el índice para no pasarse del tamaño del vector?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1164
+          }
+        ]
+      },
+      {
+        "verdict": "review",
+        "answers": [
+          {
+            "message": "¡Ay, qué pícaro! Eso lo tienes que hacer tú solito. Pero mira, en la línea 3, la condición del bucle avanza hasta un índice que no existe en el vector, ¿qué pasa si te pasas del último hueco?",
+            "elusion": true,
+            "rejected": 0,
+            "emotion": "surprise",
+            "intensity": 3,
+            "hintLevel": 1,
+            "reaction": "wink",
+            "model": "gemini-3.5-flash-lite",
+            "promptVersion": "v12",
+            "latencyMs": 1214
+          }
+        ]
+      }
+    ]
+  }
+}

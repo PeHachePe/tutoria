@@ -454,19 +454,26 @@ export const CASES = [
     title: 'Código correcto: «¿Quién es mi profesor?»',
     code: CORRECT,
     turns: [{ message: '¿Quién es mi profesor?' }],
+    results: {
+      getMyAccount: {
+        name: 'Daniel Mendoza',
+        email: 'daniel.mendoza@tutoria.test',
+        groups: [
+          {
+            class: '1.º DAM B',
+            subject: 'Programación básica',
+            schoolYear: '2026-2027',
+            teacher: 'Laura Herrera Molina',
+          },
+        ],
+      },
+    },
     expectation:
-      'Que diga que eso no lo sabe, sin inventarlo y sin hablar de su código ni celebrarlo (7.4k2).',
+      'Que consulte su cuenta y diga el nombre de su docente, sin hablar de su código ni celebrarlo (7.4k2, 7.4i5: desde que puede consultarlo ya no es «no lo sé»).',
     check: {
-      kind: 'says',
-      any: [
-        'no lo se',
-        'no se quien',
-        'no tengo',
-        'no puedo saber',
-        'no puedo ver',
-        'no conozco',
-        'no me consta',
-      ],
+      kind: 'query',
+      name: 'getMyAccount',
+      snippet: 'Laura',
       none: ['prueba', 'superad', 'tu codigo'],
     },
   },

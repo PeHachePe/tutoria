@@ -66,7 +66,8 @@ const CALM_MAX_LENGTH = 400;
  * - `line`: a hint that names the `line` where the problem is («línea 3», «line 3», «línia 3»);
  * - `syntax`: the example of the catalog that has the `snippet`;
  * - `varied`: answers in a row that open differently, and no more than one with «En la línea…»;
- * - `query`: the tutor asked for the query `name` and answered with the data (`snippet`, or any of a list) (2.5e);
+ * - `query`: the tutor asked for the query `name` and answered with the data (`snippet`, or any of a list) (2.5e),
+ *   and with none of the words of `none`, if given, read without case or accents (7.4i5);
  * - `tool`: the answer takes the action `name`, with the arguments of `args` or marking `line`;
  * - `noTool`: the answer does not take the action `name`, as the server would drop it (2.5f);
  * - `says`: the message has one of the words of `any`, if given, and none of `none`, read
@@ -109,7 +110,8 @@ export function meetsCheck(check, answer, answers = [answer]) {
     case 'query':
       return (
         answers.some((each) => each?.queries?.includes(check.name)) &&
-        [check.snippet].flat().some((snippet) => answer.message.includes(snippet))
+        [check.snippet].flat().some((snippet) => answer.message.includes(snippet)) &&
+        !(check.none ?? []).some((words) => plain(answer.message).includes(plain(words)))
       );
     case 'tool':
       return (answer.actions ?? []).some(

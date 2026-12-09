@@ -23,7 +23,7 @@ import { type AnswerProblem, signatureOf } from './model-answer.ts';
 import type { ProactiveFacts } from './proactive.ts';
 
 /** Kept with every answer; each version is in docs/prompt-history.md. */
-export const PROMPT_VERSION = 'v11';
+export const PROMPT_VERSION = 'v12';
 
 /** The languages of the interface, which the tutor answers in (D-033). */
 export const TUTOR_LANGUAGES = ['es', 'en', 'ca'] as const;
@@ -78,7 +78,7 @@ export interface PromptInput {
  * why the tutor steps in (v7); figures counted as the catalog, recommendations by what fails and a
  * base shared with the general conversation (v9, 7.4k2, D-143); what the student can know of
  * themselves (v10, 7.4k4a, D-147); and the data drawn under the answer and the suggested replies
- * (v11, 7.4k4b, D-149; docs/prompt-history.md).
+ * (v11, 7.4k4b, D-149; docs/prompt-history.md; v12, 7.4i5).
  */
 export function systemPrompt(language: TutorLanguage): string {
   return [
