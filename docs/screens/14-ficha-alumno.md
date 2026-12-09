@@ -47,6 +47,7 @@ Hugo Sánchez Ferrer
 │ • Entregó tras traer mucho texto de fuera y ejecutar poco en 1: Palíndromos         │
 │   (420 caracteres, 1 ejecución).                                                     │
 │ • Pidió la pista de nivel 3 en 1 ejercicio: Suma de un vector.                       │
+│ • Dijo que el tutor no le servía en 2 ejercicios: Suma de un vector, Contar vocales. │
 │ • Llamó al profesor en 1 ejercicio: Contar vocales.                                  │
 │ • Repitió 2 ejercicios ya entregados para practicar: Tabla de multiplicar, …         │
 │ (sin nada que destacar: «Nada que destacar: …»)                                      │
@@ -74,7 +75,7 @@ Hugo Sánchez Ferrer
 - **Cabecera:** «Volver al histórico» (al grupo mostrado), la asignatura encima (`eyebrow`), el nombre del alumno como `h1`, el grupo y su última actividad en él; con más de un grupo, el selector de curso y grupo.
 - **Progreso:** «9 de 14 ejercicios superados · 7 entregados» y una barra apilada con los estados (Entregado, Superado sin entregar, Con fallos, En curso y Sin empezar), con su leyenda y la cifra de cada uno.
 - **Evolución:** la frase de la tendencia (con dos bloques empezados o más), la gráfica y qué mide. Con un solo bloque empezado, «Aún no hay evolución que comparar: solo ha trabajado un bloque».
-- **Lo que destaca:** la lista de hechos (atascos, entregas tras traer mucho texto de fuera con pocas ejecuciones, la pista de nivel 3, las llamadas al profesor y las repeticiones para practicar), cada uno con sus ejercicios enlazados; o «Nada que destacar: ni atascos, ni entregas tras traer mucho texto de fuera, ni llamadas al profesor».
+- **Lo que destaca:** la lista de hechos (atascos, entregas tras traer mucho texto de fuera con pocas ejecuciones, la pista de nivel 3, las respuestas del tutor que dijo que no le servían —«¿Te ha ayudado?», 7.4i4, D-152—, las llamadas al profesor y las repeticiones para practicar), cada uno con sus ejercicios enlazados; o «Nada que destacar: ni atascos, ni entregas tras traer mucho texto de fuera, ni llamadas al profesor».
 - **Bloque a bloque:** una tabla con cada bloque que tiene ejercicios, en su orden: su fila con superados, pistas, ejecuciones y cuándo se trabajó; debajo, una fila por ejercicio con el estado (el chip de siempre), las pistas (con el nivel más alto), las ejecuciones, el tiempo entre abrir y entregar, la última vez y las prácticas; un icono con texto para quien se atascó y para quien llamó al profesor. El título del ejercicio empezado enlaza a su detalle del intento.
 
 ## Interacciones
@@ -112,6 +113,7 @@ Hugo Sánchez Ferrer
 - [x] El histórico dice quién se atascó en cada bloque, con enlace a la ficha de cada uno.
 - [x] La misma RLS: el docente solo ve lo de sus grupos (sin función nueva, D-133; la prueba con Supabase local, en el 7.4i5).
 - [x] Estados de carga, no encontrado, sin grupos, sin actividad y error con reintento.
+- [ ] Un alumno que valoró con el pulgar hacia abajo alguna respuesta del tutor lo tiene en «Lo que destaca», con sus ejercicios enlazados (7.4i4, D-152).
 
 ## Fuera de alcance
 

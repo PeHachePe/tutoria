@@ -106,6 +106,7 @@ Boceto, en escritorio, con el catálogo debajo:
 ## Fuera de alcance
 
 - La llamada fuera del ejercicio y la mascota para el docente o la administración: trabajo futuro.
+- **«¿Te ha ayudado?» (7.4i4, D-152):** los pulgares bajo cada respuesta son de los ejercicios, no de la conversación general. Esta solo la ve su alumno (D-138), así que una valoración que nadie va a leer sería engañosa; el alumno que quiera decir algo de una respuesta de aquí informa de un problema (7.4k5).
 
 ## Pulido pendiente
 

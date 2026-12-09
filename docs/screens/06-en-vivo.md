@@ -51,10 +51,11 @@ Que el docente, en plena clase, decida cuatro cosas de un vistazo:
     - «Ya tuvo la pista de nivel 3 y sigue fallando»;
     - «Falla N veces seguidas la misma prueba» (y «… y no ha pedido ninguna pista» si no la pidió);
     - «Le ha dicho al tutor N veces que no sabe seguir» (el atasco en el chat, `isStuckMessage`, desde 2 seguidas);
+    - «Dice que las N últimas respuestas del tutor no le sirven» (los pulgares hacia abajo de «¿Te ha ayudado?», desde 2 seguidas entre las valoradas, 7.4i4, D-152);
     - «Ha pedido N pistas seguidas sin ejecutar las pruebas».
   - **No entran** quien ha salido de la ventana del navegador ni quien lleva un rato sin escribir: no son algo que atender, sino quién no está trabajando, y eso lo responde la pestaña «Parados y sin entrar».
   - Cada entrada: en la primera línea, el nombre (enlace a su intento), cuánto lleva esperando y «Atendido»; debajo, el motivo, el ejercicio y su bloque si no es el elegido; y «falla» con la llamada en una línea, cortada con «…» y entera al pasar el ratón.
-  - Orden: pistas agotadas, fallos seguidos, atasco en el chat y pistas en ráfaga; dentro de cada motivo, quien lleva más rato esperando.
+  - Orden: pistas agotadas, fallos seguidos, atasco en el chat, respuestas que no le sirven y pistas en ráfaga; dentro de cada motivo, quien lleva más rato esperando.
   - Todas las entradas están en la tarjeta, que se desplaza por dentro. Las entradas llegan deslizando y se van al marcarlas.
   - Sin nadie, la mascota con «Todo en orden: nadie necesita ayuda ahora mismo».
 - **Lado a lado, la gráfica y la cola miden lo mismo:** lo que pida la más alta de las dos, con un tope (28 rem). Ninguna crece sin fin: lo que no cabe se desplaza por dentro.
@@ -121,6 +122,7 @@ Del replanteo (4.1d y 4.1e):
 - [x] Con cada alumno en un bloque distinto: se abre «Toda la clase», con los ejercicios en marcha de cualquier bloque, el de más alumnos primero.
 - [x] Un alumno que sale de la ventana o deja de escribir **no** entra en la cola: baja «Trabajando ahora» y sale en la pestaña «Parados y sin entrar».
 - [x] «Atascar a un alumno» lo pone en la cola con su motivo y la prueba que falla; un alumno que le dice dos veces al tutor que no sabe seguir, también.
+- [ ] Un alumno que dice que las dos últimas respuestas del tutor no le sirven entra en la cola con «Dice que las 2 últimas respuestas del tutor no le sirven» y su chip, y sale al valorar bien una nueva (7.4i4, D-152).
 - [x] La cola y la gráfica no hacen crecer la página: miden lo mismo, con un tope, y se desplazan por dentro.
 - [x] Con muchos ejercicios, la franja ocupa lo mismo y nombra a quien va solo lejos del grueso (muestrario, 12 ejercicios).
 - [x] «Para explicar a todos» aparece desde 3 alumnos con la misma prueba fallida, y «Ver quiénes» filtra la tabla.

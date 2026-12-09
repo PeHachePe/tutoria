@@ -17,7 +17,7 @@ Que el alumno sepa qué registra TutorIA mientras trabaja, qué no registra nunc
 Como la figura 23:
 
 - Cabecera: `h1` «Datos registrados» y «Qué registra TutorIA mientras trabajas, para qué y quién puede verlo».
-- **Se registra** (columna izquierda), con un icono por dato: cuándo trabajas, tu código, las ejecuciones de las pruebas, las pistas, la conversación con el tutor (también si pides la solución), cuándo pegas código y cuándo sales de la pantalla de trabajo y cuánto tiempo (no adónde).
+- **Se registra** (columna izquierda), con un icono por dato: cuándo trabajas, tu código, las ejecuciones de las pruebas, las pistas, la conversación con el tutor (también si pides la solución), si una respuesta del tutor te ha ayudado («¿Te ha ayudado?», 7.4i4, D-152), cuándo pegas código y cuándo sales de la pantalla de trabajo y cuánto tiempo (no adónde).
 - **Nunca se registra**, destacado en verde: el audio. Tampoco lo que haces fuera de TutorIA.
 - **Para qué:** para aprender, no para sancionar.
 - **Quién lo ve:** tu docente, solo en sus grupos, y la administración; el resto del alumnado no.
@@ -45,6 +45,7 @@ Solo el de con datos.
 
 - [x] El aviso sale la primera vez que el alumno entra y no vuelve a salir tras «Entendido» o «Ver los detalles».
 - [x] Lo registrado coincide con lo que la aplicación guarda de verdad.
+- [ ] «Si una respuesta del tutor te ha ayudado» está en la lista, dice que lo ve el docente y que se puede cambiar o quitar (7.4i4, D-152).
 - [x] Sin scroll horizontal a 375 px.
 - [x] Con la voz activada, el reconocimiento de voz dice dónde transcribe este navegador (6.1b).
 

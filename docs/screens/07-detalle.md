@@ -24,14 +24,14 @@ Sigue la regla del panel (ficha 06): cada dato responde a algo que el docente qu
 - **Si el alumno está en la cola:** una franja con su motivo («Falla 4 veces seguidas la misma prueba») y «Atendido».
 - **«Ahora»** (sustituye a las seis cifras). Si el alumno no está en la sesión y el intento no está entregado, se titula «Dónde lo dejó»; con el intento entregado, «Cómo lo resolvió». En los dos casos habla en pasado. Dos piezas, una al lado de otra en escritorio:
   - **Pruebas:** «3 de 6 superadas en la última ejecución» con su barrita y, debajo, cada prueba que falla en la última ejecución con su llamada, lo que se espera y desde cuándo (`isStrongPassword("abc12345")` · espera `false` · falla desde hace 5 ejecuciones), la que más lleva fallando primero; una oculta dice «(prueba oculta)». Un valor largo se corta con «…» y sale entero al pasar el ratón. Se ven 4 como mucho; el resto, con «y N más en la línea temporal». Sin ejecuciones, «Todavía no ha ejecutado las pruebas» (o «No llegó a ejecutarlas»). Con todo superado, «Supera todas las pruebas»; entregado, «Superó las 6 pruebas» y «Fallaron antes de superarlas:», con cada una y en cuántas ejecuciones falló.
-  - **La última ayuda del tutor** (lo último que dijo, lo pidiera el alumno o no): la pista con su nivel, la respuesta a una pregunta (con lo que preguntó) o la intervención por su cuenta, hace cuánto y el texto (dos líneas, con «Ver entera», que lleva a su entrada de la línea temporal). Sin ayuda, «No ha pedido ayuda al tutor».
-  - Debajo, **una línea de resumen** con lo que siempre dice algo: «27 min de trabajo · 4 ejecuciones · 3 pistas (nivel 3)», sin las partes que valgan cero. Y, solo si existen, chips: «2 preguntas al tutor», «Pegó 320 caracteres», «8 min fuera de la ventana».
+  - **La última ayuda del tutor** (lo último que dijo, lo pidiera el alumno o no): la pista con su nivel, la respuesta a una pregunta (con lo que preguntó) o la intervención por su cuenta, hace cuánto y el texto (dos líneas, con «Ver entera», que lleva a su entrada de la línea temporal). Si el alumno la valoró (7.4i4, D-152), junto a la hora, «Le sirvió» o «No le sirvió» con su pulgar. Sin ayuda, «No ha pedido ayuda al tutor».
+  - Debajo, **una línea de resumen** con lo que siempre dice algo: «27 min de trabajo · 4 ejecuciones · 3 pistas (nivel 3)», sin las partes que valgan cero. Y, solo si existen, chips: «2 preguntas al tutor», «2 respuestas del tutor no le sirvieron» (7.4i4), «Pegó 320 caracteres», «8 min fuera de la ventana».
 - **«Evolución»:** la gráfica del intento, en HTML. Una columna por ejecución, en el orden en que pasaron (no a escala de tiempo), tan alta como las pruebas superadas (de 0 al total) y con otro tono y una marca cuando las supera todas; entre las columnas, una marca por cada pista (con su nivel) y por cada pegado. Si no cabe, se desplaza en su zona, que se queda al final. De un vistazo se ve si avanza, si lleva cinco ejecuciones igual o si saltó de 2 a 6 justo después de un pegado, sin que la pantalla lo diga.
   - Pulsar una columna o una marca lleva a su entrada de la línea temporal.
   - La columna nueva crece al llegar. Sin ejecuciones, la gráfica no sale.
 - **Línea temporal** (izquierda en escritorio, con su propio desplazamiento): una lista con **lo más reciente arriba**, porque el docente la abre para saber qué pasa ahora y la gráfica ya cuenta la historia en orden. Cada entrada, con su hora:
   - «Ejecutó las pruebas: 3 de 6 superadas», con la llamada de las que fallan, y «Superó todas las pruebas»; **las ejecuciones seguidas con el mismo resultado se agrupan** («Ejecutó 4 veces · 3 de 6, fallan las mismas», con la hora de la primera y la última);
-  - cada pregunta, pista o intervención proactiva: lo que escribió el alumno y la respuesta del tutor, con el nivel de la pista, lo que hizo con sus herramientas y «Pidió la solución» si lo intentó; «El tutor prefirió no intervenir» cuando calló;
+  - cada pregunta, pista o intervención proactiva: lo que escribió el alumno y la respuesta del tutor, con el nivel de la pista, lo que hizo con sus herramientas y «Pidió la solución» si lo intentó; «El tutor prefirió no intervenir» cuando calló; si el alumno valoró la respuesta, «Le sirvió» o «No le sirvió» con su pulgar (7.4i4, D-152);
   - «Pegó 120 caracteres» y «Salió de la ventana · 2 min» (la salida y su vuelta, juntas);
   - «Entregó el ejercicio» y, al final, «Abrió el ejercicio».
   - Entre dos entradas separadas por 5 minutos o más, «12 min sin actividad».
@@ -68,7 +68,7 @@ Sigue la regla del panel (ficha 06): cada dato responde a algo que el docente qu
 - La línea temporal es una lista (`ol` con `reversed`) con nombre; cada entrada empieza por su hora en un `<time>`.
 - Los filtros son un grupo de opciones (`mat-button-toggle-group`, que expone `radiogroup`) con nombre, y cada una dice su recuento («Tutor 4»).
 - Las entradas nuevas no se anuncian una a una; el código en solo lectura se puede recorrer con el teclado y Esc seguido de Tab sale de él.
-- Ninguna marca depende solo del color: iconos con texto, y las columnas de la evolución se distinguen por la altura.
+- Ninguna marca depende solo del color: iconos con texto, y las columnas de la evolución se distinguen por la altura. Lo que el alumno dijo de una respuesta se lee escrito («Le sirvió», «No le sirvió»), no solo en el pulgar.
 
 ## Criterios de aceptación
 
@@ -89,6 +89,7 @@ Ya cumplidos en el 4.2, y que siguen valiendo:
 - [x] «El código ha cambiado» y «Ver el actual», comprobados con tests.
 - [x] Con Supabase local, una pregunta al tutor aparece sola en el detalle.
 - [x] Un intento ajeno dice «No encontramos este intento».
+- [ ] Una respuesta que el alumno valoró lo dice en la línea temporal y, si es la última ayuda, también en «Ahora»; con dos que no le sirvieron, el chip las cuenta (7.4i4, D-152).
 
 ## Fuera de alcance
 
