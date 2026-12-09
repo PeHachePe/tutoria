@@ -4330,6 +4330,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Entran todas las de poco coste,** ≈ 14 a 22 h: las cuatro baratas del primer grupo y los tres lotes del segundo.
 - **En seis subpasos con una letra nueva, del 7.4n1 al 7.4n6, entre el 7.4m y el 7.4h4,** para que el diario, la batida de herramientas y los e2e finales ya las incluyan. La numeración nueva no cambia la que ya existe. Van juntas las que tocan una misma zona: las dos del tutor (la espera entre pistas y «Léeme el enunciado») en el 7.4n1, y cada lote en su subpaso; las otras dos, solas.
 - **Sus filas no pasan a `PENDIENTES.md`,** que desde el 09/12/2026 ya no recibe filas nuevas: se quedan en `TRABAJO-FUTURO.md` con el nombre de su subpaso y se borran al hacerse. Sustituye en esto al traslado de D-130.
+- **Lo que solo tiene sentido si la app crece y lo que necesita un servicio de pago no se hace en el TFM:** los grupos 5 y 7 de la priorización quedan para las líneas futuras de la memoria.
 
 **Alternativas:**
 

@@ -63,6 +63,8 @@ Entre 3 y 8 h cada una, gratis.
 
 ### 5. Solo si la app crece
 
+No se hacen en el TFM: quedan para las líneas futuras de la memoria (D-156).
+
 | Qué (sección)                                                          | Horas | Modelo | Effort | Coste |
 | ---------------------------------------------------------------------- | ----- | ------ | ------ | ----- |
 | Más de 1000 usuarios: la lista, paginada en el servidor (Cuentas)      | 3–4 h | Sonnet | xhigh  | medio |
@@ -87,7 +89,7 @@ Aparte, porque cada una es un paso largo o delicado: más de 8 h, o Opus en `xhi
 
 ### 7. De pago: necesitan el plan de pago de un servicio externo
 
-Aparte, porque el proyecto se mantiene en los planes gratuitos: tienen sentido si se activa el plan de pago del proveedor de IA (D-053) o de una voz en el servidor. El coste de la tabla es el de Claude; el del servicio va aparte.
+Aparte, porque el proyecto se mantiene en los planes gratuitos: tienen sentido si se activa el plan de pago del proveedor de IA (D-053) o de una voz en el servidor. El coste de la tabla es el de Claude; el del servicio va aparte. No se hacen en el TFM: quedan para las líneas futuras de la memoria (D-156).
 
 | Qué (sección)                                               | Horas | Modelo | Effort | Coste          | Interés |
 | ----------------------------------------------------------- | ----- | ------ | ------ | -------------- | ------- |
