@@ -4392,3 +4392,29 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Una opción aparte, «Mejorar mi solución»,** junto a «Practicar de nuevo»: sirve para otra cosa (refactorizar o probar otro enfoque), no para practicar. Pide un parámetro en el contrato, en `retry_attempt` y en los dos servicios, más textos y tests, para un uso que nadie ha pedido. Queda como idea si el alumnado lo pide.
 
 **Consecuencias:** el 7.4n2 se cierra sin código, solo con esta decisión. La fila sale de la priorización de `TRABAJO-FUTURO.md`, y la idea del 2.5c pasa a ser «Mejorar mi solución», con la misma condición. El 2.5c, la ficha 03 y la ayuda guiada no cambian: ya dicen que la práctica empieza vacía.
+
+## D-159 · El panel en vivo lee el intento que no está en la foto (09/12/2026)
+
+**Contexto:** la foto del panel (`snapshot()`) trae los intentos del grupo con `updated_at` en la última hora y, con un bloque, todos los de ese bloque (D-054). Solo mueven `updated_at` guardar código, ejecutar, entregar y llamar al docente (7.4h3). Un alumno que vuelve a un intento de otro día y solo habla con el tutor no estaba en la foto: sus eventos y sus interacciones se descartaban, y el panel lo daba por «Parado y sin entrar», sin pistas y fuera de la cola, hasta que guardaba o ejecutaba. Y entonces el intento llegaba por Realtime sin lo que pasó en él antes (fila del 4.1d en `TRABAJO-FUTURO.md`, hecha en el 7.4n3 por D-156).
+
+**Decisión:**
+
+- **El store lee el intento entero con `attemptDetail()`,** que ya existía para el detalle (D-055): sin método nuevo en `LiveService` ni cambios en el servidor.
+  - Lo lee cuando llega un evento o una interacción de un intento que no conoce, o cuando entra por un cambio un intento del grupo que empezó antes de la foto (le falta su historial). Uno recién abierto no se lee: no tiene historial.
+  - `missingHistories()` decide qué leer y `withAttemptHistory()` lo añade sin repetir eventos ni interacciones, quedándose con la versión más reciente del intento (funciones puras en `live-state.ts`).
+- **Una sola lectura por intento y por foto.** Lo que llega de ese intento mientras se lee espera y se aplica después, sin perderse.
+  - Lo que llega mientras carga la foto se lee antes de enseñarla: una lectura que acabara antes de que el recurso tome su valor la descartaría.
+  - Si la lectura falla, o el intento es de otro grupo (el administrador oye todos), no se repite: lo que esperaba se aplica como antes y el intento entra con su siguiente cambio.
+- **«Dónde está la clase» con toda la clase** cuenta un ejercicio por la última actividad del alumno en su intento (`lastStudentActivity()`, la de las filas), no por `updated_at`.
+- **El `watch()` simulado solo cuenta lo que cambió,** como Realtime. Al guardar otra pestaña, `MockDb` vuelve a leer todas las filas de `localStorage` como objetos nuevos, y antes se reenviaban todas: con la lectura habría pedido el historial de cada intento antiguo del grupo. Ahora compara una fila distinta con la del mismo id (`changedRows()`).
+
+**Alternativas:**
+
+- **Que el tutor y los eventos del navegador toquen `updated_at`,** como la llamada al docente: más disparadores, «última actividad» movida en todas las pantallas que ordenan por esa columna, y el intento seguiría llegando sin su historial.
+- **Una ventana más larga en la foto:** más datos en cada carga y el mismo problema con un intento más antiguo.
+- **Un método ligero nuevo (`attemptActivity()`):** ahorraría el ejercicio y los demás intentos de la respuesta, pero pide contrato, dos servicios y tests para lo que `attemptDetail()` ya resuelve con la RLS.
+
+**Consecuencias:**
+
+- Un alumno que vuelve a un intento antiguo aparece en el panel con su primera pista o pregunta, con las pistas que pidió antes, y puede entrar en la cola.
+- El coste es una petición por intento desconocido y por foto. Con un administrador o un docente con varios grupos en clase a la vez, también una por cada intento de otro grupo que se mueva; si se notara, filtrar el canal por grupo (fila del 4.1 en `TRABAJO-FUTURO.md`).

@@ -20,8 +20,8 @@ Que el docente, en plena clase, decida cuatro cosas de un vistazo:
 - `LiveService` (simulado y Supabase):
   - `listGroups()`: los grupos del docente (el administrador, todos), con su asignatura y sus bloques (los ocultos también);
   - `snapshot(grupo, bloque | null)`: los alumnos matriculados, los bloques y ejercicios del grupo (con sus pruebas, visibles y ocultas), **los intentos de todo el grupo con actividad en la ventana de sesión**, con sus eventos y sus interacciones con el tutor, y, si se pide un bloque, además todos los intentos de ese bloque (su estado acumulado);
-  - `watch(grupo, onUpdate)`: intentos que cambian, eventos e interacciones nuevos (con Supabase, Realtime de `attempt`, `process_event` y `tutor_interaction`, filtrado por la RLS; con datos simulados, los cambios de `MockDb`, también los de otra pestaña).
-- `LiveStore`, provisto en la ruta padre `en-vivo` para que lo comparta el detalle (ficha 07): lee el grupo y el bloque de la URL, carga la foto con `resource()`, aplica los cambios en vivo de forma inmutable (también los que llegan mientras carga) y tiene un reloj que avanza cada 15 s. Guarda en memoria a quién marcó el docente como atendido.
+  - `watch(grupo, onUpdate)`: intentos que cambian, eventos e interacciones nuevos (con Supabase, Realtime de `attempt`, `process_event` y `tutor_interaction`, filtrado por la RLS; con datos simulados, los cambios de `MockDb`, también los de otra pestaña, solo las filas nuevas o cambiadas).
+- `LiveStore`, provisto en la ruta padre `en-vivo` para que lo comparta el detalle (ficha 07): lee el grupo y el bloque de la URL, carga la foto con `resource()`, aplica los cambios en vivo de forma inmutable (también los que llegan mientras carga) y tiene un reloj que avanza cada 15 s. Si llega algo de un intento que no está en la foto (un alumno que vuelve a uno de otro día y solo habla con el tutor), lo lee entero con `attemptDetail()` y lo añade con su historial (7.4n3, D-159). Guarda en memoria a quién marcó el docente como atendido.
 - Funciones puras (TDD): el motivo de la cola (`attentionReason()`, sobre `failureStreak()` y `isStuckMessage()`), si el alumno trabaja o está parado (`workState()`), los recuentos de las pestañas (`liveFigures()`), el resumen por ejercicio (`exerciseOverview()`), dónde está cada alumno en el bloque (`classStrip()`), la actividad por minuto y su lectura (`activityByMinute()`, `rhythmReading()`), el bloque por defecto (`defaultBlock()`) y la fila de cada alumno.
 - No escribe nada.
 
@@ -123,6 +123,7 @@ Del replanteo (4.1d y 4.1e):
 - [x] Un alumno que sale de la ventana o deja de escribir **no** entra en la cola: baja «Trabajando ahora» y sale en la pestaña «Parados y sin entrar».
 - [x] «Atascar a un alumno» lo pone en la cola con su motivo y la prueba que falla; un alumno que le dice dos veces al tutor que no sabe seguir, también.
 - [ ] Un alumno que dice que las dos últimas respuestas del tutor no le sirven entra en la cola con «Dice que las 2 últimas respuestas del tutor no le sirven» y su chip, y sale al valorar bien una nueva (7.4i4, D-152).
+- [x] Un alumno que vuelve a un intento de otro día y solo habla con el tutor sale en «Trabajando ahora» con su primera pista o pregunta, con las pistas que pidió antes, y su ejercicio cuenta en «Dónde está la clase» (7.4n3, D-159).
 - [x] La cola y la gráfica no hacen crecer la página: miden lo mismo, con un tope, y se desplazan por dentro.
 - [x] Con muchos ejercicios, la franja ocupa lo mismo y nombra a quien va solo lejos del grueso (muestrario, 12 ejercicios).
 - [x] «Para explicar a todos» aparece desde 3 alumnos con la misma prueba fallida, y «Ver quiénes» filtra la tabla.
