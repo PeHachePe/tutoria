@@ -162,11 +162,12 @@ export class StudentVoice {
 
   /**
    * «Reconocer la voz en este equipo»: downloads the pack of the interface's language and asks
-   * again where it transcribes, so the dictation uses the device from then on.
+   * again where it transcribes, so the dictation uses the device from then on. Says whether it
+   * recognises on the device now.
    */
-  async installRecognition(): Promise<void> {
+  async installRecognition(): Promise<boolean> {
     const speech = this.speech();
-    if (!speech) return;
+    if (!speech) return false;
     this.installingState.set(true);
     try {
       await speech.installRecognition(this.locale);
@@ -174,7 +175,16 @@ export class StudentVoice {
     } finally {
       this.installingState.set(false);
     }
+    return this.recognition() === 'device';
   }
+
+  /**
+   * How the notice of the audio offers to recognise on this device (7.4m, D-155): only where the
+   * browser can download the pack of the language; undefined elsewhere.
+   */
+  readonly deviceInstall = computed(() =>
+    this.recognition() === 'downloadable' ? () => this.installRecognition() : undefined,
+  );
 
   /** Where it transcribes; a browser that cannot answer is one that cannot recognise. */
   private askRecognition(speech: SpeechService): Promise<RecognitionPlace> {

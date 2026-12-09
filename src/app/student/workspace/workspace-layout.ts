@@ -398,10 +398,14 @@ export class WorkspaceLayout {
     }
   }
 
-  /** Control alone, released at once: «Interrumpir», the quickest way to have the turn. */
+  /**
+   * Control alone, released at once: «Interrumpir», the quickest way to have the turn. Unless the
+   * student switched it off in the settings (7.4m, D-155).
+   */
   protected controlUp(event: KeyboardEvent): void {
     const start = this.controlTapStart;
     this.controlTapStart = null;
+    if (!this.settings.controlInterrupts()) return;
     if (event.key === 'Control' && start !== null && Date.now() - start <= CONTROL_TAP_MS) {
       this.call?.interrupt();
     }

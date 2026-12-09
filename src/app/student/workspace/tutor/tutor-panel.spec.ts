@@ -1014,6 +1014,91 @@ describe('TutorPanel', () => {
     });
   });
 
+  describe('the quick choice of the voice (7.4m)', () => {
+    // One without a region, as some browsers give them
+    const jorge = { id: 'jorge', name: 'Jorge', lang: 'es' };
+    const lucia = { id: 'lucia', name: 'Lucía', lang: 'es-MX' };
+
+    afterEach(() => localStorage.clear());
+
+    /** The panel with the voice on and its voices loaded. */
+    async function renderVoiced(setup: Setup = {}, voices = [jorge, lucia]) {
+      const speech = new FakeSpeechService();
+      speech.voiceList = voices;
+      const view = await renderPanel({ speaker: fakeSpeaker(), speech, ...setup });
+      await vi.waitFor(() => {
+        view.fixture.detectChanges();
+        expect(TestBed.inject(StudentVoice).voices()).toHaveLength(voices.length);
+      });
+      return { ...view, speech };
+    }
+
+    async function openVoices(): Promise<void> {
+      await userEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: /Voz del tutor/ }));
+    }
+
+    it('offers the voices in the menu, before the first turn, the tutor’s checked', async () => {
+      await renderVoiced();
+      await openVoices();
+
+      const voices = await screen.findAllByRole('menuitemradio');
+      expect(voices.map((item) => item.textContent?.trim())).toEqual([
+        expect.stringMatching(/Jorge$/),
+        expect.stringContaining('Lucía · México'),
+      ]);
+      expect(voices.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+      expect(
+        screen.getByRole('menuitem', { name: /Más ajustes de voz/ }).getAttribute('href'),
+      ).toBe(APP_PATHS.student.settings);
+      // Nothing to do with a conversation that has not started
+      expect(screen.queryByRole('menuitem', { name: /Copiar la conversación/ })).toBeNull();
+    });
+
+    it('changes the voice and says the sample with it', async () => {
+      const { speech } = await renderVoiced();
+      await openVoices();
+      await userEvent.click(await screen.findByRole('menuitemradio', { name: /Lucía/ }));
+
+      expect(TestBed.inject(SettingsStore).tutorVoice()).toBe('lucia');
+      expect(speech.spoken.at(-1)?.options.voiceId).toBe('lucia');
+    });
+
+    it('does not cut what already sounds to say the sample', async () => {
+      const speaker = fakeSpeaker();
+      const call = fakeCall();
+      const { speech, fixture } = await renderVoiced({ speaker, call });
+      speaker.listen('i-1');
+      fixture.detectChanges();
+      await openVoices();
+      await userEvent.click(await screen.findByRole('menuitemradio', { name: /Lucía/ }));
+      expect(TestBed.inject(SettingsStore).tutorVoice()).toBe('lucia');
+      speaker.stop();
+      call.state.set('listening');
+      fixture.detectChanges();
+      await openVoices();
+      await userEvent.click(await screen.findByRole('menuitemradio', { name: /Jorge/ }));
+
+      expect(TestBed.inject(SettingsStore).tutorVoice()).toBe('jorge');
+      expect(speech.spoken).toEqual([]);
+    });
+
+    it('offers no choice with a single voice', async () => {
+      await renderVoiced({}, [jorge]);
+      expect(screen.queryByRole('button', { name: 'Más opciones' })).toBeNull();
+    });
+
+    it('offers no choice in a teacher’s try, which has no voice', async () => {
+      await renderVoiced({ preview: true });
+      expect(screen.queryByRole('button', { name: 'Más opciones' })).toBeNull();
+    });
+
+    it('offers no choice where the tutor cannot speak', async () => {
+      await renderVoiced({ speaker: undefined });
+      expect(screen.queryByRole('button', { name: 'Más opciones' })).toBeNull();
+    });
+  });
+
   describe('call', () => {
     const past = [interactionOf('question', 'Mira el bucle.', { studentMessage: '¿Qué hago?' })];
 
@@ -1175,6 +1260,22 @@ describe('TutorPanel', () => {
       fixture.detectChanges();
       expect(call.start).toHaveBeenCalledOnce();
       expect(TestBed.inject(SettingsStore).audioNoticeSeen()).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
+    });
+
+    it('recognises on this device from the notice, and calls without it (7.4m)', async () => {
+      const call = fakeCall();
+      const { fixture, speech } = await renderCalling({ call, place: 'downloadable' });
+      await userEvent.click(callButton());
+      fixture.detectChanges();
+      await userEvent.click(screen.getByRole('button', { name: /Reconocer en este equipo/ }));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(call.start).toHaveBeenCalledOnce();
+      });
+      expect(speech.installs).toEqual(['es']);
+      // The audio no longer leaves the device: there was nothing to remember
+      expect(TestBed.inject(SettingsStore).audioNoticeSeen()).toBe(false);
       expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
     });
 

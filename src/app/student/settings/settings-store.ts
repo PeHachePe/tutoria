@@ -20,6 +20,7 @@ const STORAGE_KEYS = {
   readAloud: 'tutoria.read-aloud',
   audioNoticeSeen: 'tutoria.audio-notice-seen',
   interruptBySpeaking: 'tutoria.interrupt-by-speaking',
+  controlInterrupts: 'tutoria.control-interrupts',
   mascotEverywhere: 'tutoria.mascot-everywhere',
   mascotWelcomeSeen: 'tutoria.mascot-welcome-seen',
   mascotHistory: 'tutoria.mascot-history',
@@ -41,7 +42,7 @@ export function settingKey(setting: SettingName, userId: string): string {
  * reactions show (1.8), whether the tutor may speak first (it does from step 6.2) and the mascot's
  * accessories, and the voice (2.11): whether it is on, the tutor's voice (none until the student
  * chooses one), its speed, whether new answers are read aloud and whether the student was told where
- * the audio of the dictation goes, and whether speaking interrupts the tutor in a call; and whether
+ * the audio of the dictation goes, and whether speaking or Control alone interrupts the tutor in a call; and whether
  * the mascot goes with the student outside the exercises, its welcome was seen (7.4k) and its
  * conversation is kept in the account (7.4k2). The colour mode is for the whole browser, because the login uses it too:
  * ThemeService keeps it. Whether the data notice was seen is part of the user (AuthStore, RF-07).
@@ -78,6 +79,11 @@ export class SettingsStore {
    * others.
    */
   private readonly interruptBySpeakingState = this.flag('interruptBySpeaking', false);
+  /**
+   * In a call, Control alone silences the tutor (D-087). On by default; off for whoever cuts it by
+   * mistake with a shortcut begun and dropped halfway (7.4m, D-155).
+   */
+  private readonly controlInterruptsState = this.flag('controlInterrupts', true);
   private readonly mascotEverywhereState = this.flag('mascotEverywhere', true);
   private readonly mascotWelcomeSeenState = this.flag('mascotWelcomeSeen', false);
   /**
@@ -98,6 +104,7 @@ export class SettingsStore {
   readonly readAloud = this.readAloudState.asReadonly();
   readonly audioNoticeSeen = this.audioNoticeSeenState.asReadonly();
   readonly interruptBySpeaking = this.interruptBySpeakingState.asReadonly();
+  readonly controlInterrupts = this.controlInterruptsState.asReadonly();
   readonly mascotEverywhere = this.mascotEverywhereState.asReadonly();
   readonly mascotWelcomeSeen = this.mascotWelcomeSeenState.asReadonly();
   readonly mascotHistory = this.mascotHistoryState.asReadonly();
@@ -115,6 +122,7 @@ export class SettingsStore {
     readAloud: this.readAloudState,
     audioNoticeSeen: this.audioNoticeSeenState,
     interruptBySpeaking: this.interruptBySpeakingState,
+    controlInterrupts: this.controlInterruptsState,
     mascotEverywhere: this.mascotEverywhereState,
     mascotWelcomeSeen: this.mascotWelcomeSeenState,
     mascotHistory: this.mascotHistoryState,
@@ -167,6 +175,11 @@ export class SettingsStore {
 
   setInterruptBySpeaking(on: boolean): void {
     this.update('interruptBySpeaking', this.interruptBySpeakingState, on);
+  }
+
+  /** «Interrumpir al tutor con la tecla Control» (7.4m, D-155). */
+  setControlInterrupts(on: boolean): void {
+    this.update('controlInterrupts', this.controlInterruptsState, on);
   }
 
   /** «Mostrar la mascota fuera de los ejercicios» (7.4k, D-138). */

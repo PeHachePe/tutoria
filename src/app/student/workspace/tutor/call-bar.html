@@ -59,8 +59,8 @@
         <button
           matButton="tonal"
           type="button"
-          [matTooltip]="interruptTooltip"
-          [attr.aria-keyshortcuts]="keys.interrupt.aria"
+          [matTooltip]="interruptTooltip()"
+          [attr.aria-keyshortcuts]="controlKey() ? keys.interrupt.aria : null"
           (click)="interrupt.emit()"
         >
           <mat-icon>pan_tool</mat-icon>

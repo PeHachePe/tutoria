@@ -58,6 +58,8 @@ export class CallBar {
   /** The sentence the tutor says now. */
   readonly saying = input<string | null>(null);
   readonly microphoneOpen = input(false);
+  /** Control alone interrupts, unless the student switched it off (7.4m, D-155). */
+  readonly controlKey = input(true);
 
   /** «Pausar»: on hold. */
   readonly hold = output<void>();
@@ -86,9 +88,12 @@ export class CallBar {
 
   protected readonly keys = CALL_KEYS;
   protected readonly pauseTooltip = withKey($localize`:@@call.pause:Pausar`, CALL_KEYS.hold.label);
-  protected readonly interruptTooltip = withKey(
-    $localize`:@@call.interrupt:Interrumpir`,
-    CALL_KEYS.interrupt.label,
+  private readonly interruptLabel = $localize`:@@call.interrupt:Interrumpir`;
+  /** With Control switched off, the key is not named: it would promise what it no longer does. */
+  protected readonly interruptTooltip = computed(() =>
+    this.controlKey()
+      ? withKey(this.interruptLabel, CALL_KEYS.interrupt.label)
+      : this.interruptLabel,
   );
   protected readonly resumeTooltip = withKey(
     $localize`:@@call.resume:Seguir hablando`,

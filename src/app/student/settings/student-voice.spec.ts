@@ -345,7 +345,7 @@ describe('StudentVoice', () => {
       await placed();
       const installing = voice.installRecognition();
       expect(voice.installing()).toBe(true);
-      await installing;
+      expect(await installing).toBe(true);
       expect(voice.installing()).toBe(false);
       expect(fake.installs).toEqual(['es']);
       expect(voice.recognition()).toBe('device');
@@ -357,14 +357,26 @@ describe('StudentVoice', () => {
       fake.installWorks = false;
       setup();
       await placed();
-      await voice.installRecognition();
+      expect(await voice.installRecognition()).toBe(false);
       expect(voice.recognition()).toBe('downloadable');
     });
 
     it('downloads nothing with the voice off', async () => {
       setup();
-      await voice.installRecognition();
+      expect(await voice.installRecognition()).toBe(false);
       expect(fake.installs).toEqual([]);
+    });
+
+    it('offers the download to the notice of the audio only where it is possible (7.4m)', async () => {
+      fake.place = 'downloadable';
+      setup();
+      expect(voice.deviceInstall()).toBeUndefined();
+      await placed();
+      const install = voice.deviceInstall();
+      expect(install).toBeDefined();
+      expect(await install?.()).toBe(true);
+      expect(fake.installs).toEqual(['es']);
+      expect(voice.deviceInstall()).toBeUndefined();
     });
 
     it('listens in the language of the interface', async () => {

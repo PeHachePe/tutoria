@@ -22,10 +22,11 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltip } from '@angular/material/tooltip';
 
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthStore } from '../../../auth/auth-store';
+import { APP_PATHS } from '../../../core/app-paths';
 import { APP_VERSION } from '../../../core/app-version';
 import { LanguageService } from '../../../core/i18n/language-service';
 import type { Exercise } from '../../../data/exercise';
@@ -38,6 +39,7 @@ import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { SettingsStore } from '../../settings/settings-store';
 import { StudentVoice } from '../../settings/student-voice';
+import { quickVoices, voiceRegion } from '../../settings/voice-options';
 import { voiceStart, type VoiceStartFailure } from '../../settings/voice-start';
 import { AttemptStore } from '../attempt-store';
 import { TutorSpeaker } from '../tutor-speaker';
@@ -122,6 +124,7 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    RouterLink,
     Mascot,
     LoadingSkeleton,
     Skeleton,
@@ -188,8 +191,8 @@ export class TutorPanel {
   protected readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call with the tutor (6.1c); none in the teacher's preview either. */
   protected readonly call = inject(VoiceCall, { optional: true });
-  private readonly voice = inject(StudentVoice);
-  private readonly settings = inject(SettingsStore);
+  protected readonly voice = inject(StudentVoice);
+  protected readonly settings = inject(SettingsStore);
   private readonly language = inject(LanguageService).locale;
   private readonly injector = inject(Injector);
   protected readonly isSessionExpired = isSessionExpired;
@@ -246,6 +249,31 @@ export class TutorPanel {
 
   /** Only a student reports a problem: not a teacher trying the exercise (D-145). */
   protected readonly canReport = computed(() => this.user()?.role === 'student');
+
+  /** The tutor's voice now: the chosen one, or the most natural (D-078). */
+  protected readonly tutorVoiceId = computed(() => this.voice.tutorVoice()?.id);
+  /**
+   * The quick choice of the voice (7.4m, D-155): with the voice on, where the tutor can speak, and
+   * not in a teacher's try, which has no voice. One voice is nothing to choose from: no menu then.
+   */
+  protected readonly voiceChoices = computed(() =>
+    this.speaker && !this.preview() && this.voice.canSpeak()
+      ? quickVoices(this.voice.voices(), this.tutorVoiceId()).map((voice) => {
+          const region = voiceRegion(voice, this.language);
+          return { id: voice.id, label: region ? `${voice.name} · ${region}` : voice.name };
+        })
+      : [],
+  );
+  protected readonly settingsPath = APP_PATHS.student.settings;
+
+  /**
+   * A voice of the quick choice: the tutor speaks with it from now on, and says the sample with it
+   * so it is heard, unless something already sounds, which it would cut (an answer or a call).
+   */
+  protected chooseVoice(id: string): void {
+    this.settings.setTutorVoice(id);
+    if (!this.call?.active() && !this.speaker?.speakingTurnId()) void this.voice.sample(id);
+  }
 
   /** The title of the exercise as the screen shows it; none in the general conversation. */
   private readonly exerciseTitle = computed(() => {
@@ -446,6 +474,11 @@ export class TutorPanel {
   /** «Entendido»: not again for this student, and the call starts. */
   protected acceptCallNotice(): void {
     this.settings.setAudioNoticeSeen();
+    this.callNoticeDone();
+  }
+
+  /** Accepted, or it recognises on this device now (7.4m): the call starts. */
+  protected callNoticeDone(): void {
     this.callNoticeOpen.set(false);
     this.call?.start();
   }

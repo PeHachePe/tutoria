@@ -71,6 +71,13 @@ describe('CallBar', () => {
     expect(card().textContent).not.toContain('Mira el bucle.');
   });
 
+  it('does not name Control when the student switched it off (7.4m)', async () => {
+    await renderBar('speaking', { controlKey: false });
+    const interrupt = screen.getByRole('button', { name: 'Interrumpir' });
+    expect(interrupt.hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(tooltipOf(interrupt)).toBe('Interrumpir');
+  });
+
   it('waits on hold, with «Seguir hablando»', async () => {
     await renderBar('standby');
     expect(card().textContent).toContain('En espera');

@@ -526,6 +526,23 @@ describe('TutorComposer, dictating', () => {
     expect(view.fake.listening).toBe(true);
   });
 
+  it('recognises on this device from the notice, and dictates without it (7.4m)', async () => {
+    const view = await renderComposer({ place: 'downloadable' });
+    await startDictating(view);
+    expect(view.fake.listening).toBe(false);
+
+    await userEvent.click(screen.getByRole('button', { name: /Reconocer en este equipo/ }));
+    await vi.waitFor(() => {
+      view.fixture.detectChanges();
+      expect(view.fake.listening).toBe(true);
+    });
+    expect(view.fake.installs).toEqual(['es']);
+    expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
+    // The audio no longer leaves the device: there was nothing to remember
+    expect(localStorage.getItem(settingKey('audioNoticeSeen', 'u1'))).not.toBe('true');
+    expect(document.activeElement).toBe(field());
+  });
+
   it.each([
     ['it transcribes on the device', { place: 'device' as const }],
     ['the notice was seen', { place: 'server' as const, noticeSeen: true }],

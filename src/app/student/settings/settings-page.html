@@ -387,25 +387,47 @@
                 Las respuestas nuevas suenan solas. Si no, pulsa «Escuchar» bajo la que quieras oír.
               </p>
             </div>
-            <!-- Only where a call can listen (6.1c) -->
+            <!-- Only where a call can listen (6.1c): the two ways to cut the tutor in it, one stop
+                 of the guide -->
             @if (voice.canDictate()) {
-              <div class="flex flex-col gap-1" [appGuideAnchor]="anchors.settingsInterrupt">
-                <mat-slide-toggle
-                  aria-describedby="settings-interrupt-hint"
-                  [checked]="settings.interruptBySpeaking()"
-                  (change)="settings.setInterruptBySpeaking($event.checked)"
-                  i18n="@@settings.voice.interruptBySpeaking"
-                >
-                  Interrumpir al tutor hablando
-                </mat-slide-toggle>
-                <p
-                  id="settings-interrupt-hint"
-                  class="ps-14 text-body-small text-on-surface-variant"
-                  i18n="@@settings.voice.interruptBySpeaking.hint"
-                >
-                  En una llamada, el micrófono sigue abierto mientras te habla. Mejor con
-                  auriculares: con altavoces, puede oír al tutor y cortarle sin querer.
-                </p>
+              <div class="flex flex-col gap-5" [appGuideAnchor]="anchors.settingsInterrupt">
+                <div class="flex flex-col gap-1">
+                  <mat-slide-toggle
+                    aria-describedby="settings-interrupt-hint"
+                    [checked]="settings.interruptBySpeaking()"
+                    (change)="settings.setInterruptBySpeaking($event.checked)"
+                    i18n="@@settings.voice.interruptBySpeaking"
+                  >
+                    Interrumpir al tutor hablando
+                  </mat-slide-toggle>
+                  <p
+                    id="settings-interrupt-hint"
+                    class="ps-14 text-body-small text-on-surface-variant"
+                    i18n="@@settings.voice.interruptBySpeaking.hint"
+                  >
+                    En una llamada, el micrófono sigue abierto mientras te habla. Mejor con
+                    auriculares: con altavoces, puede oír al tutor y cortarle sin querer.
+                  </p>
+                </div>
+                <!-- Control alone (D-087): only on or off, not another key (7.4m, D-155) -->
+                <div class="flex flex-col gap-1">
+                  <mat-slide-toggle
+                    aria-describedby="settings-control-hint"
+                    [checked]="settings.controlInterrupts()"
+                    (change)="settings.setControlInterrupts($event.checked)"
+                    i18n="@@settings.voice.controlInterrupts"
+                  >
+                    Interrumpir al tutor con la tecla Control
+                  </mat-slide-toggle>
+                  <p
+                    id="settings-control-hint"
+                    class="ps-14 text-body-small text-on-surface-variant"
+                    i18n="@@settings.voice.controlInterrupts.hint"
+                  >
+                    En una llamada, pulsar y soltar Control lo calla. Apágalo si lo cortas sin
+                    querer al empezar un atajo.
+                  </p>
+                </div>
               </div>
             }
             @if (voice.recognition(); as place) {
@@ -463,6 +485,13 @@
                             >
                           }
                         </button>
+                        <!-- Said before the click: it is a download (7.4m, D-155) -->
+                        <p
+                          class="text-body-small text-on-surface-variant"
+                          i18n="@@settings.voice.install.size"
+                        >
+                          Descarga una sola vez un paquete de idioma de varios MB.
+                        </p>
                       }
                     }
                   }

@@ -1,6 +1,11 @@
 <form [formRoot]="questionForm" (keydown.escape)="escape($event)">
   @if (noticeOpen()) {
-    <app-audio-notice class="mb-2 block" (accepted)="acceptNotice()" />
+    <app-audio-notice
+      class="mb-2 block"
+      [install]="voice.deviceInstall()"
+      (accepted)="acceptNotice()"
+      (installed)="noticeDone()"
+    />
   }
   @if (start.turnedOn()) {
     <app-voice-turned-on-note class="mb-2 block" />

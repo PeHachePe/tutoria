@@ -81,12 +81,28 @@ describe('ShowcasePage', () => {
     ]);
   });
 
-  it('shows the notice of where the audio goes (6.1b)', () => {
+  it('shows the notice of where the audio goes (6.1b), also with the download (7.4m)', async () => {
     const notice = within(fixture.nativeElement as HTMLElement)
       .getByRole('heading', { name: 'Aviso del audio (6.1b)' })
       .closest('div') as HTMLElement;
-    expect(within(notice).getByRole('status').textContent).toContain('TutorIA no lo graba');
-    expect(within(notice).getByRole('button', { name: 'Entendido' })).toBeTruthy();
+    const [plain, downloadable] = within(notice).getAllByRole('status');
+    expect(plain.textContent).toContain('TutorIA no lo graba');
+    expect(within(plain).getByRole('button', { name: 'Entendido' })).toBeTruthy();
+
+    // The sample download takes a while and fails, to see both states
+    vi.useFakeTimers();
+    try {
+      within(downloadable)
+        .getByRole('button', { name: /Reconocer en este equipo/ })
+        .click();
+      fixture.detectChanges();
+      expect(within(downloadable).getByRole('button', { name: /Descargando…/ })).toBeTruthy();
+      await vi.runAllTimersAsync();
+      fixture.detectChanges();
+      expect(downloadable.textContent).toContain('No se ha podido descargar.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows a zone with scroll shadows that the keyboard can reach and scroll', () => {

@@ -185,6 +185,17 @@ describe('SettingsStore', () => {
     expect(store.interruptBySpeaking()).toBe(false);
   });
 
+  it('remembers per user whether Control alone interrupts the tutor, on by default (7.4m)', () => {
+    expect(store.controlInterrupts()).toBe(true);
+
+    store.setControlInterrupts(false);
+    expect(store.controlInterrupts()).toBe(false);
+    expect(localStorage.getItem(settingKey('controlInterrupts', 'u1'))).toBe('false');
+
+    userId.set('u2');
+    expect(store.controlInterrupts()).toBe(true);
+  });
+
   describe('in the account (7.4h2)', () => {
     let auth: FakeAuthService;
     let account: AccountPreferences;

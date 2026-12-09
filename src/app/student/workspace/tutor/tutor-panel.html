@@ -44,9 +44,10 @@
       <mat-icon iconPositionEnd>stop</mat-icon>
     </button>
   }
-  <!-- What is done with the conversation, once there is something in it (7.4k5): a menu, as the
-       header has no room for three more buttons in the 24rem of the floating panel -->
-  @if (hasTurns()) {
+  <!-- What is done with the conversation, once there is something in it (7.4k5), and the quick
+       choice of the tutor's voice (7.4m): a menu, as the header has no room for more buttons in the
+       24rem of the floating panel -->
+  @if (hasTurns() || voiceChoices().length > 1) {
     <button
       matIconButton
       type="button"
@@ -60,24 +61,52 @@
       <mat-icon>more_vert</mat-icon>
     </button>
     <mat-menu #moreMenu="matMenu" xPosition="before">
-      <!-- The conversation as notes (6.1c), once there is an answer to keep -->
-      @if (downloadTitle(); as title) {
-        <button mat-menu-item type="button" (click)="download(title)">
-          <mat-icon aria-hidden="true">download</mat-icon>
-          <span i18n="@@tutor.download">Descargar la conversación</span>
+      <!-- Only with the voice on and something to choose from (D-155) -->
+      @if (voiceChoices().length > 1) {
+        <button mat-menu-item type="button" [matMenuTriggerFor]="voiceMenu">
+          <mat-icon aria-hidden="true">record_voice_over</mat-icon>
+          <span i18n="@@tutor.voiceMenu">Voz del tutor</span>
         </button>
       }
-      <button mat-menu-item type="button" (click)="copyConversation()">
-        <mat-icon aria-hidden="true">content_copy</mat-icon>
-        <span i18n="@@tutor.copyConversation">Copiar la conversación</span>
-      </button>
-      <!-- Only a student sends one: not a teacher trying the exercise (D-145) -->
-      @if (canReport()) {
-        <button mat-menu-item type="button" (click)="openReport()">
-          <mat-icon aria-hidden="true">flag</mat-icon>
-          <span i18n="@@tutor.report">Informar de un problema</span>
+      @if (hasTurns()) {
+        <!-- The conversation as notes (6.1c), once there is an answer to keep -->
+        @if (downloadTitle(); as title) {
+          <button mat-menu-item type="button" (click)="download(title)">
+            <mat-icon aria-hidden="true">download</mat-icon>
+            <span i18n="@@tutor.download">Descargar la conversación</span>
+          </button>
+        }
+        <button mat-menu-item type="button" (click)="copyConversation()">
+          <mat-icon aria-hidden="true">content_copy</mat-icon>
+          <span i18n="@@tutor.copyConversation">Copiar la conversación</span>
+        </button>
+        <!-- Only a student sends one: not a teacher trying the exercise (D-145) -->
+        @if (canReport()) {
+          <button mat-menu-item type="button" (click)="openReport()">
+            <mat-icon aria-hidden="true">flag</mat-icon>
+            <span i18n="@@tutor.report">Informar de un problema</span>
+          </button>
+        }
+      }
+    </mat-menu>
+    <!-- The most natural voices first, the tutor's checked; choosing one says the sample with it -->
+    <mat-menu #voiceMenu="matMenu" xPosition="before">
+      @for (option of voiceChoices(); track option.id) {
+        <button
+          mat-menu-item
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="option.id === tutorVoiceId()"
+          (click)="chooseVoice(option.id)"
+        >
+          <mat-icon aria-hidden="true">{{ option.id === tutorVoiceId() ? 'check' : '' }}</mat-icon>
+          <span>{{ option.label }}</span>
         </button>
       }
+      <a mat-menu-item [routerLink]="settingsPath">
+        <mat-icon aria-hidden="true">settings</mat-icon>
+        <span i18n="@@tutor.voiceMenu.settings">Más ajustes de voz</span>
+      </a>
     </mat-menu>
   }
   <!-- A call with the tutor (6.1c). During one it stays, disabled, so the focus comes back to it -->
@@ -462,7 +491,11 @@
 } @else {
   <div class="flex flex-col gap-2">
     @if (callNoticeOpen()) {
-      <app-audio-notice (accepted)="acceptCallNotice()" />
+      <app-audio-notice
+        [install]="voice.deviceInstall()"
+        (accepted)="acceptCallNotice()"
+        (installed)="callNoticeDone()"
+      />
     }
     @if (callStart.turnedOn()) {
       <app-voice-turned-on-note />
@@ -483,6 +516,7 @@
           [heard]="call.heard()"
           [saying]="speaker?.saying() ?? null"
           [microphoneOpen]="call.microphoneOpen()"
+          [controlKey]="settings.controlInterrupts()"
           (hold)="call.hold()"
           (correct)="correctCall(call, composer)"
           (interrupt)="call.interrupt()"

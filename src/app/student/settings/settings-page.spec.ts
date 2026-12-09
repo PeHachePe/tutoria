@@ -14,7 +14,7 @@ import { FakeSpeechService, provideFakeSpeech } from '../../core/speech/speech-t
 import { ThemeService } from '../../core/theme-service';
 import { ChangePassword } from '../../shared/change-password/change-password';
 import { MASCOT_ACCESSORIES } from '../../shared/mascot/mascot-accessories';
-import { NARROW_SETTINGS_QUERY, sampleReaction, SettingsPage, voiceRegion } from './settings-page';
+import { NARROW_SETTINGS_QUERY, sampleReaction, SettingsPage } from './settings-page';
 import { TutorStore } from '../workspace/tutor-store';
 import { SettingsStore } from './settings-store';
 
@@ -324,6 +324,18 @@ describe('SettingsPage', () => {
       expect(settings.interruptBySpeaking()).toBe(true);
     });
 
+    it('saves whether Control alone interrupts the tutor, on by default (7.4m)', async () => {
+      const { user, settings } = await turnVoiceOn();
+      const control = await screen.findByRole('switch', {
+        name: 'Interrumpir al tutor con la tecla Control',
+      });
+      expect(control.getAttribute('aria-checked')).toBe('true');
+      expect(control.getAttribute('aria-describedby')).toBe('settings-control-hint');
+      expect(screen.getByText(/pulsar y soltar Control lo calla/)).toBeTruthy();
+      await user.click(control);
+      expect(settings.controlInterrupts()).toBe(false);
+    });
+
     it('folds, silences the tutor and keeps the choice when turned off', async () => {
       const { user, settings, toggle } = await turnVoiceOn();
       await user.click(option('Voz del tutor', 'Jorge'));
@@ -366,9 +378,14 @@ describe('SettingsPage', () => {
             };
           }),
       );
-      await user.click(
-        await screen.findByRole('button', { name: /Reconocer la voz en este equipo/ }),
-      );
+      const install = await screen.findByRole('button', {
+        name: /Reconocer la voz en este equipo/,
+      });
+      // Said before the click: it is a download (7.4m)
+      expect(
+        screen.getByText('Descarga una sola vez un paquete de idioma de varios MB.'),
+      ).toBeTruthy();
+      await user.click(install);
       const downloading = screen.getByRole('button', { name: /Descargando…/ });
       expect(downloading.getAttribute('aria-disabled')).toBe('true');
       expect(document.activeElement).toBe(downloading);
@@ -382,15 +399,6 @@ describe('SettingsPage', () => {
           screen.getByRole('heading', { name: 'Dónde se transcribe tu voz' }),
         ),
       );
-    });
-
-    it('names the region of a voice only when it has one its name does not say', () => {
-      const voice = (name: string, lang: string) => ({ id: name, name, lang });
-      expect(voiceRegion(voice('Mónica', 'es-ES'), 'es')).toBe('España');
-      expect(voiceRegion(voice('Mónica', 'es-ES'), 'en')).toBe('Spain');
-      expect(voiceRegion(voice('Eddy (español (España))', 'es-ES'), 'es')).toBeUndefined();
-      expect(voiceRegion(voice('Mónica', 'es'), 'es')).toBeUndefined();
-      expect(voiceRegion(voice('Mónica', 'es-419'), 'es')).toBeUndefined();
     });
   });
 

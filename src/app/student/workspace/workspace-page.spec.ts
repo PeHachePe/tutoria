@@ -2131,6 +2131,14 @@ describe('WorkspacePage', () => {
       expect(call.state()).toBe('listening');
     });
 
+    it('lets Control alone be, if the student switched it off (7.4m)', async () => {
+      const { call } = await renderCalling();
+      TestBed.inject(SettingsStore).setControlInterrupts(false);
+      await speaking(call);
+      await userEvent.setup().keyboard('{Control}');
+      expect(call.state()).toBe('speaking');
+    });
+
     it('drops what the student was saying with Esc, without folding the floating tutor', async () => {
       const { call, fixture } = await renderCalling();
       const user = userEvent.setup();

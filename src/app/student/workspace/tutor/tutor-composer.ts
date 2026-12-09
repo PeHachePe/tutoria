@@ -78,7 +78,7 @@ export class TutorComposer {
   private readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call uses the microphone too: «Dictar» waits until it ends. */
   private readonly call = inject(VoiceCall, { optional: true });
-  private readonly voice = inject(StudentVoice);
+  protected readonly voice = inject(StudentVoice);
   private readonly settings = inject(SettingsStore);
   private readonly locale = inject(LanguageService).locale;
   private readonly document = inject(DOCUMENT);
@@ -191,6 +191,14 @@ export class TutorComposer {
   /** «Entendido»: not again for this student, and the dictation starts. */
   protected acceptNotice(): void {
     this.settings.setAudioNoticeSeen();
+    this.noticeDone();
+  }
+
+  /**
+   * The notice is done with: accepted, or it recognises on this device now (7.4m), where the audio
+   * does not leave it. The dictation starts.
+   */
+  protected noticeDone(): void {
     this.noticeOpen.set(false);
     this.startDictation();
     this.focus();

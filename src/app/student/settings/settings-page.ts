@@ -14,7 +14,7 @@ import { APP_PATHS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import { AppLocale, LANGUAGE_OPTIONS } from '../../core/i18n/locale';
 import { LOCALE_NAMES } from '../../core/i18n/locale-names';
-import type { SpeechRate, SpeechVoice } from '../../core/speech/speech-service';
+import type { SpeechRate } from '../../core/speech/speech-service';
 import { isNoveltyVoice } from '../../core/speech/voice-quality';
 import { PALETTE_OPTIONS, ThemeMode, ThemePalette, ThemeService } from '../../core/theme-service';
 import type { Intensity, ReactionKind } from '../../data/tutor';
@@ -26,6 +26,7 @@ import { ReactionOverlay } from '../../shared/reactions/reaction-overlay';
 import { MascotConversation } from './mascot-conversation';
 import { SettingsStore } from './settings-store';
 import { StudentVoice } from './student-voice';
+import { voiceRegion } from './voice-options';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
 /** Short labels for the toggle: the heading already says it is the theme. */
@@ -50,17 +51,6 @@ const RATE_CHOICES: readonly { readonly rate: SpeechRate; readonly label: string
   { rate: 'normal', label: $localize`:@@settings.voice.rate.normal:Normal` },
   { rate: 'fast', label: $localize`:@@settings.voice.rate.fast:Rápida` },
 ];
-
-/**
- * The region of a voice («España» for `es-ES`), to tell apart voices with the same name; none when
- * its name already says it, as Chrome's do («Eddy (español (España))»).
- */
-export function voiceRegion(voice: SpeechVoice, locale: AppLocale): string | undefined {
-  const region = voice.lang.split('-')[1];
-  if (!region || !/^[A-Za-z]{2}$/.test(region)) return undefined;
-  const name = new Intl.DisplayNames(locale, { type: 'region' }).of(region.toUpperCase());
-  return name && !voice.name.includes(name) ? name : undefined;
-}
 
 const REACTION_CHOICES: readonly {
   readonly mode: ReactionMode;

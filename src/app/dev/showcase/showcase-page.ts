@@ -103,6 +103,9 @@ import { ShowcaseForm } from './showcase-form';
 import { ShowcaseTable } from './showcase-table';
 import { SAMPLE_STUDENT_GROUP, SAMPLE_STUDENT_ID } from './student-record-sample';
 
+/** How long the sample download of the audio notice takes before failing (7.4m). */
+const SAMPLE_INSTALL_MS = 2000;
+
 /** Development-only page (/dev/ui) with the Material components and Tailwind pieces the app uses. */
 @Component({
   selector: 'app-showcase-page',
@@ -316,6 +319,9 @@ export class ShowcasePage {
   protected readonly skeletonSample = 'function sum(numbers) {\n}';
   /** What the tutor did with its tools, in every state (2.5e). */
   protected readonly queriedSample = ['getMyProgress', 'searchExercises'];
+  /** A download of the language pack that takes a while and fails, to see both states (7.4m). */
+  protected readonly failingInstall = (): Promise<boolean> =>
+    new Promise((resolve) => setTimeout(() => resolve(false), SAMPLE_INSTALL_MS));
   protected readonly actionSamples: readonly TurnAction[] = [
     { call: { name: 'highlightLines', arguments: { lines: [{ line: 3 }] } }, status: 'done' },
     {

@@ -92,7 +92,7 @@ export function keyboardShortcuts(mac: boolean): readonly ShortcutGroup[] {
       shortcuts: [
         {
           keys: CALL_KEYS.interrupt.label,
-          action: $localize`:@@shortcuts.call.interrupt:Interrumpir al tutor`,
+          action: $localize`:@@shortcuts.call.interrupt:Interrumpir al tutor, si no lo has desactivado en Ajustes`,
         },
         {
           keys: CALL_KEYS.hold.label,
