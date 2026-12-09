@@ -32,7 +32,7 @@ Escritorio, tablet y móvil en una columna:
 - Diálogo de la contraseña: la nueva contraseña, con los mismos botones.
 - Diálogo «Cuentas de quien ya terminó» (5.2g): qué hace, la lista con todos marcados (nombre y «Titula · 2.º DAW A · 2025/26») y «Desactivar N».
 - Diálogo «Trayectoria de …» (5.2g): sus clases curso a curso, de la más reciente, con la etiqueta de su evaluación.
-- Diálogo «Alta de varios alumnos» (5.2h, D-085), ancho, en tres fases: pegar la lista; revisarla («Se crean» y «No se crean», cada línea con su número y su motivo) con «Matricular en una clase» opcional; y el resultado, con el aviso de que las contraseñas solo se ven ahora y de que cada alumno elegirá la suya al entrar por primera vez (7.4i3), la lista de cuentas con su contraseña, «Descargar CSV» e «Imprimir las tiras».
+- Diálogo «Alta de varios alumnos» (5.2h, D-085), ancho, en tres fases: pegar la lista; revisarla, con «Matricular en una clase» opcional arriba y las listas «No se crean» (cada línea con su número y su motivo), «Se crean» y, con una clase elegida, «Se matriculan con su cuenta» (7.4n5); y el resultado, con el aviso de que las contraseñas solo se ven ahora y de que cada alumno elegirá la suya al entrar por primera vez (7.4i3), la lista de cuentas con su contraseña, «Descargar CSV» e «Imprimir las tiras».
 - Los diálogos con formulario tienen siempre el mismo ancho, con ayuda o con error (5.2h).
 
 ## Interacciones
@@ -42,8 +42,8 @@ Escritorio, tablet y móvil en una columna:
 - **Cambiar de página:** el foco vuelve a la tabla.
 - **Nuevo usuario:** el correo repetido se marca en el formulario, contra la lista cargada (el servidor lo rechaza igualmente). Al crearla, la fila aparece en su sitio y el aviso dice «Cuenta creada. Entrégale la contraseña en persona: la cambiará al entrar.» (7.4i3).
 - **Editar:** cambia la fila en el sitio. Solo se envía lo que cambia.
-- **Restablecer la contraseña:** la nueva contraseña, sin enviar correos (D-072). El diálogo avisa de que, cuando entre con ella, tendrá que elegir otra, y el aviso dice «Contraseña cambiada. Entrégasela en persona: la cambiará al entrar.». La propia no lleva la marca: quien se la cambia ya la sabe (7.4i3, D-151).
-- **Alta de varios alumnos (5.2h, D-085):** la lista de secretaría, como sale de Excel o separada por «;» o comas, con el nombre y el correo en cualquier orden. «Apellidos, Nombre» y los nombres en mayúsculas se escriben como en las cuentas. Nada se crea hasta pulsar «Crear N cuentas»; se crean en tandas de 25 con barra de progreso, cada una con una contraseña al azar, y se matriculan en la clase elegida. Un corte de red deja lo creado y ofrece «Reintentar los que faltan». El CSV y el PDF de las tiras se llaman «Credenciales 1.º DAW A 2026-27» (o con la fecha). Cada tira dice, debajo de la contraseña, «La primera vez que entres, te pedirá que elijas otra contraseña que solo sepas tú.» (7.4i3). Cerrar sin descargar ni imprimir pregunta antes; al cerrar, la lista se recarga.
+- **Restablecer la contraseña:** la nueva contraseña, sin enviar correos (D-072). El diálogo avisa de que la anterior deja de servir, de que se cierran sus sesiones abiertas (7.4n5, D-161) y de que, cuando entre con ella, tendrá que elegir otra, y el aviso dice «Contraseña cambiada. Entrégasela en persona: la cambiará al entrar.». La propia no lleva la marca: quien se la cambia ya la sabe (7.4i3, D-151).
+- **Alta de varios alumnos (5.2h, D-085):** la lista de secretaría, como sale de Excel o separada por «;» o comas, con el nombre y el correo en cualquier orden. «Apellidos, Nombre» y los nombres en mayúsculas se escriben como en las cuentas. Nada se crea hasta pulsar «Crear N cuentas»; se crean en tandas de 25 con barra de progreso, cada una con una contraseña al azar, y se matriculan en la clase elegida. Con una clase elegida, quien ya tenía cuenta de alumno se matricula también, con las reglas de «Pegar una lista» en Grupos (7.4n5, D-161): quien tituló o causó baja, o ya está en una clase del curso, se queda en «No se crean» con su motivo («Ya tiene una cuenta · Ya está en 1.º DAW A · 2026/27»); una cuenta desactivada o de otro rol, como antes. El botón dice «Crear 2 cuentas y matricular a 3», o «Matricular a 3» si nadie es nuevo, y el resultado, «3 alumnos que ya tenían cuenta, matriculados en 1.º DAW A · 2026/27». Si no se puede comprobar a quienes tienen cuenta, se dice y solo se matriculan las nuevas. Un corte de red deja lo creado y ofrece «Reintentar los que faltan». El CSV y el PDF de las tiras se llaman «Credenciales 1.º DAW A 2026-27» (o con la fecha). Cada tira dice, debajo de la contraseña, «La primera vez que entres, te pedirá que elijas otra contraseña que solo sepas tú.» (7.4i3). Cerrar sin descargar ni imprimir pregunta antes; al cerrar, la lista se recarga.
 - **Revisar y desactivar (5.2g):** desactiva de una vez las cuentas marcadas, como «Desactivar» una a una; el aviso dice cuántas, o cuántas no se pudieron. Los docentes no desactivan cuentas (D-072).
 - **Desactivar:** pregunta antes («… dejará de poder entrar. Su trabajo se conserva…»); la fila pasa a «Desactivada» y sale de la lista si solo se ven las activas. **Activar:** sin preguntar.
 - Cada acción se avisa con un `MatSnackBar`, que se anuncia solo. Un fallo en un diálogo se dice en él y recarga la lista; el de activar o desactivar, en el aviso.
@@ -75,11 +75,11 @@ Escritorio, tablet y móvil en una columna:
 - [x] Revisión visual del autor.
 - [x] El aviso de las cuentas de quien tituló o causó baja y desactivarlas de una vez; la situación del alumnado y su trayectoria (5.2g, D-084).
 - [x] El alta de varios alumnos con la lista de secretaría, revisada antes de crear nada, con matrícula opcional y las contraseñas en CSV o en tiras para imprimir (5.2h, D-085).
+- [x] Con una clase elegida, el alta matricula también a quien ya tenía cuenta de alumno, con las reglas de Grupos (7.4n5, D-161).
 
 ## Fuera de alcance
 
 - Cambiar el correo de una cuenta (es su identidad en Auth, D-072) y que cada usuario cambie su contraseña ([PENDIENTES](../PENDIENTES.md)).
-- Matricular desde el alta de varios a quien ya tenía cuenta: se hace en Grupos con «Pegar una lista» ([PENDIENTES](../PENDIENTES.md)).
 - Más de 1000 usuarios, con la lista paginada en el servidor ([PENDIENTES](../PENDIENTES.md)).
 - Reasignar los grupos de un docente o dar de baja a un alumno de sus grupos: es la pantalla de grupos (5.2b).
 

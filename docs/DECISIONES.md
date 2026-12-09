@@ -2110,7 +2110,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 **Consecuencias:**
 
 - El 5.1b solo tiene que pintar la pantalla y traducir `invalid` según el caso; el formulario usa los mismos límites de `user-rules.ts`.
-- Restablecer una contraseña no cierra las sesiones abiertas de esa cuenta (la API de administración no cierra las sesiones de otro usuario por su id): a `PENDIENTES.md`. Para echar a alguien al momento está la baja.
+- Restablecer una contraseña no cierra las sesiones abiertas de esa cuenta (la API de administración no cierra las sesiones de otro usuario por su id): a `PENDIENTES.md`. Para echar a alguien al momento está la baja. _Corregido en el 7.4n5 (D-161): Auth sí las cierra al cambiar la contraseña, y la baja no, si después se reactiva la cuenta._
 - En la nube, la longitud mínima de la contraseña se cambia en el panel (`DESPLIEGUE.md`).
 
 **Ampliación del 5.2a (19/11/2026): grupos y matrícula.**
@@ -4450,3 +4450,31 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - `MockCodeRunnerService` (datos simulados) importa `formatCode` de `shared/code-editor`: los datos simulados dependen de una pieza compartida de la interfaz, sin Angular ni CodeMirror, y solo cuando un error de sintaxis no trae línea.
 - El mensaje (V8) y la línea (Babel, en Prettier) vienen de analizadores distintos: los dos paran en el primer error que encuentran, así que coinciden en la práctica.
 - Las tres filas salen de `TRABAJO-FUTURO.md`, también la de los desplegables.
+
+## D-161 · Lote «Cuentas»: siglas que no se repiten, el alta que matricula a quien ya tenía cuenta y las sesiones, que ya se cerraban (09/12/2026)
+
+**Contexto:** las tres mejoras del lote «Cuentas» de D-156, en el 7.4n5. Antes de proponer nada se comprobó cada problema. Las siglas de la tabla de matrícula salen de las iniciales del nombre en el idioma de la interfaz: en español, las 21 del centro salen distintas, pero en catalán «Desplegament d'aplicacions web» y «Disseny d'interfícies web», las dos de 2.º de DAW, salían las dos DDW; y dos asignaturas cualesquiera con las mismas iniciales («Programación básica» y «Proyecto básico») chocarían en cualquier idioma (fila del 5.2d). En «Alta de varios alumnos», quien ya tenía cuenta se quedaba en «No se crean» aunque se eligiera una clase: el resultado decía «N cuentas creadas y matriculadas en 1.º DAW A», y era fácil dar la clase por completa sin los repetidores ni los que vuelven (fila del 5.2h; D-085 lo había dejado para «Pegar una lista»). Y la fila del 5.1a pedía cerrar desde la función las sesiones de una cuenta al restablecer su contraseña.
+
+**Decisión:**
+
+- **Las siglas no se repiten dentro de una tabla, sin campo nuevo.** `subjectInitials()` no cuenta el artículo elidido del catalán («d'», «l'»): DAW y DIW, como en español. `distinctInitials()` recibe los nombres de las columnas de la tabla y, donde dos asignaturas distintas coinciden, alarga la primera palabra que las distingue con las letras justas («ProgB», «ProyB»; «DiW», «DeW»), y sigue mientras queden dos iguales. Si solo se distinguen por una palabra que a la otra le falta, llevan un número desde la segunda (PRO y PRO2). La misma asignatura dos veces, como desdoble, conserva sus siglas: el desdoble ya se lee debajo. Las siglas solo salen en esa tabla, así que basta con que sean distintas ahí.
+- **El alta de varios alumnos matricula también a quien ya tenía cuenta de alumno, con las reglas de «Pegar una lista» (D-084).**
+  - «Matricular en una clase» pasa arriba de la revisión, porque cambia las listas. Con una clase elegida, el diálogo pregunta a `matchStudents()` por los correos de las cuentas activas de alumno de la lista, y `sortOutExisting()` (pura, en `student-list.ts`) los reparte con `enrollBlocker()` y `blockerLine()` de Grupos: quien puede entrar va a «Se matriculan con su cuenta»; quien tituló o causó baja en su última clase, o ya está en una clase del curso (también en esta), se queda en «No se crean» con su motivo detrás de «Ya tiene una cuenta» («Ya está en 1.º DAW A · 2026/27»). Una cuenta desactivada o de otro rol, como antes. Una misma cuenta repetida en la lista se matricula una vez.
+  - Mientras comprueba, lo dice y no deja crear; si no puede, lo dice y solo matricula las cuentas nuevas.
+  - El botón dice «Crear 2 cuentas y matricular a 3», o «Matricular a 3» si no hay nadie nuevo. La matrícula va en las mismas tandas que la de las cuentas nuevas (`enrollInClass`), y el resultado añade «3 alumnos que ya tenían cuenta, matriculados en 1.º DAW A · 2026/27». Si falla, «Volver a matricular» los reintenta a todos. El diálogo se cierra con lo que cambió (cuentas creadas más matriculadas), para que Usuarios se recargue también cuando solo se matriculó.
+- **Cerrar las sesiones al restablecer la contraseña no necesita código:** ya pasa. Con Auth v2.197 (la de la CLI 3.2.0), `updateUserById` con una contraseña nueva cierra todas las sesiones de la cuenta: renovarlas da `refresh_token_not_found` y `getUser` responde que la sesión no existe; cambiar solo el nombre no cierra nada. Además, desde D-151 la función marca la cuenta para cambiar la contraseña, y la RLS ya no le deja hacer nada salvo leer su perfil: quien tenía la sesión abierta se queda fuera de los datos en el acto, y vuelve a entrar con la contraseña que se le entregue. El diálogo lo dice: «…la anterior deja de servir y se cierran sus sesiones abiertas».
+- **Para echar a alguien, restablecer su contraseña, no desactivar y reactivar.** La baja cierra los datos en el acto (`status`) y bloquea la cuenta en Auth, pero no cierra sus sesiones: al reactivarla, la que tenía abierta vuelve a funcionar (comprobado contra el Supabase local).
+
+**Alternativas:**
+
+- **Un campo de siglas en la asignatura (la fila original):** migración, pgTAP, un campo en el diálogo y una regla para que no se repitan, para un problema que solo existe dentro de una tabla. Solo añadiría que el centro eligiera sus siglas oficiales, una preferencia; queda descartado.
+- **Arreglar solo el catalán:** resolvía el caso visto, pero no el siguiente par de asignaturas con las mismas iniciales.
+- **Un aviso en el resultado del alta («2 ya tenían cuenta: matricúlalos en Grupos»):** más barato, pero dejaba el paso doble y el riesgo de olvidarlo.
+- **Borrar las filas de `auth.sessions` con una RPC de `service_role` (la fila original):** hace lo mismo que ya hace Auth.
+- **Que cerrar sesiones fuera inmediato también en Auth, mirando en la RLS si la sesión del token sigue viva:** una consulta más en cada política para un caso que la marca de D-151 ya cubre.
+
+**Consecuencias:**
+
+- Sin migración ni cambios en las funciones: `matchStudents()` y `enrollInClass()` ya admitían a la administración. `admin/users/student-list.ts` importa `enrollBlocker()` y `blockerLine()` de `teacher/groups/enroll-choice.ts`, como el formulario de asignaturas importa de `teacher/exercises`.
+- La comprobación de las sesiones se hizo contra el Supabase local; el proyecto de la nube lleva la versión de Auth que Supabase despliegue, normalmente más nueva.
+- Corrige la nota de D-072 sobre las sesiones. Las tres filas salen de `TRABAJO-FUTURO.md`, y de la ficha 10 la línea de «Fuera de alcance» sobre matricular desde el alta.
