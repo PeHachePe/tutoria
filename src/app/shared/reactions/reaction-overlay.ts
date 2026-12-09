@@ -43,7 +43,7 @@ const TONE_CLASSES: Record<ReactionTone, { readonly icon: string; readonly confe
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /** Side of the emoji files (`npm run emojis`), which NgOptimizedImage needs. */
-const EMOJI_SIZE_PX = 192;
+const EMOJI_SIZE_PX = 256;
 
 /** The small emoji are fetched once the page has settled, so they never compete with it. */
 const PREFETCH_DELAY_MS = 2000;

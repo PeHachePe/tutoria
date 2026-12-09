@@ -30,9 +30,16 @@ const BRANCH = 'main';
 const MEDIA = `https://media.githubusercontent.com/media/${ANIMATED}/refs/heads/${BRANCH}`;
 const raw = (repository) => `https://raw.githubusercontent.com/${repository}/${BRANCH}`;
 
-/** Side and quality of the WebP: enough for the big icon, a few hundred KB each when animated. */
-const SIZE = 192;
+/**
+ * Side and quality of the WebP. The animated sources are 256 px, so 256 means no resampling: it is
+ * sharper and also lighter than 192 (resizing adds noise that compresses badly). The alpha plane
+ * is the heavy part of an animated WebP: quality 70 for it saves about a fifth, unseen (D-162).
+ */
+const SIZE = 256;
 const QUALITY = 72;
+const ALPHA_QUALITY = 70;
+/** Animated emoji encoded at once: each one takes a minute or two on a single core. */
+const CONCURRENCY = 4;
 /** Browsers play frames shorter than this one more slowly, so none is shorter. */
 const MIN_FRAME_MS = 20;
 /**
@@ -204,10 +211,11 @@ async function toWebp(input, file, side, quality = QUALITY) {
         .toBuffer(),
     ),
   );
+  // The still ones are a few KB: they keep the alpha at full quality
   if (frames.length === 1) return sharp(frames[0]).webp({ quality, effort: 6 }).toFile(file);
   const delay = png.frames.map((frame) => Math.max(Math.round(frame.delay), MIN_FRAME_MS));
   return sharp(frames, { join: { animated: true } })
-    .webp({ quality, effort: 6, delay, loop: 0 })
+    .webp({ quality, alphaQuality: ALPHA_QUALITY, effort: 6, delay, loop: 0 })
     .toFile(file);
 }
 
@@ -225,18 +233,25 @@ try {
         console.log(`${file}  borrado`);
       }
     }
-    for (const emoji of emojis) {
-      const file = join(folder, `${kebab(emoji.name)}.webp`);
-      if (!force && existsSync(file)) continue;
-      const input = join(downloads, `${kebab(emoji.name)}.png`);
-      const url = source(emoji);
-      await download(url, input);
-      const { size } = await toWebp(input, file, side).catch((error) => {
-        throw new Error(`${emoji.name} (${url}): ${error?.message ?? error}`);
-      });
-      made++;
-      console.log(`${kebab(emoji.name)}.webp  ${Math.round(size / 1024)} KB`);
-    }
+    // A few at a time: the animated ones are slow to encode
+    const queue = emojis.filter(
+      (emoji) => force || !existsSync(join(folder, `${kebab(emoji.name)}.webp`)),
+    );
+    await Promise.all(
+      Array.from({ length: CONCURRENCY }, async () => {
+        for (let emoji = queue.shift(); emoji; emoji = queue.shift()) {
+          const file = join(folder, `${kebab(emoji.name)}.webp`);
+          const input = join(downloads, `${kebab(emoji.name)}.png`);
+          const url = source(emoji);
+          await download(url, input);
+          const { size } = await toWebp(input, file, side).catch((error) => {
+            throw new Error(`${emoji.name} (${url}): ${error?.message ?? error}`);
+          });
+          made++;
+          console.log(`${kebab(emoji.name)}.webp  ${Math.round(size / 1024)} KB`);
+        }
+      }),
+    );
   }
   // The still 3D version of each big emoji, sharper and a few KB: the animated ones stand on it
   const usedStills = new Set(EMOJIS.map(({ name }) => `${kebab(name)}.webp`));
