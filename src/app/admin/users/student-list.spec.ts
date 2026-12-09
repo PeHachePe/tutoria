@@ -1,10 +1,12 @@
 import { MAX_EMAIL_LENGTH, MAX_USER_NAME_LENGTH } from '../../data/admin/user-rules';
+import type { ClassCandidate } from '../../data/group-service';
 import type { AppUser } from '../../data/user';
 import {
   credentialsCsv,
   credentialsTitle,
   readStudentList,
   reviewStudentList,
+  sortOutExisting,
   studentListLines,
 } from './student-list';
 
@@ -111,6 +113,64 @@ describe('student list', () => {
       ]);
       expect(rows[1].account?.name).toBe('Lucía Martín');
       expect(rows[0].account).toBeNull();
+    });
+  });
+
+  describe('sortOutExisting', () => {
+    const users = [
+      account('marina@x.es', { name: 'Marina Vidal' }),
+      account('lucia@x.es', { name: 'Lucía Martín' }),
+      account('andrea@x.es', { name: 'Andrea Peña' }),
+      account('marta@x.es', { name: 'Marta Ibáñez', role: 'teacher' }),
+      account('pedro@x.es', { status: 'disabled' }),
+    ];
+    const rows = reviewStudentList(
+      [
+        'Ana;ana@x.es',
+        'Marina;marina@x.es',
+        'Lucía;lucia@x.es',
+        'Andrea;andrea@x.es',
+        'Marta;marta@x.es',
+        'Pedro;pedro@x.es',
+        'Marina otra vez;marina@x.es',
+      ].join('\n'),
+      users,
+    );
+    const candidate = (
+      email: string,
+      previous: ClassCandidate['previous'] = null,
+    ): ClassCandidate => ({ student: { id: email, name: email, email }, previous });
+    const matches = [
+      candidate('marina@x.es'),
+      candidate('lucia@x.es', { name: '1.º DAW A', schoolYear: '2026/27', outcome: null }),
+      candidate('andrea@x.es', { name: '2.º DAM B', schoolYear: '2025/26', outcome: 'leaves' }),
+    ];
+
+    it('enrolls once each student with an account the class can take', () => {
+      const { enroll } = sortOutExisting(rows, matches, '2026/27');
+
+      expect(enroll.map(({ line, account }) => ({ line, id: account?.id }))).toEqual([
+        { line: 2, id: 'marina@x.es' },
+      ]);
+    });
+
+    it('says why the class does not take the others, as «Pegar una lista»', () => {
+      const { reasons } = sortOutExisting(rows, matches, '2026/27');
+
+      expect([...reasons]).toEqual([
+        [3, 'Ya está en 1.º DAW A · 2026/27'],
+        [4, 'Baja · 2.º DAM B · 2025/26'],
+      ]);
+    });
+
+    it('takes who repeats or comes from another year', () => {
+      const promoted = [
+        candidate('lucia@x.es', { name: '1.º DAW A', schoolYear: '2025/26', outcome: 'repeats' }),
+      ];
+
+      expect(sortOutExisting(rows, promoted, '2026/27').enroll.map(({ line }) => line)).toEqual([
+        3,
+      ]);
     });
   });
 

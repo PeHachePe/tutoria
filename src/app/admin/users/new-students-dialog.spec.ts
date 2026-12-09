@@ -7,7 +7,12 @@ import { firstValueFrom } from 'rxjs';
 import { MAX_CREATE_BATCH } from '../../data/admin/user-rules';
 import { AdminService, type CreateStudentsResult, type NewStudent } from '../../data/admin-service';
 import { DataError } from '../../data/data-error';
-import { GroupService, type ManagedClass, MAX_PASTED_LINES } from '../../data/group-service';
+import {
+  GroupService,
+  type ManagedClass,
+  MAX_PASTED_LINES,
+  type StudentMatch,
+} from '../../data/group-service';
 import type { AppUser, SchoolClass } from '../../data/user';
 import { PRINTING_CLASS } from './credentials-sheet';
 import { NewStudentsDialog, type NewStudentsDialogData } from './new-students-dialog';
@@ -49,8 +54,27 @@ const CLASSES = [
   managed('reopened', '2.º DAM A', '2025/26'),
 ];
 
-/** Lucía has an account, Raúl a disabled one. */
-const USERS = [account('lucia@x.es'), account('raul@x.es', 'disabled')];
+/** Lucía and Pepe have a student account, Raúl a disabled one and Marta teaches. */
+const USERS = [
+  account('lucia@x.es'),
+  account('raul@x.es', 'disabled'),
+  account('pepe@x.es'),
+  { ...account('marta@x.es'), role: 'teacher' as const },
+];
+
+/** What `matchStudents()` says of them: Lucía has no class, Pepe is in another one this year. */
+const MATCHES: StudentMatch[] = [
+  {
+    entry: 'lucia@x.es',
+    student: { id: 'id-lucia@x.es', name: 'Lucía', email: 'lucia@x.es' },
+    previous: null,
+  },
+  {
+    entry: 'pepe@x.es',
+    student: { id: 'id-pepe@x.es', name: 'Pepe', email: 'pepe@x.es' },
+    previous: { name: '1.º DAM A', schoolYear: '2026/27', outcome: null },
+  },
+];
 
 /** What the function answers: every student created, as a student. */
 function createdAll(students: readonly NewStudent[]): Promise<CreateStudentsResult> {
@@ -65,15 +89,17 @@ describe('NewStudentsDialog', () => {
   let createStudents: ReturnType<typeof vi.fn<AdminService['createStudents']>>;
   let listClasses: ReturnType<typeof vi.fn<GroupService['listClasses']>>;
   let enrollInClass: ReturnType<typeof vi.fn<GroupService['enrollInClass']>>;
+  let matchStudents: ReturnType<typeof vi.fn<GroupService['matchStudents']>>;
 
   beforeEach(() => {
     createStudents = vi.fn<AdminService['createStudents']>(createdAll);
     listClasses = vi.fn<GroupService['listClasses']>(() => Promise.resolve(CLASSES));
     enrollInClass = vi.fn<GroupService['enrollInClass']>(() => Promise.resolve());
+    matchStudents = vi.fn<GroupService['matchStudents']>(() => Promise.resolve(MATCHES));
     TestBed.configureTestingModule({
       providers: [
         { provide: AdminService, useValue: { createStudents } },
-        { provide: GroupService, useValue: { listClasses, enrollInClass } },
+        { provide: GroupService, useValue: { listClasses, enrollInClass, matchStudents } },
       ],
     });
   });
@@ -149,9 +175,9 @@ describe('NewStudentsDialog', () => {
   it('creates nothing when no line can be created, and says nothing is left out', async () => {
     const { dialog } = await open();
 
-    await check(dialog, 'Lucía;lucia@x.es');
+    await check(dialog, 'Raúl;raul@x.es\nMarta;marta@x.es');
     expect(within(dialog).getByRole('status').textContent).toMatch(
-      /No se crea ninguna cuenta\s*·\s*1 línea se queda fuera/,
+      /No se crea ninguna cuenta\s*·\s*2 líneas se quedan fuera/,
     );
     expect(button(dialog, /Crear/).disabled).toBe(true);
     expect(within(dialog).queryByRole('combobox')).toBeNull();
@@ -374,6 +400,103 @@ describe('NewStudentsDialog', () => {
     // Nothing to save: it closes without asking
     await userEvent.click(button(dialog, 'Cerrar'));
     await expect(closed).resolves.toBe(0);
+  });
+
+  async function chooseClass(dialog: HTMLElement, name: string): Promise<void> {
+    await userEvent.click(
+      within(dialog).getByRole('combobox', { name: 'Matricular en una clase' }),
+    );
+    await userEvent.click(await screen.findByRole('option', { name }));
+  }
+
+  function region(dialog: HTMLElement, name: string): HTMLElement {
+    return within(dialog).getByRole('region', { name });
+  }
+
+  it('enrolls with the new ones who had a student account, by the rules of Grupos (7.4n5)', async () => {
+    let answer!: (matches: StudentMatch[]) => void;
+    matchStudents.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const { dialog, closed } = await open();
+    await check(
+      dialog,
+      ['Ana;ana@x.es', 'Lucía;lucia@x.es', 'Pepe;pepe@x.es', 'Marta;marta@x.es'].join('\n'),
+    );
+    // Without a class, as before: those with an account are left out
+    expect(
+      within(dialog).queryByRole('region', { name: 'Se matriculan con su cuenta' }),
+    ).toBeNull();
+
+    await chooseClass(dialog, '1.º DAW A · 2026/27');
+    expect(await within(dialog).findByText('Comprobando a quienes ya tienen cuenta…')).toBeTruthy();
+    expect(button(dialog, /Crear/).disabled).toBe(true);
+    // Only the student accounts, and by email
+    expect(matchStudents).toHaveBeenCalledWith('daw', ['lucia@x.es', 'pepe@x.es']);
+    answer(MATCHES);
+
+    expect(
+      (await within(dialog).findByText(/se matricula con su cuenta/)).closest('p')?.textContent,
+    ).toMatch(/Se crea 1 cuenta de alumno\s*·\s*1 se matricula con su cuenta\s*·\s*2 líneas/);
+    expect(
+      within(region(dialog, 'Se matriculan con su cuenta')).getByText('Cuenta lucia@x.es'),
+    ).toBeTruthy();
+    const skipped = region(dialog, 'No se crean').textContent?.replace(/\s+/g, ' ');
+    expect(skipped).toContain('Ya tiene una cuenta · Ya está en 1.º DAM A · 2026/27');
+    expect(skipped).toContain('Marta · marta@x.es');
+
+    await userEvent.click(button(dialog, /Crear 1 cuenta\s*y matricular a 1/));
+    expect(
+      (await within(dialog).findByText(/que ya tenía cuenta/)).textContent?.replace(/\s+/g, ' '),
+    ).toContain('1 alumno que ya tenía cuenta, matriculado en 1.º DAW A · 2026/27');
+    expect(enrollInClass).toHaveBeenCalledWith('daw', ['id-ana@x.es', 'id-lucia@x.es']);
+
+    await userEvent.click(button(dialog, 'Cerrar'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sin guardarlas' }));
+    // What changed: one account created and one enrolled
+    await expect(closed).resolves.toBe(2);
+  });
+
+  it('only enrolls when nobody is new, and enrolls again when it failed', async () => {
+    let fail!: (error: unknown) => void;
+    enrollInClass.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    const { dialog, closed } = await open();
+    await check(dialog, 'Lucía;lucia@x.es');
+    await chooseClass(dialog, '1.º DAW A · 2026/27');
+
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Matricular a 1' }));
+    // Nothing to create: the bar is full while it enrolls
+    expect((await within(dialog).findByRole('progressbar')).getAttribute('aria-valuenow')).toBe(
+      '100',
+    );
+    fail(new DataError('network'));
+    expect((await within(dialog).findByText(/No se pudieron matricular/)).textContent?.trim()).toBe(
+      'No se pudieron matricular en 1.º DAW A · 2026/27.',
+    );
+
+    await userEvent.click(button(dialog, 'Volver a matricular'));
+    expect(await within(dialog).findByText(/que ya tenía cuenta/)).toBeTruthy();
+    expect(enrollInClass).toHaveBeenLastCalledWith('daw', ['id-lucia@x.es']);
+    // No passwords to save: it closes at once
+    await userEvent.click(button(dialog, 'Cerrar'));
+    await expect(closed).resolves.toBe(1);
+  });
+
+  it('says how many with an account it enrolls, and leaves them out if it cannot check them', async () => {
+    matchStudents.mockResolvedValueOnce([
+      MATCHES[0],
+      { ...MATCHES[1], previous: { name: '1.º DAM A', schoolYear: '2025/26', outcome: 'repeats' } },
+    ]);
+    const { dialog } = await open();
+    await check(dialog, 'Lucía;lucia@x.es\nPepe;pepe@x.es');
+    await chooseClass(dialog, '1.º DAW A · 2026/27');
+    expect(await within(dialog).findByRole('button', { name: 'Matricular a 2' })).toBeTruthy();
+    expect(within(dialog).getByText(/2 se matriculan con su cuenta/)).toBeTruthy();
+
+    matchStudents.mockRejectedValueOnce(new DataError('network'));
+    await chooseClass(dialog, '1.º DAM A · 2026/27');
+    expect((await within(dialog).findByRole('alert')).textContent).toContain(
+      'No se ha podido comprobar a quienes ya tienen cuenta',
+    );
+    expect(button(dialog, /Matricular|Crear/).disabled).toBe(true);
   });
 
   it('offers no class when they cannot be read', async () => {

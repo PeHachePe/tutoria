@@ -29,6 +29,7 @@ import {
   credentialsCsv,
   credentialsTitle,
   reviewStudentList,
+  sortOutExisting,
   studentListLines,
   type StudentRow,
   type StudentRowStatus,
@@ -69,7 +70,9 @@ const SKIP_REASONS: Readonly<Record<Exclude<StudentRowStatus, 'new'>, string>> =
  * The accounts of a list from secretaría at once (5.2h): pasted as it comes, checked before creating
  * anything, created with random passwords and, if chosen, enrolled in a class. The passwords are
  * shown only here, to download or print and hand over in person (D-072): closing without either
- * asks first. It closes with how many accounts it created.
+ * asks first. With a class chosen, those of the list who had a student account are enrolled too,
+ * as «Pegar una lista» does in Grupos (7.4n5). It closes with how many accounts it created or
+ * enrolled.
  */
 @Component({
   selector: 'app-new-students-dialog',
@@ -113,19 +116,11 @@ export class NewStudentsDialog {
   protected readonly toCreate = computed(() =>
     this.rows().filter(({ status }) => status === 'new'),
   );
-  protected readonly skipped = computed(() =>
+  /** The emails of the active student accounts of the list: they can be enrolled too (7.4n5). */
+  protected readonly studentEmails = computed(() =>
     this.rows()
-      .filter(
-        (row): row is StudentRow & { status: Exclude<StudentRowStatus, 'new'> } =>
-          row.status !== 'new',
-      )
-      .map((row) => ({
-        row,
-        // A line not understood as it was pasted; one with an email, as it was read
-        text: row.problem ? row.text : `${row.name} · ${row.email}`,
-        icon: row.account ? 'person' : 'block',
-        reason: SKIP_REASONS[row.status],
-      })),
+      .filter(({ status, account }) => status === 'existing' && account?.role === 'student')
+      .map(({ email }) => email),
   );
 
   /** Open classes of this year or later, by year and name. A failure only hides the choice. */
@@ -153,16 +148,63 @@ export class NewStudentsDialog {
     () => this.classChoices().find(({ id }) => id === this.classId()) ?? null,
   );
 
+  /**
+   * Where those who had a student account come from, in the class chosen: the rules of «Pegar una
+   * lista» decide who is enrolled with the new ones (D-084). A failure leaves them out, as before.
+   */
+  protected readonly matches = resource({
+    params: () => {
+      const classId = this.classId();
+      const emails = this.studentEmails();
+      return classId !== NO_CLASS && emails.length > 0 ? { classId, emails } : undefined;
+    },
+    loader: ({ params: { classId, emails } }) => this.groups.matchStudents(classId, emails),
+  });
+  private readonly existingStudents = computed(() => {
+    const schoolClass = this.chosenClass();
+    return schoolClass && this.matches.hasValue()
+      ? sortOutExisting(this.rows(), this.matches.value(), schoolClass.schoolYear)
+      : { enroll: [], reasons: new Map<number, string>() };
+  });
+  protected readonly toEnroll = computed(() => this.existingStudents().enroll);
+  protected readonly skipped = computed(() => {
+    const enrolled = new Set(this.toEnroll().map(({ line }) => line));
+    const { reasons } = this.existingStudents();
+    return this.rows()
+      .filter(
+        (row): row is StudentRow & { status: Exclude<StudentRowStatus, 'new'> } =>
+          row.status !== 'new' && !enrolled.has(row.line),
+      )
+      .map((row) => {
+        const why = reasons.get(row.line);
+        return {
+          row,
+          // A line not understood as it was pasted; one with an email, as it was read
+          text: row.problem ? row.text : `${row.name} · ${row.email}`,
+          icon: row.account ? 'person' : 'block',
+          reason: why ? `${SKIP_REASONS[row.status]} · ${why}` : SKIP_REASONS[row.status],
+        };
+      });
+  });
+  /** Something to do: accounts to create, or students to enroll once the class is checked. */
+  protected readonly canCreate = computed(
+    () => !this.matches.isLoading() && (this.toCreate().length > 0 || this.toEnroll().length > 0),
+  );
+
   /** What is left to create, the accounts created with their passwords and those not created. */
   private readonly pending = signal<NewStudent[]>([]);
   protected readonly total = signal(0);
   protected readonly credentials = signal<Credential[]>([]);
   private readonly createdIds = signal<string[]>([]);
+  /** Those who had an account, enrolled with the new ones: kept as they were when creating. */
+  protected readonly enrolledExisting = signal<StudentRow[]>([]);
   protected readonly existing = signal<string[]>([]);
   protected readonly failed = signal<string[]>([]);
   protected readonly done = computed(() => this.total() - this.pending().length);
-  /** Only shown while creating, when there is at least one. */
-  protected readonly progress = computed(() => (100 * this.done()) / this.total());
+  /** Full when there is nothing to create, only students to enroll. */
+  protected readonly progress = computed(() =>
+    this.total() === 0 ? 100 : (100 * this.done()) / this.total(),
+  );
   protected readonly left = computed(() => this.pending().length);
 
   /** A request that failed: the error, and whether the creation or the enrollment is retried. */
@@ -200,6 +242,7 @@ export class NewStudentsDialog {
 
   /** Each new student gets a random password, kept only in this dialog. */
   protected async create(): Promise<void> {
+    this.enrolledExisting.set([...this.toEnroll()]);
     const students = this.toCreate().map(({ name, email }) => ({
       name,
       email,
@@ -239,9 +282,15 @@ export class NewStudentsDialog {
     await this.enroll();
   }
 
-  /** Into the class chosen, in parts of `MAX_ENROLLMENT_BATCH`; enrolling again skips who is in. */
+  /**
+   * Into the class chosen, the new ones and those who had an account, in parts of
+   * `MAX_ENROLLMENT_BATCH`; enrolling again skips who is in.
+   */
   protected async enroll(): Promise<void> {
-    const ids = this.createdIds();
+    const ids = [
+      ...this.createdIds(),
+      ...this.enrolledExisting().map(({ account }) => account!.id),
+    ];
     if (this.classId() !== NO_CLASS && ids.length > 0) {
       this.phase.set('saving');
       try {
@@ -288,6 +337,7 @@ export class NewStudentsDialog {
       });
       if (!confirmed) return;
     }
-    this.ref.close(this.credentials().length);
+    const enrolled = this.enrolled() === 'yes' ? this.enrolledExisting().length : 0;
+    this.ref.close(this.credentials().length + enrolled);
   }
 }

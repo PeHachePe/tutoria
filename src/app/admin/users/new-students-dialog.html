@@ -33,6 +33,13 @@
             =1 {Se crea 1 cuenta de alumno}
             other {Se crean {{ toCreate().length }} cuentas de alumno}
           }</span>
+          @if (toEnroll().length > 0) {
+            <span>&nbsp;·&nbsp;</span>
+            <span i18n="@@newStudents.review.enroll">{toEnroll().length, plural,
+              =1 {1 se matricula con su cuenta}
+              other {{{ toEnroll().length }} se matriculan con su cuenta}
+            }</span>
+          }
           @if (skipped().length > 0) {
             <span>&nbsp;·&nbsp;</span>
             <span i18n="@@newStudents.review.skipped">{skipped().length, plural,
@@ -45,6 +52,37 @@
           Todavía no se ha creado nada. Cada cuenta tendrá una contraseña al azar, que verás al
           terminar para entregarla en persona.
         </p>
+
+        @if (classChoices().length > 0 && (toCreate().length > 0 || studentEmails().length > 0)) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@newStudents.class">Matricular en una clase</mat-label>
+            <mat-select [value]="classId()" (selectionChange)="selectClass($event.value)">
+              <mat-option [value]="noClass" i18n="@@newStudents.class.none"
+                >Sin matricular</mat-option
+              >
+              @for (choice of classChoices(); track choice.id) {
+                <mat-option [value]="choice.id">{{ choice.label }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint i18n="@@newStudents.class.existingHint"
+              >Opcional: también a quien ya tiene cuenta, con las reglas de Grupos.</mat-hint
+            >
+          </mat-form-field>
+          @if (matches.isLoading()) {
+            <p class="text-body-medium" role="status" i18n="@@newStudents.review.matching">
+              Comprobando a quienes ya tienen cuenta…
+            </p>
+          } @else if (matches.error()) {
+            <p
+              class="text-body-medium text-error"
+              role="alert"
+              i18n="@@newStudents.review.matchError"
+            >
+              No se ha podido comprobar a quienes ya tienen cuenta: solo se matriculan las cuentas
+              nuevas.
+            </p>
+          }
+        }
 
         @if (skipped().length > 0) {
           <section class="flex flex-col gap-1" aria-labelledby="new-students-skipped">
@@ -106,23 +144,35 @@
               }
             </ul>
           </section>
+        }
 
-          @if (classChoices().length > 0) {
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label i18n="@@newStudents.class">Matricular en una clase</mat-label>
-              <mat-select [value]="classId()" (selectionChange)="selectClass($event.value)">
-                <mat-option [value]="noClass" i18n="@@newStudents.class.none"
-                  >Sin matricular</mat-option
-                >
-                @for (choice of classChoices(); track choice.id) {
-                  <mat-option [value]="choice.id">{{ choice.label }}</mat-option>
-                }
-              </mat-select>
-              <mat-hint i18n="@@newStudents.class.hint"
-                >Opcional: también se puede hacer después, en Grupos.</mat-hint
-              >
-            </mat-form-field>
-          }
+        @if (toEnroll().length > 0) {
+          <section class="flex flex-col gap-1" aria-labelledby="new-students-enrolled">
+            <h3
+              id="new-students-enrolled"
+              class="text-title-small"
+              i18n="@@newStudents.review.enrollHeading"
+            >
+              Se matriculan con su cuenta
+            </h3>
+            <ul
+              tabindex="0"
+              aria-labelledby="new-students-enrolled"
+              class="flex max-h-40 flex-col overflow-y-auto rounded-lg border border-outline-variant outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              @for (row of toEnroll(); track row.line) {
+                <li class="flex items-center gap-3 px-3 py-2">
+                  <mat-icon class="shrink-0 text-primary" aria-hidden="true">how_to_reg</mat-icon>
+                  <span class="flex min-w-0 flex-col">
+                    <span>{{ row.account?.name }}</span>
+                    <span class="text-body-small break-all text-on-surface-variant">{{
+                      row.email
+                    }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
         }
       }
       @case ('saving') {
@@ -164,11 +214,30 @@
             }
           </p>
         }
+        @if (enrolled() === 'yes' && enrolledExisting().length > 0) {
+          <p class="flex items-center gap-2 text-title-medium" role="status">
+            <mat-icon class="text-primary" aria-hidden="true">how_to_reg</mat-icon>
+            <span i18n="@@newStudents.done.existingEnrolled">{enrolledExisting().length, plural,
+              =1 {1 alumno que ya tenía cuenta, matriculado en {{ chosenClass()?.label }}}
+              other {
+                {{ enrolledExisting().length }} alumnos que ya tenían cuenta, matriculados en {{
+                chosenClass()?.label }}
+              }
+            }</span>
+          </p>
+        }
         @if (enrolled() === 'failed') {
           <div class="flex flex-wrap items-center gap-2" role="alert">
-            <p class="text-body-medium text-error" i18n="@@newStudents.done.enrollFailed">
-              Las cuentas se crearon, pero no se pudieron matricular en {{ chosenClass()?.label }}.
-            </p>
+            @if (credentials().length > 0) {
+              <p class="text-body-medium text-error" i18n="@@newStudents.done.enrollFailed">
+                Las cuentas se crearon, pero no se pudieron matricular en
+                {{ chosenClass()?.label }}.
+              </p>
+            } @else {
+              <p class="text-body-medium text-error" i18n="@@newStudents.done.enrollOnlyFailed">
+                No se pudieron matricular en {{ chosenClass()?.label }}.
+              </p>
+            }
             <button
               matButton
               type="button"
@@ -258,16 +327,24 @@
       <button matButton type="button" (click)="back()" i18n="@@newStudents.back">
         Volver a la lista
       </button>
-      <button
-        matButton="filled"
-        type="button"
-        [disabled]="toCreate().length === 0"
-        (click)="create()"
-      >
-        <span i18n="@@newStudents.create">{toCreate().length, plural,
-          =1 {Crear 1 cuenta}
-          other {Crear {{ toCreate().length }} cuentas}
-        }</span>
+      <button matButton="filled" type="button" [disabled]="!canCreate()" (click)="create()">
+        @if (toCreate().length === 0 && toEnroll().length > 0) {
+          <span i18n="@@newStudents.enrollOnly">{toEnroll().length, plural,
+            =1 {Matricular a 1}
+            other {Matricular a {{ toEnroll().length }}}
+          }</span>
+        } @else {
+          <span i18n="@@newStudents.create">{toCreate().length, plural,
+            =1 {Crear 1 cuenta}
+            other {Crear {{ toCreate().length }} cuentas}
+          }</span>
+          @if (toEnroll().length > 0) {
+            <span i18n="@@newStudents.createAndEnroll">{toEnroll().length, plural,
+              =1 {&nbsp;y matricular a 1}
+              other {&nbsp;y matricular a {{ toEnroll().length }}}
+            }</span>
+          }
+        }
       </button>
     }
     @case ('saving') {

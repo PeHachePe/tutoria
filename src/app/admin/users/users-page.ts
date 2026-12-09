@@ -455,7 +455,7 @@ export class UsersPage {
         injector: this.injector,
       },
     );
-    // The dialog always closes with how many it created: with none, nothing changed
+    // The dialog always closes with how many it created or enrolled: with none, nothing changed
     if (await firstValueFrom(ref.afterClosed())) this.users.reload();
   }
 

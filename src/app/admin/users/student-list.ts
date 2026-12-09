@@ -3,8 +3,10 @@ import {
   MAX_USER_NAME_LENGTH,
   normalizeEmail,
 } from '../../data/admin/user-rules';
+import type { ClassCandidate } from '../../data/group-service';
 import type { AppUser } from '../../data/user';
 import { toCsv } from '../../shared/download-text';
+import { blockerLine, enrollBlocker } from '../../teacher/groups/enroll-choice';
 import { EMAIL_SHAPE } from './user-form';
 
 /** What keeps a line of the list from becoming an account. */
@@ -103,6 +105,43 @@ export function reviewStudentList(text: string, users: readonly AppUser[]): Stud
     seen.add(line.email);
     return { ...line, status: 'new', account: null };
   });
+}
+
+/** Those of the list who already had a student account, with a class chosen (7.4n5). */
+export interface ExistingStudents {
+  /** Their rows, once each, to enroll in the class with the new ones. */
+  readonly enroll: readonly StudentRow[];
+  /** Why the class does not take the others, by their line: «Ya está en 1.º DAW A · 2026/27». */
+  readonly reasons: ReadonlyMap<number, string>;
+}
+
+/**
+ * The rows of active accounts against what `matchStudents()` says of them in the class chosen: the
+ * same rules as «Pegar una lista» in Grupos (D-084). Who finished or left in their last class, or
+ * is already in a class of its year (this one too), is not taken. Accounts that are not of a
+ * student are not among the matches, and keep their «Ya tiene una cuenta».
+ */
+export function sortOutExisting(
+  rows: readonly StudentRow[],
+  matches: readonly ClassCandidate[],
+  schoolYear: string,
+): ExistingStudents {
+  const byId = new Map(matches.map((match) => [match.student.id, match]));
+  const taken = new Set<string>();
+  const enroll: StudentRow[] = [];
+  const reasons = new Map<number, string>();
+  for (const row of rows) {
+    const match = row.status === 'existing' && row.account ? byId.get(row.account.id) : undefined;
+    if (!match || taken.has(match.student.id)) continue;
+    const blocker = enrollBlocker(match, schoolYear);
+    if (blocker === null) {
+      taken.add(match.student.id);
+      enroll.push(row);
+    } else {
+      reasons.set(row.line, blockerLine(match.previous!, blocker));
+    }
+  }
+  return { enroll, reasons };
 }
 
 /** The accounts created as a spreadsheet opens them: name, email and password. */

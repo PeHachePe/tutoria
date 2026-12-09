@@ -3,6 +3,7 @@ import { SUBJECTS } from '../../data/mock/fixtures/subjects';
 import { CLASSES, DAW_CLASS_ID, TEACHER_ID } from '../../data/mock/fixtures/users';
 import {
   classSubjectsOf,
+  distinctInitials,
   labelClasses,
   nextSplitLabel,
   rosterColumns,
@@ -139,6 +140,57 @@ describe('subjectInitials', () => {
     // Its minor words do not count
     expect(subjectInitials('Física y')).toBe('FÍS');
   });
+
+  it('reads a word elided in Catalan by what follows the apostrophe', () => {
+    expect(subjectInitials("Desplegament d'aplicacions web")).toBe('DAW');
+    expect(subjectInitials('Disseny d’interfícies web')).toBe('DIW');
+    expect(subjectInitials("Itinerari personal per a l'ocupabilitat")).toBe('IPO');
+  });
+});
+
+describe('distinctInitials', () => {
+  it('keeps the initials that are not repeated', () => {
+    expect(distinctInitials(['Programación básica', 'Bases de datos'])).toEqual(['PB', 'BD']);
+  });
+
+  it('lengthens the first word that tells two alike initials apart', () => {
+    expect(distinctInitials(['Programación básica', 'Proyecto básico', 'Bases de datos'])).toEqual([
+      'ProgB',
+      'ProyB',
+      'BD',
+    ]);
+    expect(distinctInitials(['Diseño web', 'Desarrollo web'])).toEqual(['DiW', 'DeW']);
+  });
+
+  it('lengthens a later word when the first ones are the same', () => {
+    expect(distinctInitials(['Sistemas de gestión', 'Sistemas generales'])).toEqual([
+      'SGes',
+      'SGen',
+    ]);
+  });
+
+  it('tells apart only those alike, and two of three by a later word', () => {
+    expect(
+      distinctInitials(['Programación web', 'Programación web avanzada', 'Proyecto web']),
+    ).toEqual(['ProgW', 'PWA', 'ProyW']);
+    expect(
+      distinctInitials(['Programación de webs', 'Programación de wikis', 'Proyecto de webs']),
+    ).toEqual(['ProgWe', 'ProgWi', 'ProyW']);
+  });
+
+  it('lengthens a name of one word past its three letters', () => {
+    expect(distinctInitials(['Programación', 'Proyecto'])).toEqual(['Prog', 'Proy']);
+  });
+
+  it('numbers those that differ only in a word the other lacks, from the second', () => {
+    expect(
+      distinctInitials(['Programación', 'Programación rápida operativa', 'Programación']),
+    ).toEqual(['PRO', 'PRO2', 'PRO']);
+  });
+
+  it('gives the same initials to the same subject twice, as a split', () => {
+    expect(distinctInitials(['Programación básica', 'Programación básica'])).toEqual(['PB', 'PB']);
+  });
 });
 
 describe('rosterColumns', () => {
@@ -160,6 +212,13 @@ describe('rosterColumns', () => {
 
   it('names the subjects in the language of the interface', () => {
     expect(rosterColumns([BASIC], 'en')[0].initials).toBe('BP');
+  });
+
+  it('tells apart two subjects of the class with alike initials', () => {
+    const project = { ...basic, id: 'project', name: 'Proyecto básico', translations: {} };
+    const columns = rosterColumns([BASIC, managed('project', project), ENGLISH], 'es');
+
+    expect(columns.map(({ initials }) => initials)).toEqual(['ProgB', 'ProyB', 'ProgB']);
   });
 });
 
