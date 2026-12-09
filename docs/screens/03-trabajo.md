@@ -36,6 +36,7 @@ Que el alumno resuelva un ejercicio en una sola pantalla: lee el enunciado y los
 - **Selector de intentos** (2.5c): un menú con cada intento y su estado; el actual, marcado. El último abre sin número en la URL; los anteriores, con `?intento=N`, en solo lectura.
 - **Practicar de nuevo** (2.5c): abre un intento nuevo con el editor vacío y la conversación desde cero, quita el número de la URL y lleva el foco al encabezado «Código». Si falla, un aviso con «Reintentar».
 - **Plegar el enunciado:** en escritorio y tableta, el encabezado de la zona lo pliega o lo despliega y el código gana el espacio.
+- **Léeme el enunciado** (7.4n1, D-157): un botón a la derecha del título «Enunciado», también en la pestaña del móvil, que le pide al tutor que lo lea en voz alta y lo explique con otras palabras (ficha 04). No sale en el modo examen, con el ejercicio entregado ni en la vista previa del docente.
 - **Pestañas (móvil):** cambian de zona; con las flechas del teclado, como en las prácticas de ARIA.
 - **Reintentar** (error): vuelve a cargar lo que falló.
 - **Escribir código:** el estado pasa a «En curso» y el indicador dice «Guardando…» y, al llegar la respuesta, «Guardado». Tab sangra; Esc y después Tab salen del editor.

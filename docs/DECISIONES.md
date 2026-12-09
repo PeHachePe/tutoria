@@ -4339,3 +4339,39 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Después de la versión 1.0:** el diario y los e2e finales no las cubrirían.
 
 **Consecuencias:** el 7.4h4 pasa a ir después del 7.4n6. Cada subpaso cierra como los demás, con sus tests, sus traducciones y su e2e en `E2E-PENDIENTES.md`.
+
+## D-157 · Lote «Tutor»: la espera entre pistas y «Léeme el enunciado» (09/12/2026)
+
+**Contexto:** las dos mejoras de tutor de D-156, hechas en el 7.4n1: una espera corta entre pistas (fila del 1.8) y «Léeme el enunciado y explícamelo» (fila del 6.1a). Con el tutor real (`gemini-3.5-flash-lite`), la segunda no salía con solo pedirlo.
+
+**Decisión:**
+
+- **La espera entre pistas es de 20 segundos y la pone la pantalla, no el servidor.**
+  - Cuenta desde la hora de la última pista (`createdAt` del turno), así que sobrevive a recargar la página y a cambiar de dispositivo. Una pista que falló no cuenta.
+  - «Pedir pista» y el chip «Dame una pista» quedan deshabilitados, pero enfocables (`disabledInteractive`): el botón dice «· 18 s» (oculto a los lectores de pantalla, para que no lea un número nuevo cada segundo) y su explicación va en un `aria-describedby` fija, más el tooltip. El manejador también la respeta, porque un botón `disabledInteractive` recibe los clics.
+  - **La primera pista no espera, una pregunta nunca espera,** y el docente no espera en su vista previa, donde prueba los tres niveles seguidos.
+  - El reloj (`createClock`) solo corre mientras hay una cuenta atrás, y la cifra se limita a 20 s para que un reloj atrasado no la exagere.
+  - El servidor no cambia: el nivel y el cupo siguen siendo los suyos (D-043). Es una ayuda pedagógica, no un límite: quien recargue o use otra pestaña ve igualmente la cuenta, y quien llame directamente a la función no la sufre.
+- **«Léeme el enunciado» es un botón en la zona del enunciado,** junto al título, y también en la pestaña del móvil.
+  - Pregunta «Léeme el enunciado y explícamelo» por el mismo camino que «Pregúntale al tutor» (canal `shortcut`): con el tutor plegado, el bocadillo pasa por «pensando».
+  - **La respuesta se lee en voz alta aunque «Leer las respuestas» esté apagado** (`TutorSpeaker.readNext()`: solo la siguiente respuesta, también si falla), porque el alumno acaba de pedirlo.
+  - **Con la voz apagada la enciende,** con el mismo aviso y el mismo patrón que «Dictar» y «Llamar» (D-154). Si el navegador no tiene voz del idioma, o no se puede preparar, lo dice y el tutor lo explica por escrito.
+  - No sale en el modo examen, con el ejercicio entregado, en la conversación general ni en la vista previa del docente (no hay tutor ni voz).
+  - **Es una consulta, no una pista:** no sube el nivel y no cuenta para la espera.
+- **El tutor real necesita una nota por petición, no solo el párrafo del sistema.** Con la instrucción v12, y con la v13 solo con el párrafo, respondía con una pregunta guía, una analogía, el esqueleto y ejemplos de sintaxis. Lo arregla la nota que el servidor añade a la petición cuando `asksToReadStatement(message)` (en `tutor-contract.ts`, compartida con la app y con el tutor simulado) detecta que piden leer o explicar el enunciado: di qué recibe, qué devuelve y el caso límite, con un ejemplo, en tres o cuatro frases de lenguaje hablado, sin esqueleto, sin sintaxis y sin preguntas. «No entiendo el enunciado» sigue siendo estar atascado, como antes. La instrucción pasa a v13 (`docs/prompt-history.md`).
+- **El tutor simulado** responde con su propio texto, en los tres idiomas, a partir del nombre y el número de parámetros de la función.
+
+**Alternativas:**
+
+- **Que el servidor imponga la espera:** exigiría una columna o una consulta nueva, y no aporta: no es un límite de seguridad, solo hace pensar. Con 20 s tampoco compensa su coste.
+- **Una espera creciente (20, 40, 60 s):** más castigo a quien de verdad lo necesita; la cuenta fija ya corta las ráfagas.
+- **Deshabilitar del todo el botón:** saldría del orden del tabulador y el lector no sabría por qué. Enfocable y con su explicación es más accesible.
+- **«Léeme el enunciado» como herramienta del tutor (`readStatement`):** el modelo decidiría cuándo, pero el alumno ya tiene la intención clara al pulsar; un botón basta y no cambia el contrato de herramientas.
+- **Dejarlo en el párrafo de la instrucción:** no bastó con el modelo real (arriba).
+- **Leerlo sin pasar por el tutor:** leería el texto tal cual, que es lo que ya hace un lector de pantalla. Lo que aporta el botón es la explicación con otras palabras.
+
+**Consecuencias:**
+
+- El botón enciende la voz como los de D-154, así que una sola decisión del alumno (pulsarlo) basta, y la nota «He activado la voz» se queda hasta la siguiente pulsación del botón o hasta salir del ejercicio.
+- Si el modelo cambiara, hay que volver a mirar la respuesta al botón con el tutor real (`start:local`): la detección y su nota viven en `asksToReadStatement` y `READ_STATEMENT_NOTE`, y los tests de Deno cubren que la nota sale con el botón y no con «No entiendo el enunciado».
+- La ayuda guiada gana una baliza (`statement-read`) y la tarea «Que el tutor te lea el enunciado», y dos textos existentes mencionan la espera.

@@ -66,6 +66,8 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 ## Interacciones
 
 - **Pedir pista:** añade la etiqueta del nivel y la respuesta, que llega poco a poco.
+- **Espera entre pistas** (7.4n1, D-157): tras una pista, «Pedir pista» y el chip «Dame una pista» esperan 20 segundos. El botón sigue enfocable y dice «· 18 s», que el lector de pantalla no lee a cada segundo; su explicación va en una descripción fija y en el tooltip. La cuenta sale de la hora de la última pista, así que sigue al recargar; la primera no espera, una pregunta nunca espera y el docente no espera en su vista previa. El servidor no cambia.
+- **Léeme el enunciado** (7.4n1, D-157): el botón de la zona del enunciado (ficha 03) pregunta «Léeme el enunciado y explícamelo» como un atajo, y el tutor lo cuenta con otras palabras, sin código ni solución y sin subir el nivel de pista. La respuesta se lee en voz alta aunque «Leer las respuestas» esté apagado, y con la voz apagada la enciende con su aviso; sin voz del idioma lo dice y lo explica por escrito.
 - **Preguntar:** Intro o el botón envían; Mayús + Intro hace salto de línea. El campo se vacía al enviar y se puede escribir la siguiente pregunta mientras el tutor responde, pero no enviarla hasta que acabe.
 - **Pregunta sugerida:** se envía con un clic.
 - **Reintentar** (respuesta que no llegó): vuelve a enviar lo mismo; la pregunta no se pierde.

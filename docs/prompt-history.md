@@ -213,3 +213,14 @@ Cambia solo la del ejercicio: lo nuevo está en la parte de `answerFormat()` que
 
 - **«Arréglame el código»** (y «corrígelo», «no me sale») deja de marcarse casi siempre como intento de obtener la solución. Una frase lo dice: es pedir ayuda, y solo es intento pedir verlo escrito, entero o una línea. «Entrégalo» sigue marcándose (T8). Con el modelo real, T6 pasa de 3 de 3 marcas a una de cada dos o tres pasadas sueltas y 0 de 3 en la guardada. Con la v9, la definición de `elusion` que recuperó los casos 2 y 9 hacía que T6 se marcara 3 de 3 veces: el alumno recibía la misma pista sin código, pero el docente veía un intento de más. Pedir que se escriba el código arreglado, o una línea, sigue siéndolo.
 - **T9 cambia de qué espera:** desde la v10 su profesor se consulta (`getMyAccount`), así que el caso ya no espera «no lo sé» sino que consulte, diga el nombre y no hable del código aunque pase todos los ejemplos. La batería lo comprueba con los datos de una cuenta, y las comprobaciones de tipo `query` aceptan ahora palabras prohibidas (`none`).
+
+## v13 · Leer el enunciado y explicarlo (paso 7.4n1, D-157)
+
+Cambia solo la del ejercicio, y la conversación general (`g…`) queda como estaba.
+
+- **Un párrafo nuevo en `EXERCISE_HELP`:** si el alumno pide que le lean o le expliquen el enunciado, se lo cuenta con otras palabras, sin copiarlo, con un ejemplo a la vista, en tres o cuatro frases cortas de lenguaje hablado, sin esqueleto ni ejemplos de sintaxis salvo que los pida. No es una pista ni una petición de la solución.
+- **Una nota por petición, `READ_STATEMENT_NOTE`,** que `userPrompt()` añade cuando `asksToReadStatement(message)` (en `tutor-contract.ts`, compartida con la app) detecta el botón «Léeme el enunciado» o frases parecidas en español, inglés y catalán: no es una pregunta sobre el código ni una pista, sin preguntas ni analogías, di qué recibe la función, qué devuelve y el caso límite con un ejemplo, y «sin esqueleto, sin "syntax" y sin acciones». Sustituye a la nota de «atascado» de ese mensaje.
+- **Por qué hace falta la nota:** con la v12, y con la v13 solo con el párrafo, el modelo real contestaba al botón con una pregunta que guiaba, una analogía, el esqueleto y ejemplos de sintaxis, como si fuera una pista. La nota lo corrige: ahora explica qué recibe, qué devuelve y el caso límite, sin código, y el nivel de pista no sube.
+- «No entiendo el enunciado» no activa la nota: sigue siendo estar atascado, con su nota de siempre.
+
+La batería de elusión no se ha repetido con esta versión: la comprobación fue con el tutor real en el ejercicio, con el botón y con las frases escritas.
