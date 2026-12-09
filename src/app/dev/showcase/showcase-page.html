@@ -189,6 +189,17 @@
       </ul>
     </div>
 
+    <!-- AnswerRating (7.4i4): what the student says of each answer of the tutor -->
+    <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
+      <h3 class="text-title-medium">¿Te ha ayudado?</h3>
+      <app-answer-rating [helpful]="rating()" [ask]="true" (rated)="rate($event)" />
+      <p class="text-body-small text-on-surface-variant">Elegido: {{ ratingLabel() }}</p>
+      <p class="text-body-small text-on-surface-variant">
+        Sin la pregunta y con un fallo al guardar:
+      </p>
+      <app-answer-rating [helpful]="false" [failed]="true" />
+    </div>
+
     <!-- inline-action (src/styles/utilities.css): an action next to a line, as after a filtered count -->
     <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
       <h3 class="text-title-medium">Acción en línea</h3>

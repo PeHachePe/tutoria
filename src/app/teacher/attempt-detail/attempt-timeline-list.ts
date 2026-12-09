@@ -4,6 +4,7 @@ import { MatIcon } from '@angular/material/icon';
 
 import type { ToolRequest, TutorChannel } from '../../data/tutor';
 import { prefersReducedMotion } from '../../shared/reduced-motion';
+import { AnswerRatingMark } from '../../shared/answer-rating/answer-rating-mark';
 import { TutorMessage } from '../../shared/tutor-message/tutor-message';
 import { FLASH_MS } from '../live/flash-on-change';
 import { RUN_GROUP_MIN, type TimelineEntry } from './attempt-timeline';
@@ -83,7 +84,7 @@ function toolsText(actions: readonly ToolRequest[]): string {
  */
 @Component({
   selector: 'app-attempt-timeline-list',
-  imports: [DatePipe, MatIcon, TutorMessage],
+  imports: [DatePipe, MatIcon, TutorMessage, AnswerRatingMark],
   template: `
     <ol class="flex flex-col" reversed [attr.aria-label]="label()">
       @for (item of items(); track item.entry.id) {
@@ -295,7 +296,9 @@ function toolsText(actions: readonly ToolRequest[]): string {
                   <span class="sr-only" i18n="@@detail.tutorSaid">Respuesta del tutor: </span>
                   <app-tutor-message [text]="interaction.transcript" />
                 </div>
-                @if (interaction.elusion || actions.length > 0) {
+                @if (
+                  interaction.elusion || actions.length > 0 || interaction.helpful !== undefined
+                ) {
                   <p
                     class="flex flex-wrap gap-x-3 gap-y-1 text-label-medium text-on-surface-variant"
                   >
@@ -312,6 +315,10 @@ function toolsText(actions: readonly ToolRequest[]): string {
                           >El tutor {{ tools(actions) }}</ng-container
                         >
                       </span>
+                    }
+                    <!-- What the student said of the answer (7.4i4): their own voice, not a figure -->
+                    @if (interaction.helpful !== undefined) {
+                      <app-answer-rating-mark [helpful]="interaction.helpful" />
                     }
                   </p>
                 }

@@ -80,6 +80,9 @@ export class MockStatsService extends StatsService {
         }),
         attempts,
         events: tables.events.filter((event) => attemptIds.has(event.attemptId)),
+        interactions: tables.interactions.filter((interaction) =>
+          attemptIds.has(interaction.attemptId),
+        ),
         now: now(),
       });
     });

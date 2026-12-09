@@ -41,7 +41,7 @@ const STUDENT_GROUPS =
  * their code, which the page does not show.
  */
 const STUDENT_ATTEMPTS =
-  'id, assignment_id, number, status, started_at, updated_at, finished_at, process_event(*)';
+  'id, assignment_id, number, status, started_at, updated_at, finished_at, process_event(*), tutor_interaction(attempt_id, helpful)';
 
 /** An attempt that counts, with when it was opened and last changed. */
 interface DatedAttempt {
@@ -173,6 +173,13 @@ export class SupabaseStatsService extends StatsService {
         finishedAt: toIsoOrNull(row.finished_at),
       })),
       events: attempts.flatMap(({ process_event }) => process_event.map(toProcessEvent)),
+      // Only what «¿Te ha ayudado?» needs of each answer (7.4i4): the page says nothing else of them
+      interactions: attempts.flatMap(({ tutor_interaction }) =>
+        tutor_interaction.map((row) => ({
+          attemptId: row.attempt_id,
+          ...(row.helpful === null ? {} : { helpful: row.helpful }),
+        })),
+      ),
       now: new Date().toISOString(),
     });
   }

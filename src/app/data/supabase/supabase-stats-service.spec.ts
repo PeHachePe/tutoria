@@ -411,6 +411,11 @@ describe('SupabaseStatsService', () => {
         eventRow({ attempt_id: 'attempt-1', type: 'hint_requested', detail: { level: 2 } }),
         eventRow({ attempt_id: 'attempt-1', type: 'paste', detail: { length: 80 } }),
       ],
+      // What the student said of the answers of the tutor («¿Te ha ayudado?», 7.4i4)
+      tutor_interaction: [
+        { attempt_id: 'attempt-1', helpful: false },
+        { attempt_id: 'attempt-1', helpful: null },
+      ],
     };
 
     function answerRecord(user: unknown, groups: unknown[] = [groupRow]): void {
@@ -448,6 +453,7 @@ describe('SupabaseStatsService', () => {
         finishedAt: '2026-11-02T09:30:00.000Z',
         hints: 1,
         hintLevel: 2,
+        unhelpful: 1,
         pastedChars: 80,
       });
     });
@@ -466,6 +472,9 @@ describe('SupabaseStatsService', () => {
       expect(attempts.params.get('assignment_id')).toBe('not.is.null');
       // Without the code of the attempts
       expect(attempts.params.get('select')).not.toContain('current_code');
+      // Only the thumb of each answer of the tutor, not what it said (7.4i4)
+      expect(attempts.params.get('select')).toContain('tutor_interaction(attempt_id,helpful)');
+      expect(attempts.params.get('select')).not.toContain('transcript');
     });
 
     it.each([

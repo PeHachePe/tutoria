@@ -153,6 +153,14 @@
             }
           }
         </span>
+        <!-- «¿Te ha ayudado?» (7.4i4): under the answer, the student already said -->
+        @if (help.helpful !== undefined) {
+          <span class="text-on-surface-variant" aria-hidden="true">·</span>
+          <app-answer-rating-mark
+            class="text-body-medium text-on-surface-variant"
+            [helpful]="help.helpful"
+          />
+        }
       </p>
       @if (help.question) {
         <p class="truncate text-body-medium text-on-surface-variant">
@@ -226,6 +234,13 @@
             <ng-container i18n="@@detail.chip.questions">{stats.questions, plural,
               =1 {1 pregunta al tutor}
               other {{{ stats.questions }} preguntas al tutor}
+            }</ng-container>
+          }
+          @case ('unhelpful') {
+            <mat-icon class="size-4! text-[1rem]!" aria-hidden="true">thumb_down</mat-icon>
+            <ng-container i18n="@@detail.chip.unhelpful">{stats.unhelpful, plural,
+              =1 {1 respuesta del tutor no le sirvió}
+              other {{{ stats.unhelpful }} respuestas del tutor no le sirvieron}
             }</ng-container>
           }
           @case ('pasted') {

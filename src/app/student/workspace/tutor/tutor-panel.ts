@@ -49,6 +49,7 @@ import { TutorComposer } from './tutor-composer';
 import { TutorActions } from './tutor-actions';
 import { ShownData } from '../../../shared/shown-data/shown-data';
 import { SuggestedReplies } from './suggested-replies';
+import { AnswerRating } from '../../../shared/answer-rating/answer-rating';
 import { TUTOR_TOOL } from '../../../data/tutor/tutor-tools';
 import { TutorMessage } from '../../../shared/tutor-message/tutor-message';
 import { isRetryable } from '../../../shared/load-error/load-error-message';
@@ -62,6 +63,9 @@ import { ReportDialog, type ReportDialogData } from './report-dialog';
 import { studentPageAt } from '../../tools/student-tools';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
 import { ESCAPE } from '../../../shared/keyboard-shortcuts';
+
+/** What the chat offers after a thumb down, so the student gets something out of saying it (7.4i4). */
+const ANOTHER_WAY = $localize`:@@tutor.rating.anotherWay:Explícamelo de otra forma`;
 
 /** Questions the empty chat suggests, so nobody has to think how to start. */
 const SUGGESTIONS = {
@@ -124,6 +128,7 @@ function offsetIn(conversation: HTMLElement, element: HTMLElement): number {
     TutorActions,
     ShownData,
     SuggestedReplies,
+    AnswerRating,
     SignInAgain,
     AudioNotice,
     CallBar,
@@ -153,6 +158,8 @@ export class TutorPanel {
   readonly minimize = output<void>();
   /** The exercise, whose title heads the conversation downloaded. */
   readonly exercise = input<Exercise>();
+  /** A teacher trying the exercise (4.3e): nothing is kept, so there is nothing to rate (7.4i4). */
+  readonly preview = input(false);
   /**
    * Drawn because the student opened it: the focus goes to the question, ready to write. Opened by
    * the page (coming into an exercise with the mascot open, 7.4k3), it takes no focus.
@@ -165,6 +172,11 @@ export class TutorPanel {
   });
 
   protected readonly store = inject(TutorStore);
+  /**
+   * «¿Te ha ayudado?» (7.4i4, D-152) goes under the answers of an exercise: the general conversation
+   * nobody but the student reads (D-138), and a try of a teacher keeps nothing.
+   */
+  protected readonly rating = computed(() => !this.store.general && !this.preview());
   /** Which conversation the panel holds (7.4k3): the general one, or that of this exercise. */
   protected readonly context = this.store.general
     ? $localize`:@@tutor.context.general:Conversación general`
@@ -360,7 +372,7 @@ export class TutorPanel {
         dayLabel,
         raised: raisesHintLevel(turn, turns.slice(0, index)),
         shown: shownOf(turn),
-        replies: repliesOf(turn),
+        replies: repliesOf(turn, index === turns.length - 1),
       };
     });
   });
@@ -449,6 +461,11 @@ export class TutorPanel {
     void this.store.ask(question, 'shortcut');
   }
 
+  /** «¿Te ha ayudado?» (7.4i4): what the student says of an answer, or nothing to take it back. */
+  protected rate(turn: TutorTurn, helpful: boolean | null): void {
+    void this.store.rate(turn.id, helpful);
+  }
+
   protected requestHint(): void {
     void this.store.requestHint();
   }
@@ -489,11 +506,14 @@ function shownOf(turn: TutorTurn): readonly ToolRequest[] {
 }
 
 /** The replies a whole answer suggests (`suggestReplies`, 7.4k4b); none if it suggests none. */
-function repliesOf(turn: TutorTurn): readonly string[] {
+function repliesOf(turn: TutorTurn, last: boolean): readonly string[] {
   const suggested = turn.actions.find(
     (action) => action.call.name === TUTOR_TOOL.suggestReplies.name,
   );
-  return turn.status === 'done' && suggested
-    ? (suggested.call.arguments['replies'] as readonly string[])
-    : [];
+  const replies =
+    turn.status === 'done' && suggested
+      ? (suggested.call.arguments['replies'] as readonly string[])
+      : [];
+  // A thumb down is worth something at once, not only to the teacher (7.4i4, D-152)
+  return last && turn.helpful === false ? [...replies, ANOTHER_WAY] : replies;
 }

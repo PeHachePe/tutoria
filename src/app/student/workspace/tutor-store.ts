@@ -81,6 +81,14 @@ export function waitsForStudent(call: ToolRequest): boolean {
 /** One exchange with the tutor: what the student asked, if anything, and the tutor's answer. */
 export interface TutorTurn {
   readonly id: string;
+  /**
+   * The id the server kept the answer under (7.4i4): the same as `id` in a turn that was loaded,
+   * and the one its `done` brings in a turn of this visit. None while it is still arriving, or
+   * when nothing was kept of it.
+   */
+  readonly interactionId?: string;
+  /** «¿Te ha ayudado?» (7.4i4, D-152): what the student said of the answer; none while nothing. */
+  readonly helpful?: boolean;
   readonly trigger: TutorTrigger;
   /** Why the tutor stepped in, for an intervention of this visit (2.7). */
   readonly reason?: ProactiveReason;
@@ -200,6 +208,10 @@ export class TutorStore {
   readonly draftChannel = computed<TutorChannel>(() =>
     this.draftDictatedState() ? 'dictated' : 'typed',
   );
+
+  /** The answer whose rating the server did not take (7.4i4), so the chat says so; none if all went well. */
+  private readonly ratingFailedState = signal<string | null>(null);
+  readonly ratingFailed = this.ratingFailedState.asReadonly();
 
   /** The answers on their way, with their actions: what `settled()` waits for. */
   private readonly inFlight = new Set<Promise<boolean>>();
@@ -593,9 +605,13 @@ export class TutorStore {
               if (event.silent) {
                 // The tutor chose not to step in: nothing to show (2.7)
                 this.turnsState.update((turns) => turns.filter((turn) => turn.id !== id));
-              } else if (event.answeredBy) {
-                const { answeredBy } = event;
-                patch(() => ({ answeredBy }));
+              } else {
+                const { answeredBy, interactionId } = event;
+                patch(() => ({
+                  ...(answeredBy ? { answeredBy } : {}),
+                  // Kept by the server under its own id: only then can the student rate it (7.4i4)
+                  ...(interactionId ? { interactionId } : {}),
+                }));
               }
               break;
           }
@@ -630,6 +646,25 @@ export class TutorStore {
       return false;
     }
     return this.finish(id);
+  }
+
+  /**
+   * «¿Te ha ayudado?» (7.4i4, D-152): what the student says of an answer of the tutor, or null when
+   * they take it back. It shows at once and goes back if the server does not take it: a rating is a
+   * gesture at the edge of the conversation, and it never gets in its way.
+   */
+  async rate(turnId: string, helpful: boolean | null): Promise<void> {
+    const turn = this.turnsState().find(({ id }) => id === turnId);
+    if (!turn?.interactionId) return;
+    const before = turn.helpful;
+    this.ratingFailedState.set(null);
+    this.patch(turnId, () => ({ helpful: helpful ?? undefined }));
+    try {
+      await this.attempts.rateAnswer(turn.interactionId, helpful);
+    } catch {
+      this.patch(turnId, () => ({ helpful: before }));
+      this.ratingFailedState.set(turnId);
+    }
   }
 
   /**
@@ -792,6 +827,8 @@ function pastGeneralTurn(interaction: GeneralInteraction): TutorTurn {
 function pastTurn(interaction: PastInteraction): TutorTurn {
   return {
     id: interaction.id,
+    interactionId: interaction.id,
+    ...(interaction.helpful === undefined ? {} : { helpful: interaction.helpful }),
     trigger: interaction.trigger,
     studentMessage: interaction.studentMessage,
     channel: interaction.channel,

@@ -739,6 +739,7 @@ export type Database = {
           created_at: string;
           elusion: boolean;
           emotion: Database['public']['Enums']['emotion'];
+          helpful: boolean | null;
           hint_level: number;
           id: string;
           intensity: number;
@@ -758,6 +759,7 @@ export type Database = {
           created_at?: string;
           elusion?: boolean;
           emotion: Database['public']['Enums']['emotion'];
+          helpful?: boolean | null;
           hint_level: number;
           id?: string;
           intensity: number;
@@ -776,6 +778,7 @@ export type Database = {
           created_at?: string;
           elusion?: boolean;
           emotion?: Database['public']['Enums']['emotion'];
+          helpful?: boolean | null;
           hint_level?: number;
           id?: string;
           intensity?: number;
@@ -1358,6 +1361,7 @@ export type Database = {
         };
       };
       open_class_count: { Args: { target_user_id: string }; Returns: number };
+      owns_attempt: { Args: { target_attempt_id: string }; Returns: boolean };
       record_run: {
         Args: {
           new_status: Database['public']['Enums']['attempt_status'];

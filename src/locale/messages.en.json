@@ -3066,6 +3066,20 @@
     "passwordChange.help": " Not your account, or don't have the password to hand? ",
     "passwordChange.signOut": "Sign out",
     "passwordChange.given": "Password your school gave you",
-    "demo.firstSignIn": "First sign-in"
+    "demo.firstSignIn": "First sign-in",
+    "rating.mark.yes": "It helped",
+    "rating.mark.no": "It did not help",
+    "rating.ask": "Did it help you?",
+    "rating.failed": "It could not be saved",
+    "rating.group": "Did it help you? Your teacher will see it.",
+    "rating.yes": "Yes, it helped me",
+    "rating.no": "It did not help me",
+    "myData.recorded.rating": "Whether an answer of the tutor helped you",
+    "myData.recorded.rating.detail": "The thumb you give each answer, so that your teacher knows what really helps. You can change it or take it back whenever you want.",
+    "tutor.rating.anotherWay": "Explain it to me another way",
+    "detail.chip.unhelpful": "{VAR_PLURAL, plural, =1 {1 answer of the tutor did not help them} other {{INTERPOLATION} answers of the tutor did not help them}}",
+    "live.reason.unhelpful": "Says the last {$INTERPOLATION} answers of the tutor are no help to them",
+    "live.chip.unhelpful": "The hints are no help",
+    "student.pattern.unhelpful": "Said the tutor was no help in {$ICU}"
   }
 }

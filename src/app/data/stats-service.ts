@@ -112,6 +112,8 @@ export interface StudentAttemptRecord {
   readonly runs: number;
   /** Hints asked for («Pedir pista»). */
   readonly hints: number;
+  /** Answers of the tutor the student said did not help them («¿Te ha ayudado?», 7.4i4). */
+  readonly unhelpful: number;
   /** The highest level of those hints; null without any. */
   readonly hintLevel: HintLevel | null;
   /** Failed one same test as many runs in a row as the exercise allows, as the history counts it. */

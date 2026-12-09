@@ -133,6 +133,22 @@ export class MockAttemptService extends AttemptService {
     }, 'conversation');
   }
 
+  /** Only the student of the attempt, as the row level security does (7.4i4, D-152). */
+  rateAnswer(interactionId: string, helpful: boolean | null): Promise<void> {
+    return this.network.request(() => {
+      const user = this.db.requireUser();
+      const tables = this.db.tables();
+      const interaction = findRow(tables.interactions, interactionId);
+      findOwnAttempt(tables, user, interaction.attemptId);
+      this.db.update('interactions', (rows) =>
+        rows.map((row) =>
+          // Taking the rating back leaves the interaction as it was, without it
+          row.id === interactionId ? { ...row, helpful: helpful ?? undefined } : row,
+        ),
+      );
+    });
+  }
+
   /** The signed-in user's attempts at the assignment, by number. */
   private ownAt(assignmentId: string): Attempt[] {
     const user = this.db.requireUser();

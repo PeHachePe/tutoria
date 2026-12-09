@@ -215,6 +215,8 @@ export function teacherViewOf(record: StudentRecord, locale: ContentLocale, subj
                   runs: attempt.runs,
                   hints: attempt.hints,
                   hintLevel: attempt.hintLevel,
+                  // What they said of the answers of the tutor («¿Te ha ayudado?», 7.4i4)
+                  unhelpfulAnswers: attempt.unhelpful,
                   stuck: attempt.stuck,
                   helpRequests: attempt.helpRequests,
                   pastedChars: attempt.pastedChars,

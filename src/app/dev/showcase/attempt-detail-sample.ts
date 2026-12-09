@@ -45,6 +45,7 @@ export const SAMPLE_NOW_SUMMARY: AttemptSummary = {
   hints: 2,
   hintLevel: 2,
   questions: 1,
+  unhelpful: 1,
   pastedChars: 120,
   awayMs: 3 * MINUTE_MS,
 };
@@ -75,6 +76,7 @@ export const SAMPLE_SOLVED_SUMMARY: AttemptSummary = {
   hints: 3,
   hintLevel: 3,
   questions: 0,
+  unhelpful: 0,
   pastedChars: 0,
   awayMs: 0,
 };

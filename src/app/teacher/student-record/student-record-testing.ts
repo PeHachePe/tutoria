@@ -36,6 +36,7 @@ export function recordAttempt(
     runs: 3,
     hints: 1,
     hintLevel: 1,
+    unhelpful: 0,
     stuck: false,
     pastedChars: 0,
     helpRequests: 0,

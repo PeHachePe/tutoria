@@ -27,6 +27,7 @@ export const REASON_TONES: Record<LiveReasonKind, LiveTone> = {
   hints_exhausted: 'help',
   stuck_failures: 'help',
   chat_stuck: 'help',
+  unhelpful_answers: 'help',
   hint_rush: 'help',
   away: 'neutral',
   paste_submit: 'review',
@@ -42,6 +43,7 @@ export const REASON_ICONS: Record<LiveReasonKind, string> = {
   hints_exhausted: 'lightbulb',
   stuck_failures: 'replay',
   chat_stuck: 'forum',
+  unhelpful_answers: 'thumb_down',
   hint_rush: 'fast_forward',
   away: 'visibility_off',
   paste_submit: 'content_paste',
@@ -112,6 +114,11 @@ export const TONE_CLASSES: Record<LiveTone, string> = {
           >Le ha dicho al tutor {{ r.messages }} veces que no sabe seguir</ng-container
         >
       }
+      @case ('unhelpful_answers') {
+        <ng-container i18n="@@live.reason.unhelpful"
+          >Dice que las {{ r.answers }} últimas respuestas del tutor no le sirven</ng-container
+        >
+      }
       @default {
         <!-- hint_rush, the last one: a default leaves no case without words -->
         <ng-container i18n="@@live.reason.hintRush"
@@ -145,6 +152,9 @@ export class LiveReasonText {
       }
       @case ('chat_stuck') {
         <ng-container i18n="@@live.chip.chatStuck">No sabe seguir</ng-container>
+      }
+      @case ('unhelpful_answers') {
+        <ng-container i18n="@@live.chip.unhelpful">Las pistas no le sirven</ng-container>
       }
       @case ('hint_rush') {
         <ng-container i18n="@@live.chip.hintRush">Pistas seguidas</ng-container>

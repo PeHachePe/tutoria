@@ -150,6 +150,13 @@ describe('TryoutAttemptService', () => {
     expect(service.answers(id)).toEqual([answer(id)]);
   });
 
+  it('rates nothing: a try keeps no answer to rate («¿Te ha ayudado?», 7.4i4)', async () => {
+    const { id } = await service.openOrCreate(TRYOUT_ASSIGNMENT_ID);
+    service.recordAnswer(answer(id));
+
+    await expect(service.rateAnswer()).rejects.toEqual(new DataError('not_found'));
+  });
+
   it('opens an attempt without a user while the session is still being restored', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({

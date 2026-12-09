@@ -75,6 +75,8 @@ export class FloatingTutor {
   readonly autofocus = input(false);
   /** «Fijar» the tutor in its column, on the wide screens of an exercise. */
   readonly dock = input<'none' | 'fix'>('none');
+  /** A teacher trying the exercise (4.3e): its panel rates nothing (7.4i4). */
+  readonly preview = input(false);
   readonly dockChange = output<void>();
 
   protected readonly store = inject(TutorStore);

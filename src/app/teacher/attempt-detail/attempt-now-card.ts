@@ -8,6 +8,7 @@ import { activityAge } from '../live/activity-age';
 import { type AttemptNow, NOW_TESTS_SHOWN } from './attempt-now';
 import type { TestCount } from '../../shared/status-chip/status-chip';
 import type { AttemptSummary } from './attempt-summary';
+import { AnswerRatingMark } from '../../shared/answer-rating/answer-rating-mark';
 import { formatDuration } from '../../shared/format-duration';
 
 const MINUTE_MS = 60_000;
@@ -20,7 +21,7 @@ const HELP_ICONS = { hint: 'lightbulb', question: 'chat', proactive: 'campaign' 
 
 /** The parts of the summary line that say something: none is zero. */
 type SummaryPart = 'work' | 'runs' | 'hints';
-type SummaryChip = 'questions' | 'pasted' | 'away';
+type SummaryChip = 'questions' | 'unhelpful' | 'pasted' | 'away';
 
 /**
  * Where an attempt stands (ficha 07): the tests that fail, with what they expect and since when, and
@@ -30,7 +31,7 @@ type SummaryChip = 'questions' | 'pasted' | 'away';
  */
 @Component({
   selector: 'app-attempt-now-card',
-  imports: [DatePipe, MatButton, MatIcon, MatTooltip],
+  imports: [DatePipe, MatButton, MatIcon, MatTooltip, AnswerRatingMark],
   templateUrl: './attempt-now-card.html',
   host: {
     role: 'region',
@@ -78,9 +79,10 @@ export class AttemptNowCard {
   });
 
   protected readonly chips = computed(() => {
-    const { questions, pastedChars, awayMs } = this.summary();
+    const { questions, unhelpful, pastedChars, awayMs } = this.summary();
     const chips: SummaryChip[] = [];
     if (questions > 0) chips.push('questions');
+    if (unhelpful > 0) chips.push('unhelpful');
     if (pastedChars > 0) chips.push('pasted');
     if (awayMs > 0) chips.push('away');
     return chips;

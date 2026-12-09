@@ -379,6 +379,15 @@
                       </span>
                     </button>
                   }
+                  <!-- «¿Te ha ayudado?» (7.4i4): the question in words only under the latest answer -->
+                  @if (rating()) {
+                    <app-answer-rating
+                      [helpful]="turn.helpful"
+                      [ask]="last && turn.helpful === undefined"
+                      [failed]="store.ratingFailed() === turn.id"
+                      (rated)="rate(turn, $event)"
+                    />
+                  }
                 </div>
               }
             </div>

@@ -29,9 +29,9 @@ import { compareGroups } from '../group-name';
 /**
  * The live panel in Supabase (4.1). The RLS decides what the teacher reads: their own groups and
  * the attempts, events and tutor interactions at their assignments; the administrator, all (2.3).
- * Realtime sends the changes of `attempt` and the new rows of `process_event` and
- * `tutor_interaction` with the same RLS, published by the migrations `live_realtime` and
- * `attempt_detail_realtime`.
+ * Realtime sends the changes of `attempt` and `tutor_interaction` (new answers and their rating,
+ * 7.4i4) and the new rows of `process_event`, with the same RLS, published by the migrations
+ * `live_realtime` and `attempt_detail_realtime`.
  */
 const MINUTE_MS = 60_000;
 
@@ -185,10 +185,16 @@ export class SupabaseLiveService extends LiveService {
         { event: 'INSERT', schema: 'public', table: 'process_event' },
         (change) => onUpdate({ type: 'event', event: toProcessEvent(change.new) }),
       )
+      // Also the updates: the student says whether an answer helped them (7.4i4, D-152)
       .on<Row<'tutor_interaction'>>(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'tutor_interaction' },
-        (change) => onUpdate({ type: 'interaction', interaction: toTutorInteraction(change.new) }),
+        { event: '*', schema: 'public', table: 'tutor_interaction' },
+        (change) => {
+          // Interactions are never deleted while a class works; a deletion has nothing to show
+          if (change.eventType !== 'DELETE') {
+            onUpdate({ type: 'interaction', interaction: toTutorInteraction(change.new) });
+          }
+        },
       )
       // The channel joins first and listens to the database a moment later: only then do the
       // changes arrive. A failed connection has nothing to wait for.

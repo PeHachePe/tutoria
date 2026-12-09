@@ -175,6 +175,8 @@ export function toTutorInteraction(row: Row<'tutor_interaction'>): TutorInteract
     actions: row.actions as unknown as ToolRequest[],
     promptVersion: row.prompt_version,
     ...(row.model ? { model: row.model } : {}),
+    // «¿Te ha ayudado?» (7.4i4): null while the student says nothing
+    ...(row.helpful === null ? {} : { helpful: row.helpful }),
     createdAt: toIso(row.created_at),
   };
 }

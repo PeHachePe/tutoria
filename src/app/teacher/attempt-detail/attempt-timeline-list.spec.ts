@@ -208,6 +208,37 @@ describe('AttemptTimelineList', () => {
     ]);
   });
 
+  it('tells what the student said of each answer («¿Te ha ayudado?», 7.4i4)', async () => {
+    const answer = (id: string, at: number, helpful: boolean) => ({
+      ...base(id, at),
+      kind: 'tutor' as const,
+      interaction: testInteraction('a1', at, { transcript: 'Mira el bucle.', helpful }),
+    });
+    await render(AttemptTimelineList, {
+      inputs: {
+        entries: [
+          answer('no', ago(1), false),
+          answer('yes', ago(2), true),
+          {
+            ...base('silent', ago(3)),
+            kind: 'tutor' as const,
+            interaction: testInteraction('a1', ago(3)),
+          },
+        ] satisfies TimelineEntry[],
+        label: 'Línea temporal',
+      },
+    });
+    const items = within(screen.getByRole('list', { name: 'Línea temporal' }))
+      .getAllByRole('listitem')
+      .map(text);
+
+    expect(items).toEqual([
+      expect.stringMatching(/No le sirvió$/),
+      expect.stringMatching(/Le sirvió$/),
+      expect.stringMatching(/Respuesta del tutor: Mira qué devuelve.*$/),
+    ]);
+  });
+
   it('is a list in reverse order', async () => {
     await renderList();
 

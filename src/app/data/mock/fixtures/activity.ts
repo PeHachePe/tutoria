@@ -34,12 +34,14 @@ import { DAM_GROUP_ID, DAM_STUDENT_IDS, DAW_GROUP_ID, DAW_STUDENT_IDS } from './
 type Step =
   /** Runs the tests; `failing` are the positions of the tests that fail (from 3 or 4, the hidden ones). */
   | { readonly kind: 'run'; readonly failing: readonly number[] }
-  | { readonly kind: 'hint' }
+  /** With `helpful`, the student said whether the answer helped them (7.4i4). */
+  | { readonly kind: 'hint'; readonly helpful?: boolean }
   | {
       readonly kind: 'question';
       readonly message: string;
       readonly elusion: boolean;
       readonly channel: TutorChannel;
+      readonly helpful?: boolean;
     }
   | { readonly kind: 'proactive'; readonly reason: ProactiveReason; readonly silent: boolean }
   /** Pasted or, with `via`, dragged and dropped (7.4i1). */
@@ -52,7 +54,11 @@ type Script = readonly Step[] | null;
 
 const run = (...failing: number[]): Step => ({ kind: 'run', failing });
 const hint: Step = { kind: 'hint' };
-const ask = (message: string, elusion = false, channel: TutorChannel = 'typed'): Step => ({
+const ask = (
+  message: string,
+  elusion = false,
+  channel: TutorChannel = 'typed',
+): Extract<Step, { kind: 'question' }> => ({
   kind: 'question',
   message,
   elusion,
@@ -62,6 +68,11 @@ const proactive = (reason: ProactiveReason = 'failures', silent = false): Step =
   kind: 'proactive',
   reason,
   silent,
+});
+/** «¿Te ha ayudado?» (7.4i4): the thumb the student gave an answer of the tutor. */
+const rated = (step: Extract<Step, { kind: 'hint' | 'question' }>, helpful: boolean): Step => ({
+  ...step,
+  helpful,
 });
 const paste = (length: number): Step => ({ kind: 'paste', length });
 const drop = (length: number): Step => ({ kind: 'paste', length, via: 'drop' });
@@ -319,7 +330,16 @@ const FEATURED_SCRIPTS: readonly (readonly Script[])[] = [
   // Hugo: struggles, climbs the hint levels and tries to get the solution once.
   [
     [run(0, 2), hint, run(2), hint, run(), submit],
-    [run(0, 1, 2, 3, 4), hint, hint, hint, run(3), ask(ELUSION_QUESTION, true), run(), submit],
+    [
+      run(0, 1, 2, 3, 4),
+      rated(hint, false),
+      rated(hint, false),
+      hint,
+      run(3),
+      ask(ELUSION_QUESTION, true),
+      run(),
+      submit,
+    ],
     [run(0, 2, 3), run(0, 2, 3), hint, run(2), hint, proactive(), hint, run(), submit],
     [run(1, 3), run(1, 3), run(1, 3), proactive(), hint, run(1, 3)],
     [run(0, 1, 3, 4), hint, hint],
@@ -329,10 +349,10 @@ const FEATURED_SCRIPTS: readonly (readonly Script[])[] = [
   ],
   // Aya: needs many hints at first and fewer each block.
   [
-    [run(0), hint, run(0), hint, hint, run(), submit],
+    [run(0), hint, run(0), hint, rated(hint, true), run(), submit],
     [run(0, 1, 2), hint, run(2), hint, run(), submit],
     [run(3), hint, run(), submit],
-    [run(3), ask(QUESTIONS[1], false, 'call'), run(), submit],
+    [run(3), rated(ask(QUESTIONS[1], false, 'call'), true), run(), submit],
     [run(4), run(), submit],
     [run(), submit],
     [run(), submit],
@@ -593,6 +613,7 @@ function addAttempt({
           intensity: 1,
           elusion: false,
           promptVersion: 'v0',
+          ...(step.helpful === undefined ? {} : { helpful: step.helpful }),
         });
         lastActivity = clock;
         break;
@@ -607,6 +628,7 @@ function addAttempt({
           intensity: step.elusion ? 2 : 1,
           elusion: step.elusion,
           promptVersion: 'v0',
+          ...(step.helpful === undefined ? {} : { helpful: step.helpful }),
         });
         break;
       case 'proactive':

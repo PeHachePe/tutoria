@@ -106,6 +106,8 @@ export type StudentPatternKind =
   | 'paste_submit'
   /** Asked for the last hint, the one closest to the solution. */
   | 'top_hint'
+  /** Said of an answer of the tutor that it did not help them («¿Te ha ayudado?», 7.4i4). */
+  | 'unhelpful'
   /** Called the teacher from the workspace. */
   | 'help'
   /** Did the exercise again after submitting it. */
@@ -130,6 +132,7 @@ const PATTERN_TESTS: readonly (readonly [
       attempt.runs <= FEW_RUNS,
   ],
   ['top_hint', ({ attempt }) => attempt?.hintLevel === MAX_HINT_LEVEL],
+  ['unhelpful', ({ attempt }) => (attempt?.unhelpful ?? 0) > 0],
   ['help', ({ attempt }) => (attempt?.helpRequests ?? 0) > 0],
   ['practice', ({ repetitions }) => repetitions > 0],
 ];

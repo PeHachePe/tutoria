@@ -61,7 +61,7 @@ describe('attemptSummary', () => {
     expect(attemptSummary(attempt, [], interactions, 'left', NOW).workMs).toBe(30 * MINUTE);
   });
 
-  it('counts runs, hints with their highest level, questions, pasted characters and time away', () => {
+  it('counts runs, hints and their level, questions, what did not help, pastes and time away', () => {
     const attempt = testAttempt('a1', 'ana', { startedAt: ago(30) });
     const events = [
       e.run('a1', ago(25), ['e1-t1']),
@@ -77,7 +77,8 @@ describe('attemptSummary', () => {
     const interactions = [
       testInteraction('a1', ago(12), { trigger: 'question' }),
       testInteraction('a1', ago(11), { trigger: 'question' }),
-      testInteraction('a1', ago(20), { trigger: 'hint' }),
+      // The student said this hint did not help them (7.4i4)
+      testInteraction('a1', ago(20), { trigger: 'hint', helpful: false }),
     ];
 
     expect(attemptSummary(attempt, events, interactions, 'now', NOW)).toEqual({
@@ -86,6 +87,7 @@ describe('attemptSummary', () => {
       hints: 2,
       hintLevel: 2,
       questions: 2,
+      unhelpful: 1,
       pastedChars: 120,
       awayMs: 2 * MINUTE,
     });
@@ -100,6 +102,7 @@ describe('attemptSummary', () => {
       hints: 0,
       hintLevel: null,
       questions: 0,
+      unhelpful: 0,
       pastedChars: 0,
       awayMs: 0,
     });

@@ -146,11 +146,12 @@ export const GENERAL_CONVERSATION_SHOWN = 50;
 
 /**
  * A turn of the general conversation, which only its student sees (D-138): a question and its answer,
- * without attempt or hint level.
+ * without attempt or hint level. Without «¿Te ha ayudado?» either (7.4i4, D-152): the rating is data
+ * for the teacher of the exercise, and nobody but the student reads this conversation.
  */
 export type GeneralInteraction = Omit<
   TutorInteraction,
-  'attemptId' | 'trigger' | 'hintLevel' | 'studentMessage'
+  'attemptId' | 'trigger' | 'hintLevel' | 'studentMessage' | 'helpful'
 > & {
   readonly studentMessage: string;
 };
@@ -176,5 +177,10 @@ export interface TutorInteraction {
   readonly promptVersion: string;
   /** The model that answered (7.4k5); none for answers kept before it was (2.5). */
   readonly model?: string;
+  /**
+   * «¿Te ha ayudado?» (7.4i4, D-152): what the student said of the answer, which their teacher reads
+   * as formative data. None while they say nothing, which is most of the time.
+   */
+  readonly helpful?: boolean;
   readonly createdAt: string;
 }

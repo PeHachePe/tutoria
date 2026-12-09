@@ -102,4 +102,19 @@ export class SupabaseAttemptService extends AttemptService {
       interactions: unwrap(interactions).map(toTutorInteraction),
     };
   }
+
+  /**
+   * Only `helpful`, and only in their own attempts: that is all the column privilege and the policy
+   * of `tutor_interaction` allow (7.4i4, D-152). An answer of somebody else matches no row.
+   */
+  async rateAnswer(interactionId: string, helpful: boolean | null): Promise<void> {
+    unwrap(
+      await this.supabase
+        .from('tutor_interaction')
+        .update({ helpful })
+        .eq('id', interactionId)
+        .select('id')
+        .single(),
+    );
+  }
 }

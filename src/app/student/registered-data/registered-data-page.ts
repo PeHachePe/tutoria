@@ -45,6 +45,12 @@ const RECORDED: readonly DataItem[] = [
     detail: $localize`:@@myData.recorded.chat.detail:El texto de lo que le preguntas y de lo que te responde, también si le pides la solución, y si la pregunta la escribiste, la dictaste, la hiciste en la llamada o con un atajo.`,
   },
   {
+    // «¿Te ha ayudado?» (7.4i4, D-152): the student has to know where the thumb goes
+    icon: 'thumb_up',
+    title: $localize`:@@myData.recorded.rating:Si una respuesta del tutor te ha ayudado`,
+    detail: $localize`:@@myData.recorded.rating.detail:El pulgar que le das a cada respuesta, para que tu docente sepa qué ayuda de verdad. Puedes cambiarlo o quitarlo cuando quieras.`,
+  },
+  {
     // The general conversation of the mascot (7.4k2, D-138): only its student reads it
     icon: 'pets',
     title: $localize`:@@myData.recorded.mascot:La conversación con la mascota fuera de los ejercicios`,

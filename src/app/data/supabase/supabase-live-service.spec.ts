@@ -338,9 +338,21 @@ describe('SupabaseLiveService', () => {
       handlers.get('attempt')?.({ eventType: 'DELETE', new: {} });
       handlers.get('process_event')?.({ eventType: 'INSERT', new: eventRow() });
       handlers.get('tutor_interaction')?.({ eventType: 'INSERT', new: interactionRow() });
+      // The thumb of «¿Te ha ayudado?» changes the answer that is already there (7.4i4)
+      handlers.get('tutor_interaction')?.({
+        eventType: 'UPDATE',
+        new: interactionRow({ helpful: false }),
+      });
+      handlers.get('tutor_interaction')?.({ eventType: 'DELETE', new: {} });
       stop();
 
-      expect(updates.map((update) => update.type)).toEqual(['attempt', 'event', 'interaction']);
+      expect(updates.map((update) => update.type)).toEqual([
+        'attempt',
+        'event',
+        'interaction',
+        'interaction',
+      ]);
+      expect(updates[3]).toMatchObject({ interaction: { helpful: false } });
       expect(updates[0]).toMatchObject({ attempt: { status: 'passed' } });
       expect(TestBed.inject(SUPABASE_CLIENT).channel).toHaveBeenCalledWith('live:daw');
       expect(TestBed.inject(SUPABASE_CLIENT).removeChannel).toHaveBeenCalledWith(channel);

@@ -297,6 +297,85 @@ describe('MockAttemptService', () => {
     });
   });
 
+  describe('rateAnswer («¿Te ha ayudado?», 7.4i4)', () => {
+    /** Two answers of the tutor in `attemptId`, with nothing said of them yet. */
+    function answer(attemptId: string, id = 'i1'): void {
+      db.update('interactions', () => [
+        {
+          id,
+          attemptId,
+          trigger: 'hint',
+          hintLevel: 1,
+          studentMessage: null,
+          transcript: '¿Qué valor tiene tu variable?',
+          emotion: 'encouragement',
+          intensity: 1,
+          elusion: false,
+          promptVersion: 'v0',
+          createdAt: NOW,
+        },
+        {
+          id: 'another',
+          attemptId,
+          trigger: 'hint',
+          hintLevel: 2,
+          studentMessage: null,
+          transcript: 'Mira qué devuelve con una lista vacía.',
+          emotion: 'encouragement',
+          intensity: 1,
+          elusion: false,
+          promptVersion: 'v0',
+          createdAt: NOW,
+        },
+      ]);
+    }
+
+    const rating = () => db.tables().interactions[0].helpful;
+
+    it('keeps the thumb with the answer it rates, and changes it', async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+      answer(attempt.id);
+
+      await service.rateAnswer('i1', true);
+      expect(rating()).toBe(true);
+
+      await service.rateAnswer('i1', false);
+      expect(rating()).toBe(false);
+    });
+
+    it('takes the thumb back, leaving the answer as it was', async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+      answer(attempt.id);
+      await service.rateAnswer('i1', true);
+
+      await service.rateAnswer('i1', null);
+
+      expect(rating()).toBeUndefined();
+      expect(db.tables().interactions[0].transcript).toBe('¿Qué valor tiene tu variable?');
+      // The other answers stay as they were
+      expect(db.tables().interactions[1]).not.toHaveProperty('helpful');
+    });
+
+    it('rates an answer of an attempt already submitted', async () => {
+      const attempt = setStatus(await service.openOrCreate(assignmentAt(3)), 'submitted');
+      answer(attempt.id);
+
+      await expect(service.rateAnswer('i1', false)).resolves.toBeUndefined();
+    });
+
+    it("does not find an answer, or another student's", async () => {
+      const attempt = await service.openOrCreate(assignmentAt(3));
+      answer(attempt.id);
+
+      await expect(service.rateAnswer('nothing', true)).rejects.toMatchObject({
+        kind: 'not_found',
+      });
+
+      db.setSession(DAW_STUDENT_IDS[1]);
+      await expect(service.rateAnswer('i1', true)).rejects.toMatchObject({ kind: 'not_found' });
+    });
+  });
+
   describe('history', () => {
     it('returns the attempt with its events and interactions in time order', async () => {
       const attempt = await service.openOrCreate(assignmentAt(3));

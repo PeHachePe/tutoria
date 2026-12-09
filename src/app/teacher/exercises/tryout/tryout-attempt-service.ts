@@ -80,6 +80,14 @@ export class TryoutAttemptService extends AttemptService {
     };
   }
 
+  /**
+   * Nothing of a try is kept, so there is nothing to rate (7.4i4): its panel never offers it, and
+   * the workspace asks for it only through `TutorPanel`, which knows it is a preview.
+   */
+  rateAnswer(): Promise<void> {
+    return Promise.reject(new DataError('not_found'));
+  }
+
   /** A run of the try: the code and the status it earned, with its `run` event (2.3). */
   recordRun(attemptId: string, code: string, result: RunResult): Attempt {
     const attempt = this.find(attemptId);

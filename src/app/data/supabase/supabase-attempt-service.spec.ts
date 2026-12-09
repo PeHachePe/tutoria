@@ -134,6 +134,36 @@ describe('SupabaseAttemptService', () => {
     await expect(service.saveCode('attempt-1', 'x')).rejects.toMatchObject({ kind: 'invalid' });
   });
 
+  describe('rateAnswer («¿Te ha ayudado?», 7.4i4)', () => {
+    it('keeps the thumb with the answer it rates', async () => {
+      server.on('PATCH', '/rest/v1/tutor_interaction', { body: { id: 'interaction-1' } });
+
+      await service.rateAnswer('interaction-1', false);
+
+      expect(server.requests[0].params.get('id')).toBe('eq.interaction-1');
+      expect(server.requests[0].body).toEqual({ helpful: false });
+    });
+
+    it('takes the thumb back with no value', async () => {
+      server.on('PATCH', '/rest/v1/tutor_interaction', { body: { id: 'interaction-1' } });
+
+      await service.rateAnswer('interaction-1', null);
+
+      expect(server.requests[0].body).toEqual({ helpful: null });
+    });
+
+    it("does not find an answer the row level security hides, as another student's", async () => {
+      server.on('PATCH', '/rest/v1/tutor_interaction', {
+        status: 406,
+        body: { code: 'PGRST116', message: 'No rows' },
+      });
+
+      await expect(service.rateAnswer('interaction-1', true)).rejects.toMatchObject({
+        kind: 'not_found',
+      });
+    });
+  });
+
   it('submits with submit_attempt', async () => {
     server.on('POST', '/rest/v1/rpc/submit_attempt', {
       body: attemptRow({
@@ -184,6 +214,7 @@ describe('SupabaseAttemptService', () => {
             student_message: '¿Y ahora?',
             channel: 'dictated',
             model: 'flash',
+            helpful: true,
           }),
         ],
       });
@@ -215,8 +246,9 @@ describe('SupabaseAttemptService', () => {
         promptVersion: 'v1',
         createdAt: '2026-09-01T08:05:00.000Z',
       },
-      // How the question arrived (7.4i1)
+      // How the question arrived (7.4i1) and what the student said of the answer (7.4i4)
       expect.objectContaining({
+        helpful: true,
         id: 'interaction-2',
         studentMessage: '¿Y ahora?',
         channel: 'dictated',

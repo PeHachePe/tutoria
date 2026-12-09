@@ -35,6 +35,8 @@ export interface LastHelp {
   readonly question: string | null;
   /** What the tutor said; null for a hint whose answer was not recorded. */
   readonly text: string | null;
+  /** «¿Te ha ayudado?» (7.4i4): what the student said of it; none while they say nothing. */
+  readonly helpful?: boolean;
 }
 
 /** Where an attempt stands (ficha 07): the tests that fail and the latest help of the tutor. */
@@ -106,7 +108,7 @@ function failedRuns(
 function lastHelp(timeline: readonly TimelineEntry[]): LastHelp | null {
   for (const entry of timeline) {
     if (entry.kind === 'tutor') {
-      const { trigger, hintLevel, studentMessage, transcript } = entry.interaction;
+      const { trigger, hintLevel, studentMessage, transcript, helpful } = entry.interaction;
       return {
         entryId: entry.id,
         trigger,
@@ -114,6 +116,7 @@ function lastHelp(timeline: readonly TimelineEntry[]): LastHelp | null {
         at: entry.at,
         question: trigger === 'question' ? studentMessage : null,
         text: transcript,
+        ...(helpful === undefined ? {} : { helpful }),
       };
     }
     if (entry.kind === 'hint') {

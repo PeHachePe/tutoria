@@ -43,6 +43,7 @@ import { TutorBubble, type TutorBubbleState } from '../../student/workspace/tuto
 import type { CallState } from '../../student/workspace/voice-call';
 import { TutorActions } from '../../student/workspace/tutor/tutor-actions';
 import { SuggestedReplies } from '../../student/workspace/tutor/suggested-replies';
+import { AnswerRating } from '../../shared/answer-rating/answer-rating';
 import { ShownData } from '../../shared/shown-data/shown-data';
 import { SAMPLE_REPLIES, TUTOR_DATA_SAMPLES } from './tutor-data-sample';
 import { EXAM_MODE_SAMPLES } from './exam-mode-sample';
@@ -148,6 +149,7 @@ import { SAMPLE_STUDENT_GROUP, SAMPLE_STUDENT_ID } from './student-record-sample
     CodeBlock,
     TutorMessage,
     TutorActions,
+    AnswerRating,
     ShownData,
     SuggestedReplies,
     AudioNotice,
@@ -213,6 +215,12 @@ export class ShowcasePage {
   protected readonly historyBlocks = SAMPLE_HISTORY_BLOCKS;
   /** What the tutor draws under an answer, and the replies it suggests (7.4k4b). */
   protected readonly tutorDataSamples = TUTOR_DATA_SAMPLES;
+
+  /** «¿Te ha ayudado?» (7.4i4): the rating of an answer, which the thumb pressed again takes back. */
+  protected readonly rating = signal<boolean | undefined>(undefined);
+  protected readonly ratingLabel = computed(() =>
+    this.rating() === undefined ? 'nada todavía' : this.rating() ? 'sí, le ha ayudado' : 'no',
+  );
   protected readonly examModeSamples = EXAM_MODE_SAMPLES;
   protected readonly sampleReplies = SAMPLE_REPLIES;
   protected readonly pickedReply = signal<string | null>(null);
@@ -458,6 +466,11 @@ export class ShowcasePage {
   protected readonly mascotReaction = computed(() =>
     this.settings.reactions() === 'off' ? null : this.reaction(),
   );
+
+  /** The gallery keeps the rating as the chat does: pressing the chosen thumb takes it back. */
+  protected rate(helpful: boolean | null): void {
+    this.rating.set(helpful ?? undefined);
+  }
 
   protected react(kind: ReactionKind): void {
     this.reaction.set({ id: crypto.randomUUID(), kind, intensity: this.reactionIntensity() });

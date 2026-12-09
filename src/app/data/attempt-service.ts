@@ -37,4 +37,11 @@ export abstract class AttemptService {
 
   /** The attempt with its events and its tutor interactions, for the timeline. */
   abstract history(attemptId: string): Promise<AttemptHistory>;
+
+  /**
+   * «¿Te ha ayudado?» (7.4i4, D-152): what the student says of an answer of the tutor in their
+   * attempt, or null to take it back. Only its student rates it; their teachers only read it.
+   * Throws `DataError('not_found')` for an answer of somebody else.
+   */
+  abstract rateAnswer(interactionId: string, helpful: boolean | null): Promise<void>;
 }

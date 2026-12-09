@@ -106,6 +106,7 @@ describe('TutorStore', () => {
   const codeTooLong = signal(false);
   let history: ReturnType<typeof vi.fn<AttemptService['history']>>;
   let ask: ReturnType<typeof vi.fn<TutorService['ask']>>;
+  let rateAnswer: ReturnType<typeof vi.fn<AttemptService['rateAnswer']>>;
   let store: TutorStore;
 
   beforeEach(() => {
@@ -115,6 +116,7 @@ describe('TutorStore', () => {
       Promise.resolve(historyOf(attemptOf(id), [])),
     );
     ask = vi.fn<TutorService['ask']>(() => answer(['Hola, ', '¿qué tal?']));
+    rateAnswer = vi.fn<AttemptService['rateAnswer']>(() => Promise.resolve());
     TestBed.configureTestingModule({
       providers: [
         TutorStore,
@@ -126,7 +128,7 @@ describe('TutorStore', () => {
             codeTooLong,
           },
         },
-        { provide: AttemptService, useValue: { history } },
+        { provide: AttemptService, useValue: { history, rateAnswer } },
         { provide: TutorService, useValue: { ask } },
       ],
     });
@@ -206,6 +208,8 @@ describe('TutorStore', () => {
     expect(store.turns()).toEqual([
       {
         id: expect.any(String),
+        // The id the server kept it under, which «¿Te ha ayudado?» rates (7.4i4)
+        interactionId: 'interaction-1',
         trigger: 'question',
         studentMessage: '¿Por dónde empiezo?',
         channel: 'dictated',
@@ -550,6 +554,88 @@ describe('TutorStore', () => {
     await loaded();
     expect(store.loadError()).toBeUndefined();
     expect(store.canAsk()).toBe(true);
+  });
+
+  describe('«¿Te ha ayudado?» (7.4i4)', () => {
+    /** The conversation of the attempt with one answer of the tutor, already kept. */
+    async function withAnswer(): Promise<string> {
+      history.mockImplementation((id) =>
+        Promise.resolve(historyOf(attemptOf(id), [interactionOf(id, 'hint', 1, 'Mira el bucle')])),
+      );
+      await loaded();
+      return store.turns()[0].id;
+    }
+
+    it('says of an answer that it helped, and takes it back', async () => {
+      const id = await withAnswer();
+
+      await store.rate(id, true);
+
+      expect(rateAnswer).toHaveBeenCalledWith('a1-Mira el bucle', true);
+      expect(store.turns()[0].helpful).toBe(true);
+
+      await store.rate(id, null);
+
+      expect(rateAnswer).toHaveBeenLastCalledWith('a1-Mira el bucle', null);
+      expect(store.turns()[0].helpful).toBeUndefined();
+    });
+
+    it('reads the thumb the student already gave', async () => {
+      history.mockImplementation((id) =>
+        Promise.resolve(
+          historyOf(attemptOf(id), [
+            { ...interactionOf(id, 'hint', 1, 'Mira el bucle'), helpful: false },
+          ]),
+        ),
+      );
+      await loaded();
+
+      expect(store.turns()[0].helpful).toBe(false);
+    });
+
+    it('puts the thumb back and says so when it could not be saved', async () => {
+      const id = await withAnswer();
+      await store.rate(id, true);
+      rateAnswer.mockRejectedValueOnce(new DataError('network'));
+
+      await store.rate(id, false);
+
+      expect(store.turns()[0].helpful).toBe(true);
+      expect(store.ratingFailed()).toBe(id);
+
+      rateAnswer.mockResolvedValueOnce();
+      await store.rate(id, false);
+      expect(store.ratingFailed()).toBeNull();
+    });
+
+    it('rates nothing of an answer that is not kept, or of a turn that is gone', async () => {
+      await loaded();
+      // A silent intervention is not kept, so there is no answer to rate
+      ask.mockImplementationOnce(() => answer(['Ánimo'], 1, { silent: true }));
+      await store.intervene('failures');
+
+      await store.rate('gone', true);
+      for (const turn of store.turns()) await store.rate(turn.id, true);
+
+      expect(rateAnswer).not.toHaveBeenCalled();
+    });
+
+    it('keeps the thumb of an answer of this attempt when the conversation reloads', async () => {
+      const id = await withAnswer();
+      await store.rate(id, true);
+      history.mockImplementation((attemptId) =>
+        Promise.resolve(
+          historyOf(attemptOf(attemptId), [
+            { ...interactionOf(attemptId, 'hint', 1, 'Mira el bucle'), helpful: true },
+          ]),
+        ),
+      );
+
+      store.reload();
+      await loaded();
+
+      expect(store.turns()[0].helpful).toBe(true);
+    });
   });
 
   describe('settled (7.1a3)', () => {

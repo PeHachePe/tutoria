@@ -8,6 +8,9 @@ import { failingStreaks, failureStreak } from '../../shared/proactive-reason';
 /** Messages in a row telling the tutor they do not know how to go on (D-068). */
 export const CHAT_STUCK_MESSAGES = 2;
 
+/** Answers in a row the student says do not help them (7.4i4, D-152): the tutor is not reaching them. */
+export const UNHELPFUL_ANSWERS = 2;
+
 /** Hints in a row, without running the tests between them, that read as asking instead of trying. */
 export const HINT_RUSH_COUNT = 3;
 
@@ -30,6 +33,8 @@ export type AttentionReason =
     }
   /** Keeps telling the tutor they cannot go on. */
   | { readonly kind: 'chat_stuck'; readonly messages: number; readonly since: number }
+  /** Says of one answer after another that it did not help them («¿Te ha ayudado?», 7.4i4). */
+  | { readonly kind: 'unhelpful_answers'; readonly answers: number; readonly since: number }
   /** Asks for hints one after another without trying them. */
   | { readonly kind: 'hint_rush'; readonly hints: number; readonly since: number };
 
@@ -41,6 +46,7 @@ export const ATTENTION_ORDER: readonly AttentionKind[] = [
   'hints_exhausted',
   'stuck_failures',
   'chat_stuck',
+  'unhelpful_answers',
   'hint_rush',
 ];
 
@@ -65,6 +71,7 @@ export function attentionReason(
     hintsExhausted(attempt, sorted) ??
     stuckFailures(sorted, thresholds.maxRepeatedFailures) ??
     chatStuck(interactions) ??
+    unhelpfulAnswers(interactions) ??
     hintRush(sorted)
   );
 }
@@ -133,6 +140,24 @@ function chatStuck(interactions: readonly TutorInteraction[]): AttentionReason |
   if (messages < CHAT_STUCK_MESSAGES) return null;
   const reached = turns[turns.length - messages + CHAT_STUCK_MESSAGES - 1];
   return { kind: 'chat_stuck', messages, since: Date.parse(reached.createdAt) };
+}
+
+/**
+ * As `chatStuck()`, but with what the student said of the answers (7.4i4, D-152): the latest rated
+ * ones, down to the last one that did help. A thumb up closes it: the tutor got through in the end.
+ * It waits from the answer that reached the count, as nothing records when the thumb was pressed.
+ */
+function unhelpfulAnswers(interactions: readonly TutorInteraction[]): AttentionReason | null {
+  const rated = interactions
+    .filter((interaction) => interaction.helpful !== undefined)
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  let answers = 0;
+  while (answers < rated.length && rated[rated.length - 1 - answers].helpful === false) {
+    answers++;
+  }
+  if (answers < UNHELPFUL_ANSWERS) return null;
+  const reached = rated[rated.length - answers + UNHELPFUL_ANSWERS - 1];
+  return { kind: 'unhelpful_answers', answers, since: Date.parse(reached.createdAt) };
 }
 
 function isStuckTurn(turn: TutorInteraction): boolean {

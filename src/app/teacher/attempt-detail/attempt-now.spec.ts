@@ -123,6 +123,14 @@ describe('attemptNow', () => {
       });
     });
 
+    it('carries the thumb the student gave the answer («¿Te ha ayudado?», 7.4i4)', () => {
+      const answer = testInteraction('a1', ago(10), { helpful: false });
+
+      expect(now([e.hint('a1', ago(10), 1)], { interactions: [answer] }).help).toMatchObject({
+        helpful: false,
+      });
+    });
+
     it('is the answer to a question, with what the student asked', () => {
       const question = testInteraction('a1', ago(5), {
         trigger: 'question',

@@ -3066,6 +3066,20 @@
     "passwordChange.help": " No és el teu compte o no tens la contrasenya a mà? ",
     "passwordChange.signOut": "Tanca la sessió",
     "passwordChange.given": "Contrasenya que et va donar el centre",
-    "demo.firstSignIn": "Primer accés"
+    "demo.firstSignIn": "Primer accés",
+    "rating.mark.yes": "Li va servir",
+    "rating.mark.no": "No li va servir",
+    "rating.ask": "T'ha ajudat?",
+    "rating.failed": "No s’ha pogut desar",
+    "rating.group": "T'ha ajudat? Ho veurà el teu docent.",
+    "rating.yes": "Sí, m'ha ajudat",
+    "rating.no": "No m'ha ajudat",
+    "myData.recorded.rating": "Si una resposta del tutor t'ha ajudat",
+    "myData.recorded.rating.detail": "El polze que dones a cada resposta, perquè el teu docent sàpiga què ajuda de debò. El pots canviar o treure quan vulguis.",
+    "tutor.rating.anotherWay": "Explica-m'ho d'una altra manera",
+    "detail.chip.unhelpful": "{VAR_PLURAL, plural, =1 {1 resposta del tutor no li va servir} other {{INTERPOLATION} respostes del tutor no li van servir}}",
+    "live.reason.unhelpful": "Diu que les {$INTERPOLATION} últimes respostes del tutor no li serveixen",
+    "live.chip.unhelpful": "Les pistes no li serveixen",
+    "student.pattern.unhelpful": "Va dir que el tutor no li servia en {$ICU}"
   }
 }

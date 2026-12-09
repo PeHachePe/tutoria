@@ -20,7 +20,7 @@ select set_eq(
     -- Helpers of the policies and of the checks of the tables
     'current_app_role', 'is_admin', 'is_staff', 'teaches_group', 'teaches_student',
     'teaches_assignment', 'is_enrolled', 'is_assigned_to_me', 'is_assigned_by_others',
-    'is_visible_assignment', 'can_open_assignment', 'can_read_attempt', 'can_record_event',
+    'is_visible_assignment', 'can_open_assignment', 'can_read_attempt', 'owns_attempt', 'can_record_event',
     'can_edit_exercise', 'is_started_assignment', 'is_started_block', 'is_browser_event',
     'is_valid_exercise_translations', 'is_valid_text_translations', 'are_valid_parameters',
     'is_valid_ai_provider', 'is_started_group', 'is_active_student', 'is_active_teacher',

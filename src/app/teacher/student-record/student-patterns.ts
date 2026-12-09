@@ -15,6 +15,7 @@ const ICONS: Readonly<Record<StudentPatternKind, string>> = {
   stuck: 'replay',
   paste_submit: 'content_paste',
   top_hint: 'lightbulb',
+  unhelpful: 'thumb_down',
   help: 'front_hand',
   practice: 'fitness_center',
 };
@@ -54,6 +55,12 @@ const ICONS: Readonly<Record<StudentPatternKind, string>> = {
                 @case ('top_hint') {
                   <span i18n="@@student.pattern.topHint"
                     >Pidió la pista de nivel {{ topLevel }}, la más cercana a la solución, en
+                    {count, plural, =1 {1 ejercicio:} other {{{ count }} ejercicios:}}</span
+                  >
+                }
+                @case ('unhelpful') {
+                  <span i18n="@@student.pattern.unhelpful"
+                    >Dijo que el tutor no le servía en
                     {count, plural, =1 {1 ejercicio:} other {{{ count }} ejercicios:}}</span
                   >
                 }

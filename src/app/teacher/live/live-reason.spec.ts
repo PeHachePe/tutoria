@@ -36,6 +36,10 @@ describe('LiveReasonText', () => {
       { kind: 'chat_stuck', messages: 2, since: 0 },
       'Le ha dicho al tutor 2 veces que no sabe seguir',
     ],
+    [
+      { kind: 'unhelpful_answers', answers: 2, since: 0 },
+      'Dice que las 2 últimas respuestas del tutor no le sirven',
+    ],
   ])('says %o as a fact: "%s"', (reason, sentence) => {
     const fixture = TestBed.createComponent(LiveReasonText);
     fixture.componentRef.setInput('reason', reason);
@@ -70,6 +74,12 @@ describe('LiveChip', () => {
       { kind: 'hint_rush', hints: 3, since: 0 },
       'fast_forward',
       'Pistas seguidas',
+      'bg-warning-container',
+    ],
+    [
+      { kind: 'unhelpful_answers', answers: 2, since: 0 },
+      'thumb_down',
+      'Las pistas no le sirven',
       'bg-warning-container',
     ],
     [{ kind: 'away' }, 'visibility_off', 'Fuera de la ventana', 'bg-surface-container-high'],

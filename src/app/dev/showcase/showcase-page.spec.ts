@@ -327,6 +327,28 @@ describe('ShowcasePage', () => {
     expect(section.textContent).toContain('Has elegido: Otra respuesta');
   });
 
+  it('rates an answer of the tutor, and takes the thumb back («¿Te ha ayudado?», 7.4i4)', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const section = element.querySelector('[aria-labelledby="pieces-title"]') as HTMLElement;
+    const pieces = within(section);
+    const yes = () => pieces.getAllByRole('button', { name: 'Sí, me ha ayudado' })[0];
+
+    expect(section.textContent).toContain('Elegido: nada todavía');
+
+    yes().click();
+    await fixture.whenStable();
+    expect(section.textContent).toContain('Elegido: sí, le ha ayudado');
+
+    pieces.getAllByRole('button', { name: 'No me ha ayudado' })[0].click();
+    await fixture.whenStable();
+    expect(section.textContent).toContain('Elegido: no');
+
+    pieces.getAllByRole('button', { name: 'No me ha ayudado' })[0].click();
+    await fixture.whenStable();
+    expect(section.textContent).toContain('Elegido: nada todavía');
+    expect(pieces.getByText('No se pudo guardar')).toBeTruthy();
+  });
+
   it('shows «Pregúntale al tutor» beside the examples that fail (6.2d)', () => {
     const element = fixture.nativeElement as HTMLElement;
     const section = within(

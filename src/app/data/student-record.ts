@@ -13,7 +13,7 @@ import type {
   StudentRecord,
 } from './stats-service';
 import type { Subject } from './subject';
-import type { HintLevel } from './tutor';
+import type { HintLevel, TutorInteraction } from './tutor';
 
 /** An assignment of a group with its exercise, as both data services read it. */
 export interface StudentAssignmentSource {
@@ -43,6 +43,9 @@ export type StudentAttemptSource = Pick<
   'id' | 'assignmentId' | 'number' | 'status' | 'startedAt' | 'updatedAt' | 'finishedAt'
 >;
 
+/** What an answer of the tutor says of itself here: who it was for and what the student said of it. */
+export type StudentInteractionSource = Pick<TutorInteraction, 'attemptId' | 'helpful'>;
+
 /** What the user can read of a student: the mock tables or what the row level security lets through. */
 export interface StudentRecordSource {
   readonly student: LiveStudent;
@@ -51,6 +54,8 @@ export interface StudentRecordSource {
   readonly attempts: readonly StudentAttemptSource[];
   /** The events of those attempts, in any order. */
   readonly events: readonly ProcessEvent[];
+  /** The answers of the tutor in those attempts, for «¿Te ha ayudado?» (7.4i4); in any order. */
+  readonly interactions: readonly StudentInteractionSource[];
   /** When it is read: a block opens on its date (4.3d). */
   readonly now: string;
 }
@@ -65,10 +70,11 @@ export function studentRecordOf(source: StudentRecordSource): StudentRecord {
   // Both services read only the attempts at an assignment: those of the free practice are not here
   const attempts = groupBy(source.attempts, (attempt) => attempt.assignmentId as string);
   const events = groupBy(source.events, (event) => event.attemptId);
+  const interactions = groupBy(source.interactions, (interaction) => interaction.attemptId);
   return {
     student: source.student,
     groups: source.groups
-      .map((group) => groupRecord(group, attempts, events, source.now))
+      .map((group) => groupRecord(group, attempts, events, interactions, source.now))
       .sort(compareGroups),
   };
 }
@@ -77,6 +83,7 @@ function groupRecord(
   group: StudentGroupSource,
   attempts: ReadonlyMap<string, StudentAttemptSource[]>,
   events: ReadonlyMap<string, ProcessEvent[]>,
+  interactions: ReadonlyMap<string, StudentInteractionSource[]>,
   now: string,
 ): StudentGroupRecord {
   const blocks = [...group.blocks].sort((a, b) => a.position - b.position);
@@ -88,7 +95,9 @@ function groupRecord(
         .filter((assignment) => assignment.blockId === block.id)
         .filter((assignment) => visible(assignment, block) || attempts.has(assignment.id))
         .sort((a, b) => a.position - b.position)
-        .map((assignment) => exerciseRecord(assignment, attempts.get(assignment.id) ?? [], events));
+        .map((assignment) =>
+          exerciseRecord(assignment, attempts.get(assignment.id) ?? [], events, interactions),
+        );
       return { block, exercises };
     })
     .filter(({ exercises }) => exercises.length > 0);
@@ -111,6 +120,7 @@ function exerciseRecord(
   assignment: StudentAssignmentSource,
   attempts: readonly StudentAttemptSource[],
   events: ReadonlyMap<string, ProcessEvent[]>,
+  interactions: ReadonlyMap<string, StudentInteractionSource[]>,
 ): StudentExerciseRecord {
   const counted = countedAttempt(attempts);
   return {
@@ -118,7 +128,12 @@ function exerciseRecord(
     exercise: assignment.exercise,
     dueAt: assignment.dueAt,
     attempt: counted
-      ? attemptRecord(counted, events.get(counted.id) ?? [], assignment.exercise)
+      ? attemptRecord(
+          counted,
+          events.get(counted.id) ?? [],
+          interactions.get(counted.id) ?? [],
+          assignment.exercise,
+        )
       : null,
     repetitions: counted ? attempts.filter((attempt) => attempt.number > counted.number).length : 0,
   };
@@ -127,6 +142,7 @@ function exerciseRecord(
 function attemptRecord(
   attempt: StudentAttemptSource,
   events: readonly ProcessEvent[],
+  interactions: readonly StudentInteractionSource[],
   exercise: Exercise,
 ): StudentAttemptRecord {
   const levels: HintLevel[] = [];
@@ -153,6 +169,7 @@ function attemptRecord(
     finishedAt: attempt.finishedAt,
     runs,
     hints: levels.length,
+    unhelpful: interactions.filter((interaction) => interaction.helpful === false).length,
     hintLevel: levels.length ? (Math.max(...levels) as HintLevel) : null,
     stuck: longestFailureStreak(events) >= exercise.maxRepeatedFailures,
     pastedChars,

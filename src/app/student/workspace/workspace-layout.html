@@ -50,7 +50,7 @@
             }
           </span>
         </ng-template>
-        <app-tutor-panel [compact]="true" [exercise]="exercise()" />
+        <app-tutor-panel [compact]="true" [exercise]="exercise()" [preview]="preview()" />
       </mat-tab>
     }
   </mat-tab-group>
@@ -117,7 +117,12 @@
         [(value)]="codeShare"
         (changeEnd)="keepCodeShare($event)"
       />
-      <app-tutor-panel [dock]="'float'" [exercise]="exercise()" (dockChange)="toggleDock()" />
+      <app-tutor-panel
+        [dock]="'float'"
+        [exercise]="exercise()"
+        [preview]="preview()"
+        (dockChange)="toggleDock()"
+      />
     }
   </div>
 
@@ -132,6 +137,7 @@
       [reaction]="reaction()"
       [exercise]="exercise()"
       [dock]="narrow() ? 'none' : 'fix'"
+      [preview]="preview()"
       (dockChange)="toggleDock()"
     />
   }

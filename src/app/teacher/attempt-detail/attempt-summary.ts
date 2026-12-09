@@ -15,6 +15,8 @@ export interface AttemptSummary {
   /** The highest level asked for, or null without hints. */
   readonly hintLevel: HintLevel | null;
   readonly questions: number;
+  /** Answers of the tutor the student said did not help them (7.4i4, D-152). */
+  readonly unhelpful: number;
   readonly pastedChars: number;
   /** Out of the window, in the absences that ended. */
   readonly awayMs: number;
@@ -73,6 +75,7 @@ export function attemptSummary(
     hints: levels.length,
     hintLevel: levels.length > 0 ? (Math.max(...levels) as HintLevel) : null,
     questions: interactions.filter((interaction) => interaction.trigger === 'question').length,
+    unhelpful: interactions.filter((interaction) => interaction.helpful === false).length,
     pastedChars,
     awayMs,
   };

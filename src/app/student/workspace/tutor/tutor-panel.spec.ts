@@ -109,6 +109,10 @@ interface Setup {
   exercise?: Exercise;
   /** What copying to the clipboard does: true once copied. */
   copy?: (text: string) => boolean;
+  /** The teacher's try of the exercise, where nothing is kept (4.3e). */
+  preview?: boolean;
+  /** What rating an answer does («¿Te ha ayudado?», 7.4i4). */
+  rateAnswer?: AttemptService['rateAnswer'];
 }
 
 /** What the panel reads of the tutor's voice. */
@@ -162,6 +166,8 @@ async function renderPanel({
   speech,
   exercise,
   copy = () => true,
+  preview = false,
+  rateAnswer = () => Promise.resolve(),
 }: Setup = {}) {
   if (speech) localStorage.setItem(settingKey('voice', 'student-1'), 'true');
   const attempt = signal(attemptOf(status));
@@ -175,8 +181,9 @@ async function renderPanel({
         )),
   );
   const reportTutor = vi.fn<TutorService['report']>(report);
+  const rateTutor = vi.fn<AttemptService['rateAnswer']>(rateAnswer);
   const view = await render(TutorPanel, {
-    inputs: exercise ? { exercise } : {},
+    inputs: { ...(exercise ? { exercise } : {}), ...(preview ? { preview } : {}) },
     providers: [
       { provide: Clipboard, useValue: { copy: vi.fn(copy) } },
       ...provideSessionOf(signedIn ? role : null),
@@ -197,6 +204,7 @@ async function renderPanel({
             history ??
             ((): Promise<AttemptHistory> =>
               Promise.resolve({ attempt: attempt(), events: [], interactions })),
+          rateAnswer: rateTutor,
         },
       },
       { provide: TutorService, useValue: { ask: askTutor, report: reportTutor } },
@@ -211,7 +219,7 @@ async function renderPanel({
   } else {
     view.fixture.detectChanges();
   }
-  return { ...view, askTutor, reportTutor, attempt };
+  return { ...view, askTutor, reportTutor, rateTutor, attempt };
 }
 
 function conversation(): HTMLElement {
@@ -867,6 +875,68 @@ describe('TutorPanel', () => {
       });
       expect(screen.getByText('Te quedan dos.')).toBeTruthy();
       expect(screen.queryByRole('list', { name: 'Respuestas sugeridas' })).toBeNull();
+    });
+  });
+
+  describe('«¿Te ha ayudado?» under each answer (7.4i4)', () => {
+    const past = [
+      interactionOf('hint', 'Mira el bucle.'),
+      interactionOf('hint', 'Empieza el acumulador en 0.'),
+    ];
+    const thumbs = (name: string) => screen.getAllByRole('button', { name });
+
+    it('asks under the last answer, and keeps the two thumbs under the earlier ones', async () => {
+      await renderPanel({ interactions: past });
+
+      expect(
+        screen.getAllByRole('group', { name: '¿Te ha ayudado? Lo verá tu docente.' }),
+      ).toHaveLength(2);
+      expect(screen.getAllByText('¿Te ha ayudado?')).toHaveLength(1);
+    });
+
+    it('sends the thumb of the answer it is under', async () => {
+      const { rateTutor, fixture } = await renderPanel({ interactions: past });
+
+      await userEvent.click(thumbs('No me ha ayudado')[0]);
+      await fixture.whenStable();
+
+      expect(rateTutor).toHaveBeenCalledWith('i-Mira el bucle.', false);
+      expect(thumbs('No me ha ayudado')[0].getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('offers to be told it another way once the student says it did not help', async () => {
+      const { askTutor, fixture } = await renderPanel({ interactions: past });
+      expect(screen.queryByRole('button', { name: 'Explícamelo de otra forma' })).toBeNull();
+
+      await userEvent.click(thumbs('No me ha ayudado')[1]);
+      await fixture.whenStable();
+      await userEvent.click(screen.getByRole('button', { name: 'Explícamelo de otra forma' }));
+      await fixture.whenStable();
+
+      expect(askTutor).toHaveBeenLastCalledWith(
+        expect.objectContaining({ message: 'Explícamelo de otra forma', channel: 'shortcut' }),
+      );
+    });
+
+    it('says when the thumb could not be saved', async () => {
+      const { fixture } = await renderPanel({
+        interactions: past,
+        rateAnswer: () => Promise.reject(new DataError('network')),
+      });
+
+      await userEvent.click(thumbs('Sí, me ha ayudado')[1]);
+      await fixture.whenStable();
+
+      expect(screen.getByRole('alert').textContent).toContain('No se pudo guardar');
+      expect(thumbs('Sí, me ha ayudado')[1].getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('asks nothing in the try of the teacher, where nothing is kept (4.3e)', async () => {
+      await renderPanel({ interactions: past, preview: true, role: 'teacher' });
+
+      expect(
+        screen.queryByRole('group', { name: '¿Te ha ayudado? Lo verá tu docente.' }),
+      ).toBeNull();
     });
   });
 

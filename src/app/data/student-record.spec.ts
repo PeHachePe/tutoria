@@ -92,6 +92,7 @@ function source(changes: Partial<StudentRecordSource> = {}): StudentRecordSource
     groups: [group()],
     attempts: [],
     events: [],
+    interactions: [],
     now: NOW,
     ...changes,
   };
@@ -218,6 +219,7 @@ describe('studentRecordOf', () => {
       runs: 0,
       hints: 0,
       hintLevel: null,
+      unhelpful: 0,
       stuck: false,
       pastedChars: 0,
       helpRequests: 0,

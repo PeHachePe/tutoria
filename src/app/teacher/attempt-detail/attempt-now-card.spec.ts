@@ -12,6 +12,7 @@ const ZERO: AttemptSummary = {
   hints: 0,
   hintLevel: null,
   questions: 0,
+  unhelpful: 0,
   pastedChars: 0,
   awayMs: 0,
 };

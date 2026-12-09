@@ -8,6 +8,7 @@ import {
   CHAT_STUCK_MESSAGES,
   failingTest,
   HINT_RUSH_COUNT,
+  UNHELPFUL_ANSWERS,
 } from './live-attention';
 import { ago, BLOCK_EXERCISES, testInteraction } from './live-testing';
 
@@ -29,6 +30,10 @@ const stuck = (at: number) =>
     trigger: 'question',
     studentMessage: 'No sé cómo seguir',
   });
+
+/** An answer of the tutor the student rated with a thumb («¿Te ha ayudado?», 7.4i4). */
+const rated = (at: number, helpful: boolean) =>
+  testInteraction('a1', at, { trigger: 'hint', helpful });
 
 describe('attentionReason', () => {
   it('has no reason without anything to look at', () => {
@@ -160,6 +165,36 @@ describe('attentionReason', () => {
     expect(reason(after, [], 'in_progress')).toMatchObject({ kind: 'hint_rush', hints: 3 });
   });
 
+  describe('answers that did not help («¿Te ha ayudado?», 7.4i4)', () => {
+    it('waits until the student says it of two answers, and says since when', () => {
+      const one = [rated(ago(8), false)];
+      const two = [...one, rated(ago(6), false)];
+
+      expect(reason([], one)).toBeNull();
+      expect(reason([], two)).toEqual({
+        kind: 'unhelpful_answers',
+        answers: UNHELPFUL_ANSWERS,
+        since: ago(6),
+      });
+    });
+
+    it('counts the latest in a row, and a thumb up closes it', () => {
+      const three = [rated(ago(9), false), rated(ago(8), false), rated(ago(7), false)];
+
+      expect(reason([], three)).toMatchObject({ answers: 3, since: ago(8) });
+      expect(reason([], [...three, rated(ago(6), true)])).toBeNull();
+      expect(reason([], [rated(ago(9), true), rated(ago(8), false)])).toBeNull();
+    });
+
+    it('does not count the answers the student said nothing about', () => {
+      const silent = testInteraction('a1', ago(7), { trigger: 'hint' });
+
+      expect(reason([], [rated(ago(9), false), silent, rated(ago(8), false)])).toMatchObject({
+        answers: 2,
+      });
+    });
+  });
+
   describe('when several reasons hold, in the order of the queue', () => {
     const failing = [4, 3, 2].map((minutes) => e.run('a1', ago(minutes), ['t1']));
     const chat = [stuck(ago(5)), stuck(ago(4))];
@@ -175,8 +210,17 @@ describe('attentionReason', () => {
       expect(reason(failing, chat)?.kind).toBe('stuck_failures');
     });
 
-    it('puts the chat before the hints in a row', () => {
-      expect(reason(rush, chat)?.kind).toBe('chat_stuck');
+    it('puts the chat before the answers that did not help', () => {
+      // The thumbs come first: a hint after them would cut the streak of the chat
+      const unhelpful = [rated(ago(7), false), rated(ago(6), false)];
+
+      expect(reason([], [...unhelpful, ...chat])?.kind).toBe('chat_stuck');
+    });
+
+    it('puts the answers that did not help before the hints in a row', () => {
+      expect(reason(rush, [rated(ago(3), false), rated(ago(2), false)])?.kind).toBe(
+        'unhelpful_answers',
+      );
     });
 
     it('lists the reasons in that order', () => {
@@ -185,6 +229,7 @@ describe('attentionReason', () => {
         'hints_exhausted',
         'stuck_failures',
         'chat_stuck',
+        'unhelpful_answers',
         'hint_rush',
       ]);
     });
