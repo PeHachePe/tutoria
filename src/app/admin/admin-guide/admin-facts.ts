@@ -31,6 +31,7 @@ export function adminFacts(data: TeacherData): GuideFacts {
       ...teacherFacts(data).places,
       users: [admin.users],
       subjects: [admin.subjects],
+      reports: [admin.reports],
       system: [admin.system],
     },
   };
@@ -41,6 +42,7 @@ export function adminScreen(url: string): GuideScreen | undefined {
   const path = url.split(/[?#]/)[0];
   if (path === admin.users) return 'users';
   if (path === admin.subjects) return 'subjects';
+  if (path === admin.reports) return 'reports';
   if (path === admin.system) return 'system';
   return teacherScreen(url);
 }

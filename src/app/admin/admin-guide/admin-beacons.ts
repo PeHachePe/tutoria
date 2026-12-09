@@ -14,7 +14,14 @@ export function adminBeacons(): readonly GuideBeacon[] {
   const bars = teacher
     .filter((beacon) => !beacon.screen)
     .map((beacon) => (beacon.anchor === A.brand ? BRAND : beacon));
-  return [...bars, ...NAV, ...USERS, ...SYSTEM, ...teacher.filter((beacon) => beacon.screen)];
+  return [
+    ...bars,
+    ...NAV,
+    ...USERS,
+    ...SYSTEM,
+    ...REPORTS,
+    ...teacher.filter((beacon) => beacon.screen),
+  ];
 }
 
 const BRAND: GuideBeacon = {
@@ -185,5 +192,26 @@ const SYSTEM: readonly GuideBeacon[] = [
     anchor: A.subjectsEdit,
     title: $localize`:@@guide.admin.beacon.systemEditSubject.title:Editar`,
     text: $localize`:@@guide.admin.beacon.systemEditSubject.text:Su nombre y sus traducciones: sin ellas, se ve el original.`,
+  },
+];
+
+const REPORTS: readonly GuideBeacon[] = [
+  {
+    screen: 'reports',
+    anchor: A.reportsFilter,
+    title: $localize`:@@guide.admin.beacon.reportsFilter.title:Buscar y filtrar`,
+    text: $localize`:@@guide.admin.beacon.reportsFilter.text:Por alumno, ejercicio o comentario, y por estado. De entrada, solo los que quedan por revisar.`,
+  },
+  {
+    screen: 'reports',
+    anchor: A.reportsList,
+    title: $localize`:@@guide.admin.beacon.reportsList.title:Los informes`,
+    text: $localize`:@@guide.admin.beacon.reportsList.text:Cada uno, con quién lo envía, cuándo, desde dónde y si ya está revisado.`,
+  },
+  {
+    screen: 'reports',
+    anchor: A.reportsView,
+    title: $localize`:@@guide.admin.beacon.reportsView.title:Ver el informe`,
+    text: $localize`:@@guide.admin.beacon.reportsView.text:La conversación tal como la vio el alumno, con la instrucción, el modelo, las consultas y las acciones de cada respuesta. Ahí se marca como revisado.`,
   },
 ];

@@ -29,7 +29,10 @@
     />
   } @else {
     <!-- One row from sm; on a phone, one under the other -->
-    <search class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <search
+      class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+      [appGuideAnchor]="anchors.reportsFilter"
+    >
       <mat-form-field subscriptSizing="dynamic" class="sm:w-96">
         <mat-label i18n="@@tutorReports.search"
           >Buscar por alumno, ejercicio o comentario</mat-label
@@ -120,7 +123,10 @@
         </app-empty-state>
       }
     } @else {
-      <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel">
+      <div
+        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel"
+        [appGuideAnchor]="anchors.reportsList"
+      >
         <!-- The list scrolls in its own zone and never stretches the page (5.4, list-page) -->
         <ul
           #reportList
@@ -128,7 +134,7 @@
           aria-labelledby="reports-count"
           tabindex="-1"
         >
-          @for (row of rows(); track row.report.id) {
+          @for (row of rows(); track row.report.id; let first = $first) {
             <li class="flex items-start gap-3 px-4 py-3 sm:px-6">
               <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span class="text-body-large">{{ row.report.student.name }}</span>
@@ -162,6 +168,7 @@
                 matButton
                 type="button"
                 [attr.aria-label]="row.viewLabel"
+                [appGuideAnchor]="first ? anchors.reportsView : null"
                 (click)="open(row.report)"
               >
                 <span i18n="@@tutorReports.view">Ver</span>

@@ -11,6 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 
+import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { LanguageService } from '../../core/i18n/language-service';
 import { ShownData } from '../../shared/shown-data/shown-data';
 import type { TutorReport } from '../../data/tutor-report';
@@ -35,6 +36,7 @@ import { TutorReportsStore } from './tutor-reports-store';
     MatDialogClose,
     MatButton,
     MatIcon,
+    GuideAnchor,
     ShownData,
   ],
   template: `
@@ -173,7 +175,13 @@ import { TutorReportsStore } from './tutor-reports-store';
         Cerrar
       </button>
       @if (!reviewedAt()) {
-        <button matButton="filled" type="button" [disabled]="reviewing()" (click)="review()">
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="reviewing()"
+          [appGuideAnchor]="anchors.reportsReview"
+          (click)="review()"
+        >
           <mat-icon aria-hidden="true">done</mat-icon>
           @if (reviewing()) {
             <span i18n="@@tutorReports.reviewing">Marcando…</span>
@@ -186,6 +194,7 @@ import { TutorReportsStore } from './tutor-reports-store';
   `,
 })
 export class TutorReportDialog {
+  protected readonly anchors = GUIDE_ANCHORS;
   protected readonly report = inject<TutorReport>(MAT_DIALOG_DATA);
   private readonly store = inject(TutorReportsStore);
   private readonly ref = inject<MatDialogRef<TutorReportDialog, string | null>>(MatDialogRef);

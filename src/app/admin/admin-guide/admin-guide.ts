@@ -115,6 +115,16 @@ export function adminTours(beacons: readonly GuideBeacon[]): readonly GuideTask[
       steps: beaconSteps(beacons.filter((beacon) => beacon.screen === 'subjects')),
     },
     {
+      id: 'tour-reports',
+      tourOf: 'reports',
+      screen: 'reports',
+      place: 'reports',
+      title: $localize`:@@guide.admin.tour.reports.title:Conocer Informes`,
+      summary: $localize`:@@guide.admin.tour.reports.summary:Lo que los alumnos envían del tutor y cómo revisarlo.`,
+      keywords,
+      steps: beaconSteps(beacons.filter((beacon) => beacon.screen === 'reports')),
+    },
+    {
       id: 'tour-system',
       tourOf: 'system',
       screen: 'system',

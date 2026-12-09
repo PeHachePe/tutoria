@@ -30,4 +30,9 @@ export const ADMIN_ANCHORS = {
   subjectsList: 'subjects-list',
   subjectsNew: 'subjects-new',
   subjectsEdit: 'subjects-edit',
+  // Reports of the tutor
+  reportsFilter: 'reports-filter',
+  reportsList: 'reports-list',
+  reportsView: 'reports-view',
+  reportsReview: 'reports-review',
 } as const;

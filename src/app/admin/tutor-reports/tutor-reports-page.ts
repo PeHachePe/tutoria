@@ -12,6 +12,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { REPORT_PARAMS, REPORT_STATUS_PARAMS } from '../../core/app-paths';
+import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { LanguageService } from '../../core/i18n/language-service';
 import type { TutorReport } from '../../data/tutor-report';
 import { EmptyState } from '../../shared/empty-state/empty-state';
@@ -71,6 +72,7 @@ interface ReportRow {
     MatOption,
     MatPaginator,
     EmptyState,
+    GuideAnchor,
     LoadError,
     LoadingSkeleton,
     Skeleton,
@@ -84,6 +86,7 @@ export class TutorReportsPage {
   /** The page, from 1. */
   readonly pagina = input<string>();
 
+  protected readonly anchors = GUIDE_ANCHORS;
   protected readonly store = inject(TutorReportsStore);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);

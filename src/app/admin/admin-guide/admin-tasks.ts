@@ -295,6 +295,41 @@ export function adminHowTos(): readonly GuideTask[] {
       ],
     },
     {
+      id: 'review-report',
+      screen: 'reports',
+      place: 'reports',
+      title: $localize`:@@guide.admin.reviewReport.title:Revisar un informe del tutor`,
+      summary: $localize`:@@guide.admin.reviewReport.summary:Lo que un alumno envió de una respuesta que no estuvo bien.`,
+      keywords: [
+        $localize`:@@guide.admin.reviewReport.keywords:informe problema error tutor revisar revisado conversación alumno`,
+      ],
+      steps: [
+        {
+          anchor: A.reportsFilter,
+          optional: true,
+          title: $localize`:@@guide.admin.reviewReport.filter.title:Los que quedan por revisar`,
+          text: $localize`:@@guide.admin.reviewReport.filter.text:De entrada, solo esos. Con «Estado» ves los ya revisados o todos, y buscas por alumno, ejercicio o comentario.`,
+        },
+        {
+          anchor: A.reportsView,
+          optional: true,
+          title: $localize`:@@guide.admin.reviewReport.view.title:Abrir un informe`,
+          text: $localize`:@@guide.admin.reviewReport.view.text:La conversación tal como la vio el alumno, con la instrucción, el modelo, las consultas y las acciones de cada respuesta.`,
+          action: $localize`:@@guide.admin.reviewReport.view.action:Pulsa «Ver» en uno`,
+        },
+        {
+          anchor: A.reportsReview,
+          inOverlay: true,
+          title: $localize`:@@guide.admin.reviewReport.review.title:Marcar como revisado`,
+          text: $localize`:@@guide.admin.reviewReport.review.text:Cuando ya lo has leído. Baja el número del menú y el informe sigue en «Revisados».`,
+          whenMissing: {
+            title: $localize`:@@guide.admin.reviewReport.missing.title:Ya estaba revisado`,
+            text: $localize`:@@guide.admin.reviewReport.missing.text:Este informe ya se marcó, así que no hay nada más que hacer con él.`,
+          },
+        },
+      ],
+    },
+    {
       id: 'subjects',
       screen: 'subjects',
       place: 'subjects',
