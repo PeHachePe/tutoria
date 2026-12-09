@@ -4511,3 +4511,44 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Sin tests nuevos: no cambia ninguna lógica, solo el tamaño de las imágenes y una constante de su atributo `width`/`height`.
 - El historial de git crece unos 11 MB con los ficheros nuevos; el árbol de trabajo y el despliegue, no.
 - Las dos filas salen de `TRABAJO-FUTURO.md`, que se queda sin mejoras rápidas. La ficha 05 llamaba «Emojis 3D» al ajuste que ya es «Emojis animados»: corregida.
+
+## D-163 · Lote «Llamada» (1): órdenes habladas, la frase resaltada, los tonos de la llamada y lo que el navegador no soporta, a la vista (09/12/2026)
+
+**Contexto:** la primera mitad del 7.4n7 (D-156), que sale de la fila de voz de `TRABAJO-FUTURO.md` (6.1, D-066) con dos añadidos del autor. «Interrumpir al tutor hablando» y su filtro de eco (`isEcho()`) ya existían desde el 6.1c (D-087); lo que falta de esa parte (el interruptor en la propia llamada, la cancelación de eco y su banco de pruebas) va en el 7.4n7b.
+
+**Decisión:**
+
+- **Órdenes habladas en la llamada:** «cuelga», «repite», «más despacio» y «más deprisa», en es, en y ca, con algunas variantes («otra vez», «más lento», «adiós»…). Las reconoce `callCommand()`, una función pura hecha con TDD, y solo cuentan dichas solas o con alguna palabra de cortesía alrededor («cuelga, gracias», «oye tutor, repite por favor»). Dentro de una frase («repite la última pista») son una pregunta y van al tutor. Solo se oyen las del idioma de la llamada, que es el que escucha el reconocimiento.
+  - **Como turno del alumno:** «cuelga» cuelga sin enviar nada; «repite» vuelve a decir la última respuesta, como «Escuchar», o avisa de que aún no hay ninguna; «más despacio» y «más deprisa» mueven la velocidad un punto, la guardan en Ajustes y el tutor lo confirma ya a la nueva velocidad («Vale, más despacio.»). En el tope lo dice («Ya hablo lo más despacio que puedo.»).
+  - **Sobre el tutor, con «Interrumpir hablando»:** una orden no lo corta. Se ignora mientras el navegador aún la está entendiendo y se cumple cuando la da por fija: la velocidad cambia desde la frase siguiente, y «repite» empieza otra vez la respuesta (`TutorSpeaker.repeat()`).
+  - **El eco:** la orden se mira antes que `isEcho()`, que exige dos palabras propias y descartaría «cuelga». A cambio, si la orden está tal cual en lo que el tutor acaba de decir («así el bucle va más despacio»), es su eco (`isFragment()`).
+- **La frase que dice el tutor, resaltada en el chat:** `TutorSpeaker` ya dice cada respuesta frase a frase con su propia cola, así que sabe qué frase suena (`said()`). `spokenRange()` (función pura, TDD) la busca en el texto de la respuesta comparando solo letras y números, porque la voz quita el Markdown, el código entre comillas, la numeración y los emojis; una frase repetida se distingue por su orden, y las marcas pegadas a la frase entran en el resaltado. La frase con que el tutor cierra («Te dejo en el chat…») no está en el texto y no se resalta. Se pinta con `bg-tertiary` y `text-on-tertiary`: con `tertiary-container`, sobre el gris de la burbuja, casi no se veía. Es solo visual: el lector de pantalla ya oye la frase.
+- **Los tonos de la llamada:** `CallSounds` es la única clase que toca Web Audio, sin ficheros. Cada nota es una campanita (la fundamental y los armónicos ×2 y ×3, que suena al instante y se apaga sola), con un volumen general de 0,35 y un compresor para que no sature.
+  - **Llamar:** suena al pulsar «Llamar al tutor» y se repite mientras la voz y el micrófono se preparan; al menos una vez entero, aunque la llamada esté lista al momento. Se para con el aviso del audio, que se lee en silencio, y si la voz no se puede preparar.
+  - **Conectar:** un clic de ruido filtrado y tres notas agudas que suben, antes de «Te escucho».
+  - **Colgar:** tres notas que bajan, también cuando la llamada se corta sola.
+  - **El tono de llamar lo elige el alumno** en Ajustes › Voz («Tono de llamada»), entre Trino (por defecto), Campanitas, Gotas y Melodía, que tiene timbre de marimba (armónicos ×4 y ×10), un registro más grave y su propio ritmo para no confundirse con Campanitas. Al elegir uno suena una vez, y «Probar el tono» lo repite. Se guarda en la cuenta (`ringStyle`), con su migración y su test de pgTAP.
+  - Solo suenan en una llamada, que ya exige la voz activada, y en `/dev/ui`, que tiene un botón para cada tono.
+- **Criterio nuevo: lo que el navegador no soporta se ve, tachado y deshabilitado, con el motivo; no se oculta.** Con `disabledInteractive`, el control sigue recibiendo el foco y el clic, y el tooltip dice por qué. Los motivos están en un solo sitio (`unsupported-reason.ts`): sin reconocimiento de voz («Tu navegador no reconoce la voz. Prueba con Chrome, Edge o Safari.») o sin voz del idioma («Tu navegador no tiene una voz en este idioma.»). `StudentVoice` lo sabe sin cargar nada (`recognitionUnsupported`, `callUnsupported`).
+  - **«Dictar»** sale con `mic_off` y **«Llamar al tutor»** con `phone_disabled`: en un botón de icono, la variante tachada del propio icono.
+  - **En Ajustes,** «Interrumpir al tutor hablando», «Interrumpir al tutor con la tecla Control» y «Tono de llamada» salen con el texto tachado. Ahí el motivo sustituye a la pista de debajo en lugar de ir en un tooltip: el de un interruptor no se abre con el foco del teclado, y la pista ya la lee el lector de pantalla (`aria-describedby`).
+  - Queda fuera «Léeme el enunciado», que ya explica la respuesta por escrito cuando no hay voz, y la vista previa del docente, que no tiene voz (D-061): ahí «Dictar» sigue sin existir.
+
+**Alternativas:**
+
+- **Órdenes en cualquier punto de la frase:** más cómodo, pero confundiría preguntas («¿por qué el bucle va más despacio?») con órdenes.
+- **Que el modelo entienda las órdenes:** más flexible, pero cuesta una petición por turno y tarda; una lista corta por idioma basta.
+- **Resaltar por la posición de la frase en el texto:** la voz parte el texto ya sin Markdown, así que las posiciones no coinciden; comparar letras y números sí.
+- **El evento `boundary` de la síntesis,** palabra a palabra: no todos los navegadores lo dan, y con voces en red llega tarde o nunca.
+- **Tonos en ficheros** (como los emojis): más ricos, pero hay que alojarlos y elegir licencias; con Web Audio no hay nada que descargar.
+- **Un solo tono fijo:** se probaron varios. El tono de espera continuo y unos pulsos mantenidos zumbaban con los armónicos y se quitaron; como gustaron varios de los golpeados, el alumno elige.
+- **Ocultar lo no soportado,** como hasta ahora: el alumno no sabía que la app sabe dictar ni por qué no le salía el botón.
+
+**Consecuencias:**
+
+- `SettingsStore` gana `ringStyle`, y la tabla `user_preferences`, su clave (migración `20261209140000_ring_style.sql`).
+- El 7.4n7b añade el interruptor de «Interrumpir hablando» en la tarjeta, el micrófono con cancelación de eco y su banco de pruebas en `/dev`. La fila de voz de `TRABAJO-FUTURO.md` se cierra al acabarlo.
+- En [E2E-PENDIENTES](E2E-PENDIENTES.md), el e2e de las órdenes, el resaltado y «Dictar» tachado.
+- Las fichas 04 y 05 lo recogen.
+
+**Aprobación:** el autor aprobó el plan partido en dos subpasos. Del primero salió el ajuste del tono, que fue propuesta suya al no convencerle un tono único; se probaron los tonos de oído en `/dev/ui` hasta dejar estos cuatro.
