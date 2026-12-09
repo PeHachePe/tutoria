@@ -95,7 +95,8 @@ function callFunction(fn: (...args: unknown[]) => unknown, input: readonly unkno
 
 /**
  * The line of the student's code where the error was thrown, from its stack (`solution.js:5`), as
- * the real runner takes it (2.4). V8 gives no line for a syntax error in `new Function`.
+ * the real runner takes it (2.4). V8 gives no line for a syntax error in `new Function`: the page
+ * takes it from the parser of Prettier (MockCodeRunnerService, 7.4n4).
  */
 function lineOf(error: unknown): number | undefined {
   const found = error instanceof Error ? SOURCE_LINE.exec(String(error.stack)) : null;

@@ -328,13 +328,63 @@ describe('MockCodeRunnerService', () => {
   it('reports code that does not load, saving it as it is', async () => {
     const result = await service.run(ATTEMPT_ID, 'function sum(v) {');
 
-    expect(result.loadError).toEqual({ kind: 'invalid_code', message: expect.any(String) });
+    expect(result.loadError).toEqual({
+      kind: 'invalid_code',
+      message: expect.any(String),
+      line: 1,
+    });
     expect(result.results.every((test) => !test.passed)).toBe(true);
     expect(storedAttempt()).toMatchObject({
       currentCode: 'function sum(v) {',
       status: 'tests_failed',
     });
     expect(workers[0].terminated).toBe(true);
+  });
+
+  describe('the line of a syntax error, which V8 does not give in new Function (7.4n4)', () => {
+    it('takes it from the parser of Prettier, as «Formatear» says it', async () => {
+      const code = 'function sum(v) {\n  return v.reduce((a, b) => a + b, 0;\n}';
+
+      const result = await service.run(ATTEMPT_ID, code);
+
+      expect(result.loadError).toEqual({
+        kind: 'invalid_code',
+        message: expect.stringMatching(/^SyntaxError: /),
+        line: 2,
+      });
+    });
+
+    it('keeps the line the engine gave', async () => {
+      script = (_request, worker) =>
+        worker.emit({
+          type: 'load_error',
+          error: { kind: 'invalid_code', message: 'SyntaxError: x', line: 3 },
+        });
+
+      const result = await service.run(ATTEMPT_ID, 'function sum(v) {');
+
+      expect(result.loadError).toEqual({
+        kind: 'invalid_code',
+        message: 'SyntaxError: x',
+        line: 3,
+      });
+    });
+
+    it('gives none when the parser finds nothing wrong', async () => {
+      script = (_request, worker) =>
+        worker.emit({ type: 'load_error', error: { kind: 'invalid_code', message: 'Error: x' } });
+
+      const result = await service.run(ATTEMPT_ID, SAMPLE_CODE[3].solved);
+
+      expect(result.loadError).toEqual({ kind: 'invalid_code', message: 'Error: x' });
+    });
+
+    it('does not let the time of the run end it while it looks for the line', async () => {
+      const running = service.run(ATTEMPT_ID, 'function sum(v) {');
+      await vi.advanceTimersByTimeAsync(RUN_TIME_LIMIT_MS * 2);
+
+      expect((await running).loadError).toMatchObject({ kind: 'invalid_code', line: 1 });
+    });
   });
 
   it('fails with an unknown error when the Worker breaks, leaving the attempt as it was', async () => {

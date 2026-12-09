@@ -387,6 +387,7 @@
                 <app-status-chip [appGuideAnchor]="anchors.catalogStatus" [status]="card.status" />
                 <a
                   class="ms-auto min-w-28"
+                  [id]="card.linkId"
                   [matButton]="card.action.appearance"
                   [routerLink]="card.path"
                   [appGuideAnchor]="anchors.catalogExercise"

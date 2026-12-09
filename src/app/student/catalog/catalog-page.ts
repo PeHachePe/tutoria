@@ -1,7 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterRenderEffect,
   Component,
   computed,
+  DOCUMENT,
   type ElementRef,
   inject,
   input,
@@ -47,6 +49,7 @@ import {
   nextExercise,
 } from './catalog-blocks';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
+import { exerciseFrom } from './exercise-from';
 
 /** Colour tokens of the marker in front of each exercise and of the dots of each block. */
 const STATUS_TONES: Record<AttemptStatus, { readonly marker: string; readonly dot: string }> = {
@@ -62,6 +65,11 @@ const STATUS_TONES: Record<AttemptStatus, { readonly marker: string; readonly do
   },
   submitted: { marker: 'bg-success text-on-success', dot: 'bg-success' },
 };
+
+/** The id of the link to an exercise in its block, to come back to it (7.4n4). */
+function exerciseLinkId(assignmentId: string): string {
+  return `exercise-${assignmentId}`;
+}
 
 /** Cards drawn while the catalog loads: about one block's worth. */
 const SKELETON_CARDS = [1, 2, 3];
@@ -113,8 +121,19 @@ export class CatalogPage {
   private readonly auth = inject(AuthStore);
   private readonly locale = inject(LanguageService).locale;
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly skeletonCards = SKELETON_CARDS;
+
+  /**
+   * The exercise the student comes from, if any (7.4n4): once the list loads again, its block stays
+   * unfolded and the focus goes to its link. Nothing is kept: the router knows the previous page.
+   */
+  private readonly cameFrom = exerciseFrom(
+    this.router.currentNavigation()?.previousNavigation?.finalUrl,
+  );
+  /** Whether the focus still has to go back to it: only once, when the list first shows. */
+  private returnPending = this.cameFrom !== null;
 
   protected readonly entries = resource({
     params: () => this.auth.userId(), // string | undefined; undefined → idle
@@ -231,6 +250,7 @@ export class CatalogPage {
         dueAt: entry.status === 'submitted' ? null : entry.dueAt,
         action: catalogAction(currentAttempt(entry).status),
         path: APP_PATHS.student.exercise(entry.assignmentId),
+        linkId: exerciseLinkId(entry.assignmentId),
       })),
     })),
   );
@@ -244,7 +264,10 @@ export class CatalogPage {
       ? new Set()
       : new Set(
           groupByBlock(this.entries.value())
-            .filter((block) => block.complete)
+            .filter(
+              ({ complete, entries }) =>
+                complete && !entries.some(({ assignmentId }) => assignmentId === this.cameFrom),
+            )
             .map(({ block }) => block.id),
         ),
   );
@@ -351,6 +374,21 @@ export class CatalogPage {
     });
     this.searchInput()?.nativeElement.focus();
   }
+
+  /**
+   * Focus and scrolling are imperative APIs of the DOM, and the link is only there once the list has
+   * loaded and rendered: then, once, the exercise the student comes from is put in sight and
+   * focused, as a dialog gives the focus back to what opened it (7.4n4). Not while it loads, nor if
+   * a filter or another tab hides it.
+   */
+  private readonly returnToExercise = afterRenderEffect(() => {
+    if (!this.returnPending || this.entries.status() !== 'resolved') return;
+    this.returnPending = false;
+    const link = this.document.getElementById(exerciseLinkId(this.cameFrom!));
+    if (!link) return;
+    link.focus({ preventScroll: true });
+    link.scrollIntoView({ block: 'center' });
+  });
 
   /** Value of the progress bar, from 0 to 100; the bar only shows when there are exercises. */
   protected readonly percent = computed(() => (this.passed() / this.shownTotal()) * 100);

@@ -1735,6 +1735,14 @@ describe('WorkspacePage', () => {
       ).toBe(`/alumno?grupo=${SUM.group.id}`);
     });
 
+    it('goes back to the tab of its group, where the catalog puts it in sight (7.4n4)', async () => {
+      await renderPage();
+
+      expect(
+        screen.getAllByRole('link', { name: 'Volver a los ejercicios' })[0].getAttribute('href'),
+      ).toBe(`/alumno?grupo=${SUM.group.id}`);
+    });
+
     it('says where the exercise is in the language of the interface, or in their own one', async () => {
       const block = { ...SUM.block, translations: {} };
       await renderPage({ locale: 'en', getDetail: () => Promise.resolve({ ...SUM, block }) });

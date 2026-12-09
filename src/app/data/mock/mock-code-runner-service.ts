@@ -7,6 +7,7 @@ import {
   checkRunTests,
   runEventDetail,
   type ConsoleLogs,
+  type RunLoadError,
   type RunOutcome,
   type RunRequest,
   type SolutionCheck,
@@ -14,12 +15,24 @@ import {
 } from '../code-runner/run-result';
 import { RUN_TIME_LIMIT_MS, TEST_TIME_LIMIT_MS } from '../code-runner/run-limits';
 import { CodeRunnerService } from '../code-runner-service';
+import { formatCode } from '../../shared/code-editor/format-code';
 import { DataError } from '../data-error';
 import { CODE_RUNNER_WORKER } from './code-runner/code-runner-worker';
 import type { RunMessage } from './code-runner/run-protocol';
 import { findOwnAttempt, findRow, now, requireOpenAttempt } from './mock-access';
 import { MockDb } from './mock-db';
 import { MockNetwork } from './mock-network';
+
+/**
+ * The load error with the line of a syntax error, which V8 does not give in `new Function`
+ * (run-job.ts): the parser of Prettier says it, the same line «Formatear» gives (7.4n4). Code it
+ * reads without errors, or a parser that did not download, leaves it without a line, as before.
+ */
+async function withSyntaxLine(error: RunLoadError, code: string): Promise<RunLoadError> {
+  if (error.kind !== 'invalid_code' || error.line !== undefined) return error;
+  const formatted = await formatCode(code, 0);
+  return !formatted.ok && formatted.line !== undefined ? { ...error, line: formatted.line } : error;
+}
 
 /**
  * Runs the tests in a Web Worker (4.3) and does what the Edge Function `execute` will do (2.3):
@@ -135,7 +148,12 @@ export class MockCodeRunnerService extends CodeRunnerService {
               }
               break;
             case 'load_error':
-              finish({ outcomes, loadError: data.error });
+              // Nothing else ends the run while the line of a syntax error is looked for
+              clearTimeout(runTimer);
+              stopWorker();
+              void withSyntaxLine(data.error, request.code).then((loadError) =>
+                finish({ outcomes, loadError }),
+              );
               break;
             case 'done':
               finish({ outcomes });

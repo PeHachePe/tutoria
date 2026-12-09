@@ -2,6 +2,7 @@
   <a
     matIconButton
     [routerLink]="catalogPath"
+    [queryParams]="place()?.groupParams"
     [appGuideAnchor]="anchors.workspaceBack"
     aria-label="Volver a los ejercicios"
     i18n-aria-label="@@workspace.back"

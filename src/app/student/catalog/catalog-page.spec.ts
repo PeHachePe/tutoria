@@ -1,10 +1,12 @@
-import { LOCALE_ID } from '@angular/core';
+import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { provideSessionOf, restoreSession } from '../../auth/auth-testing';
+import { APP_PATHS } from '../../core/app-paths';
 import type { AttemptStatus } from '../../data/attempt';
 import { DataError } from '../../data/data-error';
 import type { AssignedExercise, AssignedGroup, ClassBlock } from '../../data/exercise';
@@ -101,6 +103,10 @@ function cardOf(title: string): HTMLElement {
 function regionOf(name: string | RegExp): HTMLElement {
   return screen.getByRole('heading', { level: 2, name }).closest('section') as HTMLElement;
 }
+
+/** Any other page of the area, to come back to the catalog from. */
+@Component({ selector: 'app-other-page', template: '<main><h1>Otra página</h1></main>' })
+class OtherPage {}
 
 describe('CatalogPage', () => {
   function renderWith(
@@ -512,6 +518,70 @@ describe('CatalogPage', () => {
 
       expect(screen.getByRole('tab', { name: 'Programación básica · 1.º DAW A' })).toBeTruthy();
       expect(screen.getByRole('tab', { name: 'Programación básica · 1.º DAM B' })).toBeTruthy();
+    });
+  });
+
+  describe('coming back from an exercise (7.4n4)', () => {
+    let scrollIntoView: ReturnType<typeof vi.fn<Element['scrollIntoView']>>;
+
+    beforeEach(() => {
+      // jsdom does not lay out the page, so it has no scrollIntoView
+      scrollIntoView = vi.fn<Element['scrollIntoView']>();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => Reflect.deleteProperty(Element.prototype, 'scrollIntoView'));
+
+    /** Opens the catalog from `from`, as the app does: the router knows the page before. */
+    async function openFrom(from: string, entries = ENTRIES): Promise<void> {
+      TestBed.configureTestingModule({
+        providers: [
+          provideSessionOf('student'),
+          provideRouter([
+            { path: 'alumno', component: CatalogPage },
+            { path: 'alumno/ejercicio/:id', component: OtherPage },
+            { path: 'alumno/ajustes', component: OtherPage },
+          ]),
+          { provide: ExerciseService, useValue: { listAssigned: () => Promise.resolve(entries) } },
+          { provide: LOCALE_ID, useValue: 'es' },
+        ],
+      });
+      await restoreSession();
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(from);
+      await harness.navigateByUrl(APP_PATHS.student.catalog);
+      await harness.fixture.whenStable();
+    }
+
+    it('puts that exercise in sight and gives its link the focus, unfolding its complete block', async () => {
+      await openFrom(APP_PATHS.student.exercise('assignment-daw-0'));
+
+      const link = document.activeElement as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('/alumno/ejercicio/assignment-daw-0');
+      expect(text(link)).toMatch(/^Repasar: /);
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+      expect(blockToggle(1).getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('does nothing of it coming from any other page', async () => {
+      await openFrom(APP_PATHS.student.settings);
+
+      expect(document.activeElement?.closest('a[href*="/ejercicio/"]')).toBeNull();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(blockToggle(1).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('does nothing of it when the exercise is not in sight, as in the tab of another group', async () => {
+      const other = entry(8, 1, 'submitted', {
+        group: { ...DAW, id: 'web', subject: SEED.subjects[2] },
+      });
+
+      await openFrom(APP_PATHS.student.exercise(other.assignmentId), [...ENTRIES, other]);
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole('tab', { name: 'Programación básica' }).getAttribute('aria-selected'),
+      ).toBe('true');
     });
   });
 });
