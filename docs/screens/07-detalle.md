@@ -89,7 +89,7 @@ Ya cumplidos en el 4.2, y que siguen valiendo:
 - [x] «El código ha cambiado» y «Ver el actual», comprobados con tests.
 - [x] Con Supabase local, una pregunta al tutor aparece sola en el detalle.
 - [x] Un intento ajeno dice «No encontramos este intento».
-- [ ] Una respuesta que el alumno valoró lo dice en la línea temporal y, si es la última ayuda, también en «Ahora»; con dos que no le sirvieron, el chip las cuenta (7.4i4, D-152).
+- [x] Una respuesta que el alumno valoró lo dice en la línea temporal y, si es la última ayuda, también en «Ahora»; desde la primera que no le sirvió, el chip las cuenta (7.4i4, D-152).
 
 ## Fuera de alcance
 
