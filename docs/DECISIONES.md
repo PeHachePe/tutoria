@@ -4320,3 +4320,21 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Pendiente:** el e2e de los tres, en `E2E-PENDIENTES.md`. La descarga real del paquete, solo en Chrome.
 
 **Aprobación:** el autor aprobó el plan, eligió no tocar el código de la cuarta (la consulta de datos ya contada desde D-063) y dio por bueno lo hecho antes de los tests.
+
+## D-156 · Las mejoras de poco coste antes del diario, del 7.4n1 al 7.4n6 (09/12/2026, propuesta)
+
+**Contexto:** tras el 7.4m quedaban el 7.4h4 (el diario), el 7.4l (la batida de herramientas), el 7.4g (los e2e finales) y el 7.4h5 (la versión 1.0). En la priorización de `TRABAJO-FUTURO.md` seguían cuatro mejoras de poco coste en el primer grupo (interesantes y gratis) y tres lotes rápidos en el segundo (Pantallas, Cuentas y Emojis).
+
+**Decisión:**
+
+- **Entran todas las de poco coste,** ≈ 14 a 22 h: las cuatro baratas del primer grupo y los tres lotes del segundo.
+- **En seis subpasos con una letra nueva, del 7.4n1 al 7.4n6, entre el 7.4m y el 7.4h4,** para que el diario, la batida de herramientas y los e2e finales ya las incluyan. La numeración nueva no cambia la que ya existe. Van juntas las que tocan una misma zona: las dos del tutor (la espera entre pistas y «Léeme el enunciado») en el 7.4n1, y cada lote en su subpaso; las otras dos, solas.
+- **Sus filas no pasan a `PENDIENTES.md`,** que desde el 09/12/2026 ya no recibe filas nuevas: se quedan en `TRABAJO-FUTURO.md` con el nombre de su subpaso y se borran al hacerse. Sustituye en esto al traslado de D-130.
+
+**Alternativas:**
+
+- **Incluir también guardar el código de cada ejecución (★★★):** 5 a 8 h con Opus y coste medio; queda en trabajo futuro, fuera del criterio de poco coste.
+- **Un subpaso por mejora (doce):** más sesiones y más cierres para cambios de menos de 2 h en la misma zona.
+- **Después de la versión 1.0:** el diario y los e2e finales no las cubrirían.
+
+**Consecuencias:** el 7.4h4 pasa a ir después del 7.4n6. Cada subpaso cierra como los demás, con sus tests, sus traducciones y su e2e en `E2E-PENDIENTES.md`.

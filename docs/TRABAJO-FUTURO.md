@@ -14,30 +14,30 @@ Las filas de este documento, ordenadas para elegir qué hacer después de la PEC
 
 ### 1. Primero: interesantes y gratis
 
-Por interés y, dentro de él, de la más corta a la más larga.
+Por interés y, dentro de él, de la más corta a la más larga. Las cuatro de poco coste se hacen en la 1.0, del 7.4n1 al 7.4n3 (D-156).
 
 | Qué (sección)                                                                              | Horas | Modelo | Effort | Coste | Interés |
 | ------------------------------------------------------------------------------------------ | ----- | ------ | ------ | ----- | ------- |
 | Guardar el código de cada ejecución y ver su evolución: filas del 4.2 y del 4.1e (Docente) | 5–8 h | Opus   | high   | medio | ★★★     |
-| Una espera corta entre pistas (Tutor e IA)                                                 | 1–2 h | Sonnet | high   | poco  | ★★      |
-| Practicar partiendo del código entregado (Ejercicios)                                      | 1–2 h | Sonnet | high   | poco  | ★★      |
-| El store en vivo lee el intento que no está en la foto (Rendimiento)                       | 1–2 h | Sonnet | high   | poco  | ★★      |
-| «Léeme el enunciado y explícamelo» (Tutor e IA)                                            | 2–3 h | Sonnet | high   | poco  | ★★      |
+| Una espera corta entre pistas (Tutor e IA), en el 7.4n1                                    | 1–2 h | Sonnet | high   | poco  | ★★      |
+| Practicar partiendo del código entregado (Ejercicios), en el 7.4n2                         | 1–2 h | Sonnet | high   | poco  | ★★      |
+| El store en vivo lee el intento que no está en la foto (Rendimiento), en el 7.4n3          | 1–2 h | Sonnet | high   | poco  | ★★      |
+| «Léeme el enunciado y explícamelo» (Tutor e IA), en el 7.4n1                               | 2–3 h | Sonnet | high   | poco  | ★★      |
 
 ### 2. Mejoras rápidas, para hacer varias de golpe
 
-Ninguna pasa de 2 h y cada lote toca una misma zona, así que cabe en una sesión: **Emojis**, ≈ 1–1,5 h con Haiku; **Pantallas**, ≈ 3–6 h con Sonnet; **Cuentas**, ≈ 4–6 h con Opus. Los lotes Voz y Tutor se hicieron en el 7.4m. Un lote va con el modelo que pide su fila más exigente. Las dos de emojis van juntas porque tiran en sentidos contrarios (menos peso, más calidad) y se ajustan a la vez.
+Ninguna pasa de 2 h y cada lote toca una misma zona, así que cabe en una sesión: **Emojis**, ≈ 1–1,5 h con Haiku; **Pantallas**, ≈ 3–6 h con Sonnet; **Cuentas**, ≈ 4–6 h con Opus. Los lotes Voz y Tutor se hicieron en el 7.4m, y estos tres se hacen en la 1.0, del 7.4n4 al 7.4n6 (D-156). Un lote va con el modelo que pide su fila más exigente. Las dos de emojis van juntas porque tiran en sentidos contrarios (menos peso, más calidad) y se ajustan a la vez.
 
-| Lote      | Qué (sección)                                                   | Horas   | Modelo | Effort | Coste | Interés |
-| --------- | --------------------------------------------------------------- | ------- | ------ | ------ | ----- | ------- |
-| Emojis    | Aligerar `public/reactions/` (Alumnado)                         | 0,5 h   | Haiku  | medium | poco  | ★       |
-| Emojis    | Mejor calidad de los emojis animados (Alumnado)                 | 0,5–1 h | Haiku  | medium | poco  | ★       |
-| Pantallas | Volver al punto de la lista al salir de un ejercicio (Alumnado) | 1–2 h   | Sonnet | high   | poco  | ★       |
-| Pantallas | Agrupar por clase los desplegables (Docente)                    | 1–2 h   | Sonnet | high   | poco  | ★       |
-| Pantallas | La línea del `SyntaxError` en el ejecutor simulado (Ejercicios) | 1–2 h   | Sonnet | high   | poco  | ★       |
-| Cuentas   | Siglas propias de cada asignatura (Cuentas)                     | 1–2 h   | Sonnet | high   | poco  | ★       |
-| Cuentas   | Matricular desde el alta a quien ya tiene cuenta (Cuentas)      | 2 h     | Sonnet | high   | poco  | ★       |
-| Cuentas   | Cerrar las sesiones al restablecer una contraseña (Cuentas)     | 1–2 h   | Opus   | high   | poco  | ★       |
+| Lote      | Qué (sección)                                                                | Horas   | Modelo | Effort | Coste | Interés |
+| --------- | ---------------------------------------------------------------------------- | ------- | ------ | ------ | ----- | ------- |
+| Emojis    | Aligerar `public/reactions/` (Alumnado) , en el 7.4n6                        | 0,5 h   | Haiku  | medium | poco  | ★       |
+| Emojis    | Mejor calidad de los emojis animados (Alumnado) , en el 7.4n6                | 0,5–1 h | Haiku  | medium | poco  | ★       |
+| Pantallas | Volver al punto de la lista al salir de un ejercicio (Alumnado), en el 7.4n4 | 1–2 h   | Sonnet | high   | poco  | ★       |
+| Pantallas | Agrupar por clase los desplegables (Docente) , en el 7.4n4                   | 1–2 h   | Sonnet | high   | poco  | ★       |
+| Pantallas | La línea del `SyntaxError` en el ejecutor simulado (Ejercicios), en el 7.4n4 | 1–2 h   | Sonnet | high   | poco  | ★       |
+| Cuentas   | Siglas propias de cada asignatura (Cuentas) , en el 7.4n5                    | 1–2 h   | Sonnet | high   | poco  | ★       |
+| Cuentas   | Matricular desde el alta a quien ya tiene cuenta (Cuentas) , en el 7.4n5     | 2 h     | Sonnet | high   | poco  | ★       |
+| Cuentas   | Cerrar las sesiones al restablecer una contraseña (Cuentas) , en el 7.4n5    | 1–2 h   | Opus   | high   | poco  | ★       |
 
 ### 3. Medianas: mucho valor, esfuerzo medio
 
