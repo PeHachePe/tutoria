@@ -25,7 +25,8 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
     - **Velocidad:** lenta, normal o rápida, con botones conmutadores; «Probar» la usa;
     - «Leer las respuestas en voz alta» (apagado por defecto): fuera de una llamada, las respuestas nuevas suenan solas;
     - «Interrumpir al tutor hablando» (6.1c, D-087, apagado por defecto; solo si el navegador reconoce la voz), con «En una llamada, el micrófono sigue abierto mientras te habla. Mejor con auriculares: con altavoces, puede oír al tutor y cortarle sin querer»;
-    - **Dónde se transcribe tu voz** (6.1b), una línea según el navegador: «En este equipo: el audio no sale de él»; «En el servicio de tu navegador, que recibe el audio para transcribirlo», con «Reconocer la voz en este equipo» si se puede descargar el paquete del idioma («Descargando…» mientras tanto; al acabar, el foco pasa al título de la línea y la línea nueva se anuncia); o «Tu navegador no reconoce la voz: puedes escuchar al tutor y escribirle»;
+    - «Interrumpir al tutor con la tecla Control» (7.4m, D-155, encendido por defecto; junto al anterior y con la misma condición), con «En una llamada, pulsar y soltar Control lo calla. Apágalo si lo cortas sin querer al empezar un atajo». Solo enciende o apaga Control sola (D-087), no elige otra tecla. Apagado, la tecla no hace nada en la llamada, y «Interrumpir» deja de nombrarla en su tooltip y en `aria-keyshortcuts`;
+    - **Dónde se transcribe tu voz** (6.1b), una línea según el navegador: «En este equipo: el audio no sale de él»; «En el servicio de tu navegador, que recibe el audio para transcribirlo», con «Reconocer la voz en este equipo» si se puede descargar el paquete del idioma, y debajo «Descarga una sola vez un paquete de idioma de varios MB» (7.4m) («Descargando…» mientras tanto; al acabar, el foco pasa al título de la línea y la línea nueva se anuncia); o «Tu navegador no reconoce la voz: puedes escuchar al tutor y escribirle»;
     - una nota: «Si usas un lector de pantalla, no necesitas activar la voz: ya te lee las respuestas».
 
     Todo esto va en una tarjeta propia, «Voz», a todo el ancho y justo debajo del tutor (7.0a): a la izquierda la voz del tutor; a la derecha la velocidad, leer las respuestas, interrumpir hablando, dónde se transcribe y la nota. Antes iba dentro de la tarjeta del tutor, que crecía tanto que «Reacciones del tutor», a su lado, se quedaba con media tarjeta vacía.
@@ -64,6 +65,8 @@ Solo el de con datos: la pantalla no lee nada que tarde.
 - [x] Al activar la voz está marcada la más natural del navegador y las robóticas y de broma quedan tras «Ver todas las voces»; «Probar» suena con la voz y la velocidad elegidas y «Parar» la calla; todo sigue tras recargar, por usuario (6.1a).
 - [x] La línea «Dónde se transcribe tu voz» dice lo que hace este navegador, y en uno sin reconocimiento la voz se puede activar igual para escuchar (6.1b).
 - [x] «Interrumpir al tutor hablando» se guarda por usuario y solo sale donde el navegador reconoce la voz (6.1c).
+- [x] «Interrumpir al tutor con la tecla Control» está encendido por defecto, se guarda en la cuenta y, apagado, Control sola no corta al tutor ni se nombra en «Interrumpir» (7.4m).
+- [x] La voz del tutor también se cambia desde el chat, en «Más opciones › Voz del tutor», y aquí queda marcada la elegida allí (7.4m, ficha 04).
 - [ ] axe sin infracciones en claro y oscuro con la voz activada (6.1a).
 - [x] Cada color se aplica al momento, sigue tras recargar sin parpadear y no baja el contraste: axe sin infracciones de contraste con las cuatro paletas en claro y en oscuro (7.3).
 

@@ -1453,7 +1453,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 **Consecuencias:**
 
 - Migración `20261112100000_tutor_actions.sql`: columna `actions` y `record_tutor_interaction` con un argumento más.
-- La primera llamada de una consulta no queda en `tutor_interaction`, así que no cuenta para el límite de 6 por minuto: como mucho, el doble de llamadas en las preguntas de datos.
+- La primera llamada de una consulta no queda en `tutor_interaction`, así que no cuenta para el límite de 6 por minuto: como mucho, el doble de llamadas en las preguntas de datos. _Superado por D-063, que cuenta el turno antes de llamar al modelo, también cuando solo pide datos; lo explica D-155 (7.4m)._
 - WebMCP sigue siendo experimental (en Chrome, con el flag `enable-webmcp-testing`), pero ya está registrado con la API de Angular: se comprobó en la app con un `modelContext` de prueba. La demo, con el Model Context Tool Inspector.
 - El 2.5f añade las herramientas que solo usa nuestro tutor (esqueleto, formatear, ejecutar, entregar, practicar de nuevo y `proposeFix`) sobre este registro.
 
@@ -4269,3 +4269,54 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Un botón «Desactivar la voz» en la nota:** apagaría a la vez «Escuchar» y la llamada desde un chat que solo pidió dictar.
 
 **Consecuencias:** `SpeechLoader` y su doble de `speech-testing.ts`, `speech-recognition-api.ts` (`recognitionOf()`), `WebSpeechService`, `StudentVoice` (`canOffer`, `dictationReadiness`, `callReadiness`), `voice-start.ts`, `VoiceTurnedOnNote`, `VoiceCall` (`canOffer`), `TutorComposer` y `TutorPanel` (plantillas incluidas), `student-guide.ts` (la baliza y las tareas de dictar y de la voz); fichas 04, 05 y 15, el plan (§2.11) y los textos nuevos en es, en y ca.
+
+## D-155 · Lote «Voz y tutor»: la voz desde el chat, reconocer en el equipo desde el aviso, Control que se puede apagar y la consulta de datos ya contada (09/12/2026)
+
+**Contexto:** el paso 7.4m hace de una vez los lotes Voz y Tutor de las mejoras rápidas de `TRABAJO-FUTURO.md`: un selector de la voz del tutor sin ir a Ajustes (D-078 lo dejaba como «si se echa en falta»), «Reconocer la voz en este equipo» más a mano que en Ajustes, un interruptor para que Control sola no corte al tutor (D-087) y contar la primera llamada al modelo de una pregunta de datos (D-051). Las tres primeras conviven con lo del 7.4i6 (D-154): «Dictar» y «Llamar al tutor» siempre a la vista, y pulsarlos enciende la voz. Las decisiones de diseño las delegó el autor en el agente.
+
+**Decisión:**
+
+- **El selector de voz va en el menú «Más opciones» (⋮) de la cabecera del tutor,** como un submenú «Voz del tutor», en los dos tutores (el del ejercicio y la mascota, que comparten `TutorPanel`):
+  - solo aparece con la voz activada, donde el tutor habla (no en la prueba del docente) y con más de una voz en el idioma; en ese caso el menú sale también antes del primer turno, con solo esa entrada;
+  - ofrece las cinco voces más naturales (`QUICK_VOICES`, `quickVoices()` en `student/settings/voice-options.ts`), sin las robóticas ni las de broma, y siempre la que suena, al final si no está entre ellas, marcada como `menuitemradio`; el resto, con «Más ajustes de voz», que lleva a Ajustes;
+  - elegir una la guarda en el mismo ajuste que Ajustes (`tutorVoice`) y dice la frase de prueba con ella, para oír qué se ha elegido, salvo si el tutor ya está hablando o hay una llamada: la prueba la cortaría;
+  - `voiceRegion()` pasa de la página de ajustes a ese fichero, porque ahora la usan dos pantallas.
+- **«Reconocer la voz en este equipo» se ofrece en el aviso del audio,** que es justo lo que sale en el primer clic de «Dictar» o «Llamar al tutor» cuando el audio va al servicio del navegador. Así se juntan las dos ideas de la fila: pedir la descarga en el clic que enciende la voz y mencionarla en el aviso.
+  - Solo donde el navegador puede descargar el paquete del idioma (`StudentVoice.deviceInstall`, que da la descarga o nada). El aviso lo dice antes del clic: «También puede reconocerla este equipo, sin que el audio salga de él: descarga una sola vez un paquete de idioma de varios MB», con el botón «Reconocer en este equipo». Ese clic es el que exige Chrome para la descarga.
+  - Mientras descarga, el botón dice «Descargando…» (`aria-busy`, deshabilitado y enfocable). Al acabar, el aviso se va y empieza el dictado o la llamada, ya en el equipo. No se marca el aviso como visto, porque el audio ya no sale del equipo y no hay nada que recordar. Si falla, el aviso lo dice («No se ha podido descargar. Puedes seguir con el servicio de tu navegador»). «Entendido» sigue igual, también durante la descarga, y entonces se dicta con el servicio mientras llega el paquete.
+  - Ajustes dice lo mismo bajo su botón: «Descarga una sola vez un paquete de idioma de varios MB».
+  - El aviso sigue sin servicios: la página le pasa cómo descargar (`install`), así que el muestrario enseña también la versión con descarga (una de prueba que tarda dos segundos y falla).
+  - **El tamaño, en palabras («varios MB»):** depende del idioma y del navegador, y la API no lo da.
+- **Interruptor «Interrumpir al tutor con la tecla Control»** en la tarjeta Voz de Ajustes, junto a «Interrumpir al tutor hablando» y con su misma condición (donde el navegador reconoce la voz):
+  - `controlInterrupts`, encendido por defecto, porque es la tecla de interrumpir de D-087 y solo molesta a quien corta sin querer al empezar un atajo y soltarlo a medias;
+  - solo enciende o apaga, sin elegir otra tecla, como pedía la fila;
+  - apagado, `WorkspaceLayout` no atiende a Control sola, «Interrumpir» deja de nombrarla en su tooltip y en `aria-keyshortcuts` (no promete lo que ya no hace), y la lista de atajos de la ayuda, que es la misma para todos, dice «Interrumpir al tutor, si no lo has desactivado en Ajustes»;
+  - se guarda en la cuenta con las demás preferencias: la base solo admite las claves que conoce, así que una migración la añade a `user_preferences_shape`;
+  - la ayuda guiada explica las dos formas de interrumpir en la misma parada («Interrumpir al tutor»).
+- **La primera llamada de una consulta de datos ya cuenta para el límite, desde D-063.** La fila venía de D-051 (2.5e), pero la revisión de seguridad del 16/11/2026 cambió cómo se cuentan los turnos: `claim_student_request` reserva el turno antes de llamar al modelo, también cuando este solo pide datos. Lo que no se cuenta es el segundo viaje, el que trae los datos, y es a propósito: D-063 descartó contar los dos porque partía por la mitad lo que el alumno puede preguntar. Por eso, a elección del autor, no se toca el código: se borra la fila y D-051 lleva una nota.
+  - **Qué cuenta, por tanto, como «primera llamada»:** el viaje de una pregunta del alumno sin datos de consulta (`results`), que es el único que llama a `claim`. El turno sigue dejando una sola fila en `tutor_interaction`, la de la respuesta final.
+
+**Alternativas:**
+
+- **El selector como un botón propio en la cabecera o junto a «Escuchar»:** a la vista, pero con otro icono para todos, y la cabecera del tutor flotante no tiene sitio (24rem).
+- **Elegir la voz en «Hablando · Parar»:** solo se vería mientras habla, que es cuando cambiarla corta la respuesta.
+- **Lanzar la descarga en el mismo clic de «Dictar», sin preguntar:** baja varios MB a quien solo quería dictar una vez, y si se quiere avisar antes del tamaño, la pregunta tiene que llegar antes de ese clic.
+- **Un aviso aparte para la descarga:** dos avisos seguidos antes del micrófono, cuando el del audio ya habla de dónde va.
+- **Elegir otra tecla para interrumpir:** no lo pide la accesibilidad (Control no es una tecla de carácter) y casi nadie lo cambiaría (D-087).
+- **Guardar cuántas llamadas al modelo costó cada turno** (`tutor_interaction.model_calls`): serviría para medir el gasto real, pero no lo pedía la fila y obliga a una migración y a cambiar la función.
+
+**Consecuencias:**
+
+- **Código:**
+  - `voice-options.ts` (`quickVoices`, `voiceRegion`) y su test;
+  - `TutorPanel` (el submenú y `chooseVoice`);
+  - `AudioNotice` (`install`, `installed`, su estado de descarga y de fallo);
+  - `StudentVoice` (`installRecognition()` dice si ya reconoce en el equipo, y `deviceInstall`);
+  - `TutorComposer` y `TutorPanel` (`noticeDone`, `callNoticeDone`);
+  - `SettingsStore` y `UserPreferences` (`controlInterrupts`), la página de ajustes, `CallBar` (`controlKey`), `WorkspaceLayout` y `keyboard-shortcuts.ts`;
+  - la ayuda guiada y el muestrario.
+- **Base de datos:** migración `20261209120000_control_interrupts.sql`, con su pgTAP (`control_interrupts.test.sql`).
+- **Documentación:** fichas 04, 05 y 13, el plan (§2.11 y el paso 7.4m) y los textos nuevos en es, en y ca. Salen de `TRABAJO-FUTURO.md` las filas de los lotes Voz y Tutor.
+- **Pendiente:** el e2e de los tres, en `E2E-PENDIENTES.md`. La descarga real del paquete, solo en Chrome.
+
+**Aprobación:** el autor aprobó el plan, eligió no tocar el código de la cuarta (la consulta de datos ya contada desde D-063) y dio por bueno lo hecho antes de los tests.
