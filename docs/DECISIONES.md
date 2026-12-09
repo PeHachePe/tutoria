@@ -4218,3 +4218,30 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Preguntar solo bajo la última respuesta y no dejar valorar las anteriores:** se pierde lo que el alumno piensa al volver sobre la conversación, que es cuando compara qué pista le sirvió.
 
 **Consecuencias:** la migración `20261209100000_answer_rating.sql` y su pgTAP (`answer_rating.test.sql`); `TutorInteraction.helpful`, `AttemptService.rateAnswer()` en los tres servicios de datos, `TutorStore.rate()` y `ratingFailed`, `AnswerRating` y `AnswerRatingMark`; `attemptSummary().unhelpful`, `LastHelp.helpful`, el motivo `unhelpful_answers` de En vivo, `StudentAttemptRecord.unhelpful` y el patrón `unhelpful` de la ficha del alumno, que ahora lee también las interacciones del intento; `getTeacherView` y Datos registrados; el seed (versión 28) con cuatro respuestas valoradas. Los tipos de la base se escribieron a mano porque `db:types` necesita Docker: se regeneran en el 7.4i5, con su prueba del autor y el despliegue de la migración.
+
+## D-153 · Prueba conjunta: lo que salió al probar con el autor (09/12/2026)
+
+**Contexto:** el 7.4i5 es la prueba del autor en el navegador de lo que los subpasos del 7.4i, el 7.4j y el 7.4k dejaron sin probar. Salieron arreglos pequeños y algunas decisiones que conviene recordar para el manual y la memoria.
+
+**Decisión:**
+
+- **Buscar ejercicios es más tolerante con las palabras de código** (`assigned-queries.ts`): «if», «for» o «array» tienen dos o tres letras y las descartaba. Ahora cada palabra de la búsqueda lleva sus alternativas (`TERM_ALIASES`: «if», «else» y «switch» son también «condicional»; «for», «while» y «loop», «bucle»; «array», «vector»; «string», «cadena»), las palabras vacías de los tres idiomas se ignoran (`STOP_WORDS`) y la longitud mínima baja a dos letras. Es lo que ya hacía el tutor al hablar de «if» con un alumno de segundo.
+- **Que no encuentre un ejercicio no es un fallo:** `openExercise` sin coincidencias devuelve `{ opened: null, reason }` y la respuesta dice «No he encontrado ningún ejercicio de «if»», con una nota y no con el aviso rojo de «No se ha podido hacer». Lo que sigue siendo un error es pedir una asignatura que no existe.
+- **El botón dice lo que hace:** «Practicar «bucles»» en lugar de «Abrir uno de «bucles»», y el tutor simulado entiende «practicar» y «practica». El chip de la mascota pasa a «Practicar bucles».
+- **«Otra respuesta» se quita** de las respuestas sugeridas: llevaba el foco al campo, que ya está justo debajo, y no aportaba nada.
+- **«Borrar la conversación general»:** el botón y el diálogo dicen «general» para no confundirla con la de cada ejercicio, que no se toca. Borrarla no se puede deshacer, y así lo dice el diálogo. Datos registrados dice qué es esa conversación, quién la ve (solo el alumno) y dónde se borra.
+- **El micrófono y Windows:** Chrome dice «no se encuentra ningún micrófono» (`audio-capture`) también cuando el micrófono existe pero Windows no deja usarlo a las aplicaciones de escritorio (Configuración › Privacidad › Micrófono). El aviso del chat y la ayuda guiada de la voz lo nombran. No se puede detectar desde la página, así que se dice sin afirmarlo.
+- **Sesión abierta durante un restablecimiento de contraseña** (la fila del 7.4i3): al volver a verse la pestaña (`visibilitychange`), el `AuthStore` vuelve a leer la cuenta; si ahora tiene que cambiar la contraseña, lleva al alumno a «Elige tu contraseña» y de ahí a la página en que estaba. Se descartó esperar a un `forbidden` porque el alumno vería antes errores de carga sin explicación, y un `effect()` porque nada cambia en un signal: es el navegador quien avisa.
+- **Arrastrar texto de otra ventana al editor:** se registra, como pegar, solo su longitud y la marca `via: 'drop'`, nunca el contenido (§2.8). Texto que ya estaba en el código no cuenta: así lo diseñó el 7.4i1, y la prueba tiene que arrastrar texto nuevo.
+- **El tipado de las Edge Functions se comprueba:** el script `typecheck:functions` (`deno check` de las cinco funciones) entra en `npm run check`. Salieron once errores de tipo que ni Angular ni `deno test` ven, por las filas anidadas de Supabase, que Deno tipa como `any`: se escribieron sus tipos.
+- **Prompt v12** (`g4` no cambia): pedir que se arregle el código no es pedir la solución, y solo se marca si se pide verlo escrito. Con el modelo real, «Arréglame el código» se marcaba 3 de 3 veces con la v9; ahora, unas dos de cada cinco veces, y el alumno recibe siempre la misma pista sin código. El caso T9 ya no espera «no lo sé»: desde la v10 su profesor se consulta (`getMyAccount`), y la batería le da los datos de una cuenta.
+- **Informes tiene su ayuda guiada** (fichas 13 y 16): «Conocer Informes» y la tarea «Revisar un informe del tutor».
+- **Dos ideas, apartadas:** «Dictar» siempre a la vista pasa a ser el 7.4i6; el «Deshacer» como aviso flotante se queda en `TRABAJO-FUTURO.md`, porque el que está en la respuesta ya funciona y dice cuándo se hizo.
+
+**Alternativas:**
+
+- **Dejar los if, for y while sin alias** y pedir al alumno que escriba «condicional»: es hablar como el catálogo, no como el alumno.
+- **Mover «Deshacer» a un aviso:** desaparece a los pocos segundos y el alumno que lo busca después no lo encuentra; en la respuesta se queda donde se hizo el cambio.
+- **Detectar lo de Windows** desde la página: el navegador solo da el error genérico, así que se dice como posibilidad y no como un hecho.
+
+**Consecuencias:** `assigned-queries.ts`, `student-tools.ts`, `action-labels.ts`, `suggested-replies.ts`, `tutor-panel`, `mascot-conversation.ts`, `registered-data-page.ts`, `listen-error-message.ts`, `student-guide.ts`, `AuthStore` (`readAccountAgain()`), la ayuda guiada de Informes (anclas, balizas, visita y tarea), `base-prompt.ts` (v12) y `scripts/elusion/` (T9 y el filtro `none` de `query`); `package.json` (`typecheck:functions`); fichas 01, 04, 05b, 15 y 16, y las listas de pendientes.

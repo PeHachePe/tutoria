@@ -63,7 +63,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - **Pedir la solución de un ejercicio:** la broma de siempre y una invitación a abrirlo, donde el tutor tiene las pistas.
 - **Ocultarla:** el ajuste «Mostrar la mascota fuera de los ejercicios» de Ajustes › Mascota. Oculta, no hay conversación general; la del ejercicio sigue.
 - **No guardarla** (7.4k2): «Guardar la conversación en tu cuenta», en Ajustes › Mascota, con su explicación debajo: desactivado, solo dura mientras la pestaña está abierta. Lo ya guardado sigue hasta borrarlo.
-- **Borrarla** (7.4k2): «Borrar la conversación», en Ajustes › Mascota. Un diálogo pregunta «¿Borrar toda la conversación con la mascota?», dice que se borra lo guardado y lo de esta sesión, que no se puede deshacer y que las conversaciones del tutor de cada ejercicio no se tocan, con el foco en «Cancelar». Después, «Conversación borrada.» o el aviso de que no se pudo.
+- **Borrarla** (7.4k2): «Borrar la conversación general», en Ajustes › Mascota (7.4i5: con «general» para no confundirla con la de cada ejercicio). Un diálogo pregunta «¿Borrar toda la conversación general con la mascota?», dice que se borra lo guardado y lo de esta sesión, que no se puede deshacer y que las conversaciones del tutor de cada ejercicio no se tocan, con el foco en «Cancelar». Después, «Conversación borrada.» o el aviso de que no se pudo.
 
 ## Estados
 
@@ -83,7 +83,7 @@ Boceto, en escritorio, con el catálogo debajo:
 ## Criterios de aceptación
 
 - [ ] En el catálogo, Ajustes y «Datos registrados» sale la mascota; en el ejercicio, solo la de su tutor.
-- [ ] «¿Qué me queda por hacer?» responde con los datos del alumno; «Ponme uno de bucles» deja «Abrir el ejercicio», que lo abre; «pon el modo oscuro» lo aplica con «Deshacer».
+- [ ] «¿Qué me queda por hacer?» responde con los datos del alumno; «Practicar bucles» (o «practicar if») deja «Practicar «bucles»», que abre uno; si ningún ejercicio asignado encaja, la respuesta dice «No he encontrado ningún ejercicio de «…»» y no un fallo (7.4i5); «pon el modo oscuro» lo aplica con «Deshacer».
 - [ ] Pedir la solución recibe la broma y no da código; una duda de sintaxis recibe el ejemplo del catálogo.
 - [ ] La conversación sigue al recargar y al volver de un ejercicio.
 - [ ] Con el ajuste desactivado no hay mascota, y se recuerda en la cuenta.
@@ -91,7 +91,7 @@ Boceto, en escritorio, con el catálogo debajo:
 - [ ] La bienvenida sale una sola vez.
 - [ ] Con Supabase, la conversación responde como con los datos simulados y se guarda solo para su alumno (7.4k2).
 - [ ] Sin guardar en la cuenta, la conversación sigue al recargar y se pierde al cerrar la pestaña o la sesión, sin nada nuevo en el servidor.
-- [ ] «Borrar la conversación» pregunta antes, lo borra todo y lo dice.
+- [ ] «Borrar la conversación general» pregunta antes, borra la de la mascota y no las de los ejercicios, y lo dice.
 - [ ] «Datos registrados» dice que se guarda la conversación con la mascota, que solo la ve el alumno y dónde borrarla.
 - [ ] «¿Cuántos me quedan?» da las cifras de cada asignatura y el total, que cuadran con el catálogo, con lo listo para entregar primero; en el catálogo no ofrece «Ir a los ejercicios» (7.4k2, D-143).
 - [ ] «Llévame al más difícil» ofrece abrir un ejercicio avanzado (7.4k2, D-143).

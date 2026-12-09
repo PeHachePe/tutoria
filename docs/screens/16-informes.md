@@ -24,6 +24,8 @@ Una columna a todo el ancho, como Usuarios y Asignaturas:
 - 10 por página, con el paginador solo si hay más.
 - **El diálogo del informe:** «Informe de Lucía Martín Gómez»; una lista con Enviado, Dónde, Intento (si es de un ejercicio), Idioma, Versión, Navegador y Revisado («Todavía no»); «Qué ha pasado», el comentario o «Sin comentario»; y «La conversación», un turno por tarjeta: la hora, la versión de la instrucción y el modelo; «Alumno:» y la pregunta, o cómo empezó sin ella («Pidió una pista.», «El tutor intervino sin que se lo pidiera.»); «Tutor:» o «Tutor (pista 2 de 3):» y la respuesta, o «La respuesta no llegó.»; «Consultas:» con sus nombres; «Lo que devolvió», desplegable, con el JSON de cada consulta; y una línea por acción, «Acción (pending): navigate {"page":"settings"}». Al pie, «Cerrar» y «Marcar como revisado».
 
+- **La ayuda guiada** (7.4i5, ficha 13): «Conocer Informes» (la búsqueda y el estado, la lista y «Ver») y la tarea «Revisar un informe del tutor» (filtrar, abrir uno con «Ver» y «Marcar como revisado», que si el informe ya lo estaba lo dice y termina). Las anclas están en los filtros, en la lista, en el primer «Ver» y en el botón del diálogo.
+
 ## Interacciones
 
 - **Buscar y filtrar:** cambian la URL sin llenar el historial, y vuelven a la primera página.
@@ -53,12 +55,12 @@ Una columna a todo el ancho, como Usuarios y Asignaturas:
 - [x] El informe entero, con cada turno como lo vio el alumno, su instrucción, su modelo, sus consultas con lo que devolvieron y sus acciones.
 - [x] Marcarlo como revisado baja el número del menú al momento.
 - [x] Una sola barra de desplazamiento, la de la lista, en escritorio y tableta; en el móvil, la de la página.
+- [x] La ayuda guiada de la pantalla: su recorrido y su tarea (7.4i5).
 - [ ] Revisión visual del autor.
 
 ## Fuera de alcance
 
 - Contestar al alumno o borrar informes: se ven y se marcan.
-- La ayuda guiada propia de la pantalla (su recorrido): por ahora, su entrada en el menú y en la bienvenida (`PENDIENTES.md`).
 
 ## Pulido pendiente
 

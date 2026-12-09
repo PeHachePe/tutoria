@@ -45,6 +45,7 @@ Solo el de con datos.
 
 - [x] El aviso sale la primera vez que el alumno entra y no vuelve a salir tras «Entendido» o «Ver los detalles».
 - [x] Lo registrado coincide con lo que la aplicación guarda de verdad.
+- [ ] La conversación general con la mascota dice que solo la ves tú y que en Ajustes › Mascota se puede borrar entera o dejar de guardar (7.4i5).
 - [ ] «Si una respuesta del tutor te ha ayudado» está en la lista, dice que lo ve el docente y que se puede cambiar o quitar (7.4i4, D-152).
 - [x] Sin scroll horizontal a 375 px.
 - [x] Con la voz activada, el reconocimiento de voz dice dónde transcribe este navegador (6.1b).
