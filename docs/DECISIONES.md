@@ -4418,3 +4418,35 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Un alumno que vuelve a un intento antiguo aparece en el panel con su primera pista o pregunta, con las pistas que pidió antes, y puede entrar en la cola.
 - El coste es una petición por intento desconocido y por foto. Con un administrador o un docente con varios grupos en clase a la vez, también una por cada intento de otro grupo que se mueva; si se notara, filtrar el canal por grupo (fila del 4.1 en `TRABAJO-FUTURO.md`).
+
+## D-160 · Lote «Pantallas»: volver al punto de la lista y la línea del `SyntaxError`; agrupar los desplegables se descarta (09/12/2026)
+
+**Contexto:** las tres mejoras rápidas del lote «Pantallas» de D-156, en el 7.4n4. Al volver de un ejercicio, el catálogo abría arriba, con el foco en el `h1`, y volvía a plegar los bloques entregados enteros: tras entregar el último ejercicio de un bloque, el alumno lo encontraba cerrado. La flecha de volver no llevaba el grupo y podía abrir otra pestaña (fila del 1.9). Los desplegables de grupo de Bloques, Histórico y el panel en vivo dicen «clase · asignatura · desdoble», y la fila proponía agruparlos por clase con `mat-optgroup` (fila del 5.2d). Y el ejecutor simulado no daba la línea de un error de sintaxis en Chrome y Edge: V8 lanza el `SyntaxError` al compilar `new Function`, con la pila de quien llama, porque el `sourceURL` solo cuenta si el código compila (fila del 7.4b).
+
+**Decisión:**
+
+- **Al volver de un ejercicio, el catálogo lo deja a la vista y con el foco en su enlace.**
+  - Sabe de dónde viene por el router (`currentNavigation().previousNavigation`, con `exerciseFrom()`, función pura): sirve igual con la flecha, la asignatura de la cabecera, «Ejercicios» de la barra, «Atrás» y una cadena de «Siguiente ejercicio». No se guarda nada, ni la lista ni su posición: la lista se lee de nuevo y nunca enseña estados viejos.
+  - Una vez cargada y pintada la lista, una sola vez, el enlace del ejercicio («Continuar: FizzBuzz») recibe el foco y queda en el centro (`afterRenderEffect`, en la frontera con el DOM). Cada enlace de la lista lleva el `id` de su asignación (`exercise-…`); la tarjeta destacada, que puede llevar al mismo ejercicio, no.
+  - Si estaba en un bloque entregado entero, ese bloque sale desplegado. Si un filtro u otra pestaña lo dejan fuera, la página se queda como al llegar.
+  - La flecha de volver lleva `?grupo=`, como la asignatura de la cabecera.
+- **`HeadingFocus` respeta el foco que la página nueva pone en su contenido:** no lleva el foco al `h1` si, desde que empezó la navegación, el foco pasó a otro elemento dentro de `main`. Antes funcionaba solo porque la lista llega después de que `HeadingFocus` actúe, un orden que nada garantizaba. Un control que sigue enfocado porque la página se reutiliza («Siguiente ejercicio», que pasa a otro `:id` en la misma página) no cuenta, y el foco va al `h1` como siempre.
+- **La línea del `SyntaxError` la saca el analizador de Prettier,** el mismo que usa «Formatear» (`formatCode()`): cuando el Worker informa de código que no carga sin línea, `MockCodeRunnerService` la busca en la página, no en el Worker, y para el tiempo de la ejecución mientras tanto, para que descargar Prettier no acabe en «Tiempo agotado». El mensaje sigue siendo el de V8; si Prettier no ve error, o no se descarga, sale sin línea, como antes.
+- **Agrupar los desplegables por clase se descarta.** La fila es anterior al 5.2e: desde entonces el panel en vivo solo carga los grupos del curso actual (`LiveStore`), y Bloques e Histórico separan los cursos con su propio selector «Curso». Dentro de un curso, cada opción ya empieza por la clase («1.º DAW A · Programación básica»), así que no hay nombres que confundan.
+
+**Alternativas:**
+
+- **Guardar la posición de la lista (`scrollY`) o la lista misma:** enseñaría estados viejos, distintos en cada pestaña, y habría que borrarla por usuario; y una posición en píxeles no sirve si la lista cambia al volver (un bloque que se pliega).
+- **`withInMemoryScrolling` del router:** solo restaura en «Atrás», no con la flecha ni la asignatura, y lo hace antes de que la lista llegue.
+- **Dejar el foco en el `h1` y solo desplazar:** el lector de pantalla y el teclado empezarían otra vez desde arriba. Devolver el foco a lo que abrió la página es el patrón de los diálogos.
+- **Buscar el enlace con `viewChildren` y su posición:** funcionaba, pero emparejaba los enlaces con las tarjetas por orden y el compilador de Angular dejaba código sin cubrir con `read: ElementRef`; un `id` por enlace es más directo.
+- **La línea del analizador de CodeMirror (Lezer):** ya está cargado, pero se recupera de los errores y marca dónde reanuda, no dónde falla, y no coincide con la línea de «Formatear».
+- **Buscar la línea dentro del Worker:** el tiempo de descargar Prettier contaría en el de la ejecución.
+- **Agrupar los desplegables igualmente:** solo ayudaría algo a la administración, que ve unas quince opciones en un curso; cada una ya empieza por su clase.
+
+**Consecuencias:**
+
+- La ficha 02 cambia su criterio de accesibilidad: al volver de un ejercicio, el foco va a su enlace y no al `h1`.
+- `MockCodeRunnerService` (datos simulados) importa `formatCode` de `shared/code-editor`: los datos simulados dependen de una pieza compartida de la interfaz, sin Angular ni CodeMirror, y solo cuando un error de sintaxis no trae línea.
+- El mensaje (V8) y la línea (Babel, en Prettier) vienen de analizadores distintos: los dos paran en el primer error que encuentran, así que coinciden en la práctica.
+- Las tres filas salen de `TRABAJO-FUTURO.md`, también la de los desplegables.

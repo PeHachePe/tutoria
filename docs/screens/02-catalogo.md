@@ -45,6 +45,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 - **Buscar o elegir un estado** (7.4h1): cambia `?buscar=` y `?estado=` sin añadir una entrada al historial (`replaceUrl`), así que recargar o compartir el enlace conserva el filtro y «Atrás» no pasa por cada letra.
 - **Encabezado de un bloque:** la pliega o la despliega; el chevron gira (sin animación con `prefers-reduced-motion`).
 - **Reintentar** (estado de error): vuelve a cargar la lista.
+- **Al volver de un ejercicio** (7.4n4, D-160), con la flecha, la asignatura de su cabecera, «Ejercicios» de la barra o «Atrás»: una vez cargada de nuevo la lista, el ejercicio queda a la vista, en el centro, y su enlace («Continuar: FizzBuzz») recibe el foco; si estaba en un bloque entregado entero, ese bloque sale desplegado. No se guarda nada: la página sabe de dónde viene por el router, así que la lista nunca muestra estados viejos. Si un filtro u otra pestaña lo dejan fuera, la página se queda como al llegar.
 
 ## Estados
 
@@ -55,7 +56,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 
 ## Accesibilidad
 
-- Al llegar, el foco va al `h1` y la pestaña dice «Ejercicios · TutorIA».
+- Al llegar, el foco va al `h1` y la pestaña dice «Ejercicios · TutorIA». Al volver de un ejercicio, va al enlace de ese ejercicio, como un diálogo devuelve el foco a lo que lo abrió (7.4n4, D-160).
 - Encabezados en orden (`h1` → `h2` por bloque → `h3` por ejercicio) y cada bloque es una lista (`ul`).
 - Bloques plegables con el patrón de acordeón de las prácticas de ARIA: un botón dentro del `h2`, con `aria-expanded` y `aria-controls` hacia su lista. Su nombre lee el título y el progreso («Tema 1: Bucles y condicionales 2/2 superados»); los puntos de estado son decorativos (`aria-hidden`).
 - Las pestañas siguen el patrón de Material (`role="tablist"` con nombre «Asignaturas», cada una `tab` con `aria-selected` y el panel `tabpanel`). Un título sin traducción lleva su `lang`.
@@ -80,6 +81,7 @@ Que el alumno vea los ejercicios asignados a sus grupos, una pestaña por grupo 
 - [x] Un alumno sin ejercicios ve el estado vacío, y un error de red muestra el mensaje con «Reintentar», que funciona.
 - [x] Responsive a 375, 768 y 1280 px sin scroll horizontal; axe sin infracciones en claro y oscuro.
 - [x] Escribir «vector» deja solo los ejercicios que lo tratan, y el estado «Con fallos» o «Sin entregar» deja los que lo cumplen; los dos juntos se suman, y «Quitar los filtros» lo devuelve todo (7.4h1).
+- [x] Al volver de «FizzBuzz», al final de la lista, la página baja hasta él con el foco en «Continuar: FizzBuzz»; al volver de «Invertir un vector», su bloque entregado sale desplegado; con la red simulada normal y sin espera (7.4n4).
 
 ## Fuera de alcance
 
