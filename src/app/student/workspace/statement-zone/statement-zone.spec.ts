@@ -1,9 +1,16 @@
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+
+import { AuthStore } from '../../../auth/auth-store';
+import { FakeAuthService } from '../../../auth/auth-testing';
+import { AuthService } from '../../../data/auth-service';
 
 import type { ExerciseDetail } from '../../../data/exercise';
 import { SEED } from '../../../data/mock/fixtures/seed';
-import type { Pointer } from '../tutor-store';
+import { StudentVoice } from '../../settings/student-voice';
+import { TutorSpeaker } from '../tutor-speaker';
+import { type Pointer, TutorStore } from '../tutor-store';
 import { StatementZone } from './statement-zone';
 
 const EXERCISE = SEED.exercises[2];
@@ -24,6 +31,13 @@ const DETAIL: ExerciseDetail = {
   hiddenTestCount: 2,
 };
 
+/** What the button «Léeme el enunciado» reaches for, though the zone is drawn without a tutor here. */
+const VOICE_PROVIDERS = [
+  { provide: AuthStore, useValue: { userId: signal('u1') } },
+  { provide: AuthService, useValue: new FakeAuthService() },
+  { provide: StudentVoice, useValue: { speakReadiness: signal('ready') } },
+];
+
 function text(element: Element | null): string {
   return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 }
@@ -36,9 +50,42 @@ describe('StatementZone', () => {
     return render('<app-statement-zone [detail]="detail" />', {
       imports: [StatementZone],
       componentProperties: { detail },
-      providers: [{ provide: LOCALE_ID, useValue: locale }],
+      providers: [{ provide: LOCALE_ID, useValue: locale }, ...VOICE_PROVIDERS],
     });
   }
+
+  it('has no «Léeme el enunciado» without a tutor around', async () => {
+    await renderZone(DETAIL);
+
+    expect(screen.queryByRole('button', { name: 'Léeme el enunciado' })).toBeNull();
+  });
+
+  it('asks the tutor to read the statement from the row of its heading (7.4n1)', async () => {
+    const askTutor = vi.fn();
+    const readNext = vi.fn();
+    await render('<app-statement-zone [detail]="detail" (askTutor)="askTutor($event)" />', {
+      imports: [StatementZone],
+      componentProperties: { detail: DETAIL, askTutor },
+      providers: [
+        ...VOICE_PROVIDERS,
+        {
+          provide: TutorStore,
+          useValue: {
+            general: false,
+            canAsk: signal(true),
+            off: signal(false),
+            readonly: signal(false),
+          },
+        },
+        { provide: TutorSpeaker, useValue: { readNext } },
+      ],
+    });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Léeme el enunciado' }));
+
+    expect(askTutor).toHaveBeenCalledExactlyOnceWith('Léeme el enunciado y explícamelo');
+    expect(readNext).toHaveBeenCalledOnce();
+  });
 
   it('shows only its heading while there is no exercise', async () => {
     await renderZone(undefined);
@@ -70,6 +117,7 @@ describe('StatementZone', () => {
     await render('<app-statement-zone [detail]="detail" contentLocale="ca" [compact]="true" />', {
       imports: [StatementZone],
       componentProperties: { detail: DETAIL },
+      providers: VOICE_PROVIDERS,
     });
 
     expect(text(screen.getByRole('region', { name: 'Enunciado' }))).toContain(
@@ -88,6 +136,7 @@ describe('StatementZone', () => {
           detail: DETAIL,
           pointer: { target: 'example', example: 2, id: 'p1' } as Pointer | null,
         },
+        providers: VOICE_PROVIDERS,
       },
     );
 

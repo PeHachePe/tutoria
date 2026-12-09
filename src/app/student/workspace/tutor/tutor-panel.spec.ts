@@ -19,6 +19,7 @@ import { AttemptStore } from '../attempt-store';
 import { TutorSpeaker } from '../tutor-speaker';
 import { TutorStore } from '../tutor-store';
 import { type CallNotice, type CallState, VoiceCall } from '../voice-call';
+import { HINT_WAIT_MS } from './hint-wait';
 import { MAX_QUESTION_LENGTH } from './question-limit';
 import { TutorPanel } from './tutor-panel';
 import { Clipboard } from '@angular/cdk/clipboard';
@@ -423,6 +424,8 @@ describe('TutorPanel', () => {
   });
 
   it('climbs the hint levels, saying what each one gives', async () => {
+    // Each hint makes the student wait (7.4n1): the clock of the wait goes by at the pace of the test
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     const { fixture } = await renderPanel();
     const user = userEvent.setup();
     const hintButton = () => screen.getByRole('button', { name: /pista/ });
@@ -438,7 +441,10 @@ describe('TutorPanel', () => {
     for (let level = 1; level <= 3; level++) {
       await user.click(hintButton());
       await fixture.whenStable();
+      vi.advanceTimersByTime(HINT_WAIT_MS);
+      fixture.detectChanges();
     }
+    vi.useRealTimers();
 
     expect(screen.getByText('Pista nivel 3 de 3 · Paso concreto')).toBeTruthy();
     expect(
@@ -449,6 +455,90 @@ describe('TutorPanel', () => {
     expect(screen.getByRole('button', { name: 'Otra pista' })).toBeTruthy();
     // The answer marks its inline code
     expect(within(conversation()).getAllByText('total')[0].tagName).toBe('CODE');
+  });
+
+  describe('the wait between hints (7.4n1)', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] }));
+    afterEach(() => vi.useRealTimers());
+
+    const hintButton = () => screen.getByRole('button', { name: /pista/ });
+    const seconds = (count: number) => vi.advanceTimersByTime(count * 1000);
+
+    it('counts the seconds down after a hint and lets the student ask again at the end', async () => {
+      const { fixture, askTutor } = await renderPanel();
+      const user = userEvent.setup();
+
+      // The first hint does not wait
+      expect(hintButton().getAttribute('aria-disabled')).not.toBe('true');
+      await user.click(hintButton());
+      await fixture.whenStable();
+
+      expect(hintButton().getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getByText('· 20 s')).toBeTruthy();
+      // The name stays the same, and the wait is told once, to whoever reads the button
+      expect(screen.getByRole('button', { name: 'Pedir pista' })).toBeTruthy();
+      expect(
+        screen.getByText('Espera un momento para probar la pista anterior antes de pedir otra.'),
+      ).toBeTruthy();
+      // The tooltip describes it too, so the note is one of its descriptions
+      expect(hintButton().getAttribute('aria-describedby')).toContain('hint-wait-note');
+
+      // It keeps the click, so pressing it meanwhile asks nothing
+      await user.click(hintButton());
+      expect(askTutor).toHaveBeenCalledTimes(1);
+
+      seconds(5);
+      fixture.detectChanges();
+      expect(screen.getByText('· 15 s')).toBeTruthy();
+
+      seconds(15);
+      fixture.detectChanges();
+      expect(hintButton().getAttribute('aria-disabled')).not.toBe('true');
+      expect(screen.queryByText(/^· \d+ s$/)).toBeNull();
+      expect(document.getElementById('hint-wait-note')).toBeNull();
+      await user.click(hintButton());
+      await fixture.whenStable();
+      expect(askTutor).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits too after the hint of an earlier visit, which is counted from when it was asked', async () => {
+      const now = Date.now();
+      await renderPanel({
+        interactions: [
+          interactionOf('hint', 'Mira el bucle.', {
+            createdAt: new Date(now - 8_000).toISOString(),
+          }),
+        ],
+      });
+
+      expect(screen.getByText('· 12 s')).toBeTruthy();
+    });
+
+    it('does not make a question wait: only another hint does', async () => {
+      const { fixture, askTutor } = await renderPanel();
+      const user = userEvent.setup();
+      await user.click(hintButton());
+      await fixture.whenStable();
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'Pregunta al tutor' }),
+        '¿Por qué?{Enter}',
+      );
+      await fixture.whenStable();
+
+      expect(askTutor).toHaveBeenCalledTimes(2);
+      expect(askTutor.mock.calls[1][0].kind).toBe('question');
+    });
+
+    it('never makes a teacher wait in the preview, who tries the three levels in a row', async () => {
+      const { fixture } = await renderPanel({ preview: true, role: 'teacher' });
+      const user = userEvent.setup();
+      await user.click(hintButton());
+      await fixture.whenStable();
+
+      expect(hintButton().getAttribute('aria-disabled')).not.toBe('true');
+      expect(screen.queryByText(/^· \d+ s$/)).toBeNull();
+    });
   });
 
   it('shows the tutor typing, then the answer as it arrives, and reads it aloud once complete', async () => {

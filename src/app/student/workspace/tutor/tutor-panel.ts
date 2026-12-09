@@ -33,6 +33,7 @@ import type { Exercise } from '../../../data/exercise';
 import { exerciseText } from '../../../data/localized-text';
 import { MAX_HINT_LEVEL, raisesHintLevel, type ToolRequest } from '../../../data/tutor';
 import { COPIED_FEEDBACK_MS } from '../../../shared/code-block/code-block';
+import { createClock } from '../../../shared/create-clock';
 import { downloadText } from '../../../shared/download-text';
 import { Mascot, type MascotMood } from '../../../shared/mascot/mascot';
 import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
@@ -49,6 +50,7 @@ import { AudioNotice } from './audio-notice';
 import { VoiceTurnedOnNote } from './voice-turned-on-note';
 import { CallBar } from './call-bar';
 import { HINT_LEVELS, HintLevelMeter } from './hint-level-meter';
+import { hintSecondsLeft } from './hint-wait';
 import { TutorComposer } from './tutor-composer';
 import { TutorActions } from './tutor-actions';
 import { ShownData } from '../../../shared/shown-data/shown-data';
@@ -365,8 +367,18 @@ export class TutorPanel {
       : $localize`:@@tutor.greetingNoName:¡Hola!`;
   });
 
-  /** What «Pedir pista» will give, said before asking. */
+  /** The clock the wait between hints reads; it only ticks while there is one (7.4n1). */
+  private readonly hintClock = createClock(() => this.hintSeconds() > 0);
+  /** Seconds before another hint may be asked for; a teacher trying the exercise never waits. */
+  protected readonly hintSeconds = computed(() =>
+    this.preview() ? 0 : hintSecondsLeft(this.store.hintWaitEnd(), this.hintClock()),
+  );
+
+  /** What «Pedir pista» will give, said before asking; while it waits, why (7.4n1). */
   protected readonly hintTooltip = computed(() => {
+    if (this.hintSeconds() > 0) {
+      return $localize`:@@tutor.hintTooltip.wait:Antes de otra pista, prueba lo que te dijo la anterior.`;
+    }
     const next = this.store.nextHintLevel();
     return this.store.hintLevel() === MAX_HINT_LEVEL
       ? $localize`:@@tutor.hintTooltip.max:Ya estás en el nivel más concreto: ${HINT_LEVELS[next].promise}:promise:`
@@ -520,6 +532,8 @@ export class TutorPanel {
   }
 
   protected requestHint(): void {
+    // The button is disabledInteractive, so it still receives the click: the wait is kept here
+    if (this.hintSeconds() > 0) return;
     void this.store.requestHint();
   }
 

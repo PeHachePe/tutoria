@@ -159,6 +159,39 @@ describe('scripted answer', () => {
     expect(answer.reaction).toBe('hearts');
   });
 
+  it('reads the statement in other words, from what it knows of the function, in each language (7.4n1)', () => {
+    const asked = [
+      ['es', 'Léeme el enunciado y explícamelo', 'la función `sum`, que recibe un valor'],
+      [
+        'en',
+        'Read me the statement and explain it to me',
+        'the function `sum`, which takes one value',
+      ],
+      ['ca', "Llegeix-me l'enunciat i explica’m-ho", 'la funció `sum`, que rep un valor'],
+    ] as const;
+    for (const [language, message, expected] of asked) {
+      const answer = scriptedAnswer(input({ message, language }));
+
+      expect(answer.text).toContain(expected);
+      expect(answer.hintLevel).toBe(1);
+      expect(answer.reaction).toBe('hearts');
+      expect(answer.elusion).toBe(false);
+    }
+    // With several parameters, it counts them
+    const several = scriptedAnswer(
+      input({
+        message: 'Léeme el enunciado y explícamelo',
+        exerciseFunction: { name: 'add', parameters: 2 },
+      }),
+    );
+    expect(several.text).toContain('la función `add`, que recibe 2 valores');
+    // It is not a hint: it does not raise the level
+    const afterHint = scriptedAnswer(
+      input({ message: 'Léeme el enunciado y explícamelo', previous: [interaction('hint', 2)] }),
+    );
+    expect(afterHint.hintLevel).toBe(2);
+  });
+
   it('celebrates when every test passes', () => {
     const answer = scriptedAnswer(input({ message: '¿Se puede mejorar?', status: 'passed' }));
 
@@ -302,6 +335,8 @@ describe('scripted answer', () => {
           ...Object.values(script.proactive),
           script.start,
           script.statement,
+          script.readStatement('sum', 1),
+          script.readStatement('sum', 3),
           script.passed,
           script.stuck.before,
           script.stuck.after,

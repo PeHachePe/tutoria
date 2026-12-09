@@ -103,6 +103,16 @@ export class StudentVoice {
     if (this.voicesLoading()) return 'preparing';
     return this.tutorVoice() ? 'ready' : 'no-voice';
   });
+  /**
+   * The same to read aloud (7.4n1): it needs no recognition, only a voice of the language. «Léeme el
+   * enunciado» is in sight with the voice off, as «Dictar» is.
+   */
+  readonly speakReadiness = computed<VoiceReadiness>(() => {
+    if (!this.settings.voice()) return 'off';
+    if (this.loadFailed()) return 'failed';
+    if (this.speech() === undefined || this.voicesLoading()) return 'preparing';
+    return this.tutorVoice() ? 'ready' : 'no-voice';
+  });
   /** The audio leaves the device and the student has not been told yet (2.11). */
   readonly needsAudioNotice = computed(() => {
     const place = this.recognition();

@@ -100,6 +100,8 @@ export class TutorSpeaker {
   private closing: string | null | undefined;
   /** How many closings about code alone were said in this visit, so the next one changes. */
   private codeClosings = 0;
+  /** The student asked to be read to («Léeme el enunciado», 7.4n1): the next new answer is said. */
+  private readNextAnswer = false;
   /** Whether the conversation was closed, and took questions, the last time it was looked at. */
   private closed = false;
   private couldAsk = false;
@@ -132,6 +134,14 @@ export class TutorSpeaker {
     const turn = this.tutor.turns().find((each) => each.id === turnId);
     if (!this.ready() || !turn) return;
     this.start(turn);
+  }
+
+  /**
+   * The next new answer is said aloud whatever the settings, because the student asked to be read to
+   * (7.4n1). It is for one answer: the first one that arrives, said or not.
+   */
+  readNext(): void {
+    this.readNextAnswer = true;
   }
 
   /** «Parar», and everything that silences the tutor. */
@@ -207,10 +217,12 @@ export class TutorSpeaker {
   private track(turns: readonly TutorTurn[]): void {
     const fresh = turns.filter((turn) => turn.fresh).at(-1);
     // Read aloud, but the voices are still on their way: it is not seen until they arrive
-    if (fresh && this.settings.readAloud() && !this.ready() && !this.seen.has(keyOf(fresh))) return;
+    if (fresh && this.wantsReading() && !this.ready() && !this.seen.has(keyOf(fresh))) return;
     if (fresh && this.isNew(fresh)) {
       // A new turn silences whatever sounded (start() too), read aloud or not
-      if (this.readsAloud(fresh)) this.start(fresh);
+      const reads = this.readsAloud(fresh);
+      this.readNextAnswer = false;
+      if (reads) this.start(fresh);
       else this.stop();
       return;
     }
@@ -236,10 +248,15 @@ export class TutorSpeaker {
   private readsAloud(turn: TutorTurn): boolean {
     return (
       turn.status !== 'failed' &&
-      (this.follower !== null || this.settings.readAloud()) &&
+      (this.follower !== null || this.wantsReading()) &&
       this.ready() &&
       this.document.visibilityState !== 'hidden'
     );
+  }
+
+  /** The answers are said by themselves: the setting, or the student's request for the next one. */
+  private wantsReading(): boolean {
+    return this.settings.readAloud() || this.readNextAnswer;
   }
 
   /** Seen for the first time, or answered again by a retry after failing. */

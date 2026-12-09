@@ -6,6 +6,7 @@ import {
   inject,
   input,
   model,
+  output,
 } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 
@@ -18,6 +19,7 @@ import { LoadingSkeleton } from '../../../shared/skeleton/loading-skeleton';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { splitInlineCode } from '../../../shared/split-inline-code';
 import type { Pointer } from '../tutor-store';
+import { ReadStatement } from './read-statement';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
 
 /** Id of the zone, which the splitter under it controls. */
@@ -39,7 +41,7 @@ const SKELETON_EXAMPLES = [1, 2, 3];
  */
 @Component({
   selector: 'app-statement-zone',
-  imports: [GuideAnchor, MatIcon, LoadingSkeleton, Skeleton],
+  imports: [GuideAnchor, MatIcon, LoadingSkeleton, Skeleton, ReadStatement],
   templateUrl: './statement-zone.html',
   host: {
     role: 'region',
@@ -67,6 +69,8 @@ export class StatementZone {
   readonly share = input<number>();
   /** Where the tutor points: an example or the hidden checks stand out (2.5e). */
   readonly pointer = input<Pointer | null>(null);
+  /** «Léeme el enunciado» asks the tutor (7.4n1): the page decides how, as for any shortcut. */
+  readonly askTutor = output<string>();
 
   private readonly locale = inject(LanguageService).locale;
 

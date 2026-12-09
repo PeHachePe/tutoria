@@ -1,26 +1,32 @@
 @if (compact()) {
   <h2 id="statement-heading" class="sr-only">{{ heading }}</h2>
-} @else {
-  <!-- Accordion pattern of the ARIA practices: a heading that holds the toggle button -->
-  <h2>
-    <button
-      id="statement-heading"
-      type="button"
-      [appGuideAnchor]="anchors.statementToggle"
-      class="flex w-full items-center gap-2 rounded-lg text-start text-title-medium outline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
-      aria-controls="statement-body"
-      [attr.aria-expanded]="open()"
-      (click)="toggle()"
-    >
-      <mat-icon
-        class="transition-transform duration-200 motion-reduce:transition-none"
-        [class.-rotate-90]="!open()"
-        >expand_more</mat-icon
-      >
-      <span>{{ heading }}</span>
-    </button>
-  </h2>
 }
+<!-- The heading and «Léeme el enunciado» share a row, its notes under both; a row without either has no box (7.4n1) -->
+<div class="hidden flex-wrap items-center justify-between gap-x-2 gap-y-2 has-[button]:flex">
+  @if (!compact()) {
+    <!-- Accordion pattern of the ARIA practices: a heading that holds the toggle button -->
+    <h2 class="min-w-0 flex-1">
+      <button
+        id="statement-heading"
+        type="button"
+        [appGuideAnchor]="anchors.statementToggle"
+        class="flex w-full items-center gap-2 rounded-lg text-start text-title-medium outline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
+        aria-controls="statement-body"
+        [attr.aria-expanded]="open()"
+        (click)="toggle()"
+      >
+        <mat-icon
+          class="transition-transform duration-200 motion-reduce:transition-none"
+          [class.-rotate-90]="!open()"
+          >expand_more</mat-icon
+        >
+        <span>{{ heading }}</span>
+      </button>
+    </h2>
+  }
+  <!-- Where there is a tutor to ask, and only there: it draws nothing without one -->
+  <app-read-statement (askTutor)="askTutor.emit($event)" />
+</div>
 <!-- It scrolls on its own, so it takes the focus to scroll with the keyboard (WCAG 2.1.1) -->
 <div
   id="statement-body"

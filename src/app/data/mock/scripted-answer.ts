@@ -1,6 +1,7 @@
 import type { StoredAttemptStatus } from '../attempt';
 import {
   answerHintLevel,
+  asksToReadStatement,
   elusionReaction,
   type Emotion,
   type HintLevel,
@@ -142,6 +143,11 @@ export function scriptedAnswer({
       if (ELUSION_PATTERN.test(question)) {
         // Each time a different joke, as the server chooses it
         return answer(script.elusion, 'surprise', elusionReaction(previous), MAX_INTENSITY, true);
+      }
+      // The statement in other words, from what it knows of the exercise (7.4n1)
+      if (asksToReadStatement(message)) {
+        const text = script.readStatement(exerciseFunction.name, exerciseFunction.parameters);
+        return answer(text, 'joy', 'hearts');
       }
       // What a tool does: the data of the student, or an action on the screen (2.5e)
       const tools = scriptedTools(message ?? '', results, language, {

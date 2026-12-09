@@ -1176,6 +1176,43 @@ describe('WorkspacePage', () => {
       );
     });
 
+    describe('«Léeme el enunciado» (7.4n1)', () => {
+      const readButton = () => screen.getByRole('button', { name: 'Léeme el enunciado' });
+
+      it('asks the tutor from the statement, as a shortcut', async () => {
+        const { fixture } = await renderPage();
+        const ask = vi.spyOn(TestBed.inject(TutorService), 'ask');
+
+        await userEvent.setup().click(readButton());
+        await fixture.whenStable();
+
+        expect(ask).toHaveBeenCalledOnce();
+        expect(ask.mock.calls[0][0]).toMatchObject({
+          kind: 'question',
+          message: 'Léeme el enunciado y explícamelo',
+        });
+      });
+
+      it('opens the tab of the tutor on a phone', async () => {
+        const { fixture } = await renderPage({ compact: true });
+
+        await userEvent.setup().click(readButton());
+        await fixture.whenStable();
+
+        expect(screen.getByRole('tab', { name: 'Tutor' }).getAttribute('aria-selected')).toBe(
+          'true',
+        );
+      });
+
+      it('is not there once the attempt is submitted', async () => {
+        await renderPage({
+          openOrCreate: () => Promise.resolve(attemptOf(SUM.exercise.id, 'submitted')),
+        });
+
+        expect(screen.queryByRole('button', { name: 'Léeme el enunciado' })).toBeNull();
+      });
+    });
+
     it('has no mascot when the tutor would float, nor «Pregúntale al tutor» in the results', async () => {
       const { fixture } = await renderPage({ examGroups: signal([EXAM]) });
       await userEvent.setup().click(screen.getByRole('button', { name: 'Ampliar el código' }));

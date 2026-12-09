@@ -228,6 +228,38 @@ describe('TutorSpeaker', () => {
     expect(fake.spoken).toEqual([]);
   });
 
+  it('says the next answer, and only that one, when the student asked to be read to (7.4n1)', async () => {
+    settings.setReadAloud(false);
+    speaker.readNext();
+    const asked = await ask('Léeme el enunciado y explícamelo');
+    asked.say('Te lo cuento. Y más.');
+    asked.end();
+    await settle();
+    expect(fake.sentences[0]).toBe('Te lo cuento.');
+    speaker.stop();
+
+    const next = await ask();
+    next.say('Otra cosa. Y más.');
+    next.end();
+    await settle();
+    expect(fake.sentences).not.toContain('Otra cosa.');
+  });
+
+  it('does not keep the request to be read to for an answer that failed', async () => {
+    settings.setReadAloud(false);
+    speaker.readNext();
+    const failing = await ask('Léeme el enunciado y explícamelo');
+    failing.fail();
+    await settle();
+    expect(fake.spoken).toEqual([]);
+
+    const next = await ask();
+    next.say('Otra cosa. Y más.');
+    next.end();
+    await settle();
+    expect(fake.spoken).toEqual([]);
+  });
+
   it('never says the history by itself', async () => {
     await settle();
     expect(fake.spoken).toEqual([]);

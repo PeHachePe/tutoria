@@ -25,6 +25,7 @@ export {
   type HintLevel,
   type Intensity,
   isStuckMessage,
+  asksToReadStatement,
   type LeveledTurn,
   MAX_HINT_LEVEL,
   REACTION_KINDS,

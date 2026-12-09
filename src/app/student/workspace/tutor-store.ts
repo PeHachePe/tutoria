@@ -36,6 +36,7 @@ import { SessionConversation } from '../floating-tutor/session-conversation';
 import { SettingsStore } from '../settings/settings-store';
 import { studentPageAt } from '../tools/student-tools';
 import { AttemptStore } from './attempt-store';
+import { hintWaitEnd } from './tutor/hint-wait';
 
 /** What the history loads instead of an attempt: the general conversation of the student (D-139). */
 const GENERAL_CONVERSATION = 'general';
@@ -261,6 +262,12 @@ export class TutorStore {
 
   /** The level «Pedir pista» has reached in this attempt: 0 before the first hint. */
   readonly hintLevel = computed(() => reachedHintLevel(this.turnsState()));
+  /**
+   * When «Pedir pista» may be pressed again, in milliseconds, or null: after a hint the student has
+   * a moment to try it (7.4n1, D-157). The panel counts it down and applies it; a teacher's preview
+   * does not wait.
+   */
+  readonly hintWaitEnd = computed(() => hintWaitEnd(this.turnsState()));
   /** What the next hint will be: one level more, up to the most concrete, as the server decides. */
   readonly nextHintLevel = computed(() => answerHintLevel('hint', this.turnsState()));
 

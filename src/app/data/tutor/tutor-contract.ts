@@ -339,6 +339,26 @@ export function isStuckMessage(message: string | null | undefined): boolean {
   return STUCK_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+/**
+ * The ways of asking the tutor to read or explain the statement, in the three languages (7.4n1,
+ * D-157): a verb of reading or explaining and the word «statement». It is the question of the button
+ * «Léeme el enunciado», and what a student would type too. «No entiendo el enunciado» is not one: it
+ * has no verb, and it is being stuck.
+ */
+const READ_STATEMENT_VERB =
+  /\b(?:leeme|leer|lee|lees|leas|expli[cq]\w*|read|explain\w*|llegeix\w*|llegir)\b/;
+const STATEMENT_WORD = /\b(?:enunciado|enunciat|statement)\b/;
+
+/** Whether the student asks to be read the statement and have it explained (7.4n1). */
+export function asksToReadStatement(message: string | null | undefined): boolean {
+  if (!message) return false;
+  const text = message
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return READ_STATEMENT_VERB.test(text) && STATEMENT_WORD.test(text);
+}
+
 /** Stuck now and the last time they said something, past the interventions of the tutor. */
 function stuckAgain(previous: readonly LeveledTurn[], message: string | undefined): boolean {
   const said = previous.filter((turn) => turn.trigger !== 'proactive').at(-1);

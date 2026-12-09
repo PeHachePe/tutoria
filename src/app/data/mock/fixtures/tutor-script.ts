@@ -18,6 +18,11 @@ export interface TutorScript {
   readonly start: string;
   /** A question about the statement. */
   readonly statement: string;
+  /**
+   * «Léeme el enunciado y explícamelo» (7.4n1): the statement in other words, from what the scripted
+   * tutor knows of the exercise (its function and how many values it takes), without the solution.
+   */
+  readonly readStatement: (functionName: string, parameters: number) => string;
   /** A question once every test passes. */
   readonly passed: string;
   /** Around the empty skeleton of the function, for a student who does not know how to start (2.5d). */
@@ -105,6 +110,8 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       'Empieza por escribir la función con su nombre y lo que recibe. Después, piensa: con el primer ejemplo de la tabla, ¿qué tendría que devolver?',
     statement:
       'Vamos por partes: ¿qué recibe tu función y qué tiene que devolver? Mira el primer ejemplo de la tabla e intenta explicarlo con tus palabras.',
+    readStatement: (functionName, parameters) =>
+      `Te lo cuento con otras palabras. Tienes que escribir la función \`${functionName}\`, que recibe ${parameters === 1 ? 'un valor' : `${parameters} valores`} y devuelve un resultado. En la tabla de ejemplos, la columna «Llamada» es lo que escribirías y «Devuelve», lo que debe salir. Mira el primero y cuéntame con tus palabras qué hace falta para llegar de uno a otro.`,
     passed:
       '¡Tu código ya supera todas las pruebas! 🎉 ¿Se te ocurre algún caso que no comprueben? Si lo tienes claro, ya puedes entregarlo.',
     stuck: {
@@ -189,6 +196,8 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       'Start by writing the function with its name and what it takes. Then think: with the first example of the table, what should it return?',
     statement:
       'One thing at a time: what does your function take and what must it return? Look at the first example of the table and try to explain it in your own words.',
+    readStatement: (functionName, parameters) =>
+      `Let me put it in other words. You have to write the function \`${functionName}\`, which takes ${parameters === 1 ? 'one value' : `${parameters} values`} and returns a result. In the table of examples, the «Call» column is what you would write and «Returns», what must come out. Look at the first one and tell me in your own words what it takes to get from one to the other.`,
     passed:
       'Your code already passes every test! 🎉 Can you think of a case they do not check? If it is clear to you, you can submit it now.',
     stuck: {
@@ -270,6 +279,8 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
       'Comença per escriure la funció amb el seu nom i el que rep. Després, pensa: amb el primer exemple de la taula, què hauria de retornar?',
     statement:
       'Anem per parts: què rep la teva funció i què ha de retornar? Mira el primer exemple de la taula i intenta explicar-lo amb les teves paraules.',
+    readStatement: (functionName, parameters) =>
+      `T’ho explico amb altres paraules. Has d’escriure la funció \`${functionName}\`, que rep ${parameters === 1 ? 'un valor' : `${parameters} valors`} i retorna un resultat. A la taula d’exemples, la columna «Crida» és el que escriuries i «Retorna», el que ha de sortir. Mira el primer i explica’m amb les teves paraules què cal per arribar d’un a l’altre.`,
     passed:
       'El teu codi ja supera totes les proves! 🎉 Se t’acut algun cas que no comprovin? Si ho tens clar, ja el pots lliurar.',
     stuck: {

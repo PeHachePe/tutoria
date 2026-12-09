@@ -275,6 +275,12 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
     },
     {
       screen: 'workspace',
+      anchor: A.statementRead,
+      title: $localize`:@@guide.student.beacon.statementRead.title:Que te lo lea`,
+      text: $localize`:@@guide.student.beacon.statementRead.text:El tutor te lee el enunciado en voz alta y te lo explica con otras palabras, sin darte la solución.`,
+    },
+    {
+      screen: 'workspace',
       anchor: A.statement,
       title: $localize`:@@guide.student.beacon.statement.title:El enunciado`,
       text: $localize`:@@guide.student.beacon.statement.text:Qué tiene que hacer tu función. Lo que va en otro formato es código.`,
@@ -433,7 +439,7 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
       screen: 'workspace',
       anchor: A.hint,
       title: $localize`:@@guide.student.beacon.hint.title:Pedir pista`,
-      text: $localize`:@@guide.student.beacon.hint.text:El tutor te da una pista para avanzar. Si no basta, pide otra: cada una ayuda un poco más.`,
+      text: $localize`:@@guide.student.beacon.hint.text:El tutor te da una pista para avanzar. Si no basta, pide otra: cada una ayuda un poco más, tras una espera corta para que pruebes la anterior.`,
     },
     {
       screen: 'workspace',
@@ -740,7 +746,7 @@ function studentTasks(keys: EditorKeys): readonly GuideTask[] {
         {
           anchor: A.hintLevel,
           title: $localize`:@@guide.student.hint.level.title:De menos a más`,
-          text: $localize`:@@guide.student.hint.level.text:Cada pista te ayuda un poco más que la anterior. Aquí ves por cuál vas.`,
+          text: $localize`:@@guide.student.hint.level.text:Cada pista te ayuda un poco más que la anterior. Aquí ves por cuál vas. Entre una y otra hay una espera corta, para que pruebes lo que te dijo.`,
         },
         {
           anchor: A.tutorQuestion,
@@ -900,6 +906,32 @@ function studentTasks(keys: EditorKeys): readonly GuideTask[] {
           optional: true,
           title: $localize`:@@guide.student.question.dictate.title:O díctasela`,
           text: $localize`:@@guide.student.question.dictate.text:Dila en voz alta y se escribe sola. Si la voz está apagada, pulsar el micrófono la activa.`,
+        },
+      ],
+    },
+    {
+      id: 'read-statement',
+      screen: 'workspace',
+      place: 'openExercise',
+      unavailable: NO_EXERCISE,
+      title: $localize`:@@guide.student.readStatement.title:Que el tutor te lea el enunciado`,
+      summary: $localize`:@@guide.student.readStatement.summary:Escucharlo y que te lo explique con otras palabras.`,
+      keywords: [
+        $localize`:@@guide.student.readStatement.keywords:leer enunciado explicar entender no entiendo voz escuchar`,
+      ],
+      steps: [
+        {
+          anchor: A.statementRead,
+          title: $localize`:@@guide.student.readStatement.button.title:Léeme el enunciado`,
+          text: $localize`:@@guide.student.readStatement.button.text:El tutor te lo lee en voz alta, aunque no leas sus respuestas, y te lo explica con otras palabras. Si la voz está apagada, pulsarlo la activa.`,
+          action: $localize`:@@guide.student.readStatement.button.action:Pulsa «Léeme el enunciado»`,
+        },
+        OPEN_TUTOR_TAB,
+        OPEN_FOLDED_TUTOR,
+        {
+          anchor: A.tutorConversation,
+          title: $localize`:@@guide.student.readStatement.answer.title:Su explicación`,
+          text: $localize`:@@guide.student.readStatement.answer.text:Queda en la conversación, por si quieres volver a leerla. No cuenta como una pista.`,
         },
       ],
     },

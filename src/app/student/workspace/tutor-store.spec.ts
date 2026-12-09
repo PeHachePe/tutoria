@@ -21,6 +21,7 @@ import { EXAM_MODE } from '../exam-mode/exam-mode';
 import { SessionConversation } from '../floating-tutor/session-conversation';
 import { SettingsStore } from '../settings/settings-store';
 import { AttemptStore } from './attempt-store';
+import { HINT_WAIT_MS } from './tutor/hint-wait';
 import { TutorStore, waitsForStudent } from './tutor-store';
 
 function attemptOf(id: string, status: StoredAttemptStatus = 'in_progress'): Attempt {
@@ -170,6 +171,21 @@ describe('TutorStore', () => {
     expect(store.announcement()).toBe('');
     expect(store.latestAnswerId()).toBeNull();
     expect(store.reaction()).toBeNull();
+  });
+
+  it('makes the student wait after a hint, counted from when it was asked (7.4n1)', async () => {
+    await loaded();
+    expect(store.hintWaitEnd()).toBeNull();
+
+    const before = Date.now();
+    await store.requestHint();
+    const end = store.hintWaitEnd();
+    expect(end).toBeGreaterThanOrEqual(before + HINT_WAIT_MS);
+    expect(end).toBeLessThanOrEqual(Date.now() + HINT_WAIT_MS);
+
+    // A question is not a hint: the wait is still the one of the hint
+    await store.ask('¿Y ahora?', 'typed');
+    expect(store.hintWaitEnd()).toBe(end);
   });
 
   it('starts without hints, and stays at the most concrete level', async () => {

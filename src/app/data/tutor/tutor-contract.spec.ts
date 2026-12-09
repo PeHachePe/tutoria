@@ -9,6 +9,7 @@ import {
   REACTION_USES,
   raisesHintLevel,
   reachedHintLevel,
+  asksToReadStatement,
   isStuckMessage,
   skeletonBlock,
   skeletonCode,
@@ -77,6 +78,36 @@ describe('tutor contract', () => {
     it('does not raise the level of a question that is not stuck, nor of a hint by the message', () => {
       expect(answerHintLevel('question', [stuck(1)], '¿Está bien así?')).toBe(1);
       expect(answerHintLevel('hint', [stuck(1)], 'no sé')).toBe(1);
+    });
+  });
+
+  describe('asksToReadStatement', () => {
+    it.each([
+      'Léeme el enunciado y explícamelo',
+      'léeme el enunciado',
+      '¿Me explicas el enunciado?',
+      'Read me the statement and explain it to me',
+      'Can you explain the statement?',
+      "Llegeix-me l'enunciat i explica’m-ho",
+      'Explica’m l’enunciat',
+    ])('takes «%s» as a request to read the statement', (message) => {
+      expect(asksToReadStatement(message)).toBe(true);
+    });
+
+    it.each([
+      'No entiendo el enunciado',
+      '¿Por qué falla la segunda prueba?',
+      'Explícame cómo funciona un for',
+      'Read the error for me',
+      'El enunciado es largo',
+      '',
+    ])('does not take «%s» as one', (message) => {
+      expect(asksToReadStatement(message)).toBe(false);
+    });
+
+    it('is not one without a message', () => {
+      expect(asksToReadStatement(null)).toBe(false);
+      expect(asksToReadStatement(undefined)).toBe(false);
     });
   });
 

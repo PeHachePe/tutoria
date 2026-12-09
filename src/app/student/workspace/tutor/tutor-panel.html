@@ -444,7 +444,7 @@
                   <button
                     type="button"
                     class="suggestion-chip"
-                    [disabled]="!store.canAsk()"
+                    [disabled]="!store.canAsk() || hintSeconds() > 0"
                     (click)="requestHint()"
                   >
                     <mat-icon class="size-4! text-[1rem]!">lightbulb</mat-icon>
@@ -533,9 +533,10 @@
         type="button"
         class="self-start"
         disabledInteractive
-        [disabled]="!store.canAsk()"
+        [disabled]="!store.canAsk() || hintSeconds() > 0"
         [matTooltip]="hintTooltip()"
         [appGuideAnchor]="anchors.hint"
+        [attr.aria-describedby]="hintSeconds() > 0 ? 'hint-wait-note' : null"
         (click)="requestHint()"
       >
         <mat-icon>lightbulb</mat-icon>
@@ -544,7 +545,18 @@
         } @else {
           <span i18n="@@tutor.requestHint">Pedir pista</span>
         }
+        <!-- The seconds go by in sight only: the name does not change every second for a screen reader -->
+        @if (hintSeconds() > 0) {
+          <span aria-hidden="true" class="tabular-nums" i18n="@@tutor.hintWait.seconds"
+            >· {{ hintSeconds() }} s</span
+          >
+        }
       </button>
+      @if (hintSeconds() > 0) {
+        <span id="hint-wait-note" class="sr-only" i18n="@@tutor.hintWait.note"
+          >Espera un momento para probar la pista anterior antes de pedir otra.</span
+        >
+      }
     }
     <app-tutor-composer
       #composer

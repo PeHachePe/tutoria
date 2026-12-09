@@ -27,6 +27,7 @@ export const STUDENT_ANCHORS = {
   workspaceTabTutor: 'workspace-tab-tutor',
   statement: 'statement',
   statementToggle: 'statement-toggle',
+  statementRead: 'statement-read',
   statementExamples: 'statement-examples',
   statementSplitter: 'statement-splitter',
   codeSplitter: 'code-splitter',

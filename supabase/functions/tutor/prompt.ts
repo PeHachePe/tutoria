@@ -1,6 +1,7 @@
 import type { RunResult } from '../../../src/app/data/code-runner/run-result.ts';
 import { exerciseText } from '../../../src/app/data/localized-text.ts';
 import {
+  asksToReadStatement,
   type HintLevel,
   isStuckMessage,
   type ToolResult,
@@ -23,7 +24,7 @@ import { type AnswerProblem, signatureOf } from './model-answer.ts';
 import type { ProactiveFacts } from './proactive.ts';
 
 /** Kept with every answer; each version is in docs/prompt-history.md. */
-export const PROMPT_VERSION = 'v12';
+export const PROMPT_VERSION = 'v13';
 
 /** The languages of the interface, which the tutor answers in (D-033). */
 export const TUTOR_LANGUAGES = ['es', 'en', 'ca'] as const;
@@ -78,7 +79,8 @@ export interface PromptInput {
  * why the tutor steps in (v7); figures counted as the catalog, recommendations by what fails and a
  * base shared with the general conversation (v9, 7.4k2, D-143); what the student can know of
  * themselves (v10, 7.4k4a, D-147); and the data drawn under the answer and the suggested replies
- * (v11, 7.4k4b, D-149; docs/prompt-history.md; v12, 7.4i5).
+ * (v11, 7.4k4b, D-149; docs/prompt-history.md; v12, 7.4i5); and reading the statement aloud and
+ * explaining it (v13, 7.4n1, D-157).
  */
 export function systemPrompt(language: TutorLanguage): string {
   return [
@@ -97,6 +99,12 @@ export function systemPrompt(language: TutorLanguage): string {
 const EXERCISE_HELP = `Las preguntas directas (cómo se escribe algo, qué es un concepto, qué significa un error) se
 responden tal cual, con claridad: no las conviertas en una pista sobre su ejercicio. Los
 niveles de pista son para la lógica del ejercicio.
+
+Si el alumno te pide que le leas o le expliques el enunciado, cuéntaselo con otras palabras, sin
+copiarlo: qué recibe la función, qué tiene que devolver y qué pasa en el caso límite, apoyándote
+en uno de los ejemplos que ve (di con palabras qué entra y qué sale). Es para oírlo: tres o
+cuatro frases cortas, sin esqueleto ni ejemplos de sintaxis, salvo que los pida. No es una
+pista ni una forma de pedir la solución: no subas de nivel ni le cuentes cómo resolverlo.
 
 Si el alumno dice que no sabe, que no se acuerda o que no lo entiende, no le repitas la
 pregunta ni la pista que ya le diste (míralo en la conversación): dale el paso siguiente, más
@@ -182,7 +190,8 @@ export function userPrompt(input: PromptInput): string {
   }
   if (kind === 'question') {
     sections.push(`Mensaje del alumno:\n${tagged('mensaje_alumno', message ?? '')}`);
-    if (isStuckMessage(message)) sections.push(stuckNote(exercise, tried));
+    if (asksToReadStatement(message)) sections.push(READ_STATEMENT_NOTE);
+    else if (isStuckMessage(message)) sections.push(stuckNote(exercise, tried));
     const topics = syntaxTopicsIn(message);
     if (topics.length > 0) sections.push(syntaxNote(topics));
   }
@@ -471,6 +480,14 @@ function passesExamples(tried: RunResult | null): boolean {
  * function is not there yet, its empty skeleton, written in the message (2.5d: the battery showed
  * that the model announced it without writing it).
  */
+/**
+ * The student asks to be read the statement and have it explained (7.4n1): it is not a question about
+ * their code nor a hint, so it gets none of what those get. Said in the request, where the model
+ * weighs it most: with only the system prompt, it answered with a guiding question and an analogy.
+ */
+const READ_STATEMENT_NOTE =
+  'Nota: el alumno te pide que le leas el enunciado y se lo expliques. No es una pregunta sobre su código ni una pista: no le hagas preguntas ni le pongas analogías. Cuéntale con tus palabras qué recibe la función, qué devuelve y qué pasa en el caso límite, apoyándote en uno de los ejemplos, en tres o cuatro frases cortas para oírlas. Sin esqueleto, sin "syntax" y sin acciones.';
+
 function stuckNote(exercise: TutorAttempt['exercise'], tried: RunResult | null): string {
   const note =
     'Nota: el alumno dice que no sabe seguir o que no se acuerda. No repitas lo que ya le has dicho: da el paso siguiente, más concreto.';

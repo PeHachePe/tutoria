@@ -574,9 +574,44 @@ function flat(prompt: string): string {
   return prompt.replaceAll(/\s+/g, ' ');
 }
 
-Deno.test('the prompt is v12', () => {
-  assertEquals(PROMPT_VERSION, 'v12');
+Deno.test('the prompt is v13', () => {
+  assertEquals(PROMPT_VERSION, 'v13');
 });
+
+Deno.test(
+  'reading the statement is explaining it in other words, with no skeleton and no solution (7.4n1)',
+  () => {
+    const prompt = flat(systemPrompt('es'));
+    assertStringIncludes(prompt, 'te pide que le leas o le expliques el enunciado');
+    assertStringIncludes(prompt, 'con otras palabras, sin copiarlo');
+    assertStringIncludes(prompt, 'sin esqueleto ni ejemplos de sintaxis');
+    assertStringIncludes(prompt, 'no subas de nivel ni le cuentes cómo resolverlo');
+  },
+);
+
+Deno.test(
+  'a request to read the statement gets its own note, and not the one of being stuck (7.4n1)',
+  () => {
+    const asked = flat(
+      userPrompt(input({ kind: 'question', message: 'Léeme el enunciado y explícamelo' })),
+    );
+    assertStringIncludes(asked, 'te pide que le leas el enunciado y se lo expliques');
+    assertStringIncludes(asked, 'Sin esqueleto');
+    // «No entiendo el enunciado» is being stuck, as before
+    const stuck = flat(
+      userPrompt(input({ kind: 'question', message: 'No entiendo el enunciado' })),
+    );
+    assertEquals(stuck.includes('te pide que le leas el enunciado'), false);
+    assertStringIncludes(stuck, 'no sabe seguir');
+    // A hint or another question has neither
+    assertEquals(
+      flat(userPrompt(input({ kind: 'question', message: '¿Está bien?' }))).includes(
+        'leas el enunciado',
+      ),
+      false,
+    );
+  },
+);
 
 /** CODE passing both examples, as the function tried it just before asking. */
 const PASSING: RunResult = {

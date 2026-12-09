@@ -13,6 +13,7 @@
         [pointer]="pointer()"
         [loading]="loading()"
         [compact]="true"
+        (askTutor)="askFromResults($event)"
       />
     </mat-tab>
     <mat-tab>
@@ -79,6 +80,7 @@
           [loading]="loading()"
           [share]="statementShare()"
           [(open)]="statementOpen"
+          (askTutor)="askFromResults($event)"
         />
         @if (statementOpen()) {
           <app-splitter

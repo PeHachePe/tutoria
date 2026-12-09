@@ -324,6 +324,41 @@ describe('StudentVoice', () => {
       await vi.waitFor(() => expect(voice.callReadiness()).toBe('ready'));
     });
 
+    it('says how ready it is to read aloud, which needs a voice and no recognition (7.4n1)', async () => {
+      setup();
+      TestBed.tick();
+      expect(voice.speakReadiness()).toBe('off');
+      settings.setVoice(true);
+      TestBed.tick();
+      expect(voice.speakReadiness()).toBe('preparing');
+      await turnOn();
+      expect(voice.speakReadiness()).toBe('ready');
+
+      // A browser that cannot recognise speech still reads
+      TestBed.resetTestingModule();
+      fake.place = 'none';
+      setup();
+      await turnOn();
+      expect(voice.speakReadiness()).toBe('ready');
+
+      TestBed.resetTestingModule();
+      fake.place = 'device';
+      fake.voiceList = [alex];
+      setup();
+      await turnOn();
+      expect(voice.speakReadiness()).toBe('no-voice');
+    });
+
+    it('fails to be ready to read aloud when the code of the speech cannot be downloaded', async () => {
+      setup({
+        provide: SpeechLoader,
+        useValue: { load: () => Promise.reject(new Error('offline')), recognitionSupported: true },
+      });
+      settings.setVoice(true);
+      TestBed.tick();
+      await vi.waitFor(() => expect(voice.speakReadiness()).toBe('failed'));
+    });
+
     it('dictates without voices of the language', async () => {
       fake.voiceList = [alex];
       setup();
