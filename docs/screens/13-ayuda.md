@@ -94,7 +94,7 @@ Reglas comunes:
 
 - **Barra:** TutorIA, Ejercicios, Ayuda, Tema, Idioma, Tu menú.
 - **Catálogo:** por dónde seguir y su botón, todo entregado, asignaturas, progreso, contadores, temas, número, dificultad, estado, fecha de entrega, listo para entregar, pistas, repeticiones y el botón de cada ejercicio.
-- **Trabajo:** volver, dónde estás, dificultad, cómo va, intentos, plegar el enunciado, el enunciado, los ejemplos, los dos divisores, guardado, formatear, ampliar, el editor, ejecutar, entregar, los resultados, preguntar por un fallo, la nota de práctica, la de entregado, practicar de nuevo, siguiente ejercicio; y del tutor, plegado, el nivel de las pistas, llamar, fijo o flotante, minimizar, la conversación, las preguntas sugeridas, escuchar, pedir pista, la pregunta, dictar y enviar.
+- **Trabajo:** volver, dónde estás, dificultad, cómo va, intentos, plegar el enunciado, el enunciado, los ejemplos, los dos divisores, guardado, formatear, ampliar, el editor, ejecutar, entregar, los resultados, preguntar por un fallo, la nota de práctica, la de entregado, practicar de nuevo, siguiente ejercicio; y del tutor, plegado, el nivel de las pistas, llamar (siempre a la vista, 7.4i6), fijo o flotante, minimizar, la conversación, las preguntas sugeridas, escuchar, pedir pista, la pregunta, dictar (siempre a la vista, 7.4i6) y enviar.
 - **Ajustes:** tema, idioma, mascota, reacciones, emojis animados, probar una reacción, el tutor que escribe solo, la voz y, con ella activada, la voz del tutor, la velocidad, leer las respuestas, interrumpir hablando y dónde se reconoce tu voz; privacidad.
 - **Datos registrados:** lo que se registra, lo que nunca, para qué, quién lo ve, servicios externos y «Tú decides».
 
