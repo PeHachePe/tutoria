@@ -26,7 +26,7 @@ Todos los lotes se hicieron: Voz y Tutor en el 7.4m, Pantallas en el 7.4n4 (D-16
 
 ### 3. Medianas: mucho valor, esfuerzo medio
 
-Entre 3 y 8 h cada una, gratis.
+Entre 3 y 8 h cada una, gratis. La de la voz (órdenes habladas, frase resaltada y cancelación de eco) se hace en la 1.0, en el 7.4n7.
 
 | Qué (sección)                                                                  | Horas | Modelo | Effort | Coste | Interés |
 | ------------------------------------------------------------------------------ | ----- | ------ | ------ | ----- | ------- |
@@ -34,7 +34,6 @@ Entre 3 y 8 h cada una, gratis.
 | Entrada sin teclado: texto insertado sin teclear y tecleo imposible (Docente)  | 3–5 h | Sonnet | xhigh  | medio | ★★      |
 | Límites del tutor gestionables por la administración y el docente (Tutor e IA) | 4–6 h | Opus   | high   | medio | ★★      |
 | WebMCP en las otras rutas del docente (Docente)                                | 4–6 h | Opus   | high   | medio | ★★      |
-| Órdenes habladas, resaltar la frase dicha y cancelación de eco (Voz)           | 6–8 h | Opus   | high   | medio | ★★      |
 
 ### 4. Otras mejoras: más largas y de poco valor
 
@@ -112,7 +111,6 @@ Aparte, porque el proyecto se mantiene en los planes gratuitos: tienen sentido s
 
 | Desde | Qué                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Cuándo tendría sentido                           |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| 6.1   | Ideas para la voz: órdenes habladas en la llamada («cuelga», «repite», «más despacio»), resaltar en el chat la frase que el tutor está diciendo, y pasar el micrófono por `getUserMedia` con cancelación de eco (`start(audioTrack)`) para interrumpir hablando sin auriculares, si la cancelación alcanza a la síntesis del sistema (D-066)                                                                                                                             | Tras la PEC4                                     |
 | 6.1a  | Síntesis de voz de mejor calidad en el servidor (de pago), si las voces del navegador no bastan (D-078)                                                                                                                                                                                                                                                                                                                                                                  | Si las voces del navegador no bastan             |
 | 6.1a  | Sonido de las reacciones: efectos cortos y suaves por tipo de reacción (fiesta, aplausos, ánimo, bombilla…), no con las voces, con un interruptor «Sonido de las reacciones» en los ajustes, apagado por defecto (el aula) y cargado solo si se activa. Opciones: los packs de Kenney (CC0, autoalojados como los emojis) o ZzFX (MIT, ~1 KB, sintetiza con Web Audio sin ficheros, sonido retro). Confirmar las licencias y decidir con un boceto que se pueda escuchar | Paso propio, con un boceto que se pueda escuchar |
 
