@@ -159,6 +159,13 @@ describe('CodeEditor', () => {
     expect(screen.queryByText(/Esc y después Tab/)).toBeNull();
   });
 
+  it('does not open the keyboard of a phone when it is read only, and stays in the tab order', async () => {
+    const { textbox } = await renderEditor({ initialCode: 'abc', readonly: true });
+
+    expect(textbox.getAttribute('contenteditable')).toBe('false');
+    expect(textbox.getAttribute('tabindex')).toBe('0');
+  });
+
   describe('formatting', () => {
     const MESSY = 'function f(a){\nreturn a+1}';
     const TIDY = 'function f(a) {\n  return a + 1;\n}\n';

@@ -277,6 +277,9 @@ export class CodeEditor {
       ]),
       placeholder(this.placeholder()),
       EditorState.readOnly.of(readonly),
+      // readOnly alone keeps the content editable, and a tap on it opens the keyboard of a phone (1.6);
+      // the tabindex below keeps it in the tab order, so the code can still be read with the keyboard.
+      EditorView.editable.of(!readonly),
       EditorView.contentAttributes.of({
         'aria-label': this.label(),
         // Already focusable as contenteditable, but axe only counts a tabindex: without it, it flags
