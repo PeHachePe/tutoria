@@ -4633,3 +4633,20 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Alternativas:** contar solo commits; horas por día (no hay dato fino por día).
 
 **Consecuencias:** hoy la mediana es de ≈ 97 líneas (feat ≈ 757, docs ≈ 26).
+
+## D-169 · El diario se publica con una portada, en un proyecto aparte (10/12/2026)
+
+**Contexto:** el diario es la parte más vistosa del trabajo y conviene que el tribunal y la tutora lleguen a él, a la presentación y a los manuales desde un solo sitio, sin pasar por la aplicación.
+
+**Decisión:**
+
+- `npm run diary` escribe una portada en `dist/diary/index.html`; el diario y la presentación pasan a `dist/diary/diario/` (sus enlaces son relativos y no cambian) y los tres manuales en PDF se copian a `manuales/`.
+- La portada es HTML estático generado desde `COVER` en `scripts/diary/content.mjs`: botones para la aplicación, el diario y la demo; debajo, la presentación (con su PDF), los manuales, el repositorio y la memoria. Lo que no tiene URL sale como «próximamente» y se activa rellenándola; cada manual lleva un campo `web` para enlazar su versión web (7.4h4d).
+- Solo lleva el nombre del autor y de la tutora, sin apellidos ni correo. Es siempre oscura (la elegida entre varias maquetas) y lleva `noindex` y un `robots.txt` que lo prohíbe todo.
+- «Láminas» pasa a llamarse «presentación», y su PDF, a `tutoria-presentacion.pdf`.
+- Se publica como un proyecto de Vercel aparte (`tutoria-docs`), con `npm run diary` como comando de compilación y `dist/diary` como salida, sin tocar el `vercel.json` de la aplicación ni enlazarlo desde su acceso. Necesita un clon completo de git, porque el diario lee el calendario de commits.
+- El contador animado de las cifras conserva los decimales de su valor (antes mostraba 6 en lugar de 6,2 $) y los dígitos tienen ancho fijo.
+
+**Alternativas:** una cuadrícula de tarjetas (se descartó por recargada); una portada con selector claro/oscuro; publicar el diario dentro de la aplicación.
+
+**Consecuencias:** hasta que existan la memoria y las versiones web de los manuales, esos enlaces salen como «próximamente» o apuntan al PDF.

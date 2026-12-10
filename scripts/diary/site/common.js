@@ -81,23 +81,9 @@ const CAL_MONTHS = [
   ...new Set(CAL.map((d) => new Date(`${d}T12:00`).toLocaleDateString('es-ES', { month: 'long' }))),
 ].join(' – ');
 
-// Theme toggle (remembered per viewer).
-{
-  const saved = store.get('diary-theme', null);
-  if (saved) document.documentElement.dataset.theme = saved;
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-theme-toggle]')) return;
-    const root = document.documentElement;
-    const dark = root.dataset.theme
-      ? root.dataset.theme === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    store.set('diary-theme', root.dataset.theme);
-  });
-}
-
-// Animated number.
-function countUp(el, to, digits = 0, suffix = '') {
+// Animated number. It keeps the decimals of its target (a cost of 6,2 $ must not count up to 6).
+const decimalsOf = (n) => Math.min(2, (String(n).split('.')[1] ?? '').length);
+function countUp(el, to, digits = decimalsOf(to), suffix = '') {
   if (reduced) return (el.textContent = fmt(to, digits) + suffix);
   const t0 = performance.now();
   const tick = (t) => {

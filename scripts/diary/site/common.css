@@ -562,3 +562,8 @@ svg.show .tip {
   background: var(--ink);
   color: var(--bg);
 }
+
+/* Counting numbers keep their width, so the layout does not shake while they grow. */
+[data-count] {
+  font-variant-numeric: tabular-nums;
+}

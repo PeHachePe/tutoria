@@ -49,6 +49,49 @@ export const SCREEN_NAMES = {
 
 export const MANUAL_PROFILES = ['alumno', 'docente', 'administracion'];
 
+/**
+ * The cover of the published diary (index.html of dist/diary/). Paths are relative to it, the rest are full URLs. A card
+ * without `url` shows «Próximamente»: filling it in turns it on. The manuals have a PDF each, copied
+ * from docs/manual/, and a `web` path for their web version (step 7.4h4d), empty until it exists.
+ * No tribunal account or e-mail goes here: the page is public.
+ */
+export const COVER = {
+  kind: 'Trabajo Fin de Máster',
+  title: 'TutorIA',
+  tagline: 'Un tutor de IA que ayuda a aprender a programar sin dar nunca la solución.',
+  facts: [
+    'Abraham F. · tutora Anna F.',
+    'Máster Universitario en Desarrollo de sitios y aplicaciones web · UOC',
+    'Curso 2026-27 · Diciembre de 2026',
+  ],
+  /** The three big buttons. */
+  primary: [
+    { id: 'app', label: 'Abrir la aplicación', url: 'https://tutoria-aula.vercel.app' },
+    { id: 'diary', label: 'Ver el diario', url: 'diario/' },
+    { id: 'demo', label: 'Probar la demo', url: 'https://tutoria-demo.vercel.app' },
+  ],
+  /** The rest, smaller, under them. */
+  links: [
+    {
+      id: 'slides',
+      label: 'Presentación',
+      url: 'diario/laminas.html',
+      pdf: 'diario/tutoria-presentacion.pdf',
+    },
+    {
+      id: 'manuals',
+      label: 'Manuales',
+      items: [
+        { label: 'alumnado', pdf: 'manuales/alumno.pdf', web: null },
+        { label: 'profesorado', pdf: 'manuales/docente.pdf', web: null },
+        { label: 'administración', pdf: 'manuales/administracion.pdf', web: null },
+      ],
+    },
+    { id: 'repo', label: 'Código', url: 'https://github.com/PeHachePe/tutoria' },
+    { id: 'thesis', label: 'Memoria', url: null },
+  ],
+};
+
 /** The deliveries are milestones, not steps of the plan. */
 export const MILESTONES = [
   {
