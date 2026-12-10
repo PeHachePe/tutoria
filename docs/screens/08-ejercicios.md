@@ -91,6 +91,7 @@ Que el docente encuentre en el banco común los ejercicios de sus asignaturas, l
 - **Probar mi solución:** la solución vive mientras el formulario está abierto y nunca se guarda. Se ejecuta con el botón o con Ctrl + Intro (⌘ + Intro en el Mac); si cambian la solución o las pruebas, los resultados dicen que son de antes y las marcas de las pruebas se van. Sin función o con pruebas mal escritas, el botón espera y dice qué corregir.
 - **Traducir con IA:** el código del enunciado se queda tal cual (lo comprueba el servidor). Si la IA no responde o no respeta el código, lo dice y propone traducirlo a mano.
 - **WebMCP** (`fillExerciseForm`): un agente del navegador rellena el formulario (textos en un idioma, dificultad, asignaturas por su nombre, función, parámetros, pruebas y umbrales) y recibe los errores que quedan. Nunca guarda: el docente revisa y pulsa el botón.
+- **WebMCP en Bloques** (`assignExercise`, 7.4l, D-173): un agente del navegador pide asignar un ejercicio de la asignatura del grupo a un bloque, por su título o su id. La página abre «¿Asignar este ejercicio?», que dice quién lo pide, qué ejercicio, en qué bloque y de qué grupo; con «Asignar» se añade al final del bloque como con «Añadir ejercicios», y con «Cancelar» no cambia nada. En un grupo de una clase cerrada, o con el ejercicio ya en el bloque, responde por qué no sin preguntar.
 
 ## Estados
 

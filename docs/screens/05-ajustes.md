@@ -42,7 +42,7 @@ Que el alumno adapte TutorIA a su gusto: aspecto, idioma, reacciones del tutor (
 - Con las reacciones desactivadas, «Emojis animados» y «Probar una reacción» se deshabilitan.
 - «Dictar» y «Llamar al tutor» (ficha 04) también encienden este ajuste al pulsarlos con la voz apagada (7.4i6, D-154): el interruptor aparece activado, y desactivarlo, aquí, es la única forma de apagarla después.
 - Activar la voz carga su código en ese momento y despliega sus controles; desactivarla los pliega, calla al tutor y conserva lo elegido. Elegir una voz la prueba; salir de los ajustes calla la prueba. Al cambiar el idioma de la interfaz, si la voz elegida no es de ese idioma, el tutor habla con la más natural del nuevo idioma, y al volver sigue la elegida (6.1a). Una voz que el navegador añade con la página abierta aparece en la lista sin recargar.
-- Los mismos ajustes se pueden pedir al tutor («pon el modo oscuro») o a un agente del navegador con WebMCP (2.5e, D-051): se aplican al momento y el chat ofrece «Deshacer»; el idioma, con un botón, porque recarga la página.
+- Los mismos ajustes se pueden pedir al tutor («pon el modo oscuro») o a un agente del navegador con WebMCP (2.5e, D-051): se aplican al momento y el chat ofrece «Deshacer»; el idioma, con un botón, porque recarga la página. Desde el 7.4l también la velocidad de la voz, «Leer las respuestas en voz alta», el tono de llamada y la tecla Control; activar la voz, interrumpir hablando, mostrar la mascota y guardar su conversación solo se leen, y se cambian aquí (D-173).
 
 ## Estados
 

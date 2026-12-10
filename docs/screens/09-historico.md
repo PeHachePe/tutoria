@@ -30,6 +30,7 @@ Referencia: figura 19 (la gráfica con su frase). Una sola columna a todos los a
 - **Cambiar de grupo:** cambia `?grupo=` (y quita un `?bloque=` de un enlace antiguo).
 - **Abrir una celda del alumnado:** un menú con los ejercicios del bloque y su estado («Entregado», «Superado», «Con fallos», «En curso», «Sin empezar»). Uno empezado abre su detalle del intento en `/docente/historico/:intento`, con «Volver al histórico» al mismo grupo; uno sin empezar sale desactivado.
 - **Al llegar sin grupo en la URL,** el de actividad más reciente de este curso y, si no hay ninguno, el primero del curso.
+- **WebMCP** (`getBlockProgress`, 7.4l, D-173): un agente del navegador lee las cifras de la tabla de bloques de un grupo y, de un bloque, las de cada ejercicio y sus fechas de entrega, con quién falta.
 
 ## Estados
 

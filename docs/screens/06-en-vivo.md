@@ -88,6 +88,7 @@ Que el docente, en plena clase, decida cuatro cosas de un vistazo:
 - **Reintentar** (error): vuelve a cargar.
 - Barra de desarrollo, «Simular la clase»: alumnos al azar que abren, ejecutan, piden pistas, preguntan, pegan, salen y entregan, con tres repartos para probar la pantalla: toda la clase en un bloque, medio grupo en dos bloques y cada alumno en un bloque distinto. «Atascar a un alumno», «Atascar en el chat» (un alumno le dice dos veces al tutor que no sabe seguir) y «Provocar un patrón» (un alumno sale, vuelve, pega 420 caracteres y entrega: las observaciones de la tabla).
 - **«Modo examen»:** cambia al momento, para todos los alumnos del grupo, y lo dice con «Modo examen en 1.º DAW A · Desarrollo web: sus alumnos no tienen tutor ni mascota.» (al desactivarlo, «… el tutor vuelve a responder.») y «Deshacer». Si falla, vuelve a como estaba y el aviso dice por qué. Apaga todos los tutores de esos alumnos, también los de otras asignaturas, y la mascota. Es lo mismo que en Grupos (ficha 11).
+- **WebMCP** (`getStuckStudents`, 7.4l, D-173): un agente del navegador lee la cola de «A quién atender» de cada grupo de este curso, con el motivo, los minutos de espera y el intento, que abre con `openTeacherPage`. No sabe a quién ha atendido ya el docente: eso lo guarda la pestaña.
 
 ## Estados
 

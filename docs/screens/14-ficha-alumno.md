@@ -85,6 +85,7 @@ Hugo Sánchez Ferrer
 - **Volver al histórico:** al grupo mostrado.
 - **Llegar a la ficha:** desde el nombre del alumno en el detalle del intento y en el histórico (la tabla del alumnado y la lista de quién se atascó); en En vivo, el nombre sigue llevando al intento, que es lo que se busca en clase, y un botón con icono al lado lleva a la ficha (sin intento, el nombre mismo).
 - **Al llegar sin grupo en la URL,** el del intento que cambió el último y, sin ninguno, el primero de este curso.
+- **WebMCP** (`getStudentSummary` y `openTeacherPage`, 7.4l, D-173): un agente del navegador lee lo que enseña la ficha (estado de los ejercicios, tendencia de las pistas, lo que destaca y cada bloque), sin el correo, y la abre por el nombre del alumno.
 
 ## Estados
 
