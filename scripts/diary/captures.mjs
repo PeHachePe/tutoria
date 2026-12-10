@@ -1,5 +1,5 @@
 // The captures of each screen's evolution: drop those that add nothing and write the rest as WebP.
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Width the captures are compared at: enough to see a change, cheap to read. */
@@ -14,6 +14,7 @@ const isErrorPink = (r, g, b) => r > 235 && g > 195 && g < 225 && b > 195 && b <
 
 export const IMAGE_SIZES = {
   desktop: { width: 1100, quality: 66 },
+  tablet: { width: 560, quality: 66 },
   phone: { width: 300, quality: 66 },
 };
 
@@ -82,7 +83,7 @@ export async function selectCaptures(screens, sharp) {
   return { screens: kept, skipped };
 }
 
-/** Writes each kept capture as WebP under `img/` and returns their paths, by «screen/step/d|m». */
+/** Writes each kept capture as WebP under `img/` and returns their paths, by «screen/step/d|t|m». */
 export async function writeImages(screens, sharp, folder) {
   const images = {};
   for (const screen of screens) {
@@ -90,8 +91,11 @@ export async function writeImages(screens, sharp, folder) {
     for (const version of screen.versions) {
       for (const [device, source, size] of [
         ['d', version.desktop, IMAGE_SIZES.desktop],
+        ['t', version.tablet, IMAGE_SIZES.tablet],
         ['m', version.phone, IMAGE_SIZES.phone],
       ]) {
+        // A version captured before the tablet existed has no such file
+        if (!existsSync(source)) continue;
         const path = `img/${screen.key}/${version.step}-${device}.webp`;
         await sharp(source)
           .resize({ width: size.width, withoutEnlargement: true })
@@ -100,6 +104,7 @@ export async function writeImages(screens, sharp, folder) {
         images[`${screen.key}/${version.step}/${device}`] = path;
       }
       delete version.desktop;
+      delete version.tablet;
       delete version.phone;
     }
   }

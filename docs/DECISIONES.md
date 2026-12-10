@@ -4603,3 +4603,33 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Consecuencias:** la fila sale de `TRABAJO-FUTURO.md`, y con ella la sección «Alumnado y reacciones», que solo la tenía. Si algún día las reacciones las eligiera la IA con recetas que no existen, se replantearía desde D-036.
 
 **Aprobación:** el autor la descartó en el mismo repaso, en el que también unió WebMCP del docente al 7.4l y dejó los recursos de ruta de Angular en trabajo futuro hasta que salgan del _developer preview_.
+
+## D-166 · Las fases del diario salen de una tabla explícita (10/12/2026)
+
+**Contexto:** `phaseOf()` agrupaba por la primera cifra del paso, así que la fase 7 («Ayuda y cierre») ocupaba dos semanas en una sola barra del Gantt y los pasos 3.2 y 3.3 caían con el despliegue.
+
+**Decisión:** una tabla `PHASE_RULES` en `scripts/diary/content.mjs`, con tests; lo que no está en ella sigue en la fase de su primera cifra. Las filas nuevas son «Ayuda, manual y diario» (7.0), «Accesibilidad, seguridad y paletas» (7.1–7.3), «La versión 1.0» (7.4), «Memoria y vídeo de la PEC3» (3.2) y «Ajustes y defensa de la PEC4» (7.5 y 3.3). Su estimación es la suma de las de sus pasos en el plan (un paso con subpasos cuenta por ellos; un rango, por su punto medio). Las filas sin pasos registrados no salen. La bandera de la PEC3 cierra la fila de la 1.0.
+
+**Alternativas:** partir solo por rangos de la primera cifra (no separa el 3.2 ni el 7.5); renumerar el plan (cambia ids ya citados en todo el registro).
+
+**Consecuencias:** el índice de fase del diario ya no coincide con el número del plan a partir del 7; el trabajo fuera del plan es la última fase.
+
+## D-167 · La cobertura del diario se lee de un informe, no se escribe (10/12/2026)
+
+**Contexto:** el diario debe mostrar la cobertura de tests sin números a mano.
+
+**Decisión:** `json-summary` se añade a `coverageReporters` en `angular.json` y el diario lee `coverage/coverage-summary.json`; sin él, muestra «—». Igual con el peso de la carga inicial: solo aparece si hay una compilación en `dist/`.
+
+**Alternativas:** parsear la salida de texto de `ng test`; fijar el porcentaje en el diario.
+
+**Consecuencias:** la cobertura aparece tras el siguiente `npm run check`.
+
+## D-168 · El tamaño de los commits como medida del esfuerzo (10/12/2026)
+
+**Contexto:** desde que se hace un commit grande por paso, el número de commits no mide el esfuerzo: un día con 3 puede cambiar más que otro con 24.
+
+**Decisión:** el diario mide el esfuerzo con las líneas cambiadas por commit, sin lo generado (`seed.sql`, tipos de la base, traducciones, `public/reactions/`, `package-lock.json` y los registros de la bitácora), con mediana, cuartiles y reparto por tipo en un diagrama de caja de escala logarítmica. El calendario de «Ritmo» muestra commits y líneas por día de trabajo en la misma casilla.
+
+**Alternativas:** contar solo commits; horas por día (no hay dato fino por día).
+
+**Consecuencias:** hoy la mediana es de ≈ 97 líneas (feat ≈ 757, docs ≈ 26).

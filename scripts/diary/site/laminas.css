@@ -482,7 +482,7 @@ button.browser:focus-visible {
 }
 .grow {
   display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr);
+  grid-template-columns: 14rem minmax(0, 1fr);
   gap: 12px;
   align-items: center;
 }
@@ -491,12 +491,20 @@ button.browser:focus-visible {
   display: flex;
   gap: 8px;
   align-items: center;
-  white-space: nowrap;
-  overflow: hidden;
+  font-size: 0.85em;
+  line-height: 1.1;
+}
+/* the flag of the PEC3, at the end of the row of the 1.0 */
+.grow .gflag {
+  position: absolute;
+  top: 50%;
+  font-size: 20px;
+  line-height: 1;
+  transform: translate(-90%, -62%);
 }
 .grow .lane {
   position: relative;
-  height: 30px;
+  height: 26px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
@@ -527,7 +535,7 @@ button.browser:focus-visible {
 }
 .gaxis {
   display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr);
+  grid-template-columns: 14rem minmax(0, 1fr);
   gap: 12px;
   font-size: 12px;
   color: var(--muted);
@@ -1017,6 +1025,154 @@ dialog.lightbox {
 [data-notes][aria-pressed='true'] {
   background: var(--ink);
   color: var(--bg);
+}
+
+/* a slide drawn again after a choice, without its entrance */
+.sheet.still .in {
+  animation: none;
+}
+
+/* the device of the comparison: the captures are portrait on a tablet and on a phone */
+.cmp-side .seg {
+  justify-self: start;
+}
+.compare {
+  --ar: 1.6;
+}
+.compare[data-dev='t'] {
+  --ar: 0.75;
+}
+.compare[data-dev='m'] {
+  --ar: 0.46;
+}
+.compare {
+  width: min(100%, calc((100dvh - 64px - 120px) * var(--ar)));
+}
+.compare-view {
+  aspect-ratio: var(--ar);
+}
+/* the bar of a narrow window has no room for the name of the screen */
+.compare:not([data-dev='d']) .bar-name {
+  display: none;
+}
+.compare:not([data-dev='d']) .browser-bar {
+  justify-content: space-between;
+}
+
+/* the same screen on the three devices */
+.devices {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(14px, 2.4vw, 36px);
+  margin-top: 14px;
+  height: min(38dvh, 320px);
+}
+.dev {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  min-width: 0;
+}
+.dev img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  justify-self: center;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.18);
+  background: var(--paper);
+}
+.dev-t img {
+  border-radius: 16px;
+  border: 5px solid var(--ink);
+}
+.dev-m img {
+  border-radius: 20px;
+  border: 5px solid var(--ink);
+}
+.dev figcaption {
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dev figcaption b {
+  color: var(--ink);
+}
+.dev-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  margin-top: 12px;
+}
+.dev-foot .min {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 27rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 8px 16px;
+}
+.dev-foot .min b {
+  white-space: nowrap;
+  font: 800 30px var(--display);
+  color: var(--c);
+}
+.dev-foot .min span {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.dev-foot .screen-pick {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* the figures of the code, larger than on the board */
+.code-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1.15fr;
+  gap: 22px 30px;
+  margin-top: 6px;
+}
+.code-grid h3 {
+  margin: 0 0 8px;
+  font: 700 18px var(--display);
+}
+.code-grid h3 small {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 13px;
+  margin-left: 6px;
+}
+.code-grid h3.sp {
+  margin-top: 14px;
+}
+.code-grid .cf-bar {
+  font-size: 14px;
+}
+.code-grid .cf-legend,
+.code-grid .cf-note {
+  font-size: 14px;
+}
+.sheet .facts b {
+  font-size: 26px;
+}
+@media (max-width: 860px) {
+  .code-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .devices {
+    height: 34dvh;
+  }
 }
 
 /* the PDF (laminas.html?print): every sheet in flow, one 16:9 page each, nothing animated */

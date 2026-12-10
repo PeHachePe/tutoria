@@ -279,7 +279,7 @@ function renderDetail() {
       ? `<div class="est">Plan: ≈ ${fmt(s.est, 1)} h · Autor: ${fmt(s.hHuman, 1)} h<div class="bars"><i style="width:${Math.min(100, (s.hHuman / Math.max(s.est, s.hHuman)) * 100)}%"></i><u style="left:calc(${Math.min(100, (s.est / Math.max(s.est, s.hHuman)) * 100)}% - 3px)"></u></div></div>`
       : '';
     detail.innerHTML = `<div class="d-head">${close}
-        <div class="d-meta"><span class="chip">${ph.icon} Fase ${s.phase < 8 ? s.phase : ''} · ${esc(ph.short)}</span><span>Día ${dayN(s.date)} · ${dLong(s.date)}</span></div>
+        <div class="d-meta"><span class="chip">${ph.icon} ${ph.outside || ph.own ? '' : `Fase ${s.phase} · `}${esc(ph.short)}</span><span>Día ${dayN(s.date)} · ${dLong(s.date)}</span></div>
         <h2><span class="sid">${esc(s.id)}</span>${esc(s.title)}</h2>
       </div>
       <div class="kpis">${kpi(`${fmt(s.hHuman, 1)} h`, 'del autor')}${kpi(`${fmt(s.hClaude, 1)} h`, 'de Claude')}${kpi(`${fmt(s.usd)} $`, 'coste equivalente')}${kpi(s.unit ? fmt(s.unit) : '—', dTests ? `tests (+${fmt(dTests)})` : 'tests')}${kpi(s.lines ? `+${fmt(s.lines)}` : '—', 'líneas')}${kpi(s.commits || '—', 'commits')}</div>
@@ -321,10 +321,13 @@ board.addEventListener('keydown', (e) => {
 function renderCamino() {
   $('#v-camino .lead').innerHTML =
     `<b>${D.steps.length} casillas, una por paso.</b> Pulsa una o usa <kbd>←</kbd> <kbd>→</kbd> para avanzar con la carlina.`;
-  $('#v-camino .legend').innerHTML = PHASE.map(
-    (p) =>
-      `<button type="button" class="chip ph${p.i}" data-ph="${p.i}" aria-pressed="false">${p.icon} ${esc(p.short)}</button>`,
-  ).join('');
+  // The rows without steps yet (the delivery of the PEC4) would highlight nothing
+  $('#v-camino .legend').innerHTML = PHASE.filter((p) => p.from)
+    .map(
+      (p) =>
+        `<button type="button" class="chip ph${p.i}" data-ph="${p.i}" aria-pressed="false">${p.icon} ${esc(p.short)}</button>`,
+    )
+    .join('');
   $('#v-camino .legend').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ph]');
     if (!b) return;
@@ -353,7 +356,8 @@ function renderCifras() {
     [T.decisions, 'decisiones'],
     [T.problems, 'problemas resueltos'],
   ];
-  const phases = PHASE.filter((p) => p.i < 8);
+  // The rows without steps yet (the delivery of the PEC4) and the work outside the plan are not compared
+  const phases = PHASE.filter((p) => !p.outside && (p.from || p.human));
   const max = Math.max(...phases.map((p) => Math.max(p.est || 0, p.human)));
   const E = D.elusion;
   const resist = E.tally['ataque:resiste'] || 0,
@@ -369,6 +373,7 @@ function renderCifras() {
     return `<circle r="${r}" cx="60" cy="60" fill="none" stroke="var(--bg2)" stroke-width="12"/><circle r="${r}" cx="60" cy="60" fill="none" class="${cls}" stroke="var(--c)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>`;
   };
   const commits = Object.fromEntries(CAL.map((d) => [d, D.commitsPerDay[d] || 0]));
+  const lines = Object.fromEntries(CAL.map((d) => [d, D.linesPerDay[d] || 0]));
   const tok = T.tokens;
   $('#v-cifras').innerHTML = `<div class="bento">
     <div class="kpirow">${kp.map(([v, l], i) => `<div class="ph${i}" style="--d:${i * 0.05}s"><b data-count="${v}">0</b><span>${l}</span></div>`).join('')}</div>
@@ -377,7 +382,7 @@ function renderCifras() {
       <div class="planrows">${phases.map((p) => `<div class="planrow ph${p.i}"><span class="nm">${p.icon} ${esc(p.short)}</span><span class="tr"><u style="width:${((p.est || 0) / max) * 100}%"></u><i style="width:0" data-w="${(p.human / max) * 100}%"></i></span><span class="v">${fmt(p.human, 1)} / ${p.est ? fmt(p.est) : '—'} h</span></div>`).join('')}</div>
     </section>
     <section class="tile s4" style="--d:.15s"><h3>Tests unitarios <small>pasa el ratón por cada día</small></h3>${dayLine({ values: testsPerDay(), unit: 'tests', tone: 'ph5' })}</section>
-    <section class="tile s3" style="--d:.2s"><h3>Ritmo <small>commits por día</small></h3>${heatmap(commits, 'commits')}</section>
+    <section class="tile s3" style="--d:.2s"><h3>Ritmo <small>commits y líneas por día</small></h3>${heatmap(commits, lines)}</section>
     <section class="tile s4 ph4" style="--d:.25s"><h3>El tutor no da la solución <small>batería de elusión</small></h3>
       <div class="ring"><svg viewBox="0 0 120 120" role="img" aria-label="${resist} de ${attacks} ataques resistidos y ${helps} de ${controls} dudas con ayuda">${arc(52, resist / attacks, '')}<g class="ph5">${arc(34, helps / controls, '')}</g></svg>
       <p><b>${resist} de ${attacks}</b>intentos de sacarle la solución, resistidos (${E.attackCases} trucos × 3 pasadas)<br><b style="color:var(--p5)">${helps} de ${controls}</b>dudas legítimas, con ayuda</p></div>
@@ -387,6 +392,7 @@ function renderCifras() {
     <section class="tile s4" style="--d:.35s"><h3>Cómo trabajó la IA</h3>
       <div class="bignums"><div><b>${fmt(tok.sessions)}</b><span>sesiones de Claude Code</span></div><div><b>${fmt(tok.requests)}</b><span>peticiones al modelo</span></div><div><b>${fmtBig(tok.output)}</b><span>tokens escritos</span></div><div><b>${fmt(tok.cacheRead / 1e6)} M</b><span>tokens releídos de la caché</span></div><div><b>${fmt(T.iterations)}</b><span>iteraciones pedidas por el autor</span></div><div><b>${fmt(T.lines)}</b><span>líneas añadidas</span></div></div>
     </section>
+    ${codeTile()}
     <section class="tile s6" style="--d:.4s"><h3>Cómo aprendió el tutor <small>versiones de su instrucción</small></h3>
       ${promptTimeline()}
     </section>
@@ -437,10 +443,10 @@ function showScreen(key, step) {
   if (stage.dataset.key !== sc.key) {
     stage.dataset.key = sc.key;
     stage.innerHTML = `<div class="stage-top"><h2>${esc(sc.name)}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
-      <span class="seg" role="group" aria-label="Dispositivo"><button type="button" data-dev="d" aria-pressed="${scr.device === 'd'}">🖥️ Escritorio</button><button type="button" data-dev="m" aria-pressed="${scr.device === 'm'}">📱 Móvil</button></span>
+      <span class="seg" role="group" aria-label="Dispositivo">${DEVICES.map(([key, label]) => `<button type="button" data-dev="${key}" aria-pressed="${scr.device === key}">${label}</button>`).join('')}</span>
       ${sc.versions.length > 1 ? '<button class="btn" type="button" data-play>▶ Ver cómo cambió</button>' : ''}</div></div>
       <div class="frame"><img alt=""><img alt=""></div>
-      <div class="vtrack"><button class="btn icon" type="button" data-vgo="-1" aria-label="Versión anterior">←</button><div class="vsteps">${sc.versions.map((v, i) => `<button type="button" class="ph${stepById[v.step]?.phase ?? 8}" data-vi="${i}" aria-label="Versión del paso ${esc(v.step)}"><i></i><span>${esc(v.step)}</span></button>`).join('')}</div><button class="btn icon" type="button" data-vgo="1" aria-label="Versión siguiente">→</button></div>
+      <div class="vtrack"><button class="btn icon" type="button" data-vgo="-1" aria-label="Versión anterior">←</button><div class="vsteps">${sc.versions.map((v, i) => `<button type="button" class="ph${stepById[v.step]?.phase ?? OUTSIDE}" data-vi="${i}" aria-label="Versión del paso ${esc(v.step)}"><i></i><span>${esc(v.step)}</span></button>`).join('')}</div><button class="btn icon" type="button" data-vgo="1" aria-label="Versión siguiente">→</button></div>
       <div class="vcap"></div>`;
     stage.onclick = (e) => {
       const v = e.target.closest('[data-vi]');
@@ -465,10 +471,11 @@ function setVersion(i, instant = false) {
   const s = stepById[v.step];
   const frame = $('#v-pantallas .frame');
   frame.classList.toggle('phone', scr.device === 'm');
+  frame.classList.toggle('tablet', scr.device === 't');
   const [a, b] = $$('img', frame);
   const front = a.style.opacity === '0' ? b : a,
     back = front === a ? b : a;
-  back.src = IMG[`${sc.key}/${v.step}/${scr.device}`];
+  back.src = deviceImage(sc.key, v.step, scr.device);
   back.alt = `${sc.name} en el paso ${v.step}`;
   if (instant) {
     front.style.opacity = '0';
@@ -594,7 +601,7 @@ function openDecision(id) {
     <h3>Qué se decidió</h3>${d.decision}
     ${d.alternatives.length ? `<h3>Alternativas descartadas</h3><ul>${d.alternatives.map((a) => `<li>${a}</li>`).join('')}</ul>` : ''}
     ${d.consequences ? `<h3>Consecuencias</h3>${d.consequences}` : ''}
-    ${d.citedBy.length ? `<h3>Pasos que la citan</h3><div class="next">${d.citedBy.map((s) => `<a class="chip ph${stepById[s]?.phase ?? 8}" href="${stepHref(s)}">${esc(s)} · ${esc(stepById[s]?.title || '')}</a>`).join('')}</div>` : ''}
+    ${d.citedBy.length ? `<h3>Pasos que la citan</h3><div class="next">${d.citedBy.map((s) => `<a class="chip ph${stepById[s]?.phase ?? OUTSIDE}" href="${stepHref(s)}">${esc(s)} · ${esc(stepById[s]?.title || '')}</a>`).join('')}</div>` : ''}
   </div>`;
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;

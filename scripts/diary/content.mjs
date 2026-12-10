@@ -1,7 +1,12 @@
 // The diary's own words: what is written for an audience instead of read from docs/.
 // Figures in {braces} are filled in from docs/ when the page renders, so they never go stale.
 
-/** One per phase of the plan (the index is the phase), plus the work outside the plan. */
+/**
+ * One per row of the Gantt and of the board's legend (the index is the phase), plus the work outside
+ * the plan, last. The first digit of a step is its phase unless PHASE_RULES says otherwise; the rows
+ * with `own` have no phase of their own in the plan, so their name and estimate come from here and
+ * from their steps.
+ */
 export const PHASES = [
   { short: 'Cimientos', icon: '🧱' },
   { short: 'El alumno', icon: '🎒' },
@@ -10,9 +15,29 @@ export const PHASES = [
   { short: 'El docente', icon: '🧑‍🏫' },
   { short: 'La administración', icon: '🛠️' },
   { short: 'La voz', icon: '🎙️' },
-  { short: 'Ayuda y cierre', icon: '🧭' },
+  { short: 'Ayuda, manual y diario', icon: '🧭', own: true },
+  { short: 'Accesibilidad, seguridad y paletas', icon: '♿', own: true },
+  { short: 'La versión 1.0', icon: '🚀', own: true },
+  { short: 'Memoria y vídeo de la PEC3', icon: '🎬', own: true },
+  { short: 'Ajustes y defensa de la PEC4', icon: '🎓', own: true },
   { short: 'Fuera del plan', icon: '🔧' },
 ];
+
+/**
+ * The steps whose phase is not their first digit: the phase 7 of the plan, «Ayuda y cierre», lasts
+ * two weeks and is split in rows, and the delivery steps 3.2 and 3.3 are not the cloud (3.1). First
+ * match wins. The whole code, up to the 7.4h5, is the PEC3: its flag closes the row of the 1.0.
+ */
+export const PHASE_RULES = [
+  [/^7\.0/, 7],
+  [/^7\.[123]/, 8],
+  [/^7\.4/, 9],
+  [/^3\.2/, 10],
+  [/^(?:7\.5|3\.3)/, 11],
+];
+
+/** The row of the Gantt that ends with the code of the PEC3 (its flag). */
+export const PEC3_PHASE = 9;
 
 /** Captured screens without a screen spec of their own. */
 export const SCREEN_NAMES = {
@@ -243,6 +268,16 @@ export const SLIDES = [
     ],
   },
   {
+    type: 'devices',
+    phase: 1,
+    kicker: 'Móvil, tablet y ordenador',
+    title: 'La misma pantalla, en los tres',
+    notes: [
+      'Cada pantalla se fotografía en los tres tamaños al cerrar el paso que la cambia. La aplicación se comprueba desde 320 píxeles de ancho, el mínimo que pide la pauta WCAG 1.4.10 (reflujo): sin desplazamiento horizontal.',
+      'Elegir otra pantalla con los botones de abajo.',
+    ],
+  },
+  {
     type: 'build',
     phase: 2,
     kicker: 'Cómo se construyó',
@@ -273,6 +308,16 @@ export const SLIDES = [
     ],
   },
   {
+    type: 'code',
+    phase: 5,
+    kicker: 'El código, contado',
+    title: '{lineas} líneas y {tests_total} tests',
+    notes: [
+      'Todo se calcula del repositorio al generar el diario, sin lo generado (el seed, los tipos de la base de datos, las traducciones y los emojis): {lineas_codigo} líneas de código frente a {lineas_tests} de tests.',
+      'El tamaño de los commits cuenta el esfuerzo mejor que su número: la mediana es de {mediana_commit} líneas, pero un paso grande cambia miles. Por eso el calendario de ritmo muestra los commits y las líneas.',
+    ],
+  },
+  {
     type: 'timeline',
     phase: 3,
     kicker: 'Las cifras',
@@ -283,7 +328,7 @@ export const SLIDES = [
   },
   {
     type: 'next',
-    phase: 8,
+    phase: 12,
     kicker: 'Lo que queda',
     title: 'Hasta la versión 1.0',
     notes: [

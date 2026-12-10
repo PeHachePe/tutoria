@@ -18,7 +18,11 @@
   --p5: #2f9e44;
   --p6: #e67700;
   --p7: #ae3ec9;
-  --p8: #868e96;
+  --p8: #5c7cfa;
+  --p9: #0ca678;
+  --p10: #a9742b;
+  --p11: #66a80f;
+  --p12: #868e96;
   --t0: #ece6ff;
   --t1: #ffe6d5;
   --t2: #d3f3f6;
@@ -27,7 +31,11 @@
   --t5: #d9f3df;
   --t6: #fff0cc;
   --t7: #f5ddfb;
-  --t8: #eceff1;
+  --t8: #dbe4ff;
+  --t9: #c3fae8;
+  --t10: #f5e6d3;
+  --t11: #e9fac8;
+  --t12: #eceff1;
   --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --hand: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
@@ -53,7 +61,11 @@
     --p5: #69db7c;
     --p6: #ffc078;
     --p7: #e599f7;
-    --p8: #ced4da;
+    --p8: #91a7ff;
+    --p9: #63e6be;
+    --p10: #e0b27a;
+    --p11: #c0eb75;
+    --p12: #ced4da;
     --t0: #2e2550;
     --t1: #45281a;
     --t2: #133b41;
@@ -62,7 +74,11 @@
     --t5: #183c21;
     --t6: #46351a;
     --t7: #3e2148;
-    --t8: #32363a;
+    --t8: #1f2a52;
+    --t9: #123a30;
+    --t10: #44301b;
+    --t11: #2f3d14;
+    --t12: #32363a;
   }
 }
 :root[data-theme='dark'] {
@@ -83,7 +99,11 @@
   --p5: #69db7c;
   --p6: #ffc078;
   --p7: #e599f7;
-  --p8: #ced4da;
+  --p8: #91a7ff;
+  --p9: #63e6be;
+  --p10: #e0b27a;
+  --p11: #c0eb75;
+  --p12: #ced4da;
   --t0: #2e2550;
   --t1: #45281a;
   --t2: #133b41;
@@ -92,7 +112,11 @@
   --t5: #183c21;
   --t6: #46351a;
   --t7: #3e2148;
-  --t8: #32363a;
+  --t8: #1f2a52;
+  --t9: #123a30;
+  --t10: #44301b;
+  --t11: #2f3d14;
+  --t12: #32363a;
 }
 .ph0 {
   --c: var(--p0);
@@ -129,6 +153,22 @@
 .ph8 {
   --c: var(--p8);
   --t: var(--t8);
+}
+.ph9 {
+  --c: var(--p9);
+  --t: var(--t9);
+}
+.ph10 {
+  --c: var(--p10);
+  --t: var(--t10);
+}
+.ph11 {
+  --c: var(--p11);
+  --t: var(--t11);
+}
+.ph12 {
+  --c: var(--p12);
+  --t: var(--t12);
 }
 
 * {
@@ -500,4 +540,25 @@ svg.show .tip {
   .pt-card::before {
     display: none;
   }
+}
+
+/* a segmented control: the device of the screens, the filters of the decisions */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg2);
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
 }

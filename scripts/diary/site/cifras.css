@@ -1,0 +1,151 @@
+/* The figures of the code, shared by the board (a tile of «Cifras») and the slides. */
+.s12 {
+  grid-column: span 12;
+}
+.cf-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 28px;
+}
+.cf-cols h4 {
+  margin: 0 0 8px;
+  font: 700 15px var(--display);
+}
+.cf-cols h4 small {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.cf-cols h4.sp {
+  margin-top: 14px;
+}
+.cf-foot {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+@media (max-width: 1100px) {
+  .cf-cols,
+  .cf-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* tests by kind */
+.cf-bars {
+  display: grid;
+  gap: 6px;
+}
+.cf-bar {
+  display: grid;
+  grid-template-columns: 11.5em minmax(0, 1fr) 3.4em;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.cf-bar .tr {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.cf-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c);
+}
+.cf-bar b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* lines by language and code against tests */
+.cf-stack {
+  display: flex;
+  height: 16px;
+  gap: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.cf-stack i {
+  background: var(--c);
+  min-width: 3px;
+}
+.cf-legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.cf-legend li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto 4.6em;
+  align-items: center;
+  gap: 8px;
+}
+.cf-legend li i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--c);
+}
+.cf-legend b {
+  font-variant-numeric: tabular-nums;
+}
+.cf-legend small {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cf-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cf-note b {
+  color: var(--ink);
+}
+
+/* objects of the app */
+.cf-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.cf-facts div {
+  background: var(--bg2);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.cf-facts b {
+  display: block;
+  font: 800 20px var(--display);
+}
+.cf-facts span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* box plot of the size of the commits */
+.cf-cols svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.cf-box rect {
+  fill: var(--t);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.cf-box line {
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.cf-box line.med {
+  stroke: var(--ink);
+  stroke-width: 3;
+}

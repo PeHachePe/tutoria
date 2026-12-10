@@ -23,6 +23,11 @@ const VARS = {
   ayuda: E.tally['control:ayuda'] || 0,
   controles: sumTally('control'),
   trucos: E.attackCases,
+  lineas: fmt(CODE.lines.total),
+  lineas_codigo: fmt(CODE.lines.code),
+  lineas_tests: fmt(CODE.lines.tests),
+  tests_total: fmt(TOTAL_TESTS),
+  mediana_commit: fmt(CODE.commitSize.box.median),
 };
 const fill = (s) => esc(s).replace(/\{(\w+)\}/g, (_, k) => VARS[k] ?? `{${k}}`);
 const blobs = (n = 2) =>
@@ -120,8 +125,38 @@ const RENDER = {
     return `<section class="sheet ph-bg ph${s.phase} sheet-compare">${blobs(1)}
       <div class="cmp-side">${head(s)}
       <p class="hint in" style="--i:2">Elige una pantalla y arrastra la línea para comparar su primera versión con la última.</p>
+      <span class="seg in" role="group" aria-label="Dispositivo" style="--i:3">${DEVICES.map(([key, label]) => `<button type="button" data-cmp-dev="${key}" aria-pressed="${key === compareDevice}">${label}</button>`).join('')}</span>
       <div class="screen-pick in" role="group" aria-label="Elegir pantalla" style="--i:3">${evolving.map((x) => `<button type="button" data-cmp="${x.key}" aria-pressed="${x.key === compareKey}">${esc(x.name)} <small>${x.versions.length} versiones</small></button>`).join('')}</div></div>
-      <div class="compare in" style="--i:3">${compareInner(sc)}</div>
+      <div class="compare in" data-dev="${compareDevice}" style="--i:3">${compareInner(sc)}</div>
+    </section>`;
+  },
+
+  devices: (s) => {
+    const key = deviceKey;
+    const sc = D.screens.find((x) => x.key === key);
+    const step = sc.versions.at(-1).step;
+    const figure = ([dev, , width, name]) =>
+      `<figure class="dev dev-${dev} in" style="--i:${3 + DEVICES.findIndex((x) => x[0] === dev)}"><img src="${deviceImage(key, step, dev)}" alt="${esc(sc.name)} en ${name}, a ${width} píxeles de ancho"><figcaption><b>${DEVICES.find((x) => x[0] === dev)[1]}</b> ${width} px</figcaption></figure>`;
+    return `<section class="sheet stack ph-bg ph${s.phase}">${blobs(1)}
+      ${head(s)}
+      <div class="devices">${DEVICES.map(figure).join('')}</div>
+      <div class="dev-foot">
+        <div class="min in" style="--i:6"><b>320 px</b><span>el ancho mínimo con el que se comprueba cada pantalla, sin desplazamiento horizontal (WCAG 1.4.10)</span></div>
+        <div class="screen-pick in" role="group" aria-label="Elegir pantalla" style="--i:7">${DEVICE_SCREENS.map((x) => `<button type="button" data-dev-screen="${x.key}" aria-pressed="${x.key === key}">${esc(x.name)}</button>`).join('')}</div>
+      </div>
+    </section>`;
+  },
+
+  code: (s) => {
+    const facts = [...objectFacts(), ...qualityFacts()];
+    return `<section class="sheet stack ph-bg ph${s.phase}">${blobs(1)}
+      ${head(s)}
+      <div class="code-grid in" style="--i:2">
+        <div><h3>${fmt(TOTAL_TESTS)} tests <small>${fmt(MANUAL_TASKS)} tareas guiadas en el manual</small></h3>${testBars()}</div>
+        <div><h3>Por lenguaje</h3>${languageBars()}<h3 class="sp">Código frente a tests</h3>${codeVsTests()}</div>
+        <div><h3>Tamaño de los commits</h3>${commitBoxes({ width: 440 })}</div>
+      </div>
+      <div class="facts in" style="--i:5">${facts.map(([v, label]) => `<div><b${typeof v === 'number' ? ` data-count="${v}">0` : `>${esc(v)}`}</b><span>${esc(label)}</span></div>`).join('')}</div>
     </section>`;
   },
 
@@ -137,7 +172,7 @@ const RENDER = {
 
   timeline: (s) => {
     const n = CAL.length;
-    const rows = PHASE.filter((p) => p.i < 8 && p.from)
+    const rows = PHASE.filter((p) => !p.outside && p.from)
       .map((p, k) => {
         const a = CAL.indexOf(p.from),
           b = CAL.indexOf(p.to);
@@ -148,7 +183,12 @@ const RENDER = {
               `<i class="dot" style="left:${((CAL.indexOf(x.date) + 0.5) / n) * 100}%" title="${esc(x.id)}"></i>`,
           )
           .join('');
-        return `<div class="grow ph${p.i} in" style="--i:${k + 2}"><span class="nm">${p.icon} <span>${esc(p.short)}</span></span><span class="lane"><span class="bar" style="--i:${k};left:${(a / n) * 100}%;width:${((b - a + 1) / n) * 100}%"></span>${dots}</span></div>`;
+        // The flag of the PEC3 closes the row of the 1.0: the code of the whole app ends there
+        const flag =
+          p.i === D.pec3Phase
+            ? `<span class="gflag" style="left:${((b + 1) / n) * 100}%" title="${esc(TEXT.milestones[0].label)}: el código termina aquí" aria-hidden="true">🏁</span>`
+            : '';
+        return `<div class="grow ph${p.i} in" style="--i:${k + 2}"><span class="nm">${p.icon} <span>${esc(p.short)}</span></span><span class="lane"><span class="bar" style="--i:${k};left:${(a / n) * 100}%;width:${((b - a + 1) / n) * 100}%"></span>${dots}${flag}</span></div>`;
       })
       .join('');
     const kp = [
@@ -199,16 +239,37 @@ const AFTER = {
   },
   points: (el) => wirePromptTimeline(el),
   compare: (el) => wireCompare(el),
+  devices: (el) =>
+    $('.screen-pick', el).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-dev-screen]');
+      if (!b) return;
+      deviceKey = b.dataset.devScreen;
+      const sheet = $('.sheet', deck);
+      const wrap = document.createElement('div');
+      wrap.innerHTML = RENDER.devices(TEXT.slides.find((x) => x.type === 'devices'));
+      const fresh = wrap.firstElementChild;
+      fresh.classList.add('still');
+      sheet.replaceWith(fresh);
+      AFTER.devices(fresh);
+      $(`[data-dev-screen="${deviceKey}"]`, fresh).focus();
+    }),
 };
+
+// The screens the slide of the devices offers: those the slides already show, as they are the ones to tell
+const DEVICE_SCREENS = ['03-trabajo', '06-en-vivo', '09-historico', '10-usuarios', '05b-datos']
+  .map((key) => D.screens.find((s) => s.key === key))
+  .filter(Boolean);
+let deviceKey = DEVICE_SCREENS[0].key;
 
 // Before/after, for any screen with more than one version.
 const evolving = D.screens.filter((s) => s.versions.length > 1);
 let compareKey = evolving.find((s) => s.key === '03-trabajo')?.key || evolving[0].key;
+let compareDevice = 'd';
 function compareInner(sc) {
   const a = sc.versions[0],
     b = sc.versions.at(-1);
   return `<div class="browser-bar"><i></i><i></i><i></i><span class="tag l">◀ Antes · ${esc(a.step)} · ${dShort(stepById[a.step].date)}</span><span class="bar-name">${esc(sc.name)}</span><span class="tag r">Ahora · ${esc(b.step)} · ${dShort(stepById[b.step].date)} ▶</span></div>
-    <div class="compare-view"><img src="${IMG[`${sc.key}/${b.step}/d`]}" alt="${esc(sc.name)} en el paso ${esc(b.step)}"><img class="before" src="${IMG[`${sc.key}/${a.step}/d`]}" alt="${esc(sc.name)} en el paso ${esc(a.step)}"><span class="handle"></span>
+    <div class="compare-view"><img src="${deviceImage(sc.key, b.step, compareDevice)}" alt="${esc(sc.name)} en el paso ${esc(b.step)}"><img class="before" src="${deviceImage(sc.key, a.step, compareDevice)}" alt="${esc(sc.name)} en el paso ${esc(a.step)}"><span class="handle"></span>
     <input type="range" min="0" max="100" value="50" aria-label="Comparar la primera y la última versión de ${esc(sc.name)}"></div>`;
 }
 function wireCompare(el) {
@@ -230,6 +291,15 @@ function wireCompare(el) {
     range.addEventListener('pointerdown', () => clearInterval(id), { once: true });
   };
   wire();
+  $('.seg', el).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cmp-dev]');
+    if (!b) return;
+    compareDevice = b.dataset.cmpDev;
+    for (const x of $$('[data-cmp-dev]', el)) x.setAttribute('aria-pressed', String(x === b));
+    box.dataset.dev = compareDevice;
+    box.innerHTML = compareInner(evolving.find((s) => s.key === compareKey));
+    wire();
+  });
   $('.screen-pick', el).addEventListener('click', (e) => {
     const b = e.target.closest('[data-cmp]');
     if (!b) return;
@@ -254,7 +324,7 @@ function openLightbox(key, vi) {
   const s = stepById[v.step];
   lb.innerHTML = `<div class="lb-top"><h2 id="lb-title">${esc(sc.name)}</h2><span>${esc(v.step)} · ${esc(s?.title || '')} · ${s ? dLong(s.date) : ''}</span><button class="btn icon" type="button" data-lbx aria-label="Cerrar">✕</button></div>
     <div class="lb-img"><img src="${IMG[`${sc.key}/${v.step}/d`]}" alt="${esc(sc.name)} en el paso ${esc(v.step)}"></div>
-    ${sc.versions.length > 1 ? `<div class="lb-nav"><button class="btn icon" type="button" data-lbgo="-1" aria-label="Versión anterior">←</button>${sc.versions.map((x, i) => `<button type="button" class="lb-v ph${stepById[x.step]?.phase ?? 8}" data-lbv="${i}" aria-current="${i === lbs.vi}">${esc(x.step)}</button>`).join('')}<button class="btn icon" type="button" data-lbgo="1" aria-label="Versión siguiente">→</button></div>` : ''}`;
+    ${sc.versions.length > 1 ? `<div class="lb-nav"><button class="btn icon" type="button" data-lbgo="-1" aria-label="Versión anterior">←</button>${sc.versions.map((x, i) => `<button type="button" class="lb-v ph${stepById[x.step]?.phase ?? OUTSIDE}" data-lbv="${i}" aria-current="${i === lbs.vi}">${esc(x.step)}</button>`).join('')}<button class="btn icon" type="button" data-lbgo="1" aria-label="Versión siguiente">→</button></div>` : ''}`;
   if (!lb.open) lb.showModal();
 }
 lb.addEventListener('click', (e) => {

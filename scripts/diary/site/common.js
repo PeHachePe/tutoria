@@ -53,6 +53,17 @@ const store = {
 const withTransition = (fn) =>
   document.startViewTransition && !reduced ? document.startViewTransition(fn) : fn();
 const PHASE = D.phases;
+/** The index of the work outside the plan, the last of the phases. */
+const OUTSIDE = PHASE.find((p) => p.outside).i;
+/** The devices the captures are taken at: key of IMAGES, label, width in pixels of the capture and its name. */
+const DEVICES = [
+  ['d', '🖥️ Escritorio', 1280, 'escritorio'],
+  ['t', '📋 Tablet', 768, 'tablet'],
+  ['m', '📱 Móvil', 375, 'móvil'],
+];
+/** The capture of a screen at a step on a device; the desktop one when that version has no such capture. */
+const deviceImage = (screen, step, device) =>
+  IMG[`${screen}/${step}/${device}`] ?? IMG[`${screen}/${step}/d`];
 const stepById = Object.fromEntries(D.steps.map((s) => [s.id, s]));
 const decById = Object.fromEntries(D.decisions.map((d) => [d.id, d]));
 const CAL = (() => {
@@ -166,30 +177,39 @@ const cumulativeBy = (fn) => {
 const testsPerDay = () => cumulativeBy((acc, ss) => Math.max(acc, ...ss.map((s) => s.unit)));
 const costPerDay = () => cumulativeBy((acc, ss) => acc + ss.reduce((a, s) => a + s.usd, 0));
 
-// Calendar heat map (weeks as rows).
-function heatmap(values, unit) {
+// Calendar heat map (weeks as rows). Every day is split along its diagonal: the commits in the top
+// left corner and the lines changed in the bottom right, each with its own range of color.
+const HEAT_LEVELS = 4;
+const heatLevel = (v, max, scale = (x) => x) =>
+  v ? Math.min(HEAT_LEVELS, Math.ceil(scale(v / max) * HEAT_LEVELS)) : 0;
+function heatmap(commits, lines) {
   const first = new Date(`${CAL[0]}T12:00Z`);
   const lead = (first.getUTCDay() + 6) % 7;
-  const max = Math.max(...Object.values(values));
+  const maxCommits = Math.max(...Object.values(commits));
+  const maxLines = Math.max(...Object.values(lines));
   const weeks = Math.ceil((lead + CAL.length) / 7);
+  const [w, h] = [38, 30];
   let cells = '';
   for (let k = 0; k < weeks * 7; k++) {
     const i = k - lead;
     const x = 4 + (k % 7) * 44,
       y = 22 + Math.floor(k / 7) * 36;
     if (i < 0 || i >= CAL.length) {
-      cells += `<rect x="${x}" y="${y}" width="38" height="30" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+      cells += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>`;
       continue;
     }
     const d = CAL[i],
-      v = values[d] || 0,
-      lvl = v ? Math.min(4, Math.ceil((v / max) * 4)) : 0;
-    cells += `<g><rect class="heat l${lvl}" x="${x}" y="${y}" width="38" height="30" rx="8"><title>${dShort(d)}: ${fmt(v)} ${unit}</title></rect><text x="${x + 19}" y="${y + 20}" text-anchor="middle" class="heat-n l${lvl}">${+d.slice(8)}</text></g>`;
+      c = commits[d] || 0,
+      l = lines[d] || 0;
+    // Lines change by orders of magnitude from one day to the next: the root keeps the small days visible
+    const [lc, ll] = [heatLevel(c, maxCommits), heatLevel(l, maxLines, Math.sqrt)];
+    cells += `<g transform="translate(${x} ${y})" clip-path="url(#heat-cell)"><title>${dShort(d)}: ${fmt(c)} commits · ${fmt(l)} líneas cambiadas</title><polygon class="heat l${lc}" points="0,0 ${w},0 0,${h}"/><polygon class="heat lines l${ll}" points="${w},0 ${w},${h} 0,${h}"/><text x="${w / 2}" y="20" text-anchor="middle" class="heat-n">${+d.slice(8)}</text></g>`;
   }
   const dn = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
     .map((d, i) => `<text class="axis" x="${23 + i * 44}" y="14" text-anchor="middle">${d}</text>`)
     .join('');
-  return `<svg viewBox="0 0 312 ${22 + weeks * 36}" role="img" aria-label="${esc(unit)} por día">${dn}${cells}</svg>`;
+  return `<svg viewBox="0 0 312 ${22 + weeks * 36}" role="img" aria-label="Commits y líneas cambiadas por día"><defs><clipPath id="heat-cell"><rect width="${w}" height="${h}" rx="8"/></clipPath></defs>${dn}${cells}</svg>
+  <div class="heat-legends"><span><i class="swatch tl" aria-hidden="true"></i>commits<span class="ramp" aria-hidden="true">${[0, 1, 2, 3, 4].map((n) => `<i class="heat l${n}"></i>`).join('')}</span></span><span><i class="swatch br" aria-hidden="true"></i>líneas cambiadas<span class="ramp" aria-hidden="true">${[0, 1, 2, 3, 4].map((n) => `<i class="heat lines l${n}"></i>`).join('')}</span></span></div>`;
 }
 
 // How the tutor's instruction evolved: a clickable timeline with a detail card underneath.

@@ -1,10 +1,17 @@
 // Reads docs/ (and the dates of the git commits) into the one object the diary renders.
 // Nothing comes from outside the repository: no event log, no environment of the author.
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AFTER_PEC3, MANUAL_PROFILES, PHASES, SCREEN_NAMES } from './content.mjs';
+import {
+  AFTER_PEC3,
+  MANUAL_PROFILES,
+  PEC3_PHASE,
+  PHASE_RULES,
+  PHASES,
+  SCREEN_NAMES,
+} from './content.mjs';
+import { readCodeStats, readCommitLog } from './code-stats.mjs';
 import { bullets, inline, markdown, sections } from './markdown.mjs';
 
 /** Steps outside the plan (audits, environment, cleanups) are grouped as one more phase. */
@@ -32,8 +39,36 @@ export function parseHours(text) {
   return minutes ? Number(minutes[1]) / 60 : 0;
 }
 
-/** The phase of a register id: «4.1e» → 4, «5 (plan)» → 5, «auditoría (BD)» → outside the plan. */
-export const phaseOf = (id) => (/^\d/.test(id) ? Number(id[0]) : OUTSIDE_PLAN);
+/** The phase of a register id: «4.1e» → 4, «7.4a» → its row, «auditoría (BD)» → outside the plan. */
+export function phaseOf(id) {
+  const rule = PHASE_RULES.find(([pattern]) => pattern.test(id));
+  if (rule) return rule[1];
+  return /^\d/.test(id) ? Number(id[0]) : OUTSIDE_PLAN;
+}
+
+/** The estimate of a plan heading: «≈5 h», «≈14,5 h», «≈45 min»; a range «≈2–3 h» gives its middle. */
+export function parseEstimate(text) {
+  const hours = text.match(/≈\s*([\d,]+)(?:\s*[–-]\s*([\d,]+))?\s*h/);
+  if (hours) {
+    const low = parseNumber(hours[1]);
+    return hours[2] ? (low + parseNumber(hours[2])) / 2 : low;
+  }
+  const minutes = text.match(/≈\s*(\d+)\s*min/);
+  return minutes ? Number(minutes[1]) / 60 : null;
+}
+
+/**
+ * The estimate of a row: the sum of its steps in the plan. A step that is split in subpasos
+ * (`7.1` and `7.1a`…) counts through them, so that it is not added twice.
+ */
+export function phaseEstimate(steps, phase) {
+  const estimated = Object.entries(steps).filter(([, step]) => step.estimate !== null);
+  const own = estimated.filter(
+    ([id]) =>
+      phaseOf(id) === phase && !estimated.some(([other]) => other !== id && other.startsWith(id)),
+  );
+  return own.length ? sum(own, ([, step]) => step.estimate) : null;
+}
 
 const sum = (items, pick) => items.reduce((total, item) => total + pick(item), 0);
 const round = (value, digits = 1) => Number(value.toFixed(digits));
@@ -44,11 +79,11 @@ function readPlan(read) {
     (m) => ({ index: Number(m[1]), name: m[2], estimate: parseNumber(m[3]) }),
   );
   const steps = {};
-  for (const m of plan.matchAll(/^\*\*(\d+\.\d+[a-z0-9]*) · (.+?)\*\*/gm)) {
-    const estimate = m[2].match(/≈\s*([\d,]+)\s*h/);
+  // The steps are bold headings, or bullets of the list of subpasos
+  for (const m of plan.matchAll(/^(?:- )?\*\*(\d+\.\d+[a-z0-9]*) · (.+?)\*\*/gm)) {
     steps[m[1]] = {
-      title: m[2].replace(/\s*\(.*\)\s*$/, ''),
-      estimate: estimate ? parseNumber(estimate[1]) : null,
+      title: m[2].replace(/:$/, '').replace(/\s*\(.*\)\s*$/, ''),
+      estimate: parseEstimate(m[2]),
     };
   }
   return { phases, steps };
@@ -206,6 +241,7 @@ function readScreens(docs, read, steps) {
       .map((step) => ({
         step,
         desktop: join(folder, key, step, 'escritorio.png'),
+        tablet: join(folder, key, step, 'tablet.png'),
         phone: join(folder, key, step, 'movil.png'),
       })),
   }));
@@ -240,6 +276,7 @@ function readElusion(read) {
   );
   return {
     column: columns[best],
+    columnIndex: best,
     attackCases: rows.filter((r) => /^\| \d/.test(r)).length,
     tally: tallies[best],
     cases: rows.map((r) => r.split('|')[1].trim()),
@@ -287,20 +324,16 @@ export function workday(stamp) {
   return new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
 }
 
-function readCommitsPerDay(root) {
-  const perDay = {};
-  try {
-    // The date and hour of each commit in the time zone it was made in, whatever machine reads it;
-    // without a shell, as cmd on Windows would read the % of the format
-    const log = execFileSync('git', ['log', '--date=format:%Y-%m-%d %H', '--format=%ad'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-    for (const day of log.trim().split('\n').map(workday)) perDay[day] = (perDay[day] || 0) + 1;
-  } catch {
-    // Without git (an exported copy), the calendar of commits is simply empty.
+/** Commits and lines changed per working day, from the commits of the repository. */
+function perWorkday(commits) {
+  const commitsPerDay = {};
+  const linesPerDay = {};
+  for (const { stamp, lines } of commits) {
+    const day = workday(stamp);
+    commitsPerDay[day] = (commitsPerDay[day] || 0) + 1;
+    linesPerDay[day] = (linesPerDay[day] || 0) + lines;
   }
-  return perDay;
+  return { commitsPerDay, linesPerDay };
 }
 
 export function extract(root) {
@@ -312,7 +345,9 @@ export function extract(root) {
   const steps = readSteps(read, readLogbooks(docs, read), plan, metrics);
   const decisions = readDecisions(read, steps);
   const screens = readScreens(docs, read, steps);
-  const commitsPerDay = readCommitsPerDay(root);
+  const commits = readCommitLog(root);
+  const { commitsPerDay, linesPerDay } = perWorkday(commits);
+  const elusion = readElusion(read);
 
   const pendingRows = read('PENDIENTES.md')
     .split('\n')
@@ -327,13 +362,15 @@ export function extract(root) {
 
   const phases = PHASES.map((phase, i) => {
     const own = steps.filter((s) => s.phase === i);
-    const planned = plan.phases.find((p) => p.index === i);
+    const planned = phase.own ? null : plan.phases.find((p) => p.index === i);
     const dates = own.map((s) => s.date).sort();
     return {
       i,
       ...phase,
       name: planned?.name || phase.short,
-      est: planned?.estimate ?? null,
+      // The phase 3 lost its delivery steps to rows of their own, so its header no longer fits
+      est: phase.own || i === 3 ? phaseEstimate(plan.steps, i) : (planned?.estimate ?? null),
+      outside: i === OUTSIDE_PLAN,
       from: dates[0] || null,
       to: dates.at(-1) || null,
       human: round(sum(own, (s) => s.hHuman)),
@@ -369,10 +406,12 @@ export function extract(root) {
       tokens: metrics.tokens,
     },
     phases,
+    pec3Phase: PEC3_PHASE,
     steps,
     decisions,
     screens,
-    elusion: readElusion(read),
+    elusion,
+    code: readCodeStats(root, elusion.columnIndex, commits),
     prompts: readPrompts(read),
     pending: { total: pendingRows.length },
     manual,
@@ -383,5 +422,6 @@ export function extract(root) {
       est: plan.steps[id]?.estimate ?? null,
     })),
     commitsPerDay,
+    linesPerDay,
   };
 }

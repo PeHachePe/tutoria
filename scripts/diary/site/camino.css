@@ -40,14 +40,87 @@ body::before {
 .heat.l4 {
   fill: var(--p1);
 }
+.heat.lines.l1 {
+  fill: var(--t2);
+}
+.heat.lines.l2 {
+  fill: color-mix(in srgb, var(--p2) 45%, var(--t2));
+}
+.heat.lines.l3 {
+  fill: color-mix(in srgb, var(--p2) 75%, var(--t2));
+}
+.heat.lines.l4 {
+  fill: var(--p2);
+}
+/* the day number sits on the diagonal, over both colors: a halo keeps it readable on all of them */
 .heat-n {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3px;
+  paint-order: stroke;
   pointer-events: none;
 }
-.heat-n.l4 {
-  fill: #fff;
+.heat-legends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.heat-legends > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.heat-legends .ramp {
+  display: flex;
+  gap: 2px;
+}
+.heat-legends .ramp i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.heat-legends .swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--p1) 50%, transparent 50%);
+}
+.heat-legends .swatch.br {
+  background: linear-gradient(135deg, transparent 50%, var(--p2) 50%);
+}
+/* the swatches of the ramps are boxes, not svg polygons: the fill is the background */
+.heat-legends .ramp .heat {
+  background: var(--bg2);
+}
+.heat-legends .ramp .l1 {
+  background: var(--t1);
+}
+.heat-legends .ramp .l2 {
+  background: color-mix(in srgb, var(--p1) 45%, var(--t1));
+}
+.heat-legends .ramp .l3 {
+  background: color-mix(in srgb, var(--p1) 75%, var(--t1));
+}
+.heat-legends .ramp .l4 {
+  background: var(--p1);
+}
+.heat-legends .ramp .lines.l1 {
+  background: var(--t2);
+}
+.heat-legends .ramp .lines.l2 {
+  background: color-mix(in srgb, var(--p2) 45%, var(--t2));
+}
+.heat-legends .ramp .lines.l3 {
+  background: color-mix(in srgb, var(--p2) 75%, var(--t2));
+}
+.heat-legends .ramp .lines.l4 {
+  background: var(--p2);
 }
 
 /* top bar */
@@ -699,16 +772,14 @@ kbd {
 }
 .planrow {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr) 4.2rem;
+  grid-template-columns: 9.5rem minmax(0, 1fr) 4.2rem;
   gap: 10px;
   align-items: center;
   font-size: 13px;
 }
 .planrow .nm {
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
 }
 .planrow .tr {
   position: relative;
@@ -870,25 +941,6 @@ kbd {
   margin: 0;
   font: 800 24px var(--display);
 }
-.seg {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--bg2);
-}
-.seg button {
-  border: 0;
-  background: transparent;
-  border-radius: 999px;
-  padding: 5px 14px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 14px;
-}
-.seg button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--bg);
-}
 .frame {
   position: relative;
   flex: 1;
@@ -908,7 +960,8 @@ kbd {
   object-fit: contain;
   transition: opacity 0.45s ease;
 }
-.frame.phone img {
+.frame.phone img,
+.frame.tablet img {
   filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.2));
 }
 .vtrack {

@@ -4,8 +4,10 @@ import { describe, it } from 'node:test';
 import {
   OUTSIDE_PLAN,
   parseHours,
+  parseEstimate,
   parseNumber,
   parseSpanishDate,
+  phaseEstimate,
   phaseOf,
   workday,
 } from './extract.mjs';
@@ -70,12 +72,72 @@ describe('parseHours', () => {
 });
 
 describe('phaseOf', () => {
-  it('is the first digit of a plan step', () => {
+  it('is the first digit of a plan step that has no row of its own', () => {
     assert.equal(phaseOf('4.1e'), 4);
     assert.equal(phaseOf('5 (plan)'), 5);
   });
 
   it('groups the work outside the plan', () => {
     assert.equal(phaseOf('auditoría (BD)'), OUTSIDE_PLAN);
+  });
+});
+
+describe('phaseOf with explicit rows', () => {
+  it('splits the phase 7 into its three rows', () => {
+    assert.equal(phaseOf('7.0a'), 7);
+    assert.equal(phaseOf('7.0d'), 7);
+    assert.equal(phaseOf('7 (plan)'), 7);
+    assert.equal(phaseOf('7.1a1'), 8);
+    assert.equal(phaseOf('7.3'), 8);
+    assert.equal(phaseOf('7.4a'), 9);
+    assert.equal(phaseOf('7.4n7a'), 9);
+    assert.equal(phaseOf('7.4h5'), 9);
+  });
+
+  it('gives the delivery steps their own rows instead of the phase of their first digit', () => {
+    assert.equal(phaseOf('3.1'), 3);
+    assert.equal(phaseOf('3.2'), 10);
+    assert.equal(phaseOf('3.3'), 11);
+    assert.equal(phaseOf('7.5'), 11);
+  });
+
+  it('keeps the work outside the plan last', () => {
+    assert.equal(OUTSIDE_PLAN, 12);
+  });
+});
+
+describe('parseEstimate', () => {
+  it('reads hours, minutes and decimals', () => {
+    assert.equal(parseEstimate('Ayuda (≈5 h)'), 5);
+    assert.equal(parseEstimate('Cierre (≈14,5 h, en cuatro subpasos)'), 14.5);
+    assert.equal(parseEstimate('Avisos (≈45 min)'), 0.75);
+  });
+
+  it('takes the middle of a range', () => {
+    assert.equal(parseEstimate('Mascota (≈2–3 h, con Opus)'), 2.5);
+    assert.equal(parseEstimate('Ficha (≈8–12 h, con boceto)'), 10);
+  });
+
+  it('is null without an estimate', () => {
+    assert.equal(parseEstimate('Paletas (si hay tiempo)'), null);
+  });
+});
+
+describe('phaseEstimate', () => {
+  const steps = {
+    7.1: { estimate: 14.5 },
+    '7.1a': { estimate: 7 },
+    '7.1b': { estimate: 7.5 },
+    7.2: { estimate: 5 },
+    7.3: { estimate: null },
+    3.1: { estimate: 4 },
+  };
+
+  it('adds the steps of the row, counting a parent only when its children have no estimate', () => {
+    assert.equal(phaseEstimate(steps, 8), 19.5);
+  });
+
+  it('is null for a row without any estimated step', () => {
+    assert.equal(phaseEstimate(steps, 11), null);
   });
 });

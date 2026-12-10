@@ -172,7 +172,7 @@
               "src/**/*.spec.ts",
               "src/**/*-testing.ts"
             ],
-            "coverageReporters": ["text-summary", "html"],
+            "coverageReporters": ["text-summary", "html", "json-summary"],
             "coverageThresholds": {
               "statements": 100,
               "branches": 100,
