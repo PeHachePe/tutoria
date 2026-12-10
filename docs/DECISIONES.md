@@ -4665,3 +4665,18 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Alternativas:** generarlas desde `tmp/manual` (obliga a haber hecho las tareas); una aplicación Angular (no es producto); un índice de búsqueda precalculado (el texto de un manual cabe de sobra en la página).
 
 **Consecuencias:** al cambiar el texto o las capturas de un manual basta `npm run manual` (o `-- --reescribir`) y luego `npm run diary`. Axe, sin violaciones en claro, oscuro, escritorio y móvil.
+
+## D-171 · Las cifras de la máquina del autor y el PDF de la presentación, guardados en el repositorio (10/12/2026)
+
+**Contexto:** el diario publicado en Vercel (D-169) se genera con `npm run diary` en un clon sin `coverage/` ni `dist/`, que están en `.gitignore`. La cobertura salía «—», el peso de la carga inicial no aparecía, los tests unitarios se contaban por los `it()` de los `.spec.ts` y no por el informe de Vitest, y el PDF de la presentación (`--pdf`, con Chromium) no se publicaba. Ejecutar los tests y compilar la aplicación en el build del diario lo haría lento y frágil, y Chromium en Vercel necesita dependencias del sistema que no tiene.
+
+**Decisión:**
+
+- **`docs/diary/figures.json`,** versionado, con la cobertura, el peso de la carga inicial y los tests unitarios. El diario usa lo que calcula en la máquina y, para cada cifra que le falte, la guardada (`mergeFigures`, con tests). Cuando calcula algo distinto de lo guardado, reescribe el fichero, que el autor sube con el resto. En Vercel no calcula nada, así que lo lee y no lo toca; sin el fichero ni datos locales, el diario sale como antes.
+- **El PDF, también en `docs/diary/`:** `npm run diary -- --pdf` lo copia allí, como los PDF de los manuales en `docs/manual/`, y sin `--pdf` el diario publica esa copia.
+- **«Lo que queda» se calcula:** `NEXT_STEPS` en `content.mjs` lista los pasos antes de la PEC3 y entre la PEC3 y la PEC4, y los que ya están en el registro desaparecen solos (`pendingSteps`, con tests). Sustituye a `AFTER_PEC3`, que seguía mostrando el 6.3 (descartado) y el 7.3 (hecho).
+- **Las láminas, revisadas contra la documentación:** las pruebas se ejecutan en el servidor (D-042), son 14 versiones del tutor (la cifra se calcula; el diario se saltaba las cabeceras «v9 y g2 ·…», ya corregido con `parsePromptHeading`), el panel en vivo responde a cuatro decisiones (D-068) y el histórico a tres (D-118), la PEC3 es el 8/12 (D-130), y una lámina nueva presenta la mascota fuera del ejercicio. Lo que contaba la lámina de lo pendiente como «mejoras e ideas» son tareas de cierre de `PENDIENTES.md`.
+
+**Alternativas:** ejecutar `ng test` y `ng build` en el build de Vercel (minutos de más en cada push y un fallo de tests rompería la web); que `npm run check` escriba el fichero (no compila la aplicación, así que no tiene el peso); instalar Chromium en Vercel para el PDF; dejar las cifras fijas en el texto de las láminas.
+
+**Consecuencias:** las cifras publicadas son las del último `npm run diary` en la máquina del autor; si se cambian las láminas, hay que volver a ejecutar `npm run diary -- --pdf` antes del commit para que el PDF publicado no quede viejo. Cada PDF nuevo añade unos 6 MB al historial de git.

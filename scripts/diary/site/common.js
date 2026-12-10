@@ -217,7 +217,7 @@ function promptTimeline(start = D.prompts.length - 1) {
         `<button type="button" class="pt-node" data-pv="${i}" aria-pressed="${i === start}"><i aria-hidden="true"></i><b>${p.v}</b><span>${esc(promptLabel(p))}</span><small>${promptDate(p) ? dShort(promptDate(p)) : ''}</small></button>`,
     )
     .join('');
-  return `<div class="pt" data-start="${start}"><p class="pt-intro">Ocho versiones de las instrucciones que convierten al modelo de IA en tutor. <b>Pulsa una</b> para ver qué aprendió en cada una.</p><div class="pt-line" role="group" aria-label="Versiones de la instrucción del tutor">${nodes}</div><div class="pt-card" aria-live="polite"></div></div>`;
+  return `<div class="pt" data-start="${start}"><p class="pt-intro">${D.prompts.length} versiones de las instrucciones que convierten al modelo de IA en tutor. <b>Pulsa una</b> para ver qué aprendió en cada una.</p><div class="pt-line" role="group" aria-label="Versiones de la instrucción del tutor">${nodes}</div><div class="pt-card" aria-live="polite"></div></div>`;
 }
 function wirePromptTimeline(root = document) {
   for (const pt of $$('.pt', root)) {

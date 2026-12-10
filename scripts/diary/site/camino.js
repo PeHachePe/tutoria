@@ -36,13 +36,15 @@ addEventListener('hashchange', route);
 // ---------------------------------------------------------------- Camino
 const board = $('#board');
 const detail = $('#detail');
-// The PEC3 is a milestone, not a step; only what comes after it is shown as pending, up to the PEC4.
+// The deliveries are milestones, not steps; what the plan still has before each one is pending.
 const [PEC3, PEC4] = TEXT.milestones;
+const NEXT = [...D.next.beforePec3, ...D.next.afterPec3];
 const items = [
   { kind: 'start' },
   ...D.steps.map((s) => ({ kind: 'step', s })),
+  ...D.next.beforePec3.map((n) => ({ kind: 'ghost', n, before: PEC3 })),
   { kind: 'milestone', m: PEC3 },
-  ...D.next.map((n) => ({ kind: 'ghost', n })),
+  ...D.next.afterPec3.map((n) => ({ kind: 'ghost', n, before: PEC4 })),
   { kind: 'goal', m: PEC4 },
 ];
 const indexOfStep = Object.fromEntries(items.map((it, i) => [it.s?.id, i]).filter(([k]) => k));
@@ -217,7 +219,7 @@ function renderDetail() {
         <div><b data-count="${T.e2e}">0</b><span>pruebas e2e</span></div>
       </div>
       <button class="btn primary" type="button" data-go="1">Empezar el camino →</button>
-      <p>Usa <kbd>←</kbd> <kbd>→</kbd> para avanzar. 🏁 es la entrega de la PEC3, las casillas punteadas lo que queda hasta la PEC4 (🎓); 📝 marca los pasos de planificación y 🔧 el trabajo fuera del plan.</p>
+      <p>Usa <kbd>←</kbd> <kbd>→</kbd> para avanzar. 🏁 es la entrega de la PEC3, las casillas punteadas lo que queda hasta ella y hasta la PEC4 (🎓); 📝 marca los pasos de planificación y 🔧 el trabajo fuera del plan.</p>
     </div>`;
     for (const b of $$('[data-count]', detail)) countUp(b, +b.dataset.count);
   } else if (it.kind === 'milestone' || it.kind === 'goal') {
@@ -226,13 +228,13 @@ function renderDetail() {
       <span class="chip plain">${it.kind === 'goal' ? '🎓 Meta' : '🏁 Hito'} · ${dLong(m.date)}</span>
       <h2>${esc(m.label)}</h2>
       <p>${esc(m.text)}</p>
-      ${it.kind === 'goal' ? `<p>Antes, ${D.next.length} pasos del plan y ${D.pending.total} mejoras e ideas anotadas, que se resuelven o se descartan antes de la versión 1.0.</p><a class="btn" href="#guion">🎤 Preparar la defensa con el guion →</a>` : `<p>Después del hito quedan ${D.next.length} pasos del plan, hasta la PEC4.</p>`}
+      ${it.kind === 'goal' ? `<p>Antes, ${D.next.afterPec3.length} pasos del plan tras la PEC3.</p><a class="btn" href="#guion">🎤 Preparar la defensa con el guion →</a>` : `<p>Antes del hito, ${D.next.beforePec3.length} pasos del plan y ${D.pending.total} tareas anotadas (despliegues en la nube, revisiones y comprobaciones), que se cierran con la versión 1.0.</p>`}
     </div>${nav(it.kind === 'goal' ? 'Meta' : 'Hito')}`;
   } else if (it.kind === 'ghost') {
     detail.innerHTML = `${close}<div class="welcome">
-      <span class="chip plain">Después de la PEC3</span>
+      <span class="chip plain">Pendiente · antes de la ${esc(it.before.label.replace('Entrega de la ', ''))}</span>
       <h2>${esc(it.n.id)} · ${esc(it.n.title)}</h2>
-      <p>Uno de los pasos del plan que quedan hasta la PEC4${it.n.est ? `, estimado en unas ${fmt(it.n.est, 1)} h` : ''}.</p>
+      <p>Uno de los pasos del plan que quedan${it.n.est ? `, estimado en unas ${fmt(it.n.est, 1)} h` : ''}.</p>
     </div>${nav('Por hacer')}`;
   } else {
     const s = it.s;
@@ -400,8 +402,8 @@ function renderCifras() {
       <div class="bignums"><div><b>${fmt(T.manualShots)}</b><span>capturas</span></div><div><b>3</b><span>manuales en PDF</span></div>${D.manual.map((m) => `<div><b>${m.sections}</b><span>apartados · ${m.profile === 'administracion' ? 'administración' : m.profile}</span></div>`).join('')}</div>
     </section>
     <section class="tile s3" style="--d:.5s"><h3>Lo que queda</h3>
-      <div class="bignums"><div><b>${D.pending.total}</b><span>pendientes anotados</span></div><div><b>${D.next.length}</b><span>pasos del plan</span></div></div>
-      <div class="next">${D.next.map((n) => `<span>${esc(n.id)} · ${esc(n.title)}</span>`).join('')}</div>
+      <div class="bignums"><div><b>${D.pending.total}</b><span>pendientes anotados</span></div><div><b>${NEXT.length}</b><span>pasos del plan</span></div></div>
+      <div class="next">${NEXT.map((n) => `<span>${esc(n.id)} · ${esc(n.title)}</span>`).join('')}</div>
     </section>
   </div>`;
   for (const b of $$('[data-count]', $('#v-cifras'))) countUp(b, +b.dataset.count);

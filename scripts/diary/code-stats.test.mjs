@@ -11,6 +11,8 @@ import {
   initialAssets,
   isGenerated,
   isTestFile,
+  mergeFigures,
+  parseFigures,
   languageOf,
   languageShares,
   parseCommitLog,
@@ -274,5 +276,43 @@ describe('initialAssets', () => {
       '<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="styles.css">' +
       '<link rel="modulepreload" href="chunk-A.js"><script src="main.js" type="module"></script>';
     assert.deepEqual(initialAssets(html), ['styles.css', 'chunk-A.js', 'main.js']);
+  });
+});
+
+describe('parseFigures', () => {
+  it('reads the saved figures', () => {
+    const saved = {
+      coverage: { lines: 100 },
+      bundle: { files: 3, raw: 10, gzip: 5 },
+      unitTests: 7,
+    };
+    assert.deepEqual(parseFigures(JSON.stringify(saved)), saved);
+  });
+
+  it('is empty without a file or with a broken one', () => {
+    const empty = { coverage: null, bundle: null, unitTests: null };
+    assert.deepEqual(parseFigures(null), empty);
+    assert.deepEqual(parseFigures('{'), empty);
+    assert.deepEqual(parseFigures('[1]'), empty);
+    assert.deepEqual(parseFigures('{"unitTests":"7"}'), empty);
+  });
+});
+
+describe('mergeFigures', () => {
+  const saved = { coverage: { lines: 90 }, bundle: { gzip: 1 }, unitTests: 5 };
+
+  it('prefers what this machine has and fills the rest from the saved figures', () => {
+    const local = { coverage: { lines: 100 }, bundle: null, unitTests: 0 };
+    assert.deepEqual(mergeFigures(local, saved), {
+      coverage: { lines: 100 },
+      bundle: { gzip: 1 },
+      unitTests: 5,
+    });
+  });
+
+  it('keeps the saved figures when there is nothing local', () => {
+    const none = { coverage: null, bundle: null, unitTests: null };
+    assert.deepEqual(mergeFigures(none, saved), saved);
+    assert.deepEqual(mergeFigures(none, none), none);
   });
 });

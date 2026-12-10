@@ -3,8 +3,8 @@
 // functions are tested (code-stats.test.mjs); `readCodeStats` and `readCommitLog` read the
 // repository, with git run without a shell (as cmd on Windows would read the % of a format).
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { countLines, countTests, countVitestTests } from '../metrics/repo-stats.mjs';
@@ -197,7 +197,35 @@ export function initialAssets(html) {
   return assets;
 }
 
+const FIGURE_KEYS = ['coverage', 'bundle', 'unitTests'];
+
+/**
+ * The figures that only a machine with test reports and a build can calculate, as saved in the
+ * repository for the host that has neither (the published diary); empty without a usable file.
+ */
+export function parseFigures(json) {
+  const empty = { coverage: null, bundle: null, unitTests: null };
+  try {
+    const saved = JSON.parse(json);
+    if (!saved || typeof saved !== 'object') return empty;
+    return {
+      coverage: saved.coverage && typeof saved.coverage === 'object' ? saved.coverage : null,
+      bundle: saved.bundle && typeof saved.bundle === 'object' ? saved.bundle : null,
+      unitTests: Number.isFinite(saved.unitTests) ? saved.unitTests : null,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+/** What this machine calculated, and for each figure it lacks, the saved one. */
+export const mergeFigures = (local, saved) =>
+  Object.fromEntries(FIGURE_KEYS.map((key) => [key, local[key] || saved[key] || null]));
+
 // ---------------------------------------------------------------- reading the repository
+
+/** Saved with the repository so the diary published without reports or a build can show them (D-171). */
+const FIGURES_FILE = ['docs', 'diary', 'figures.json'];
 
 const git = (root, args) =>
   execFileSync('git', ['-c', 'core.quotepath=off', ...args], {
@@ -261,8 +289,29 @@ export function readCodeStats(root, elusionColumn, commits) {
   }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'));
   const sizes = commits.map((commit) => commit.lines).filter(Boolean);
 
+  const figuresPath = join(root, ...FIGURES_FILE);
+  const saved = parseFigures(tryRead(figuresPath));
+  const figures = mergeFigures(
+    {
+      // `ng test` writes the summary into the folder of the project (coverage/tutoria/).
+      coverage: readCoverage(tryRead(join(root, 'coverage', 'tutoria', 'coverage-summary.json'))),
+      bundle: readBundle(root),
+      unitTests: unitReport ? countVitestTests(unitReport) : null,
+    },
+    saved,
+  );
+  // A machine with reports refreshes the saved figures; the author commits them with the rest.
+  if (JSON.stringify(figures) !== JSON.stringify(saved)) {
+    mkdirSync(dirname(figuresPath), { recursive: true });
+    writeFileSync(
+      figuresPath,
+      `${JSON.stringify(figures, null, 2)}
+`,
+    );
+  }
+
   const tests = {
-    unit: (unitReport && countVitestTests(unitReport)) || countIn(specs, countTests),
+    unit: figures.unitTests || countIn(specs, countTests),
     e2e: countIn(
       e2eSpecs.filter((path) => !/^e2e\/(?:smoke|manual)\//.test(path)),
       countTests,
@@ -296,10 +345,9 @@ export function readCodeStats(root, elusionColumn, commits) {
       ),
     },
     texts: { es: locale(''), en: locale('.en'), ca: locale('.ca') },
-    // `ng test` writes the summary into the folder of the project (coverage/tutoria/).
-    coverage: readCoverage(tryRead(join(root, 'coverage', 'tutoria', 'coverage-summary.json'))),
+    coverage: figures.coverage,
     latency: elusion ? elusionLatency(elusion, elusionColumn) : null,
-    bundle: readBundle(root),
+    bundle: figures.bundle,
     commitSize: {
       box: boxStats(sizes),
       types: commitTypes(commits.filter((commit) => commit.lines)),

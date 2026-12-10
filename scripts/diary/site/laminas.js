@@ -28,6 +28,7 @@ const VARS = {
   lineas_tests: fmt(CODE.lines.tests),
   tests_total: fmt(TOTAL_TESTS),
   mediana_commit: fmt(CODE.commitSize.box.median),
+  versiones: D.prompts.length,
 };
 const fill = (s) => esc(s).replace(/\{(\w+)\}/g, (_, k) => VARS[k] ?? `{${k}}`);
 const blobs = (n = 2) =>
@@ -210,16 +211,23 @@ const RENDER = {
 
   next: (s) => {
     const [pec3, pec4] = TEXT.milestones;
+    const { beforePec3, afterPec3 } = D.next;
     const ms = (m, i) =>
       `<div class="milestone in" style="--i:${i}"><span class="flag" aria-hidden="true">🏁</span><div><b>Hito · ${esc(m.label)}</b><span>${dLong(m.date)}</span><p>${esc(m.text)}</p></div></div>`;
+    const steps = (list, from) =>
+      list.length
+        ? `<div class="next2">${list.map((x, i) => `<div class="in" style="--i:${from + i}"><b>${esc(x.id)}</b>${esc(x.title)}${x.est ? ` <small style="color:var(--muted)">≈ ${fmt(x.est)} h</small>` : ''}</div>`).join('')}</div>`
+        : '';
+    const n = beforePec3.length;
     return `<section class="sheet stack ph-bg ph${s.phase}">${blobs(1)}
       ${head(s)}
       <div class="road">
-        ${ms(pec3, 2)}
-        <div class="next2">${D.next.map((x, i) => `<div class="in" style="--i:${3 + i}"><b>${esc(x.id)}</b>${esc(x.title)}${x.est ? ` <small style="color:var(--muted)">≈ ${fmt(x.est)} h</small>` : ''}</div>`).join('')}</div>
-        ${ms(pec4, 3 + D.next.length)}
+        ${steps(beforePec3, 2)}
+        ${ms(pec3, 2 + n)}
+        ${steps(afterPec3, 3 + n)}
+        ${ms(pec4, 3 + n + afterPec3.length)}
       </div>
-      <p class="hint in" style="--i:${4 + D.next.length}">Y ${D.pending.total} mejoras e ideas anotadas por el camino, que se resuelven o se descartan antes de la versión 1.0.</p>
+      <p class="hint in" style="--i:${4 + n + afterPec3.length}">Y ${D.pending.total} tareas anotadas por el camino (despliegues en la nube, revisiones y comprobaciones), que se cierran con la versión 1.0.</p>
     </section>`;
   },
 

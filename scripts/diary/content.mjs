@@ -101,7 +101,7 @@ export const MILESTONES = [
   {
     id: 'pec3',
     label: 'Entrega de la PEC3',
-    date: '2026-12-05',
+    date: '2026-12-08',
     text: 'La aplicación completa, publicada, con accesibilidad y responsive verificados.',
   },
   {
@@ -112,8 +112,17 @@ export const MILESTONES = [
   },
 ];
 
-/** Steps of the plan after the PEC3 (block B). Those that end before the PEC3 are not shown as pending. */
-export const AFTER_PEC3 = ['6.3', '7.3', '7.4'];
+/**
+ * The road of the «Lo que queda» slide: the steps before each delivery, in the order of the plan.
+ * Those already in the register drop out by themselves, so the slide never promises what is done.
+ */
+export const NEXT_STEPS = {
+  beforePec3: [{ id: '7.4h4b' }, { id: '7.4l' }, { id: '7.4g' }, { id: '7.4h5' }],
+  afterPec3: [
+    { id: '7.5', title: 'Lo que pida la corrección, si toca el código', est: null },
+    { id: '3.3', title: 'Memoria final, vídeo de defensa y autoinforme' },
+  ],
+};
 
 /** What the tutor gained in each version of its instructions, in plain words (prompt-history.md is internal). */
 export const PROMPT_TEXT = {
@@ -149,6 +158,30 @@ export const PROMPT_TEXT = {
     'Sabe por qué se acerca',
     'Cuando interviene sin que le pregunten, conoce el motivo (un fallo que se repite, un parón) y no confunde ayudar con felicitar.',
   ],
+  v8: [
+    'Probado con el modelo real',
+    'La batería midió por primera vez sus intervenciones: ya no felicita cuando falla una comprobación oculta ni repite la pista que acaba de dar.',
+  ],
+  v9: [
+    'Una base común',
+    'El tutor del ejercicio y la mascota del resto de la aplicación comparten la misma base: la regla absoluta se escribe una sola vez.',
+  ],
+  v10: [
+    'Sabe lo que el alumno puede saber',
+    'Consulta sus asignaturas, sus fechas y dónde le cuesta más, y dice con sinceridad quién ve sus datos.',
+  ],
+  v11: [
+    'Dibuja los datos',
+    'Bajo su mensaje, la aplicación dibuja una tarjeta, una gráfica o una tabla con las cifras de la consulta, y propone respuestas cortas como botones.',
+  ],
+  v12: [
+    'Arreglar no es copiar',
+    '«Arréglame el código» es pedir ayuda, no la solución: solo es un intento pedir verla escrita.',
+  ],
+  v13: [
+    'Léeme el enunciado',
+    'Explica el enunciado con otras palabras, sin copiarlo, para quien lo necesita oír.',
+  ],
 };
 
 /** The presentation, in the order of a demo. `notes` are the speaker's notes (key N). */
@@ -161,6 +194,7 @@ export const SLIDES = [
     notes: [
       'Trabajo Fin de Máster. Aplicación web para Formación Profesional, construida del {desde} al {hasta} con un agente de IA.',
       'En la demo: el alumno, el docente en clase y la administración.',
+      'Además de la aplicación, hay una demo pública con datos simulados y sin coste de IA, y este diario con los manuales en la web.',
     ],
   },
   {
@@ -195,8 +229,8 @@ export const SLIDES = [
     title: 'Practicar con un tutor al lado',
     points: [
       'Pistas en tres niveles: una pregunta, la zona del problema y el paso concreto.',
-      'Las pruebas se ejecutan en el navegador: un bucle infinito acaba en «Tiempo agotado» y la página sigue respondiendo.',
-      'Puede hablar con el tutor por voz, y el tutor reacciona con emociones.',
+      'Las pruebas se ejecutan en un entorno aislado del servidor: un bucle infinito acaba en «Tiempo agotado».',
+      'Puede hablar con el tutor por voz, en una llamada o pidiéndole que le lea el enunciado, y el tutor reacciona con emociones.',
     ],
     visual: { shot: '03-trabajo' },
     notes: [
@@ -227,11 +261,28 @@ export const SLIDES = [
     points: [
       'Señala la línea que falla y propone corregir un despiste («retrun → return») con un botón que pulsa el alumno.',
       'Se acerca solo cuando tiene sentido: tras varios fallos seguidos o un parón, nunca mientras se escribe.',
-      'Ocho versiones de sus instrucciones, cada una con lo que aprendió de la anterior.',
+      '{versiones} versiones de sus instrucciones, cada una con lo que aprendió de la anterior.',
     ],
     visual: { prompts: true },
     notes: [
       'La línea de versiones se puede recorrer: pulsar una versión cuenta qué ganó el tutor en ella.',
+      'También se acerca para celebrar un logro. La batería de elusión midió la v8; las versiones posteriores se comprobaron con el tutor real.',
+    ],
+  },
+  {
+    type: 'points',
+    phase: 1,
+    kicker: 'La mascota, en toda la aplicación',
+    title: 'Fuera del ejercicio también ayuda',
+    points: [
+      'Responde a «¿qué me queda?» o «¿dónde me cuesta más?» consultando los datos del propio alumno.',
+      'La aplicación dibuja la respuesta bajo su mensaje: una tarjeta, una gráfica o una tabla con las cifras reales, no las del modelo.',
+      'Propone respuestas cortas como botones y abre el ejercicio que encaja, sin escribir nunca su solución.',
+    ],
+    visual: { shot: '15-mascota' },
+    notes: [
+      'Es una carlina, la perra del autor. Comparte con el tutor del ejercicio la misma base de instrucciones y la misma regla absoluta.',
+      'El alumno puede valorar cada respuesta («¿Te ha ayudado?») e informar de un problema; la administración lo revisa en «Informes del tutor».',
     ],
   },
   {
@@ -240,13 +291,14 @@ export const SLIDES = [
     kicker: 'Demo · el docente en clase',
     title: '¿A quién atiendo? ¿Lo explico a todos?',
     points: [
-      'El panel en vivo responde a las dos decisiones del docente en clase.',
-      'Describe lo que pasa sin etiquetar al alumno: «falla 4 veces seguidas la misma prueba».',
-      'Solo avisa de lo que se resuelve mirando el código; salir de la ventana no es un motivo.',
+      'Cada dato del panel en vivo responde a una decisión: a quién atender, si explicar algo a todos, si el ritmo es el esperado y quién no está trabajando.',
+      'Describe lo que pasa sin etiquetar al alumno: «falla 4 veces seguidas la misma prueba». Salir de la ventana no es un motivo.',
+      'El alumno puede llamar al profesor, y el modo examen apaga todos los tutores del grupo con un interruptor.',
     ],
     visual: { shot: '06-en-vivo' },
     notes: [
       'Mostrar el simulador de clase: la cola cambia en directo, igual que con datos reales.',
+      '«Para explicar a todos» solo aparece cuando al menos tres alumnos fallan la misma prueba.',
     ],
   },
   {
@@ -255,8 +307,8 @@ export const SLIDES = [
     kicker: 'El docente después de clase',
     title: 'Cómo va el grupo y cómo va cada uno',
     points: [
-      'El histórico responde a una pregunta: ¿el grupo pide cada vez menos ayuda?',
-      'El detalle de un intento cuenta su historia: qué pruebas fallan, desde cuándo y qué le dijo el tutor.',
+      'El histórico responde a tres preguntas: ¿el grupo gana autonomía?, ¿qué repaso? y ¿a quién sigo de cerca?',
+      'La ficha del alumno y el detalle de un intento cuentan su historia: qué pruebas fallan, desde cuándo y qué le dijo el tutor.',
       'Cada gráfica responde a una sola pregunta, y una frase la lee por el docente.',
     ],
     visual: { shot: '09-historico' },
@@ -298,7 +350,7 @@ export const SLIDES = [
     kicker: 'Para todo el alumnado',
     title: 'Accesible, en tres idiomas y transparente',
     points: [
-      'Cada pantalla pasa la comprobación de accesibilidad sin infracciones, en claro y en oscuro.',
+      'Cada pantalla pasa la comprobación de accesibilidad sin infracciones, en claro y en oscuro, y hay cuatro paletas de color para elegir.',
       'Español, inglés y catalán, también en las respuestas del tutor.',
       'El alumno ve qué se registra de su trabajo y para qué, antes de empezar.',
     ],
@@ -377,9 +429,10 @@ export const SLIDES = [
     type: 'next',
     phase: 12,
     kicker: 'Lo que queda',
-    title: 'Hasta la versión 1.0',
+    title: 'Hasta la defensa',
     notes: [
-      'Tras la PEC3: los cambios que pida la corrección, la IA integrada en Chrome si da tiempo, paletas de color y la versión 1.0 con la cuenta del tribunal.',
+      'Antes de la PEC3, la versión 1.0: pública, con la cuenta del tribunal. Después, solo los cambios que pida la corrección y la memoria final, el vídeo de defensa y el autoinforme.',
+      'La IA integrada en Chrome se descartó y queda como trabajo futuro; las paletas de color ya están hechas.',
     ],
   },
   {

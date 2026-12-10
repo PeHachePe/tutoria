@@ -6,7 +6,9 @@ import {
   parseHours,
   parseEstimate,
   parseNumber,
+  parsePromptHeading,
   parseSpanishDate,
+  pendingSteps,
   phaseEstimate,
   phaseOf,
   workday,
@@ -139,5 +141,63 @@ describe('phaseEstimate', () => {
 
   it('is null for a row without any estimated step', () => {
     assert.equal(phaseEstimate(steps, 11), null);
+  });
+});
+
+describe('pendingSteps', () => {
+  const plan = {
+    '7.4l': { title: 'Batida de herramientas', estimate: 3.5 },
+    '7.4h5': { title: 'La versión 1.0', estimate: 2 },
+  };
+
+  it('keeps the steps not yet in the register, with their title and estimate from the plan', () => {
+    assert.deepEqual(pendingSteps([{ id: '7.4l' }, { id: '7.4h5' }], plan, ['7.4l']), [
+      { id: '7.4h5', title: 'La versión 1.0', est: 2 },
+    ]);
+  });
+
+  it('lets the list name a step the plan has no heading for, or override its words', () => {
+    const next = [{ id: '7.5', title: 'Lo que pida la corrección', est: 1 }];
+    assert.deepEqual(pendingSteps(next, plan, []), [
+      { id: '7.5', title: 'Lo que pida la corrección', est: 1 },
+    ]);
+    assert.deepEqual(pendingSteps([{ id: '9.9' }], plan, []), [
+      { id: '9.9', title: '9.9', est: null },
+    ]);
+  });
+});
+
+describe('parsePromptHeading', () => {
+  it('reads the version, its title, its step and its decision', () => {
+    assert.deepEqual(
+      parsePromptHeading('v7 · El tutor sabe por qué se acerca (paso 6.2c, D-065)'),
+      {
+        v: 'v7',
+        title: 'El tutor sabe por qué se acerca',
+        step: '6.2c',
+        decision: 'D-065',
+      },
+    );
+  });
+
+  it('reads a version that changes with the general one, and a step with a digit after its letter', () => {
+    assert.deepEqual(parsePromptHeading('v9 y g2 · Una base común (paso 7.4k2, D-143)'), {
+      v: 'v9',
+      title: 'Una base común',
+      step: '7.4k2',
+      decision: 'D-143',
+    });
+  });
+
+  it('has no step or decision when the heading does not give them', () => {
+    assert.deepEqual(
+      parsePromptHeading('v6 · Las formas (auditoría de las Edge Functions, D-063)'),
+      {
+        v: 'v6',
+        title: 'Las formas',
+        step: null,
+        decision: 'D-063',
+      },
+    );
   });
 });

@@ -13,7 +13,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { chromium } from '@playwright/test';
@@ -32,6 +32,8 @@ const OUT = join(ROOT, 'dist', 'diary');
 const DIARY_OUT = join(OUT, 'diario');
 const COVER_SITE = join(ROOT, 'scripts', 'diary', 'cover');
 const PDF_NAME = 'tutoria-presentacion.pdf';
+/** The slides as a PDF are kept in the repository, so the published diary offers them without Chromium. */
+const SAVED_PDF = join(ROOT, 'docs', 'diary', PDF_NAME);
 /** The slides are drawn at this size and printed one per page. */
 const SLIDE = { width: 1280, height: 720 };
 const withPdf = process.argv.includes('--pdf');
@@ -76,10 +78,13 @@ if (withPdf) {
     tagged: true,
   });
   await browser.close();
+  mkdirSync(dirname(SAVED_PDF), { recursive: true });
+  copyFileSync(join(DIARY_OUT, PDF_NAME), SAVED_PDF);
   console.log(`Presentación en PDF: dist/diary/diario/${PDF_NAME}.`);
 }
 
-// The cover goes last: it only offers the PDF of the slides if it has been made.
+// The cover goes last: it only offers the PDF of the slides if it has been made or saved.
+if (!withPdf && existsSync(SAVED_PDF)) copyFileSync(SAVED_PDF, join(DIARY_OUT, PDF_NAME));
 mkdirSync(join(OUT, 'manuales'), { recursive: true });
 for (const profile of MANUAL_PROFILES) {
   const pdf = join(ROOT, 'docs', 'manual', `${profile}.pdf`);

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  AFTER_PEC3,
+  NEXT_STEPS,
   MANUAL_PROFILES,
   PEC3_PHASE,
   PHASE_RULES,
@@ -69,6 +69,19 @@ export function phaseEstimate(steps, phase) {
   );
   return own.length ? sum(own, ([, step]) => step.estimate) : null;
 }
+
+/**
+ * The steps of a list that the register does not have yet, with the title and estimate of the plan
+ * unless the list gives its own (a step without a heading in the plan, or plainer words).
+ */
+export const pendingSteps = (list, planSteps, done) =>
+  list
+    .filter(({ id }) => !done.includes(id))
+    .map(({ id, title, est }) => ({
+      id,
+      title: title ?? planSteps[id]?.title ?? id,
+      est: est ?? planSteps[id]?.estimate ?? null,
+    }));
 
 const sum = (items, pick) => items.reduce((total, item) => total + pick(item), 0);
 const round = (value, digits = 1) => Number(value.toFixed(digits));
@@ -283,13 +296,25 @@ function readElusion(read) {
   };
 }
 
+/**
+ * A heading of prompt-history.md: «v9 y g2 · Una base común (paso 7.4k2, D-143)». The versions of
+ * the general conversation (g…) only show through the exercise version they changed with.
+ */
+export function parsePromptHeading(heading) {
+  const m = heading.match(/^(v\d+)(?: y g\d+)? · (.+?) \((.+?)\)\s*$/) || [];
+  return {
+    v: m[1],
+    title: m[2],
+    step: ((m[3] || '').match(/paso (\d+\.\d+[a-z0-9]*)/) || [])[1] || null,
+    decision: ((m[3] || '').match(/D-\d{3}/) || [])[0] || null,
+  };
+}
+
 function readPrompts(read) {
   return read('prompt-history.md')
-    .split(/^## (?=v\d+ · )/m)
+    .split(/^## (?=v\d+\b)/m)
     .slice(1)
     .map((part) => {
-      const heading = part.split('\n')[0];
-      const m = heading.match(/^(v\d+) · (.+?) \((.+?)\)\s*$/) || [];
       const why = (
         part
           .split('\n')
@@ -298,10 +323,7 @@ function readPrompts(read) {
           .find((l) => l && !l.startsWith('-') && !l.startsWith('|')) || ''
       ).replace(/\s*Cambios respecto a la v\d+:?\s*$/, '');
       return {
-        v: m[1],
-        title: m[2],
-        step: ((m[3] || '').match(/paso ([\d.]+[a-z]?)/) || [])[1] || null,
-        decision: ((m[3] || '').match(/D-\d{3}/) || [])[0] || null,
+        ...parsePromptHeading(part.split('\n')[0]),
         why: inline(
           why.length > WHY_LENGTH ? `${why.slice(0, WHY_LENGTH).replace(/\s\S*$/, '')}…` : why,
         ),
@@ -416,11 +438,16 @@ export function extract(root) {
     pending: { total: pendingRows.length },
     manual,
     profiles,
-    next: AFTER_PEC3.map((id) => ({
-      id,
-      title: plan.steps[id]?.title || id,
-      est: plan.steps[id]?.estimate ?? null,
-    })),
+    next: Object.fromEntries(
+      Object.entries(NEXT_STEPS).map(([when, list]) => [
+        when,
+        pendingSteps(
+          list,
+          plan.steps,
+          steps.map((step) => step.id),
+        ),
+      ]),
+    ),
     commitsPerDay,
     linesPerDay,
   };

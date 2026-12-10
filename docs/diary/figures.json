@@ -1,0 +1,14 @@
+{
+  "coverage": {
+    "lines": 100,
+    "statements": 100,
+    "branches": 100,
+    "functions": 100
+  },
+  "bundle": {
+    "files": 8,
+    "raw": 1436904,
+    "gzip": 302124
+  },
+  "unitTests": 4568
+}
