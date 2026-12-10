@@ -209,7 +209,7 @@ describe('studentTools', () => {
     });
   });
 
-  it('read the settings by the names of the contract', async () => {
+  it('read the settings by the names of the contract, those of the voice and the mascot too', async () => {
     expect(await run('getSettings', {})).toEqual({
       ok: true,
       result: {
@@ -222,8 +222,52 @@ describe('studentTools', () => {
         mascotHeadset: true,
         mascotBowTie: true,
         mascotBoneCursor: true,
+        speechRate: 'normal',
+        readAloud: false,
+        ringStyle: 'trill',
+        controlInterrupts: true,
+        voice: false,
+        interruptBySpeaking: false,
+        mascotEverywhere: true,
+        mascotHistory: true,
       },
     });
+  });
+
+  it('change the speed, reading aloud, the ring and the Control key, never the voice itself', async () => {
+    const store = TestBed.inject(SettingsStore);
+    expect(
+      await run('updateSettings', {
+        speechRate: 'slow',
+        readAloud: true,
+        ringStyle: 'melody',
+        controlInterrupts: false,
+      }),
+    ).toEqual({
+      ok: true,
+      result: {
+        changed: {
+          speechRate: 'slow',
+          readAloud: true,
+          ringStyle: 'melody',
+          controlInterrupts: false,
+        },
+        previous: {
+          speechRate: 'normal',
+          readAloud: false,
+          ringStyle: 'trill',
+          controlInterrupts: true,
+        },
+      },
+    });
+    expect([
+      store.speechRate(),
+      store.readAloud(),
+      store.ringStyle(),
+      store.controlInterrupts(),
+    ]).toEqual(['slow', true, 'melody', false]);
+    expect(await run('updateSettings', { voice: true })).toMatchObject({ ok: false });
+    expect(store.voice()).toBe(false);
   });
 
   it('change only what differs, saying how it was, and the language last', async () => {

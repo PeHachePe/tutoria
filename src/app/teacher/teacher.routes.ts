@@ -4,6 +4,7 @@ import { APP_PATHS, SEGMENTS } from '../core/app-paths';
 import { provideFormFieldDefaults } from '../core/form-field-defaults';
 import { STAFF_GUIDE } from '../core/guide/staff-guide-token';
 import { provideLocalizedPaginator } from '../core/i18n/localized-paginator-intl';
+import { provideAppTools } from '../core/tools/app-tool';
 import { unsavedChangesGuard } from '../core/unsaved-changes-guard';
 import { StaffLayout } from '../shared/staff-layout/staff-layout';
 import {
@@ -18,6 +19,7 @@ import { GroupsPage } from './groups/groups-page';
 import { HistoryPage } from './history/history-page';
 import { LivePage } from './live/live-page';
 import { LiveStore } from './live/live-store';
+import { teacherTools } from './tools/teacher-area-tools';
 import { staffGuide } from '../admin/admin-guide/staff-guide';
 
 /** Teacher area (2.2), also open to the admin. Loaded lazily by app.routes.ts. */
@@ -31,6 +33,8 @@ export const teacherRoutes: Routes = [
       provideLocalizedPaginator(),
       // The guided help of the staff, by role (2.12, D-093)
       { provide: STAFF_GUIDE, useValue: staffGuide },
+      // What its pages show, for the agents of the browser (7.4l, D-173)
+      provideAppTools(teacherTools),
     ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: SEGMENTS.teacher.live },

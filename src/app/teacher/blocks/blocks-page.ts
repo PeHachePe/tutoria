@@ -37,7 +37,11 @@ import {
   type PlannedAssignment,
   type PlannedBlock,
 } from '../../data/block-service';
-import type { AssignedGroup, ClassBlock } from '../../data/exercise';
+import type { AssignedGroup, ClassBlock, Exercise } from '../../data/exercise';
+import { ExerciseService } from '../../data/exercise-service';
+import { appTool, declareAppTool, ToolError } from '../../core/tools/app-tool';
+import { pickOne } from '../tools/teacher-queries';
+import { ASSIGN_EXERCISE } from '../tools/teacher-tools';
 import { blockTitle, exerciseText, subjectName } from '../../data/localized-text';
 import { groupTitle } from '../../data/group-name';
 import { isPastSchoolYear, schoolYearOf } from '../../data/school-year';
@@ -128,6 +132,7 @@ export class BlocksPage {
   /** The dialogs get the defaults of the area, such as the outlined fields (teacher.routes.ts). */
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
+  private readonly exercises = inject(ExerciseService);
 
   /** The group, from the query parameters of the URL (withComponentInputBinding). */
   readonly grupo = input<string>();
@@ -236,6 +241,11 @@ export class BlocksPage {
   });
 
   protected readonly reminderStudents = computed(() => this.reminders().students);
+
+  /** The tool of the agents of the browser to assign an exercise here (7.4l, D-173). */
+  protected readonly assignTool = declareAppTool(
+    appTool(ASSIGN_EXERCISE, ({ exercise, block }) => this.assignForAgent(exercise, block)),
+  );
 
   /** The blocks, ready for the template. */
   protected readonly rows = computed(() => {
@@ -573,6 +583,11 @@ export class BlocksPage {
     );
     const chosen = await firstValueFrom(ref.afterClosed());
     if (!chosen?.length) return;
+    await this.assignChosen(planned, chosen);
+  }
+
+  /** Adds the exercises at the end of the block, at once on the page: whether it could. */
+  private async assignChosen(planned: PlannedBlock, chosen: readonly Exercise[]): Promise<boolean> {
     try {
       const created = await this.service.assign(
         planned.block.id,
@@ -590,10 +605,59 @@ export class BlocksPage {
           ? $localize`:@@blocks.assigned.one:1 ejercicio añadido`
           : $localize`:@@blocks.assigned.other:${added.length}:count: ejercicios añadidos`,
       );
+      return true;
     } catch {
       this.failed();
       this.blocks.reload();
+      return false;
     }
+  }
+
+  /**
+   * «Asignar» for the agents of the browser (7.4l, D-173): an exercise of the bank at the end of a
+   * block of the group shown, once the teacher confirms it, as «Añadir ejercicios» would.
+   */
+  private async assignForAgent(exercise: string, block: string): Promise<unknown> {
+    const group = this.group();
+    if (!group || this.blocks.isLoading() || !this.blocks.hasValue()) {
+      throw new ToolError('The blocks of a group are not shown yet');
+    }
+    if (!group.open) throw new ToolError("This group's class is over: its blocks are read only");
+    const planned = pickOne(this.blocks.value(), block, {
+      id: (each) => each.block.id,
+      text: (each) => blockTitle(each.block, this.locale).title,
+      what: 'block',
+    });
+    const bank = await this.exercises.listBank({ kind: 'subject', subjectId: group.subject.id });
+    const found = pickOne(
+      bank.exercises.flatMap(({ exercise }) => (exercise.archivedAt ? [] : [exercise])),
+      exercise,
+      {
+        id: (each) => each.id,
+        text: (each) => exerciseText(each, this.locale).title,
+        what: 'exercise',
+      },
+    );
+    const exerciseName = exerciseText(found, this.locale).title;
+    const blockName = blockTitle(planned.block, this.locale).title;
+    if (hasExercise(planned, found.id))
+      throw new ToolError(`«${exerciseName}» is already in «${blockName}»`);
+    const groupName = groupTitle(
+      group.name,
+      subjectName(group.subject, this.locale).name,
+      group.label,
+    );
+    const confirmed = await confirmAction(this.dialog, {
+      title: $localize`:@@blocks.agentAssign.title:¿Asignar este ejercicio?`,
+      text: $localize`:@@blocks.agentAssign.text:Un asistente del navegador pide añadir «${exerciseName}:ejercicio:» al final del bloque «${blockName}:bloque:» de ${groupName}:grupo:. Sus alumnos lo verán si el bloque está visible.`,
+      confirm: $localize`:@@blocks.agentAssign.confirm:Asignar`,
+    });
+    if (!confirmed) {
+      return { assigned: false, note: 'The teacher did not confirm it: nothing changed.' };
+    }
+    return (await this.assignChosen(planned, [found]))
+      ? { assigned: true, exercise: exerciseName, block: blockName }
+      : { assigned: false, note: 'It could not be saved: nothing changed.' };
   }
 
   protected async moveAssignment(planned: PlannedBlock, from: number, to: number): Promise<void> {

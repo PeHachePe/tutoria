@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { AuthStore } from '../../auth/auth-store';
 import { APP_PATHS, STUDENT_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
+import type { RingStyle } from '../../core/speech/call-sounds';
+import type { SpeechRate } from '../../core/speech/speech-service';
 import { type ThemePalette, ThemeService } from '../../core/theme-service';
 import { type AppTool, appTool, ToolError } from '../../core/tools/app-tool';
 import { ExerciseService } from '../../data/exercise-service';
@@ -12,7 +14,7 @@ import { type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import { SettingsStore } from '../settings/settings-store';
 import { ofSubject, pickAssigned, progressSummary, searchAssigned } from './assigned-queries';
 
-/** Every setting a tool can read or change (2.5e), by the names of the contract. */
+/** Every setting a tool can change (2.5e, 7.4l), by the names of the contract. */
 export interface StudentSettings {
   readonly theme: 'light' | 'dark' | 'system';
   readonly palette: ThemePalette;
@@ -23,6 +25,22 @@ export interface StudentSettings {
   readonly mascotHeadset: boolean;
   readonly mascotBowTie: boolean;
   readonly mascotBoneCursor: boolean;
+  readonly speechRate: SpeechRate;
+  readonly readAloud: boolean;
+  readonly ringStyle: RingStyle;
+  readonly controlInterrupts: boolean;
+}
+
+/**
+ * What `getSettings` reads besides (7.4l): turning the voice on asks the browser for it and,
+ * interrupting by speaking, the microphone of the call (voiceStart, VoiceCall); hiding the mascot or
+ * not keeping its conversation is the student's choice. So only the student changes them.
+ */
+export interface ReadOnlySettings {
+  readonly voice: boolean;
+  readonly interruptBySpeaking: boolean;
+  readonly mascotEverywhere: boolean;
+  readonly mascotHistory: boolean;
 }
 
 /** What `updateSettings` did: the settings it changed and how they were, to undo it. */
@@ -124,7 +142,7 @@ export function studentSettings() {
   const language = inject(LanguageService);
   const store = inject(SettingsStore);
 
-  const read = (): StudentSettings => ({
+  const changeable = (): StudentSettings => ({
     theme: theme.mode(),
     palette: theme.palette(),
     language: language.locale,
@@ -134,6 +152,18 @@ export function studentSettings() {
     mascotHeadset: store.mascotHeadset(),
     mascotBowTie: store.mascotBowTie(),
     mascotBoneCursor: store.mascotBoneCursor(),
+    speechRate: store.speechRate(),
+    readAloud: store.readAloud(),
+    ringStyle: store.ringStyle(),
+    controlInterrupts: store.controlInterrupts(),
+  });
+
+  const read = (): StudentSettings & ReadOnlySettings => ({
+    ...changeable(),
+    voice: store.voice(),
+    interruptBySpeaking: store.interruptBySpeaking(),
+    mascotEverywhere: store.mascotEverywhere(),
+    mascotHistory: store.mascotHistory(),
   });
 
   const setters: { [Key in keyof StudentSettings]: (value: StudentSettings[Key]) => void } = {
@@ -146,11 +176,15 @@ export function studentSettings() {
     mascotHeadset: (on) => store.setMascotHeadset(on),
     mascotBowTie: (on) => store.setMascotBowTie(on),
     mascotBoneCursor: (on) => store.setMascotBoneCursor(on),
+    speechRate: (rate) => store.setSpeechRate(rate),
+    readAloud: (on) => store.setReadAloud(on),
+    ringStyle: (style) => store.setRingStyle(style),
+    controlInterrupts: (on) => store.setControlInterrupts(on),
   };
 
   /** Changes what differs; the language last, because it reloads the page. */
   const apply = (changes: Partial<StudentSettings>): SettingsChange => {
-    const before = read();
+    const before = changeable();
     const keys = (Object.keys(changes) as (keyof StudentSettings)[])
       .filter((key) => changes[key] !== undefined && changes[key] !== before[key])
       .sort((a, b) => Number(a === 'language') - Number(b === 'language'));

@@ -1,4 +1,6 @@
 import type { AttemptStatus } from '../attempt';
+import { RING_STYLES } from '../../core/speech/call-sounds';
+import { SPEECH_RATES } from '../../core/speech/speech-service';
 import { DIFFICULTIES, type Difficulty } from '../exercise';
 import {
   checkToolArguments,
@@ -18,6 +20,12 @@ import {
 describe('tutor tools', () => {
   it('search by the difficulties of the exercises, written apart as this file has no imports', () => {
     expect(TUTOR_TOOL.searchExercises.inputSchema.properties.difficulty.enum).toEqual(DIFFICULTIES);
+  });
+
+  it('change the speed of the voice and the ring of a call, also written apart (7.4l)', () => {
+    const { speechRate, ringStyle } = TUTOR_TOOL.updateSettings.inputSchema.properties;
+    expect(speechRate.enum).toEqual(SPEECH_RATES);
+    expect(ringStyle.enum).toEqual(RING_STYLES);
   });
 
   it('have unique names, each one under its own key', () => {

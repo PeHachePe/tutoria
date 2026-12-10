@@ -9,6 +9,7 @@ import { screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { provideSessionOf, restoreSession } from '../../auth/auth-testing';
+import { ToolRegistry } from '../../core/tools/app-tool';
 import { BlockService } from '../../data/block-service';
 import { ExerciseService } from '../../data/exercise-service';
 import {
@@ -1663,6 +1664,93 @@ describe('BlocksPage', () => {
 
       expect(snack).toHaveBeenCalledWith('No se ha podido guardar. Inténtalo de nuevo.');
       expect(screen.getByRole('heading', { level: 2, name: 'Repaso final' })).toBeTruthy();
+    });
+  });
+
+  describe('the tool of the agents of the browser (7.4l)', () => {
+    const assign = (args: unknown) => TestBed.inject(ToolRegistry).run('assignExercise', args);
+
+    it('assigns an exercise at the end of a block once the teacher confirms it', async () => {
+      const harness = await renderBlocks(DAW);
+
+      const run = assign({ exercise: 'bisiesto', block: 'Repaso final' });
+      const dialog = await openDialog();
+      expect(text(dialog)).toContain(
+        'Un asistente del navegador pide añadir «Año bisiesto» al final del bloque «Repaso final» de 1.º DAW A',
+      );
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Asignar' }));
+
+      expect(await run).toEqual({
+        ok: true,
+        result: { assigned: true, exercise: 'Año bisiesto', block: 'Repaso final' },
+      });
+      await closed(harness);
+      expect(exercisesOf('Repaso final').at(-1)).toBe('Año bisiesto');
+      expect(snack).toHaveBeenCalledWith('1 ejercicio añadido');
+    });
+
+    it('changes nothing if the teacher cancels, or if it cannot be saved', async () => {
+      const harness = await renderBlocks(DAW);
+
+      let run = assign({ exercise: 'Año bisiesto', block: 'Repaso final' });
+      await userEvent.click(within(await openDialog()).getByRole('button', { name: 'Cancelar' }));
+      expect(await run).toEqual({
+        ok: true,
+        result: { assigned: false, note: 'The teacher did not confirm it: nothing changed.' },
+      });
+      await closed(harness);
+
+      run = assign({ exercise: 'Año bisiesto', block: 'Repaso final' });
+      const dialog = await openDialog();
+      TestBed.inject(MockNetwork).failNextRequest('unknown');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Asignar' }));
+      expect(await run).toEqual({
+        ok: true,
+        result: { assigned: false, note: 'It could not be saved: nothing changed.' },
+      });
+      await closed(harness);
+      expect(exercisesOf('Repaso final')).toHaveLength(2);
+    });
+
+    it('says what it cannot do, without asking the teacher', async () => {
+      await renderBlocks(DAW);
+      const [first] = exercisesOf('Repaso final');
+
+      expect(await assign({ exercise: first, block: 'Repaso final' })).toEqual({
+        ok: false,
+        error: `«${first}» is already in «Repaso final»`,
+      });
+      expect(await assign({ exercise: 'Año bisiesto', block: 'Tema 9' })).toEqual({
+        ok: false,
+        error: 'No block matches «Tema 9»',
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('needs the blocks of a group on the screen', async () => {
+      // The groups could not be read: no group is shown
+      await renderBlocks(DAW, () =>
+        vi
+          .spyOn(TestBed.inject(BlockService), 'listGroups')
+          .mockRejectedValue(new DataError('network')),
+      );
+      expect(await assign({ exercise: 'Año bisiesto', block: 'Repaso final' })).toEqual({
+        ok: false,
+        error: 'The blocks of a group are not shown yet',
+      });
+    });
+
+    it('leaves the blocks of a closed class as they are', async () => {
+      await renderBlocks(DAW, (mock) => {
+        const classId = mock.tables().groups.find((group) => group.id === DAW_GROUP_ID)!.classId;
+        mock.update('classes', (rows) =>
+          rows.map((row) => (row.id === classId ? { ...row, schoolYear: '2025/26' } : row)),
+        );
+      });
+      expect(await assign({ exercise: 'Año bisiesto', block: 'Repaso final' })).toEqual({
+        ok: false,
+        error: "This group's class is over: its blocks are read only",
+      });
     });
   });
 });

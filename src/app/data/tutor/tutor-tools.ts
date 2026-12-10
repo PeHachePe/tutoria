@@ -159,7 +159,7 @@ const GET_EXERCISE_STATS = {
 const GET_SETTINGS = {
   name: 'getSettings',
   description:
-    "The student's settings: colour theme (light, dark or the system's) and colour palette, language of the interface, tutor reactions, animated emojis, proactive tutor and the mascot's accessories.",
+    "The student's settings: colour theme (light, dark or the system's) and colour palette, language of the interface, tutor reactions, animated emojis, proactive tutor, the mascot's accessories, whether the mascot shows outside the exercises and keeps its conversation in the account, and the voice: whether it is on, its speed, reading the answers aloud, the ring of a call and interrupting the tutor by speaking or with the Control key.",
   use: 'query',
   webMcp: true,
   inputSchema: NO_PARAMETERS,
@@ -273,10 +273,14 @@ const SET_LAYOUT = {
   },
 } as const satisfies TutorToolDefinition;
 
+/** SPEECH_RATES and RING_STYLES of core/speech (7.4l): this file has no imports, as above. */
+const SPEECH_RATE_VALUES = ['slow', 'normal', 'fast'] as const;
+const RING_STYLE_VALUES = ['trill', 'bells', 'drops', 'melody'] as const;
+
 const UPDATE_SETTINGS = {
   name: 'updateSettings',
   description:
-    "Changes the student's settings at once, only the ones given, and the student can undo it. Changing the language reloads the page, so it waits for the student to press a button.",
+    "Changes the student's settings at once, only the ones given, and the student can undo it. Changing the language reloads the page, so it waits for the student to press a button. The voice itself, interrupting by speaking, showing the mascot and keeping its conversation are changed by the student in Settings, never here.",
   use: 'view',
   webMcp: true,
   inputSchema: {
@@ -291,6 +295,13 @@ const UPDATE_SETTINGS = {
       mascotHeadset: { type: 'boolean' },
       mascotBowTie: { type: 'boolean' },
       mascotBoneCursor: { type: 'boolean' },
+      speechRate: { type: 'string', enum: SPEECH_RATE_VALUES },
+      readAloud: { type: 'boolean', description: 'Reads the answers aloud, with the voice on.' },
+      ringStyle: { type: 'string', enum: RING_STYLE_VALUES, description: 'The ring of a call.' },
+      controlInterrupts: {
+        type: 'boolean',
+        description: 'The Control key silences the tutor in a call.',
+      },
     },
     minProperties: 1,
     additionalProperties: false,
