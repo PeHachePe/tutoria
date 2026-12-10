@@ -26,7 +26,7 @@ Todos los lotes se hicieron: Voz y Tutor en el 7.4m, Pantallas en el 7.4n4 (D-16
 
 ### 3. Medianas: mucho valor, esfuerzo medio
 
-Entre 3 y 8 h cada una, gratis. La de la voz (órdenes habladas, frase resaltada y cancelación de eco) se hace en la 1.0, en el 7.4n7.
+Entre 3 y 8 h cada una, gratis. La de la voz (órdenes habladas, frase resaltada y cancelación de eco) se hizo en la 1.0, en el 7.4n7 (7.4n7a, D-163, y 7.4n7b, D-164), y ya no está en la tabla.
 
 | Qué (sección)                                                                  | Horas | Modelo | Effort | Coste | Interés |
 | ------------------------------------------------------------------------------ | ----- | ------ | ------ | ----- | ------- |

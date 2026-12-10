@@ -4552,3 +4552,38 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Las fichas 04 y 05 lo recogen.
 
 **Aprobación:** el autor aprobó el plan partido en dos subpasos. Del primero salió el ajuste del tono, que fue propuesta suya al no convencerle un tono único; se probaron los tonos de oído en `/dev/ui` hasta dejar estos cuatro.
+
+## D-164 · Lote «Llamada» (2): «Ajustes de la llamada», la cancelación de eco medida en cada navegador y cortar al tutor por el volumen en Edge (10/12/2026)
+
+**Contexto:** la segunda mitad del 7.4n7 (D-156, D-163). Con «Interrumpir al tutor hablando», el micrófono sigue abierto mientras el tutor habla por los altavoces, y hasta ahora solo el filtro por software (`isEcho()`, D-087) separaba su voz de la del alumno. Faltaban el interruptor en la propia llamada y la cancelación de eco, que había que medir navegador a navegador antes de prometer nada en la pista.
+
+**Decisión:**
+
+- **«Ajustes de la llamada»** (`CallSettingsMenu`): un botón `tune` en la tarjeta, junto a «Colgar», que abre un menú con «Velocidad» y «Tono de llamada» (`menuitemradio`) y los dos modos de interrumpir (`menuitemcheckbox`, con la pista debajo). Guarda lo mismo que Ajustes › Voz (`SettingsStore`); las opciones salen de `voice-choices.ts`, compartido con Ajustes. Elegir no cierra el menú, y cerrarlo devuelve el foco a su botón. Lo no soportado sale tachado y deshabilitado con el motivo en lugar de la pista (D-163). El tono no suena al elegirlo: lo oiría el micrófono. Va fuera del `@switch` de la tarjeta, por proyección de contenido, para que un cambio de estado no lo cierre. El Esc que cierra el menú ya no descarta lo que el alumno decía (`defaultPrevented`). Activar «Interrumpir hablando» con el tutor hablando abre el micrófono al momento, y apagarlo lo cierra.
+- **La cancelación de eco es automática, sin interruptor:** donde el reconocimiento escucha una pista que se le da (`start(audioTrack)`, Chrome), la llamada abre el micrófono con `getUserMedia`, cancelación de eco, supresión de ruido y control de ganancia, y se lo pasa. Para saber si el navegador lee la pista sin pedir permiso, se le da una pista muerta (la de un lienzo, `deadTrack()`): Chrome la rechaza al momento, y un navegador que no lee pistas la ignora y empieza, y se aborta (`readsAudioTrack()`). Si falta el permiso o el micrófono, se dice como siempre; con cualquier otro fallo, se escucha como antes. `isEcho()` sigue filtrando lo que pase.
+- **Qué cancelación, según la voz,** medido con el banco de `/dev/eco` sin auriculares:
+  - **Voz de red** (la reproduce el propio navegador): la cancelación del navegador (`echoCancellation: true`) deja el 0 % de las palabras del tutor y −79 dB con él hablando, y la frase del alumno dicha encima llega entera. La llamada usa esta con una voz de red.
+  - **Voz del sistema** (Helena, Pablo: la reproduce Windows aparte): con `true`, el reconocimiento oye el 100 % del tutor; con la de todo el sistema (`echoCancellation: 'all'`, de mediacapture-extensions), el 0 %. La llamada usa esta con una voz del sistema. Un navegador que no conozca `'all'` la toma como `true`.
+  - Con `'all'` también para las voces de red, el tutor tardaba más en cortarse, así que cada voz lleva la suya (`EchoCancellation`: `'page'` o `'system'`).
+- **Edge acepta la pista y no transcribe nada de ella,** así que no se le da (`ignoresAudioTrack()`, por sus marcas o por « Edg/» en el agente de usuario). Además, su reconocimiento no da nada mientras el tutor habla y, al callar, suelta lo que oyó, que es sobre todo el tutor. **En Edge, la voz del alumno se detecta por el volumen:** con «Interrumpir hablando», desde que suena el tutor un segundo micrófono con la cancelación `'all'` solo mide el nivel (Web Audio, cada 50 ms), y el reconocimiento queda cerrado. `createVoiceOnset()` (función pura, TDD) toma como ruido el nivel más bajo de los últimos 3 s (al menos −70 dB) y da voz cuando el nivel pasa 15 dB por encima durante 300 ms, tras un segundo de solo escuchar mientras la cancelación se adapta. Entonces el tutor se calla como con «Interrumpir» y se abre un reconocimiento nuevo, que no ha oído al tutor. Medido en Edge: con la cancelación, −47 dB en silencio y −70 dB con el tutor («Voz detectada: no»); con el alumno hablando encima, −26 dB («sí»). Mientras mide, la tarjeta muestra el micrófono abierto (§2.11).
+- **El banco de eco** (`/dev/eco`, también para la administración en producción, como `/dev/ui`): con la voz elegida, prueba cada modo (el micrófono del reconocimiento, `getUserMedia` sin cancelación, con la del navegador y con la de todo el sistema) y apunta cuánto de la frase del tutor transcribe, el nivel en silencio y con el tutor, si el detector de Edge oyó una voz y cuánto tardó en abrirse el micrófono. Con «Hablaré yo también por encima del tutor», pide decir una frase y mide si llega. Copia los resultados en una tabla de Markdown.
+- **La pista** de «Interrumpir al tutor hablando», en Ajustes, en el menú y en la ayuda guiada: en Chrome y Edge de ordenador funciona también con altavoces; en otros navegadores, mejor con auriculares.
+
+**Alternativas:**
+
+- **Un ajuste para activar la cancelación:** se valoró, pero con las medidas no hay caso en que tenerla sea peor; un interruptor más solo confundiría.
+- **`'all'` para todas las voces:** quita también las de red, pero con ellas el tutor tardaba más en cortarse.
+- **En Edge, dejar abierto el reconocimiento mientras el tutor habla y quedarse con lo que dé al cortarlo:** se probó, y en la pregunta del alumno se colaban frases del tutor.
+- **En Edge, menos de 300 ms para dar por buena la voz:** se perdería menos del principio, pero una tos o un golpe cortarían al tutor.
+- **Desactivar «Interrumpir hablando» en Edge:** más simple, pero el alumno de Edge se quedaba sin una función que su navegador sí permite.
+
+**Consecuencias:**
+
+- `SpeechService` gana `ListenOptions` (`echoCancellation`), `voiceByLevel` y `watchVoice()`; `WebSpeechService` sigue siendo la única clase que abre el micrófono, también el que mide el volumen.
+- En Edge se pierde la primera palabra de lo que el alumno dice encima del tutor, mientras se confirma que es su voz y arranca el reconocimiento. Una muletilla («oye…») basta.
+- En Safari y Chrome de Android, que no leen pistas, la llamada escucha como antes, con `isEcho()`.
+- La fila de voz de `TRABAJO-FUTURO.md` queda cerrada.
+- En [E2E-PENDIENTES](E2E-PENDIENTES.md), el e2e del menú.
+- Las fichas 04 y 05 lo recogen.
+
+**Aprobación:** el autor aprobó el plan y probó cada cambio en Chrome y Edge, con micrófono y sin auriculares. Sus pruebas en el banco y en llamadas reales llevaron a dejar la cancelación automática, a detectar la voz por el volumen en Edge con un reconocimiento nuevo al cortar, a usar la cancelación de todo el sistema con las voces del sistema y a mantener la del navegador con las de red, que cortaban antes al tutor.

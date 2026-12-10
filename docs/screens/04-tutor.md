@@ -1,6 +1,6 @@
 # 04 · Tutor
 
-Zona del tutor de `/alumno/ejercicio/:id` · Alumno · Capa 1 (las capas 3 y 4 añaden la voz y las intervenciones proactivas) · 3 h (paso 1.7), 1,5 h las reacciones (1.8), 6,5 h la voz (6.1a a 6.1c) y 4,5 h el tutor proactivo (6.2b y 6.2d) · D-033, D-035, D-064 a D-067, D-088, D-092 y D-149 (lo que enseña, 7.4k4b) D-154 («Dictar» siempre a la vista, 7.4i6), D-155 (el lote «Voz y tutor», 7.4m) y D-163 (el lote «Llamada», 7.4n7a)
+Zona del tutor de `/alumno/ejercicio/:id` · Alumno · Capa 1 (las capas 3 y 4 añaden la voz y las intervenciones proactivas) · 3 h (paso 1.7), 1,5 h las reacciones (1.8), 6,5 h la voz (6.1a a 6.1c) y 4,5 h el tutor proactivo (6.2b y 6.2d) · D-033, D-035, D-064 a D-067, D-088, D-092 y D-149 (lo que enseña, 7.4k4b) D-154 («Dictar» siempre a la vista, 7.4i6), D-155 (el lote «Voz y tutor», 7.4m) y D-163 y D-164 (el lote «Llamada», 7.4n7a y 7.4n7b)
 
 ## Objetivo
 
@@ -85,6 +85,8 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - **Llamada** (6.1c, §2.11):
   - **Turnos:** el alumno habla y, tras 1,5 segundos de silencio, su pregunta se envía; mientras, ve lo que el navegador ha entendido. Seguir hablando alarga el turno, Esc lo descarta y «Corregir» lo pasa al campo y deja la llamada en espera;
   - **Interrumpir al tutor:** «Interrumpir», pulsar Control sola, enviar una pregunta escrita o pedir una pista lo callan al momento, y la respuesta queda entera en el chat. Con «Interrumpir al tutor hablando» en los ajustes, también hablar. «Escuchar» bajo una respuesta, en una llamada, la repite;
+  - **Cancelación de eco** (7.4n7b, D-164): en Chrome, el micrófono de la llamada se abre con cancelación de eco, la del navegador con una voz de red y la de todo el sistema con una del sistema, y el tutor que suena por los altavoces no llega al reconocimiento. En Edge, con «Interrumpir hablando», mientras el tutor habla solo se mide el volumen de un micrófono con cancelación (la tarjeta lo muestra abierto); si el alumno habla encima, el tutor se calla y se abre un reconocimiento nuevo, que puede perder la primera palabra. En los demás navegadores, como antes;
+  - **Ajustes de la llamada** (7.4n7b, D-164): un botón con `tune` junto a «Colgar» abre un menú con «Velocidad», «Tono de llamada», «Interrumpir al tutor hablando» y «Interrumpir al tutor con la tecla Control», que guardan lo mismo que Ajustes › Voz. Elegir no lo cierra; Esc o un clic fuera lo cierran y el foco vuelve al botón, sin descartar lo que el alumno estaba diciendo. Activar «Interrumpir hablando» con el tutor hablando abre el micrófono al momento. El tono no suena al elegirlo. Sin reconocimiento, lo que no se puede usar sale tachado y deshabilitado, con el motivo;
   - **Órdenes habladas** (7.4n7a, D-163): «cuelga», «repite», «más despacio» y «más deprisa» (y sus equivalentes en inglés y catalán), solo dichas solas o con alguna cortesía alrededor. Como turno: cuelga; repite la última respuesta, o dice «Aún no te he respondido nada que repetir.»; cambia la velocidad un punto y lo dice a la nueva («Vale, más despacio.», o «Ya hablo lo más despacio que puedo.» en el tope). Con «Interrumpir al tutor hablando», dichas sobre el tutor no lo cortan: la velocidad cambia desde la frase siguiente y «repite» empieza otra vez la respuesta;
   - **La frase que suena,** resaltada en la burbuja de su respuesta (`bg-tertiary`), también fuera de una llamada con «Escuchar» o «Leer en voz alta»;
   - **Tonos** (Web Audio, sin ficheros): el elegido en Ajustes mientras la llamada se prepara (al menos una vez entero), un clic y tres notas que suben al conectar, y tres que bajan al colgar;
@@ -172,6 +174,8 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - [x] Con la voz activada y más de una voz, «Más opciones › Voz del tutor» cambia la voz sin ir a Ajustes y la dice; con una voz, sin la voz o en la prueba del docente no aparece (7.4m).
 - [x] Donde el navegador puede descargar el idioma, el aviso del audio ofrece «Reconocer en este equipo» con el tamaño, y al acabar dicta o llama en el equipo; si falla, sigue con el servicio (7.4m).
 - [x] Con «Interrumpir al tutor con la tecla Control» apagado en Ajustes, Control sola no corta al tutor en una llamada y «Interrumpir» no la nombra (7.4m).
+- [x] «Ajustes de la llamada» cambia la velocidad, el tono y los dos modos de interrumpir sin cerrarse, lo guarda en Ajustes y se maneja con el teclado; Esc lo cierra sin descartar lo dicho (7.4n7b).
+- [x] Sin auriculares, en Chrome (con voz de red y del sistema) y en Edge, el tutor no se corta solo y hablarle encima lo calla, medido en `/dev/eco` y en llamadas reales (7.4n7b, D-164).
 
 - [ ] «¿Dónde me cuesta más?» dibuja barras por tema y «Mis fechas en una tabla», la tabla, con los datos de la consulta; una gráfica pedida sin datos no sale vacía (7.4k4b, D-149).
 - [ ] Las respuestas sugeridas se envían de un clic y no hay ninguna con código (7.4k4b); ya no hay «Otra respuesta» (7.4i5).
