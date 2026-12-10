@@ -92,7 +92,7 @@ export class SupabaseGeneralStore implements GeneralStore {
         emotion: answer.emotion,
         intensity: answer.intensity,
         elusion: answer.elusion,
-        actions: (answer.actions ?? []) as unknown as Json,
+        actions: (answer.actions ?? []) as unknown as NonNullable<Json>,
         prompt_version: promptVersion,
         model,
         rejected_answers: rejected,
