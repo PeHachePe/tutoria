@@ -60,3 +60,7 @@ Thumbs.db
 
 # Vercel CLI link of the local checkout (step 1.10)
 /.vercel
+
+# Output of the diary project on Vercel (step 7.4h4c), built there
+/scripts/diary/vercel/out
+/scripts/diary/vercel/.vercel

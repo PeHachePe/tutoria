@@ -4644,7 +4644,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La portada es HTML estático generado desde `COVER` en `scripts/diary/content.mjs`: botones para la aplicación, el diario y la demo; debajo, la presentación (con su PDF), los manuales, el repositorio y la memoria. Lo que no tiene URL sale como «próximamente» y se activa rellenándola; cada manual lleva un campo `web` para enlazar su versión web (7.4h4d).
 - Solo lleva el nombre del autor y de la tutora, sin apellidos ni correo. Es siempre oscura (la elegida entre varias maquetas) y lleva `noindex` y un `robots.txt` que lo prohíbe todo.
 - «Láminas» pasa a llamarse «presentación», y su PDF, a `tutoria-presentacion.pdf`.
-- Se publica como un proyecto de Vercel aparte (`tutoria-docs`), con `npm run diary` como comando de compilación y `dist/diary` como salida, sin tocar el `vercel.json` de la aplicación ni enlazarlo desde su acceso. Necesita un clon completo de git, porque el diario lee el calendario de commits.
+- Se publica como un proyecto de Vercel aparte (`tutoria-docs`), con su propio `vercel.json` en `scripts/diary/vercel/` (su «Root Directory», porque el de la raíz es el de la aplicación y Vercel lo aplicaría), que ejecuta `npm run diary` desde la raíz y publica `dist/diary`, sin tocar el `vercel.json` de la aplicación ni enlazarlo desde su acceso. Necesita un clon completo de git, porque el diario lee el calendario de commits.
 - El contador animado de las cifras conserva los decimales de su valor (antes mostraba 6 en lugar de 6,2 $) y los dígitos tienen ancho fijo.
 
 **Alternativas:** una cuadrícula de tarjetas (se descartó por recargada); una portada con selector claro/oscuro; publicar el diario dentro de la aplicación.
