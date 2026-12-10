@@ -525,7 +525,9 @@
           (interrupt)="call.interrupt()"
           (keepTalking)="call.resume()"
           (hangUp)="hangUp()"
-        />
+        >
+          <app-call-settings-menu />
+        </app-call-bar>
       }
     }
     <!-- disabledInteractive: while the tutor answers, the button keeps the focus and says why.

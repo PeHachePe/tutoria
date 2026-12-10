@@ -13,6 +13,13 @@ export const devRoutes: Routes = [
     providers: [provideFormFieldDefaults(), provideLocalizedPaginator()],
     loadComponent: () => import('./showcase/showcase-page').then((m) => m.ShowcasePage),
   },
+  {
+    // The bench of the echo cancellation (7.4n7b): also in production for the administration, to
+    // try it on any device without a development server
+    path: `${DEV_SEGMENTS.area}/${DEV_SEGMENTS.echoBench}`,
+    title: 'Banco de eco',
+    loadComponent: () => import('./echo-bench/echo-bench-page').then((m) => m.EchoBenchPage),
+  },
 ];
 
 /**

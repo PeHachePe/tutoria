@@ -1549,7 +1549,7 @@
     "tutor.copied": "Copiada",
     "tutor.copiedAnnounce": "Resposta copiada",
     "settings.voice.interruptBySpeaking": "Interrompre el tutor parlant",
-    "settings.voice.interruptBySpeaking.hint": "En una trucada, el micròfon continua obert mentre et parla. Millor amb auriculars: amb altaveus, pot sentir el tutor i tallar-lo sense voler.",
+    "settings.voice.interruptBySpeaking.hint": "En una trucada, el micròfon continua obert mentre et parla. A Chrome i Edge d’ordinador funciona també amb altaveus; en altres navegadors, millor amb auriculars: pot sentir el tutor i tallar-lo sense voler.",
     "call.group": "Trucada amb el tutor",
     "call.pause": "Posar en espera",
     "call.correct": "Corregir",
@@ -1804,7 +1804,7 @@
     "guide.student.beacon.readAloud.title": "Llegir les respostes",
     "guide.student.beacon.readAloud.text": "Et llegeix en veu alta cada resposta nova, sense prémer «Escoltar».",
     "guide.student.beacon.interrupt.title": "Interrompre el tutor",
-    "guide.student.beacon.interrupt.text": "En una trucada, calla si parles mentre parla (millor amb auriculars) o si prems i deixes anar Control. Si Control el talla sense voler, desactiva-ho.",
+    "guide.student.beacon.interrupt.text": "En una trucada, calla si parles mentre parla (a Chrome i Edge, també amb altaveus) o si prems i deixes anar Control. Si Control el talla sense voler, desactiva-ho.",
     "guide.student.beacon.recognition.title": "On es reconeix la teva veu",
     "guide.student.beacon.recognition.text": "En aquest equip, sense que l’àudio en surti, o al servei del teu navegador. Si es pot, «Reconèixer la veu en aquest equip» el descarrega.",
     "guide.student.beacon.privacy.title": "Privadesa",
@@ -1931,7 +1931,7 @@
     "guide.student.voice.readAloud.title": "Llegir les respostes",
     "guide.student.voice.readAloud.text": "Et llegeix en veu alta cada resposta nova, sense prémer «Escoltar».",
     "guide.student.voice.interrupt.title": "Interrompre el tutor",
-    "guide.student.voice.interrupt.text": "En una trucada, calla si parles mentre parla (millor amb auriculars) o si prems i deixes anar Control. Si Control el talla sense voler, desactiva-ho.",
+    "guide.student.voice.interrupt.text": "En una trucada, calla si parles mentre parla (a Chrome i Edge, també amb altaveus) o si prems i deixes anar Control. Si Control el talla sense voler, desactiva-ho.",
     "guide.student.voice.recognition.title": "On es reconeix la teva veu",
     "guide.student.voice.recognition.text": "En aquest equip, sense que l’àudio en surti, o al servei del teu navegador. Si es pot, «Reconèixer la veu en aquest equip» el descarrega.",
     "guide.student.voice.where.title": "A cada exercici",
@@ -3155,6 +3155,9 @@
     "call.order.faster": "D'acord, més de pressa.",
     "call.order.slowest": "Ja parlo tan a poc a poc com puc.",
     "call.order.fastest": "Ja parlo tan de pressa com puc.",
-    "call.order.nothingToRepeat": "Encara no t'he respost res per repetir."
+    "call.order.nothingToRepeat": "Encara no t'he respost res per repetir.",
+    "call.settings": "Configuració de la trucada",
+    "call.settings.interruptBySpeaking.hint": "A Chrome i Edge, també amb altaveus. En altres navegadors, millor amb auriculars.",
+    "call.settings.controlInterrupts.hint": "Prémer i deixar anar Control el fa callar."
   }
 }

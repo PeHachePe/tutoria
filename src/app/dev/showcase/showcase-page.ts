@@ -40,6 +40,7 @@ import { RunResults } from '../../student/workspace/code-zone/run-results';
 import { SaveIndicator } from '../../student/workspace/code-zone/save-indicator';
 import { AudioNotice } from '../../student/workspace/tutor/audio-notice';
 import { CallBar } from '../../student/workspace/tutor/call-bar';
+import { CallSettingsMenu } from '../../student/workspace/tutor/call-settings-menu';
 import { TutorBubble, type TutorBubbleState } from '../../student/workspace/tutor/tutor-bubble';
 import type { CallState } from '../../student/workspace/voice-call';
 import { TutorActions } from '../../student/workspace/tutor/tutor-actions';
@@ -159,6 +160,7 @@ const SAMPLE_INSTALL_MS = 2000;
     AudioNotice,
     TutorBubble,
     CallBar,
+    CallSettingsMenu,
     RunResults,
     Splitter,
     LiveBar,

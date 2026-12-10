@@ -446,7 +446,8 @@
     <h2 id="call-title" class="text-title-large">Llamada con el tutor</h2>
     <p class="text-body-medium text-on-surface-variant">
       La tarjeta de una llamada (6.1c) en sus cinco estados, al ancho de la columna del tutor. El
-      anillo de la mascota dice que el micrófono está abierto.
+      anillo de la mascota dice que el micrófono está abierto, y el botón de ajustes abre «Ajustes
+      de la llamada» (7.4n7b), que guarda lo mismo que Ajustes › Voz.
     </p>
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       @for (sample of callSamples; track sample.state) {
@@ -457,7 +458,9 @@
             [heard]="sample.heard"
             [saying]="sample.saying"
             [microphoneOpen]="sample.microphoneOpen"
-          />
+          >
+            <app-call-settings-menu />
+          </app-call-bar>
         </div>
       }
     </div>

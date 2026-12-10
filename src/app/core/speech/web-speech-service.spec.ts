@@ -1,8 +1,15 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { Mock } from 'vitest';
 
 import { SpeechError } from './speech-service';
-import { VOICES_TIMEOUT_MS, WebSpeechService } from './web-speech-service';
+import {
+  ECHO_CANCELLED_AUDIO,
+  VOICE_SAMPLE_MS,
+  VOICES_TIMEOUT_MS,
+  WebSpeechService,
+} from './web-speech-service';
+import { VOICE_ONSET } from './voice-onset';
 
 interface FakeVoice {
   voiceURI: string;
@@ -207,6 +214,8 @@ describe('WebSpeechService', () => {
       static installed: boolean | Promise<boolean> = true;
       static readonly asked: object[] = [];
       static failsToStart = false;
+      /** Whether it reads a track it is given: then it rejects a dead one (7.4n7b). */
+      static readsTracks = true;
       lang = '';
       continuous = false;
       interimResults = false;
@@ -216,6 +225,8 @@ describe('WebSpeechService', () => {
       onend: (() => void) | null = null;
       started = 0;
       aborted = 0;
+      /** The tracks it was started with; undefined for its own microphone. */
+      readonly tracks: (MediaStreamTrack | undefined)[] = [];
       constructor() {
         FakeRecognition.made.push(this);
       }
@@ -227,9 +238,13 @@ describe('WebSpeechService', () => {
         FakeRecognition.asked.push(options);
         return Promise.resolve(FakeRecognition.installed);
       }
-      start(): void {
+      start(track?: MediaStreamTrack): void {
+        if (track?.readyState === 'ended' && FakeRecognition.readsTracks) {
+          throw new DOMException('Not live', 'InvalidStateError');
+        }
         if (FakeRecognition.failsToStart) throw new Error('InvalidStateError');
         this.started++;
+        this.tracks.push(track);
       }
       stop(): void {
         this.onend?.();
@@ -255,6 +270,7 @@ describe('WebSpeechService', () => {
       FakeRecognition.asked.length = 0;
       FakeRecognition.availability = 'available';
       FakeRecognition.installed = true;
+      FakeRecognition.readsTracks = true;
       speech = withRecognition(FakeRecognition);
     });
 
@@ -401,6 +417,238 @@ describe('WebSpeechService', () => {
       expect(await speech.installRecognition('ca')).toBe(false);
       FakeRecognition.installed = Promise.reject(new Error('NotAllowedError'));
       expect(await speech.installRecognition('ca')).toBe(false);
+    });
+
+    describe('with echo cancellation (7.4n7b)', () => {
+      /** A microphone track that can be stopped, and the dead one of the probe. */
+      function track(readyState: MediaStreamTrackState = 'live') {
+        return { readyState, stop: vi.fn() } as unknown as MediaStreamTrack & {
+          stop: ReturnType<typeof vi.fn>;
+        };
+      }
+
+      let microphone: ReturnType<typeof track>;
+      let getUserMedia: Mock<(constraints: MediaStreamConstraints) => Promise<unknown>>;
+      let canvases: number;
+
+      function withMicrophone(
+        navigator: object = {},
+        media: object | null = {
+          getUserMedia: (constraints: MediaStreamConstraints) => getUserMedia(constraints),
+        },
+      ): WebSpeechService {
+        TestBed.resetTestingModule();
+        return setup({
+          SpeechRecognition: FakeRecognition,
+          navigator: { userAgent: 'Chrome/158', mediaDevices: media, ...navigator },
+          document: {
+            createElement: () => {
+              canvases++;
+              return { captureStream: () => ({ getVideoTracks: () => [track('ended')] }) };
+            },
+          },
+        });
+      }
+
+      beforeEach(() => {
+        microphone = track();
+        getUserMedia = vi.fn(
+          () => Promise.resolve({ getAudioTracks: () => [microphone] }) as Promise<unknown>,
+        );
+        canvases = 0;
+        speech = withMicrophone();
+      });
+
+      function listenCancelled(echoCancellation: 'page' | 'system' = 'system') {
+        const made = FakeRecognition.made.length;
+        const listening = speech.listen('es', vi.fn(), { echoCancellation });
+        // The recognition of the listening; the probe's, the first time, comes after it
+        return { listening, recognition: () => FakeRecognition.made[made] };
+      }
+
+      it('hands the recognition a microphone with echo cancellation, closed with it', async () => {
+        const { listening, recognition } = listenCancelled();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(getUserMedia).toHaveBeenCalledWith({ audio: ECHO_CANCELLED_AUDIO.system });
+        expect(recognition()?.tracks).toEqual([microphone]);
+        listening.stop();
+        expect(microphone.stop).toHaveBeenCalled();
+        expect(await listening.ended).toBe('stopped');
+      });
+
+      it('cancels only what the page plays when asked to (D-164)', () => {
+        listenCancelled('page');
+        expect(getUserMedia).toHaveBeenCalledWith({ audio: ECHO_CANCELLED_AUDIO.page });
+        expect(ECHO_CANCELLED_AUDIO.page.echoCancellation).toBe(true);
+        expect(ECHO_CANCELLED_AUDIO.system.echoCancellation).toBe('all');
+      });
+
+      it('asks the browser once whether it reads tracks', async () => {
+        listenCancelled().listening.stop();
+        listenCancelled().listening.stop();
+        expect(canvases).toBe(1);
+      });
+
+      it('listens as always without the option', () => {
+        speech.listen('es', vi.fn());
+        expect(getUserMedia).not.toHaveBeenCalled();
+        expect(canvases).toBe(0);
+        expect(FakeRecognition.made.at(-1)?.tracks).toEqual([undefined]);
+      });
+
+      it('listens as always where the recognition ignores the track, stopping the probe', () => {
+        FakeRecognition.readsTracks = false;
+        const { recognition } = listenCancelled();
+        expect(FakeRecognition.made.at(-1)?.aborted).toBe(1);
+        expect(getUserMedia).not.toHaveBeenCalled();
+        expect(recognition()?.tracks).toEqual([undefined]);
+      });
+
+      it.each([
+        ['brands', { userAgentData: { brands: [{ brand: 'Microsoft Edge' }] } }],
+        ['user agent', { userAgent: 'Chrome/158 Edg/158' }],
+      ])('listens as always in Edge, told by its %s (D-164)', (_by, navigator) => {
+        speech = withMicrophone(navigator);
+        listenCancelled();
+        expect(canvases).toBe(0);
+        expect(getUserMedia).not.toHaveBeenCalled();
+      });
+
+      it('listens as always without getUserMedia', () => {
+        speech = withMicrophone({}, null);
+        const { recognition } = listenCancelled();
+        expect(recognition()?.tracks).toEqual([undefined]);
+      });
+
+      it.each([
+        ['NotAllowedError', 'not-allowed'],
+        ['NotFoundError', 'no-microphone'],
+      ])('ends as the recognition would when the microphone fails with %s', async (name, end) => {
+        getUserMedia.mockReturnValue(Promise.reject(new DOMException('No', name)));
+        expect(await listenCancelled().listening.ended).toBe(end);
+      });
+
+      it.each([new DOMException('No', 'OverconstrainedError'), 'refused'])(
+        'lets the recognition open the microphone when getUserMedia fails otherwise (%s)',
+        async (error) => {
+          getUserMedia.mockReturnValue(Promise.reject(error));
+          const { recognition } = listenCancelled();
+          await vi.waitFor(() => expect(recognition()?.tracks).toEqual([undefined]));
+        },
+      );
+
+      it('closes a microphone that opens once the listening was stopped', async () => {
+        let open!: (stream: object) => void;
+        getUserMedia.mockReturnValue(new Promise((resolve) => (open = resolve)));
+        const { listening, recognition } = listenCancelled();
+        listening.stop();
+        open({ getAudioTracks: () => [microphone] });
+        await vi.waitFor(() => expect(microphone.stop).toHaveBeenCalled());
+        expect(recognition()?.started).toBe(0);
+      });
+
+      it('ends as unavailable when the recognition does not start with the track', async () => {
+        FakeRecognition.failsToStart = true;
+        const { listening } = listenCancelled();
+        expect(await listening.ended).toBe('service-unavailable');
+        FakeRecognition.failsToStart = false;
+        expect(microphone.stop).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('watching the voice by its level (7.4n7b, D-164)', () => {
+    const edge = { userAgent: 'Chrome/158 Edg/158' };
+    let amplitude: number;
+    let tracks: { stop: ReturnType<typeof vi.fn> }[];
+    let contexts: { closed: boolean }[];
+    let getUserMedia: Mock<(constraints: MediaStreamConstraints) => Promise<unknown>>;
+
+    class FakeContext {
+      closed = false;
+      constructor() {
+        contexts.push(this);
+      }
+      createAnalyser() {
+        return {
+          fftSize: 4,
+          getFloatTimeDomainData: (samples: Float32Array) => samples.fill(amplitude),
+        };
+      }
+      createMediaStreamSource() {
+        return { connect: () => undefined };
+      }
+      resume() {
+        return Promise.resolve();
+      }
+      close() {
+        this.closed = true;
+        return Promise.resolve();
+      }
+    }
+
+    function inBrowser(navigator: object, context: object | null = FakeContext) {
+      TestBed.resetTestingModule();
+      return setup({
+        navigator: {
+          mediaDevices: { getUserMedia: (c: MediaStreamConstraints) => getUserMedia(c) },
+          ...navigator,
+        },
+        AudioContext: context,
+      });
+    }
+
+    beforeEach(() => {
+      amplitude = 0.003;
+      tracks = [{ stop: vi.fn() }];
+      contexts = [];
+      getUserMedia = vi.fn(() => Promise.resolve({ getTracks: () => tracks }) as Promise<unknown>);
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('is only for Edge, with a microphone and Web Audio', () => {
+      expect(inBrowser(edge).voiceByLevel).toBe(true);
+      expect(inBrowser({ userAgent: 'Chrome/158' }).voiceByLevel).toBe(false);
+      expect(inBrowser(edge, null).voiceByLevel).toBe(false);
+      const chrome = inBrowser({ userAgent: 'Chrome/158' });
+      expect(chrome.watchVoice(vi.fn())).toBeNull();
+      expect(getUserMedia).not.toHaveBeenCalled();
+    });
+
+    it('calls on a voice well over the noise, from a microphone cancelling all the system', async () => {
+      const voice = vi.fn();
+      const stop = inBrowser(edge).watchVoice(voice);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getUserMedia).toHaveBeenCalledWith({ audio: ECHO_CANCELLED_AUDIO.system });
+      await vi.advanceTimersByTimeAsync(VOICE_ONSET.warmupMs + VOICE_SAMPLE_MS);
+      expect(voice).not.toHaveBeenCalled();
+      amplitude = 0.1;
+      await vi.advanceTimersByTimeAsync(VOICE_ONSET.holdMs + 2 * VOICE_SAMPLE_MS);
+      expect(voice).toHaveBeenCalled();
+      stop?.();
+      expect(tracks[0]?.stop).toHaveBeenCalled();
+      expect(contexts[0]?.closed).toBe(true);
+      voice.mockClear();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(voice).not.toHaveBeenCalled();
+    });
+
+    it('closes a microphone that opens once it stopped watching', async () => {
+      inBrowser(edge).watchVoice(vi.fn())?.();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(tracks[0]?.stop).toHaveBeenCalled();
+      expect(contexts).toEqual([]);
+    });
+
+    it('watches nothing when the microphone does not open', async () => {
+      getUserMedia.mockReturnValue(Promise.reject(new DOMException('No', 'NotAllowedError')));
+      const stop = inBrowser(edge).watchVoice(vi.fn());
+      await vi.advanceTimersByTimeAsync(0);
+      stop?.();
+      expect(contexts).toEqual([]);
     });
   });
 });

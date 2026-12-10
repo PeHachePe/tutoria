@@ -5,6 +5,7 @@ import { SpeechLoader } from './speech-loader';
 import {
   type Listening,
   type ListeningEnd,
+  type ListenOptions,
   type RecognitionPlace,
   type SpeakOptions,
   SpeechError,
@@ -32,6 +33,8 @@ export class FakeSpeechService extends SpeechService {
   readonly installs: AppLocale[] = [];
   /** The languages it was asked to listen in, one each time. */
   readonly listens: AppLocale[] = [];
+  /** The options of each listening, in the same order. */
+  readonly listenOptions: (ListenOptions | undefined)[] = [];
   private heard: ((transcript: Transcript) => void) | undefined;
   private endListen: ((end: ListeningEnd) => void) | undefined;
   private readonly voicesListeners = new Set<() => void>();
@@ -66,8 +69,13 @@ export class FakeSpeechService extends SpeechService {
     return Promise.resolve(this.installWorks);
   }
 
-  listen(language: AppLocale, heard: (transcript: Transcript) => void): Listening {
+  listen(
+    language: AppLocale,
+    heard: (transcript: Transcript) => void,
+    options?: ListenOptions,
+  ): Listening {
     this.listens.push(language);
+    this.listenOptions.push(options);
     this.heard = heard;
     const ended = new Promise<ListeningEnd>((resolve) => (this.endListen = resolve));
     return { stop: () => this.endListening('stopped'), ended };
@@ -89,6 +97,28 @@ export class FakeSpeechService extends SpeechService {
     this.endListen = undefined;
     this.heard = undefined;
     resolve?.(end);
+  }
+
+  /** Whether it tells the voice by its level, as Edge (7.4n7b). */
+  voiceByLevel = false;
+  private voiceWatcher: (() => void) | undefined;
+
+  watchVoice(voice: () => void): (() => void) | null {
+    if (!this.voiceByLevel) return null;
+    this.voiceWatcher = voice;
+    return () => {
+      if (this.voiceWatcher === voice) this.voiceWatcher = undefined;
+    };
+  }
+
+  /** Whether a microphone watches the voice now. */
+  get watchingVoice(): boolean {
+    return this.voiceWatcher !== undefined;
+  }
+
+  /** The student speaks over the tutor, as the level of the microphone tells. */
+  voiceOver(): void {
+    this.voiceWatcher?.();
   }
 
   onVoicesChanged(listener: () => void): () => void {

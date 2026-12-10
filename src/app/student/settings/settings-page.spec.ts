@@ -320,7 +320,7 @@ describe('SettingsPage', () => {
         name: 'Interrumpir al tutor hablando',
       });
       expect(interrupt.getAttribute('aria-describedby')).toBe('settings-interrupt-hint');
-      expect(screen.getByText(/Mejor con auriculares/)).toBeTruthy();
+      expect(screen.getByText(/también con altavoces/)).toBeTruthy();
       await user.click(interrupt);
       expect(settings.interruptBySpeaking()).toBe(true);
     });

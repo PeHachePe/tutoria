@@ -1,0 +1,134 @@
+<main class="mx-auto flex max-w-5xl flex-col gap-6 p-6">
+  <header class="flex flex-col gap-2">
+    <h1 class="text-headline-small">Banco de eco</h1>
+    <p class="text-body-medium text-on-surface-variant">
+      Mide si la cancelación de eco quita del micrófono la voz del tutor (7.4n7b). Pruébalo
+      <strong>sin auriculares</strong>, con los altavoces al volumen de siempre y en silencio. En
+      cada prueba el micrófono escucha la sala un momento, el tutor dice dos frases y se apunta lo
+      que el reconocimiento transcribe y el nivel del micrófono.
+    </p>
+  </header>
+
+  <section aria-labelledby="bench-browser" class="flex flex-col gap-1 rounded-xl bg-panel p-4">
+    <h2 id="bench-browser" class="text-title-medium">Este navegador</h2>
+    <p class="text-body-small break-all text-on-surface-variant">{{ bench.userAgent }}</p>
+    <p class="text-body-medium">
+      Reconocimiento estándar: {{ bench.standardRecognition ? 'sí' : 'no' }} ·
+      <code>start(audioTrack)</code>: {{ bench.readsTracks ? 'sí' : 'no' }} · la llamada lo usa:
+      {{ bench.callUsesTracks ? 'sí' : 'no' }}
+    </p>
+    @if (bench.readsTracks && !bench.callUsesTracks) {
+      <p class="text-body-medium text-on-surface-variant">
+        Edge acepta la pista pero no transcribe nada de ella, así que la llamada abre el micrófono
+        como siempre. Se prueban todos los modos por si una versión nueva lo cambia.
+      </p>
+    }
+    @if (!bench.readsTracks) {
+      <p class="text-body-medium text-on-surface-variant">
+        Aquí la llamada abre el micrófono como siempre: solo se prueba ese modo.
+      </p>
+    }
+  </section>
+
+  <section aria-labelledby="bench-trial" class="flex flex-col gap-3 rounded-xl bg-panel p-4">
+    <h2 id="bench-trial" class="text-title-medium">Prueba</h2>
+    <mat-form-field class="max-w-md">
+      <mat-label>Voz del tutor</mat-label>
+      <mat-select
+        [value]="voiceId()"
+        [disabled]="running() !== null"
+        (selectionChange)="voiceId.set($event.value)"
+      >
+        @for (voice of voices.value(); track voice.id) {
+          <mat-option [value]="voice.id">{{ voiceName(voice) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-checkbox
+      [checked]="talkOver()"
+      [disabled]="running() !== null"
+      (change)="talkOver.set($event.checked)"
+    >
+      Hablaré yo también por encima del tutor
+    </mat-checkbox>
+    <p class="text-body-small text-on-surface-variant">
+      Si lo marcas, di «{{ studentSentence }}» cuando lo pida la página, en cada prueba: así se ve
+      si tu voz sigue llegando con la cancelación.
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="running() !== null || !voiceId()"
+        (click)="run()"
+      >
+        <mat-icon>play_arrow</mat-icon>
+        Empezar la prueba
+      </button>
+      <button
+        matButton
+        type="button"
+        [disabled]="running() !== null || !rows().length"
+        (click)="clear()"
+      >
+        Borrar los resultados
+      </button>
+    </div>
+    <div aria-live="polite" class="flex flex-col gap-1">
+      @if (running(); as mode) {
+        <p class="text-title-small">Probando: {{ modeNames[mode] }}</p>
+        @if (talkNow()) {
+          <p class="text-title-medium text-primary">Ahora di: «{{ studentSentence }}»</p>
+        }
+      }
+    </div>
+    <p class="text-body-small text-on-surface-variant">El tutor dice: «{{ tutorSentence }}»</p>
+  </section>
+
+  @if (rows().length) {
+    <section aria-labelledby="bench-results" class="flex flex-col gap-3 rounded-xl bg-panel p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="bench-results" class="text-title-medium">Resultados</h2>
+        <button matButton="tonal" type="button" (click)="copy()">
+          <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          {{ copied() ? 'Copiados' : 'Copiar resultados' }}
+        </button>
+      </div>
+      <p class="text-body-small text-on-surface-variant">
+        Con la cancelación funcionando, la voz del tutor oída baja a casi 0 % y el nivel con el
+        tutor se acerca al de silencio; tu frase, si la dijiste, sigue llegando. «Voz detectada» es
+        lo que usa Edge para cortar al tutor: con «all», «no» si callas y «sí» si hablas por encima.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-start text-body-small">
+          <thead>
+            <tr class="text-on-surface-variant">
+              <th scope="col" class="p-2 text-start">Modo</th>
+              <th scope="col" class="p-2 text-start">Voz del tutor oída</th>
+              <th scope="col" class="p-2 text-start">Tu frase oída</th>
+              <th scope="col" class="p-2 text-start">Silencio</th>
+              <th scope="col" class="p-2 text-start">Con el tutor</th>
+              <th scope="col" class="p-2 text-start">Voz detectada</th>
+              <th scope="col" class="p-2 text-start">Apertura</th>
+              <th scope="col" class="p-2 text-start">Transcripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (each of rows(); track $index) {
+              <tr class="border-t border-outline-variant align-top">
+                <th scope="row" class="p-2 text-start font-normal">{{ each.mode }}</th>
+                <td class="p-2">{{ each.tutor }}</td>
+                <td class="p-2">{{ each.student }}</td>
+                <td class="p-2">{{ each.silence }}</td>
+                <td class="p-2">{{ each.speaking }}</td>
+                <td class="p-2">{{ each.voice }}</td>
+                <td class="p-2">{{ each.open }}</td>
+                <td class="p-2">{{ each.transcript }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>

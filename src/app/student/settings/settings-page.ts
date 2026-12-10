@@ -16,7 +16,6 @@ import { APP_PATHS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import { AppLocale, LANGUAGE_OPTIONS } from '../../core/i18n/locale';
 import { LOCALE_NAMES } from '../../core/i18n/locale-names';
-import type { SpeechRate } from '../../core/speech/speech-service';
 import { isNoveltyVoice } from '../../core/speech/voice-quality';
 import { PALETTE_OPTIONS, ThemeMode, ThemePalette, ThemeService } from '../../core/theme-service';
 import type { Intensity, ReactionKind } from '../../data/tutor';
@@ -29,6 +28,7 @@ import { MascotConversation } from './mascot-conversation';
 import { SettingsStore } from './settings-store';
 import { StudentVoice } from './student-voice';
 import { UNSUPPORTED_REASONS } from './unsupported-reason';
+import { RATE_CHOICES, RING_CHOICES } from './voice-choices';
 import { voiceRegion } from './voice-options';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 
@@ -47,19 +47,6 @@ const THEME_CHOICES: readonly {
   { mode: 'light', label: $localize`:@@settings.theme.light:Claro`, icon: 'light_mode' },
   { mode: 'dark', label: $localize`:@@settings.theme.dark:Oscuro`, icon: 'dark_mode' },
   { mode: 'system', label: $localize`:@@settings.theme.system:Sistema`, icon: 'contrast' },
-];
-
-const RATE_CHOICES: readonly { readonly rate: SpeechRate; readonly label: string }[] = [
-  { rate: 'slow', label: $localize`:@@settings.voice.rate.slow:Lenta` },
-  { rate: 'normal', label: $localize`:@@settings.voice.rate.normal:Normal` },
-  { rate: 'fast', label: $localize`:@@settings.voice.rate.fast:Rápida` },
-];
-
-const RING_CHOICES: readonly { readonly style: RingStyle; readonly label: string }[] = [
-  { style: 'trill', label: $localize`:@@settings.voice.ring.trill:Trino` },
-  { style: 'bells', label: $localize`:@@settings.voice.ring.bells:Campanitas` },
-  { style: 'drops', label: $localize`:@@settings.voice.ring.drops:Gotas` },
-  { style: 'melody', label: $localize`:@@settings.voice.ring.melody:Melodía` },
 ];
 
 const REACTION_CHOICES: readonly {

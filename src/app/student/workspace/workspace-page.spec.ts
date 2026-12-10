@@ -2203,6 +2203,28 @@ describe('WorkspacePage', () => {
       expect(screen.queryByRole('region', { name: 'Tutor' })).toBeNull();
     });
 
+    it('keeps what the student was saying with an Esc a menu already took (7.4n7b)', async () => {
+      const { call, fixture } = await renderCalling();
+      speech.hear('no, espera', false);
+      await fixture.whenStable();
+      const escape = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      escape.preventDefault();
+      document.body.dispatchEvent(escape);
+      await fixture.whenStable();
+      expect(call.state()).toBe('hearing');
+      expect(call.heard()).toBe('No, espera');
+    });
+
+    it('has «Ajustes de la llamada» in the card of the call (7.4n7b)', async () => {
+      await renderCalling();
+      const card = screen.getByRole('group', { name: 'Llamada con el tutor' });
+      expect(within(card).getByRole('button', { name: 'Ajustes de la llamada' })).toBeTruthy();
+    });
+
     it('lets the line of the call say it is thinking, once, when the shortcut asks (6.2d)', async () => {
       const { fixture } = await renderCalling();
       const user = userEvent.setup();

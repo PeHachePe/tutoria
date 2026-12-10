@@ -19,7 +19,8 @@ export interface RecognitionApi {
   onresult: ((event: SpeechRecognitionEvent) => void) | null;
   onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
   onend: (() => void) | null;
-  start(): void;
+  /** With a track, it listens to it instead of opening the microphone, where it can (7.4n7b). */
+  start(audioTrack?: MediaStreamTrack): void;
   stop(): void;
   abort(): void;
 }

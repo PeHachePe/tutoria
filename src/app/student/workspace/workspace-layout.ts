@@ -393,7 +393,8 @@ export class WorkspaceLayout {
     if (event.ctrlKey && event.key === HOLD_KEY) {
       event.preventDefault();
       call.toggleHold();
-    } else if (event.key === 'Escape') {
+    } else if (event.key === 'Escape' && !event.defaultPrevented) {
+      // An Esc a menu already took (as «Ajustes de la llamada», 7.4n7b) only closes it
       call.discard();
     }
   }

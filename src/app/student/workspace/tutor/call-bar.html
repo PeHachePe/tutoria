@@ -80,12 +80,9 @@
         </button>
       }
     }
-    <button
-      matButton="filled"
-      type="button"
-      class="app-hang-up-button ms-auto"
-      (click)="hangUp.emit()"
-    >
+    <!-- «Ajustes de la llamada» (7.4n7b), out of the switch: a change of state keeps its menu open -->
+    <span class="ms-auto flex"><ng-content /></span>
+    <button matButton="filled" type="button" class="app-hang-up-button" (click)="hangUp.emit()">
       <mat-icon>call_end</mat-icon>
       <span i18n="@@call.hangUp">Colgar</span>
     </button>

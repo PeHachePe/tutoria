@@ -97,7 +97,10 @@ describe('DevToolbar', () => {
       a.textContent?.trim(),
       a.getAttribute('href'),
     ]);
-    expect(links).toEqual([['Muestrario', '/dev/ui']]);
+    expect(links).toEqual([
+      ['Muestrario', '/dev/ui'],
+      ['Banco de eco', '/dev/eco'],
+    ]);
   });
 
   it('closes with the close button or Escape, giving the focus back to the toggle', async () => {

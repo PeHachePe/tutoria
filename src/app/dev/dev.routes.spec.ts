@@ -6,6 +6,8 @@ import { provideSessionOf, restoreSession } from '../auth/auth-testing';
 import { provideMockData } from '../data/mock/provide-mock-data';
 import type { Role } from '../data/user';
 import { adminDevRoutes, devRoutes } from './dev.routes';
+import { SpeechLoader } from '../core/speech/speech-loader';
+import { EchoBenchPage } from './echo-bench/echo-bench-page';
 import { ShowcasePage } from './showcase/showcase-page';
 
 describe('devRoutes', () => {
@@ -17,6 +19,21 @@ describe('devRoutes', () => {
 
     expect(page).toBeInstanceOf(ShowcasePage);
     expect(document.title).toBe('Muestrario');
+  });
+
+  it('serves the bench of the echo at /dev/eco (7.4n7b)', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(devRoutes),
+        { provide: SpeechLoader, useValue: { load: () => new Promise(() => undefined) } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+
+    const page = await harness.navigateByUrl('/dev/eco', EchoBenchPage);
+
+    expect(page).toBeInstanceOf(EchoBenchPage);
+    expect(document.title).toBe('Banco de eco');
   });
 });
 

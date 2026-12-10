@@ -4,6 +4,7 @@ import { LanguageService } from '../../core/i18n/language-service';
 import { SpeechLoader } from '../../core/speech/speech-loader';
 import type {
   Listening,
+  ListenOptions,
   RecognitionPlace,
   SpeechService,
   SpeechVoice,
@@ -215,9 +216,24 @@ export class StudentVoice {
     return speech.recognition(this.locale).catch(() => 'none' as const);
   }
 
-  /** Opens the microphone in the language of the interface; null with the voice off. */
-  listen(heard: (transcript: Transcript) => void): Listening | null {
+  /**
+   * The call tells the student's voice over the tutor by its level, not by the recognition, which
+   * gives nothing meanwhile and then the tutor's own words (Edge, 7.4n7b).
+   */
+  readonly voiceByLevel = computed(() => this.speech()?.voiceByLevel ?? false);
+
+  /**
+   * Watches the student's voice by its level while the tutor speaks, where the recognition cannot
+   * (Edge, 7.4n7b); what stops it, or null where it is not needed or the voice is off.
+   */
+  watchVoice(voice: () => void): (() => void) | null {
     const speech = this.speech();
-    return speech && this.settings.voice() ? speech.listen(this.locale, heard) : null;
+    return speech && this.settings.voice() ? speech.watchVoice(voice) : null;
+  }
+
+  /** Opens the microphone in the language of the interface; null with the voice off. */
+  listen(heard: (transcript: Transcript) => void, options?: ListenOptions): Listening | null {
+    const speech = this.speech();
+    return speech && this.settings.voice() ? speech.listen(this.locale, heard, options) : null;
   }
 }

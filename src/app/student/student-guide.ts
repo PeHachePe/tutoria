@@ -531,7 +531,7 @@ export function studentBeacons(keys: EditorKeys): readonly GuideBeacon[] {
       screen: 'settings',
       anchor: A.settingsInterrupt,
       title: $localize`:@@guide.student.beacon.interrupt.title:Interrumpir al tutor`,
-      text: $localize`:@@guide.student.beacon.interrupt.text:En una llamada, se calla si hablas mientras habla (mejor con auriculares) o si pulsas y sueltas Control. Si Control lo corta sin querer, apágalo.`,
+      text: $localize`:@@guide.student.beacon.interrupt.text:En una llamada, se calla si hablas mientras habla (en Chrome y Edge, también con altavoces) o si pulsas y sueltas Control. Si Control lo corta sin querer, apágalo.`,
     },
     {
       screen: 'settings',
@@ -1011,7 +1011,7 @@ function studentTasks(keys: EditorKeys): readonly GuideTask[] {
           anchor: A.settingsInterrupt,
           optional: true,
           title: $localize`:@@guide.student.voice.interrupt.title:Interrumpir al tutor`,
-          text: $localize`:@@guide.student.voice.interrupt.text:En una llamada, se calla si hablas mientras habla (mejor con auriculares) o si pulsas y sueltas Control. Si Control lo corta sin querer, apágalo.`,
+          text: $localize`:@@guide.student.voice.interrupt.text:En una llamada, se calla si hablas mientras habla (en Chrome y Edge, también con altavoces) o si pulsas y sueltas Control. Si Control lo corta sin querer, apágalo.`,
         },
         {
           anchor: A.settingsRecognition,

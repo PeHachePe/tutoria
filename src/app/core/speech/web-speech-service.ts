@@ -1,15 +1,20 @@
 import { DOCUMENT, inject, Service } from '@angular/core';
 
 import type { AppLocale } from '../i18n/locale';
+import { deadTrack, ignoresAudioTrack, readsAudioTrack } from './reads-audio-track';
 import {
   type RecognitionAvailability,
   type RecognitionConstructor,
   type RecognitionOptions,
   recognitionOf,
+  type RecognitionWindow,
 } from './speech-recognition-api';
 import {
   type Listening,
+  type EchoCancellation,
+  type ListenError,
   type ListeningEnd,
+  type ListenOptions,
   type RecognitionPlace,
   type SpeakOptions,
   SpeechError,
@@ -18,10 +23,14 @@ import {
   type SpeechVoice,
   type Transcript,
 } from './speech-service';
+import { createVoiceOnset, levelDb } from './voice-onset';
 import { byQuality, preferredRegions } from './voice-quality';
 
 /** How long to wait for the voices, which some browsers load after the first call. */
 export const VOICES_TIMEOUT_MS = 2000;
+
+/** How often the level of the microphone is looked at, to tell the student's voice (7.4n7b). */
+export const VOICE_SAMPLE_MS = 50;
 
 /** The `rate` of the utterance for each speed. */
 export const RATE_VALUES: Readonly<Record<SpeechRate, number>> = {
@@ -63,6 +72,33 @@ const ERROR_ENDS: Readonly<Record<string, ListeningEnd>> = {
 };
 
 /**
+ * The microphone of a call where the recognition reads tracks (7.4n7b), for each echo
+ * cancellation, with the noise suppression and gain the recognition already has on its own. The
+ * browser's own (`true`) only removes what the page plays: measured with the bench of /dev/eco, it
+ * left all of a voice of the system, which Windows plays; that of all the system's audio (`'all'`,
+ * mediacapture-extensions) removes it too (D-164). A browser that does not know `'all'` takes it
+ * as `true`.
+ */
+export const ECHO_CANCELLED_AUDIO: Readonly<Record<EchoCancellation, MediaTrackConstraints>> = {
+  page: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  system: {
+    // Not in the types of TypeScript yet
+    echoCancellation: 'all' as unknown as boolean,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
+};
+
+/**
+ * How a microphone `getUserMedia` could not open ends the listening, as the recognition's own
+ * would. Any other failure falls back to the recognition opening the microphone itself.
+ */
+const MEDIA_ERROR_ENDS: Readonly<Record<string, ListenError>> = {
+  NotAllowedError: 'not-allowed',
+  NotFoundError: 'no-microphone',
+};
+
+/**
  * The browser's speech synthesis and recognition (2.11), the only class that touches them. Loaded only with the voice
  * on (SpeechLoader), so it is self-provided for `injectAsync`.
  */
@@ -79,6 +115,8 @@ export class WebSpeechService extends SpeechService {
   private readonly Recognition: RecognitionConstructor | undefined = recognitionOf(this.window);
   /** The languages the last `recognition()` found on the device: they are recognised there. */
   private readonly onDevice = new Set<AppLocale>();
+  /** Whether the recognition listens to a track it is given; tried once, on the first call. */
+  private tracks: boolean | undefined;
 
   readonly canSpeak = Boolean(this.synthesis && this.Utterance);
 
@@ -155,6 +193,65 @@ export class WebSpeechService extends SpeechService {
     });
   }
 
+  /**
+   * Tried once, and only with the standard recognition: the prefixed one alone reads no tracks.
+   * Not in Edge, which takes the track and transcribes nothing of it (D-164).
+   */
+  private readsTracks(): boolean {
+    this.tracks ??=
+      !ignoresAudioTrack(this.window?.navigator) &&
+      readsAudioTrack(
+        (this.window as RecognitionWindow | null | undefined)?.SpeechRecognition,
+        deadTrack(this.window?.document),
+      );
+    return this.tracks;
+  }
+
+  readonly voiceByLevel = Boolean(
+    this.window?.navigator?.mediaDevices &&
+    this.window.AudioContext &&
+    ignoresAudioTrack(this.window.navigator),
+  );
+
+  watchVoice(voice: () => void): (() => void) | null {
+    const media = this.window?.navigator?.mediaDevices;
+    const Context = this.window?.AudioContext;
+    if (!this.voiceByLevel || !media || !Context) return null;
+    let stopped = false;
+    let close: () => void = () => undefined;
+    // Of all the system's audio: measured in Edge, it leaves the room as it was (D-164)
+    media.getUserMedia({ audio: ECHO_CANCELLED_AUDIO.system }).then(
+      (stream) => {
+        const tracks = stream.getTracks();
+        if (stopped) {
+          for (const track of tracks) track.stop();
+          return;
+        }
+        const context = new Context();
+        const analyser = context.createAnalyser();
+        context.createMediaStreamSource(stream).connect(analyser);
+        void context.resume();
+        const samples = new Float32Array(analyser.fftSize);
+        const onset = createVoiceOnset();
+        const timer = setInterval(() => {
+          analyser.getFloatTimeDomainData(samples);
+          if (onset(levelDb(samples), Date.now())) voice();
+        }, VOICE_SAMPLE_MS);
+        close = () => {
+          clearInterval(timer);
+          for (const track of tracks) track.stop();
+          void context.close();
+        };
+      },
+      // Without that microphone, the tutor is interrupted with «Interrumpir» or Control
+      () => undefined,
+    );
+    return () => {
+      stopped = true;
+      close();
+    };
+  }
+
   async recognition(language: AppLocale): Promise<RecognitionPlace> {
     const Recognition = this.Recognition;
     if (!Recognition) return 'none';
@@ -178,14 +275,21 @@ export class WebSpeechService extends SpeechService {
     }
   }
 
-  listen(language: AppLocale, heard: (transcript: Transcript) => void): Listening {
+  listen(
+    language: AppLocale,
+    heard: (transcript: Transcript) => void,
+    options?: ListenOptions,
+  ): Listening {
     let resolveEnd!: (end: ListeningEnd) => void;
     const ended = new Promise<ListeningEnd>((resolve) => (resolveEnd = resolve));
     let done = false;
+    /** The microphone opened for it with echo cancellation, closed with the listening. */
+    let track: MediaStreamTrack | undefined;
     // The first end is the one: an error comes before its `end`, and a stop before its `aborted`
     const finish = (end: ListeningEnd) => {
       if (done) return;
       done = true;
+      track?.stop();
       resolveEnd(end);
     };
     const Recognition = this.Recognition;
@@ -212,11 +316,32 @@ export class WebSpeechService extends SpeechService {
     recognition.onerror = (event) => finish(ERROR_ENDS[event.error] ?? 'service-unavailable');
     // Without an error, an end nobody asked for is the browser hearing nothing more
     recognition.onend = () => finish('silence');
-    try {
-      recognition.start();
-    } catch {
-      finish('service-unavailable');
-    }
+    const start = (audio?: MediaStreamTrack) => {
+      // Stopped while the microphone opened: it closes, and nothing starts
+      if (done) {
+        audio?.stop();
+        return;
+      }
+      track = audio;
+      try {
+        if (audio) recognition.start(audio);
+        else recognition.start();
+      } catch {
+        finish('service-unavailable');
+      }
+    };
+    const media = this.window?.navigator?.mediaDevices;
+    if (options?.echoCancellation && media && this.readsTracks()) {
+      media.getUserMedia({ audio: ECHO_CANCELLED_AUDIO[options.echoCancellation] }).then(
+        (stream) => start(stream.getAudioTracks()[0]),
+        (error: unknown) => {
+          // A DOMException, which not every environment takes for an Error
+          const end = MEDIA_ERROR_ENDS[(error as { name?: string } | null)?.name ?? ''];
+          if (end) finish(end);
+          else start();
+        },
+      );
+    } else start();
     return {
       // Aborted, not stopped: what it was still understanding stays as it is, and nothing comes later
       stop: () => {

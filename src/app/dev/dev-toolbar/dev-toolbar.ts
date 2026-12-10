@@ -70,7 +70,10 @@ const SPREAD_OPTIONS: readonly { readonly spread: SimulationSpread; readonly lab
 ];
 
 /** The development pages of dev.routes.ts: no screen of the app links to them. */
-const DEV_PAGES = [{ path: DEV_PATHS.showcase, label: 'Muestrario' }] as const;
+const DEV_PAGES = [
+  { path: DEV_PATHS.showcase, label: 'Muestrario' },
+  { path: DEV_PATHS.echoBench, label: 'Banco de eco' },
+] as const;
 
 const RECENT_EVENT_COUNT = 8;
 

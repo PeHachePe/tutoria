@@ -153,6 +153,8 @@ export class VoiceCall {
   );
 
   private listening: Listening | null = null;
+  /** The microphone that tells the student's voice by its level, in Edge (7.4n7b); null without. */
+  private stopWatching: (() => void) | null = null;
   private openedAt = 0;
   private quickCloses = 0;
   /** What the browser fixed of the turn; what it is still understanding goes after it. */
@@ -176,6 +178,7 @@ export class VoiceCall {
     sounded: () => {
       this.mark(CALL_MARKS.firstSound);
       this.measuring = false;
+      this.watchVoice();
     },
     ended: (how, turn) => this.answerEnded(how, turn),
     closed: () => this.hangUp(),
@@ -282,6 +285,22 @@ export class VoiceCall {
     else this.hold();
   }
 
+  /**
+   * «Interrumpir al tutor hablando» from the menu of the call (7.4n7b): kept as in Ajustes, and at
+   * once over the answer being said, so the student need not wait for the next one to try it.
+   */
+  setInterruptBySpeaking(on: boolean): void {
+    this.settings.setInterruptBySpeaking(on);
+    if (this.phase() !== 'answer') return;
+    if (on) {
+      if (!this.voice.voiceByLevel()) this.openMicrophone();
+      else if (this.state() === 'speaking') this.watchVoice();
+    } else {
+      this.closeMicrophone();
+      this.unwatchVoice();
+    }
+  }
+
   /** Opens a new microphone; with a timer, hearing nothing in that time puts the call on hold. */
   private openMicrophone(onHoldAfter?: Debouncer): void {
     this.closeMicrophone();
@@ -291,8 +310,15 @@ export class VoiceCall {
 
   /** Listens, without touching the state, what was heard or the times. */
   private listen(): void {
-    // A closed microphone gives nothing more (SpeechService), so what it hears is always this one's
-    const listening = this.voice.listen((transcript) => this.hear(transcript));
+    // A closed microphone gives nothing more (SpeechService), so what it hears is always this one's.
+    // With echo cancellation where the browser allows it (7.4n7b): the tutor sounds in the call.
+    // That of the page for a voice of the network, which cuts the tutor sooner; that of all the
+    // system for one of the system, which the page alone does not remove (D-164). `isEcho()` still
+    // filters what gets through
+    const echoCancellation = this.voice.tutorVoice()?.local === false ? 'page' : 'system';
+    const listening = this.voice.listen((transcript) => this.hear(transcript), {
+      echoCancellation,
+    });
     if (!listening) {
       this.hangUp();
       return;
@@ -338,6 +364,26 @@ export class VoiceCall {
     this.heardState.set(heard);
     this.lastWordAt = performance.now();
     this.turnSilence.schedule(() => this.endTurn());
+  }
+
+  /**
+   * Where the recognition gives nothing while the tutor speaks (Edge, 7.4n7b): a microphone with
+   * echo cancellation watches the level, and a voice over the tutor's silences it. Only with
+   * «Interrumpir al tutor hablando», from the first sound of the answer: before it, the echo
+   * cancellation has nothing to adapt to.
+   */
+  private watchVoice(): void {
+    if (this.stopWatching || !this.settings.interruptBySpeaking()) return;
+    this.stopWatching = this.voice.watchVoice(() => this.interrupt());
+    // A microphone open, even if only for its level, is always in sight (2.11)
+    if (this.stopWatching) this.microphoneState.set(true);
+  }
+
+  private unwatchVoice(): void {
+    if (!this.stopWatching) return;
+    this.stopWatching();
+    this.stopWatching = null;
+    this.microphoneState.set(this.listening !== null);
   }
 
   /** The student was silent: the question goes, and the tutor thinks it with the microphone closed. */
@@ -427,8 +473,10 @@ export class VoiceCall {
     this.fromStandby = fromStandby;
     this.phase.set('answer');
     this.answerId.set(turn.id);
-    // Only with «Interrumpir al tutor hablando» does the microphone stay open while it speaks
-    if (this.settings.interruptBySpeaking()) this.openMicrophone();
+    // Only with «Interrumpir al tutor hablando» does the microphone stay open while it speaks. In
+    // Edge, not the recognition's: it would give the tutor's words once silenced (D-164). There the
+    // level tells the voice, and «Interrumpir» opens a microphone that never heard the tutor
+    if (this.settings.interruptBySpeaking() && !this.voice.voiceByLevel()) this.openMicrophone();
   }
 
   private answerEnded(how: AnswerEnd, turn?: TutorTurn): void {
@@ -472,6 +520,7 @@ export class VoiceCall {
   /** Closes the microphone, stops the times and forgets the turn. */
   private quiet(): void {
     this.closeMicrophone();
+    this.unwatchVoice();
     this.turnSilence.cancel();
     this.standbyTimer.cancel();
     this.replyTimer.cancel();

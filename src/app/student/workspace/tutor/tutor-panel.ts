@@ -50,6 +50,7 @@ import { type CallNotice, VoiceCall } from '../voice-call';
 import { AudioNotice } from './audio-notice';
 import { VoiceTurnedOnNote } from './voice-turned-on-note';
 import { CallBar } from './call-bar';
+import { CallSettingsMenu } from './call-settings-menu';
 import { HINT_LEVELS, HintLevelMeter } from './hint-level-meter';
 import { hintSecondsLeft } from './hint-wait';
 import { TutorComposer } from './tutor-composer';
@@ -144,6 +145,7 @@ const NOTHING_SAID: readonly string[] = [];
     SignInAgain,
     AudioNotice,
     CallBar,
+    CallSettingsMenu,
   ],
   templateUrl: './tutor-panel.html',
   host: {

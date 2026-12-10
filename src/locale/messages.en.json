@@ -1549,7 +1549,7 @@
     "tutor.copied": "Copied",
     "tutor.copiedAnnounce": "Answer copied",
     "settings.voice.interruptBySpeaking": "Interrupt the tutor by speaking",
-    "settings.voice.interruptBySpeaking.hint": "In a call, the microphone stays open while it speaks to you. Better with headphones: with speakers, it may hear the tutor and cut it off by mistake.",
+    "settings.voice.interruptBySpeaking.hint": "In a call, the microphone stays open while it speaks to you. In Chrome and Edge on a computer it also works with speakers; in other browsers, better with headphones: it may hear the tutor and cut it off by mistake.",
     "call.group": "Call with the tutor",
     "call.pause": "Pause",
     "call.correct": "Correct",
@@ -1804,7 +1804,7 @@
     "guide.student.beacon.readAloud.title": "Read the answers",
     "guide.student.beacon.readAloud.text": "Reads each new answer aloud to you, without pressing «Listen».",
     "guide.student.beacon.interrupt.title": "Interrupt the tutor",
-    "guide.student.beacon.interrupt.text": "In a call, it stops if you speak while it speaks (better with headphones) or if you press and release Control. If Control cuts it off by mistake, turn it off.",
+    "guide.student.beacon.interrupt.text": "In a call, it stops if you speak while it speaks (in Chrome and Edge, with speakers too) or if you press and release Control. If Control cuts it off by mistake, turn it off.",
     "guide.student.beacon.recognition.title": "Where your voice is recognised",
     "guide.student.beacon.recognition.text": "On this device, without the audio leaving it, or in the service of your browser. If possible, «Recognise speech on this device» downloads it.",
     "guide.student.beacon.privacy.title": "Privacy",
@@ -1931,7 +1931,7 @@
     "guide.student.voice.readAloud.title": "Read the answers",
     "guide.student.voice.readAloud.text": "Reads each new answer aloud to you, without pressing «Listen».",
     "guide.student.voice.interrupt.title": "Interrupt the tutor",
-    "guide.student.voice.interrupt.text": "In a call, it stops if you speak while it speaks (better with headphones) or if you press and release Control. If Control cuts it off by mistake, turn it off.",
+    "guide.student.voice.interrupt.text": "In a call, it stops if you speak while it speaks (in Chrome and Edge, with speakers too) or if you press and release Control. If Control cuts it off by mistake, turn it off.",
     "guide.student.voice.recognition.title": "Where your voice is recognised",
     "guide.student.voice.recognition.text": "On this device, without the audio leaving it, or in the service of your browser. If possible, «Recognise speech on this device» downloads it.",
     "guide.student.voice.where.title": "In each exercise",
@@ -3155,6 +3155,9 @@
     "call.order.faster": "OK, faster.",
     "call.order.slowest": "I am already speaking as slowly as I can.",
     "call.order.fastest": "I am already speaking as fast as I can.",
-    "call.order.nothingToRepeat": "I have not answered anything yet to repeat."
+    "call.order.nothingToRepeat": "I have not answered anything yet to repeat.",
+    "call.settings": "Call settings",
+    "call.settings.interruptBySpeaking.hint": "In Chrome and Edge, with speakers too. In other browsers, better with headphones.",
+    "call.settings.controlInterrupts.hint": "Pressing and releasing Control silences it."
   }
 }

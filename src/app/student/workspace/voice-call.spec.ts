@@ -546,6 +546,140 @@ describe('VoiceCall', () => {
     });
   });
 
+  describe('the microphone and the menu of the call (7.4n7b)', () => {
+    it('listens cancelling all the audio of the system with a voice of the system', async () => {
+      await startCall();
+      await sayQuestion();
+      expect(fake.listenOptions.length).toBeGreaterThan(0);
+      expect(fake.listenOptions.every((each) => each?.echoCancellation === 'system')).toBe(true);
+    });
+
+    it('listens cancelling only what the page plays with a voice of the network', async () => {
+      fake.changeVoices([{ id: 'jorge', name: 'Jorge', lang: 'es-ES', local: false }]);
+      await flush();
+      await startCall();
+      expect(fake.listenOptions.at(-1)?.echoCancellation).toBe('page');
+    });
+
+    it('starts and stops listening over the tutor at once, keeping the setting', async () => {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Fíjate en qué devuelve la función. Y');
+      await flush();
+      expect(fake.listening).toBe(false);
+      call.setInterruptBySpeaking(true);
+      expect(settings.interruptBySpeaking()).toBe(true);
+      expect(fake.listening).toBe(true);
+      call.setInterruptBySpeaking(false);
+      expect(settings.interruptBySpeaking()).toBe(false);
+      expect(fake.listening).toBe(false);
+      expect(call.state()).toBe('speaking');
+    });
+
+    it('does not watch the level where the recognition hears over the tutor', async () => {
+      settings.setInterruptBySpeaking(true);
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Fíjate en qué devuelve la función. Y');
+      await flush();
+      fake.startSound();
+      await flush();
+      expect(fake.watchingVoice).toBe(false);
+      expect(fake.listening).toBe(true);
+      expect(call.microphoneOpen()).toBe(true);
+    });
+
+    it('only keeps the setting while it is not the turn of the tutor', async () => {
+      await startCall();
+      const listens = fake.listens.length;
+      call.setInterruptBySpeaking(true);
+      expect(settings.interruptBySpeaking()).toBe(true);
+      expect(fake.listens).toHaveLength(listens);
+      expect(call.state()).toBe('listening');
+    });
+  });
+
+  describe('the voice told by its level, as in Edge (7.4n7b, D-164)', () => {
+    beforeEach(() => {
+      fake.voiceByLevel = true;
+      settings.setInterruptBySpeaking(true);
+    });
+
+    /** A question, and the tutor starts to sound. */
+    async function tutorSounding() {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Fíjate en qué devuelve la función. Y');
+      await flush();
+      return answer;
+    }
+
+    it('does not open the recognition over the tutor, and watches from its first sound', async () => {
+      await tutorSounding();
+      expect(fake.listening).toBe(false);
+      expect(fake.watchingVoice).toBe(false);
+      fake.startSound();
+      await flush();
+      expect(fake.watchingVoice).toBe(true);
+      expect(call.microphoneOpen()).toBe(true);
+    });
+
+    it('silences the tutor with a voice over it, and listens with a new microphone', async () => {
+      await tutorSounding();
+      fake.startSound();
+      await flush();
+      fake.voiceOver();
+      await flush();
+      expect(speaker.speakingTurnId()).toBeNull();
+      expect(call.state()).toBe('listening');
+      expect(fake.listening).toBe(true);
+      expect(fake.watchingVoice).toBe(false);
+    });
+
+    it('stops watching once the tutor is done', async () => {
+      await startCall();
+      const answer = await sayQuestion();
+      answer.say('Mira el bucle.');
+      answer.end();
+      await flush();
+      fake.startSound();
+      await flush();
+      expect(fake.watchingVoice).toBe(true);
+      fake.finish();
+      await flush();
+      expect(fake.watchingVoice).toBe(false);
+      expect(call.state()).toBe('listening');
+    });
+
+    it('stops and starts watching at once from the menu', async () => {
+      await tutorSounding();
+      fake.startSound();
+      await flush();
+      call.setInterruptBySpeaking(false);
+      expect(fake.watchingVoice).toBe(false);
+      expect(call.microphoneOpen()).toBe(false);
+      call.setInterruptBySpeaking(true);
+      expect(fake.watchingVoice).toBe(true);
+      expect(fake.listening).toBe(false);
+    });
+
+    it('does not watch while the tutor thinks, nor without the setting', async () => {
+      settings.setInterruptBySpeaking(false);
+      await startCall();
+      const answer = await sayQuestion();
+      call.setInterruptBySpeaking(true);
+      expect(call.state()).toBe('thinking');
+      expect(fake.watchingVoice).toBe(false);
+      expect(fake.listening).toBe(false);
+      call.setInterruptBySpeaking(false);
+      answer.say('Fíjate en qué devuelve la función. Y');
+      await flush();
+      fake.startSound();
+      await flush();
+      expect(fake.watchingVoice).toBe(false);
+    });
+  });
+
   describe('when the microphone closes by itself', () => {
     it('opens it again, keeping what was being said', async () => {
       await startCall();

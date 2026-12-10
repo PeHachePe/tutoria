@@ -221,6 +221,8 @@ describe('StudentVoice', () => {
       expect(voice.canDictate()).toBe(false);
       expect(voice.needsAudioNotice()).toBe(false);
       expect(voice.listen(vi.fn())).toBeNull();
+      expect(voice.watchVoice(vi.fn())).toBeNull();
+      expect(voice.voiceByLevel()).toBe(false);
     });
 
     it.each([
@@ -454,6 +456,26 @@ describe('StudentVoice', () => {
       expect(heard).toHaveBeenCalledWith({ text: 'hola', final: true });
       listening?.stop();
       expect(await listening?.ended).toBe('stopped');
+    });
+
+    it('listens with the echo cancellation it is asked for (7.4n7b)', async () => {
+      setup();
+      await placed();
+      voice.listen(vi.fn(), { echoCancellation: 'page' });
+      expect(fake.listenOptions).toEqual([{ echoCancellation: 'page' }]);
+    });
+
+    it('watches the voice by its level where the browser needs it (7.4n7b)', async () => {
+      fake.voiceByLevel = true;
+      setup();
+      await placed();
+      expect(voice.voiceByLevel()).toBe(true);
+      const heard = vi.fn();
+      const stop = voice.watchVoice(heard);
+      fake.voiceOver();
+      expect(heard).toHaveBeenCalled();
+      stop?.();
+      expect(fake.watchingVoice).toBe(false);
     });
 
     it('takes a browser that cannot answer as one that cannot recognise', async () => {
