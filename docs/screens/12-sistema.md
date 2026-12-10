@@ -45,10 +45,10 @@ Una columna a todo el ancho, como el resto de pantallas de la administración (7
 
 ## Criterios de aceptación
 
-- [ ] Elegir un proveedor predefinido u «Otro», con su modelo, su tiempo y sus respaldos.
-- [ ] Probar la conexión modelo a modelo; guardar solo con el principal superado (CU-07).
-- [ ] Respaldos del mismo proveedor o de otro, en el orden elegido (D-077).
-- [ ] Revisión visual del autor.
+- [x] Elegir un proveedor predefinido u «Otro», con su modelo, su tiempo y sus respaldos.
+- [x] Probar la conexión modelo a modelo; guardar solo con el principal superado (CU-07).
+- [x] Respaldos del mismo proveedor o de otro, en el orden elegido (D-077).
+- [x] Revisión visual del autor.
 
 ## Fuera de alcance
 

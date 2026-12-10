@@ -129,7 +129,7 @@ Que el docente encuentre en el banco común los ejercicios de sus asignaturas, l
 - [x] Probar el ejercicio como alumno, con el tutor en vista previa y sin guardar nada (4.3e).
 - [x] Revisión visual del autor (4.3e).
 - [x] Copiar los bloques de otro grupo, con sus fechas en el curso del grupo o sin ellas (5.2c).
-- [ ] Revisión visual del autor de «Copiar de otro grupo» (5.2c).
+- [x] Revisión visual del autor de «Copiar de otro grupo» (5.2c).
 - [x] Los bloques de una clase cerrada, de solo lectura, con su aviso, y abiertos otra vez al reabrirla; también en la RLS y las funciones (5.2f).
 - [x] Aviso de títulos repetidos al copiar, «Deshacer» tras copiar y «Seleccionar» para borrar varios bloques que nadie ha empezado (5.2f).
 - [x] Revisión del autor en el navegador (5.2f): el aviso, la barra de selección, el desplazamiento y la duración del «Deshacer».
