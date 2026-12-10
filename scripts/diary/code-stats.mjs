@@ -296,7 +296,8 @@ export function readCodeStats(root, elusionColumn, commits) {
       ),
     },
     texts: { es: locale(''), en: locale('.en'), ca: locale('.ca') },
-    coverage: readCoverage(tryRead(join(root, 'coverage', 'coverage-summary.json'))),
+    // `ng test` writes the summary into the folder of the project (coverage/tutoria/).
+    coverage: readCoverage(tryRead(join(root, 'coverage', 'tutoria', 'coverage-summary.json'))),
     latency: elusion ? elusionLatency(elusion, elusionColumn) : null,
     bundle: readBundle(root),
     commitSize: {
