@@ -9,16 +9,18 @@
     <link rel="stylesheet" href="common.css" />
     <link rel="stylesheet" href="cifras.css" />
     <link rel="stylesheet" href="camino.css" />
+    <link rel="stylesheet" href="libro.css" />
   </head>
   <body>
     <a class="skip" href="#main">Saltar al contenido</a>
     <header class="topbar">
-      <a class="brand" href="#camino"
+      <a class="brand" href="#libro"
         ><img src="favicon.svg" alt="" width="34" height="34" /><span
           >Diario de <b>TutorIA</b></span
         ></a
       >
       <nav class="tabs" aria-label="Secciones">
+        <a href="#libro" data-view="libro"><span aria-hidden="true">📖</span> Libro</a>
         <a href="#camino" data-view="camino"><span aria-hidden="true">🗺️</span> Camino</a>
         <a href="#cifras" data-view="cifras"><span aria-hidden="true">📊</span> Cifras</a>
         <a href="#pantallas" data-view="pantallas"><span aria-hidden="true">🪄</span> Pantallas</a>
@@ -28,7 +30,7 @@
         <a href="#guion" data-view="guion"><span aria-hidden="true">🎤</span> Guion</a>
       </nav>
       <a class="btn" href="laminas.html">▶ Presentación</a>
-      <a class="btn" href="../">⌂ Portada</a>
+      <a class="btn" href="../">⌂ Inicio</a>
       <button
         class="btn icon"
         type="button"
@@ -40,7 +42,7 @@
     </header>
 
     <main id="main">
-      <section class="view" id="v-camino" aria-label="El camino">
+      <section class="view" id="v-camino" aria-label="El camino" hidden>
         <div class="board-side">
           <div class="board-top">
             <p class="lead">
@@ -57,12 +59,15 @@
       <section class="view" id="v-pantallas" aria-label="Pantallas" hidden></section>
       <section class="view" id="v-decisiones" aria-label="Decisiones" hidden></section>
       <section class="view" id="v-guion" aria-label="Guion de la defensa" hidden></section>
+      <section class="view libro" id="v-libro" aria-label="El diario como libro"></section>
     </main>
     <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
     <script src="theme.js"></script>
     <script src="data.js"></script>
     <script src="common.js"></script>
     <script src="cifras.js"></script>
+    <script src="book-pages.js"></script>
+    <script src="libro.js"></script>
     <script src="camino.js"></script>
   </body>
 </html>

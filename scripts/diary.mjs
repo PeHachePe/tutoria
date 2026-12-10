@@ -51,11 +51,25 @@ images.pug = 'favicon.svg';
 const json = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 writeFileSync(
   join(DIARY_OUT, 'data.js'),
-  `window.DIARY = ${json(data)};\nwindow.DIARY_TEXT = ${json({ prompts: PROMPT_TEXT, slides: SLIDES, milestones: MILESTONES })};\nwindow.IMAGES = ${json(images)};\n`,
+  `window.DIARY = ${json(data)};\nwindow.DIARY_TEXT = ${json({ prompts: PROMPT_TEXT, slides: SLIDES, milestones: MILESTONES, cover: COVER })};\nwindow.IMAGES = ${json(images)};\n`,
 );
 for (const file of readdirSync(SITE, { withFileTypes: true }))
   if (file.isFile()) copyFileSync(join(SITE, file.name), join(DIARY_OUT, file.name));
 copyFileSync(join(ROOT, 'public', 'favicon.svg'), join(DIARY_OUT, 'favicon.svg'));
+// The type of the «Libro» view, self-hosted from Fontsource (latin only).
+mkdirSync(join(DIARY_OUT, 'fonts'), { recursive: true });
+for (const style of ['normal', 'italic'])
+  copyFileSync(
+    join(
+      ROOT,
+      'node_modules',
+      '@fontsource-variable',
+      'eb-garamond',
+      'files',
+      `eb-garamond-latin-wght-${style}.woff2`,
+    ),
+    join(DIARY_OUT, 'fonts', style === 'normal' ? 'eb-garamond.woff2' : 'eb-garamond-italic.woff2'),
+  );
 
 console.log(
   `Diario en dist/diary/: ${data.steps.length} pasos, ${data.decisions.length} decisiones y ${screens.reduce((n, s) => n + s.versions.length, 0)} versiones de ${screens.length} pantallas.`,

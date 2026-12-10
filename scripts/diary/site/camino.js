@@ -1,7 +1,8 @@
 // ======================= El camino: the diary as a board, one square per step =======================
-const VIEWS = ['camino', 'cifras', 'pantallas', 'decisiones', 'guion'];
+// The book is the first view and the one the diary opens on.
+const VIEWS = ['libro', 'camino', 'cifras', 'pantallas', 'decisiones', 'guion'];
 const rendered = {};
-let activeView = 'camino';
+let activeView = 'libro';
 const isMobile = () => innerWidth < 900;
 const stripLinks = (html) => html.replace(/<a [^>]*>([^<]*)<\/a>/g, '<b>$1</b>');
 const stepHref = (id) => `#camino/${encodeURIComponent(id)}`;
@@ -10,7 +11,7 @@ function parseHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   const k = h.indexOf('/');
   const view = k < 0 ? h : h.slice(0, k);
-  return { view: VIEWS.includes(view) ? view : 'camino', arg: k < 0 ? null : h.slice(k + 1) };
+  return { view: VIEWS.includes(view) ? view : 'libro', arg: k < 0 ? null : h.slice(k + 1) };
 }
 function route() {
   const { view, arg } = parseHash();
@@ -693,6 +694,9 @@ document.addEventListener('keydown', (e) => {
     else if (k.toLowerCase() === 'f') toggleFav();
     else return;
     e.preventDefault();
+  } else if (activeView === 'libro') {
+    if (!bookKey(k)) return;
+    e.preventDefault();
   } else if (activeView === 'pantallas') {
     if (k === 'ArrowRight') setVersion(scr.vi + 1);
     else if (k === 'ArrowLeft') setVersion(scr.vi - 1);
@@ -706,6 +710,7 @@ const RENDER = {
   pantallas: renderPantallas,
   decisiones: renderDecisiones,
   guion: renderGuion,
+  libro: renderLibro,
 };
 const ARG = {
   camino: (arg) => {
@@ -719,6 +724,9 @@ const ARG = {
   decisiones: (arg) => {
     requestAnimationFrame(drawDecisions);
     if (arg) openDecision(arg);
+  },
+  libro: (arg) => {
+    if (arg) openAtStep(arg);
   },
 };
 route();

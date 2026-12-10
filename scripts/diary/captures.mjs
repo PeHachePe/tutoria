@@ -97,11 +97,13 @@ export async function writeImages(screens, sharp, folder) {
         // A version captured before the tablet existed has no such file
         if (!existsSync(source)) continue;
         const path = `img/${screen.key}/${version.step}-${device}.webp`;
-        await sharp(source)
+        const info = await sharp(source)
           .resize({ width: size.width, withoutEnlargement: true })
           .webp({ quality: size.quality })
           .toFile(join(folder, path));
         images[`${screen.key}/${version.step}/${device}`] = path;
+        // The book lays its pages out before the captures load: it needs their size.
+        if (device === 'd') version.size = [info.width, info.height];
       }
       delete version.desktop;
       delete version.tablet;
