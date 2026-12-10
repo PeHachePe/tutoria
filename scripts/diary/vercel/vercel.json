@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "cd ../../.. && npm ci",
-  "buildCommand": "cd ../../.. && npm run diary && node -e \"require('fs').cpSync('dist/diary', 'scripts/diary/vercel/out', { recursive: true })\"",
+  "buildCommand": "cd ../../.. && (git fetch --unshallow --quiet https://github.com/$VERCEL_GIT_REPO_OWNER/$VERCEL_GIT_REPO_SLUG.git || true) && npm run diary && node -e \"require('fs').cpSync('dist/diary', 'scripts/diary/vercel/out', { recursive: true })\"",
   "outputDirectory": "out",
   "headers": [
     {
