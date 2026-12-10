@@ -4587,3 +4587,19 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Las fichas 04 y 05 lo recogen.
 
 **Aprobación:** el autor aprobó el plan y probó cada cambio en Chrome y Edge, con micrófono y sin auriculares. Sus pruebas en el banco y en llamadas reales llevaron a dejar la cancelación automática, a detectar la voz por el volumen en Edge con un reconocimiento nuevo al cortar, a usar la cancelación de todo el sistema con las voces del sistema y a mantener la del navegador con las de red, que cortaban antes al tutor.
+
+## D-165 · Las recetas de las reacciones se quedan en el cliente (10/12/2026)
+
+**Contexto:** en `TRABAJO-FUTURO.md` seguía la fila del 1.8: llevar las recetas de las reacciones (`REACTION_RECIPES`, D-036) a la base de datos, por ejemplo en `app_setting`, para que la administración las editara sin desplegar. Al repasar las mejoras pendientes tras el 7.4n7 se valoró si aportaba algo.
+
+**Decisión:** se descarta. Las 17 recetas siguen siendo datos en el cliente.
+
+- **Nadie las va a editar:** son cómo se ve una reacción (qué emojis salen, si laten o se lanzan), no un ajuste que un centro necesite cambiar.
+- **Solo podrían recombinar lo que ya existe:** los emojis son ficheros de `public/reactions/` que trae `npm run emojis` y van con el despliegue (D-037, D-162); un emoji nuevo seguiría necesitando desplegar.
+- **El coste no compensa:** una migración con su RLS, una pantalla de administración, validar lo que se escribe y qué hacer si la base no responde, para algo que hoy funciona bien y se cambia en un fichero con sus tests.
+
+**Alternativas:** hacerla como estaba (3–4 h); o dejarla en trabajo futuro sin fecha, que solo alargaba la lista con algo que no se va a hacer.
+
+**Consecuencias:** la fila sale de `TRABAJO-FUTURO.md`, y con ella la sección «Alumnado y reacciones», que solo la tenía. Si algún día las reacciones las eligiera la IA con recetas que no existen, se replantearía desde D-036.
+
+**Aprobación:** el autor la descartó en el mismo repaso, en el que también unió WebMCP del docente al 7.4l y dejó los recursos de ruta de Angular en trabajo futuro hasta que salgan del _developer preview_.
