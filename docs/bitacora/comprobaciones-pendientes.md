@@ -74,6 +74,7 @@ Repasar lo que queda hasta la versión 1.0 y cerrar las comprobaciones de `PENDI
 
 - Eligió las mejoras que entran en la 1.0 y el destino de cada fila de trabajo futuro.
 - Las cuatro comprobaciones se dieron por buenas con las capturas.
+- Iteración 1: el autor probó en Chrome para Android una llamada con la demo publicada. El micrófono se reabre sin un pitido que se note (la fila del 6.1 se cierra) e «Interrumpir al tutor hablando» funciona también allí, donde la llamada escucha sin pista y solo con el filtro de eco por software (D-164).
 
 ## Capturas
 
