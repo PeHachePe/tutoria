@@ -1,13 +1,21 @@
-/* The cover of the published diary: always dark, centred, with the diary's fonts (common.css). */
+/* The cover of the published diary: centred, with the diary's fonts and colour tokens (common.css). */
+:root {
+  --on-accent: #fff;
+  --glow: #ffe3bf;
+}
+:root[data-theme='dark'] {
+  --on-accent: #1a1621;
+  --glow: #3b2a14;
+}
 html {
-  background: #1a1621;
+  background: var(--bg);
 }
 body {
   min-height: 100vh;
   background:
-    radial-gradient(70rem 40rem at 50% 0, #3b2a14, transparent 70%) no-repeat,
-    #1a1621;
-  color: #f4eff9;
+    radial-gradient(70rem 40rem at 50% 0, var(--glow), transparent 70%) no-repeat,
+    var(--bg);
+  color: var(--ink);
 }
 main {
   display: flex;
@@ -27,13 +35,16 @@ main {
   filter: drop-shadow(0 0 22px #ffd9a0aa) drop-shadow(0 0 60px #f3b36a66)
     drop-shadow(0 10px 18px #0008);
 }
+:root[data-theme='light'] .hero img {
+  filter: drop-shadow(0 8px 14px #50381f40);
+}
 .kind {
   margin: 24px 0 0;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: #c9bfd6;
+  color: var(--muted);
 }
 h1 {
   margin: 8px 0;
@@ -42,7 +53,7 @@ h1 {
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.05em;
-  background: linear-gradient(90deg, #ff922b, #f783ac);
+  background: linear-gradient(90deg, var(--p1), var(--p4));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -61,22 +72,23 @@ h1 {
 }
 .btn {
   padding: 14px 26px;
-  border: 1px solid #ffffff4d;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font-size: 17px;
   font-weight: 700;
 }
-.btn:first-child {
-  background: #ff922b;
-  border-color: #ff922b;
-  color: #1a1621;
+.primary .btn:first-child {
+  background: var(--p1);
+  border-color: var(--p1);
+  color: var(--on-accent);
 }
 .btn:hover {
-  background: #ffffff1f;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
-.btn:first-child:hover {
-  background: #ffa24d;
+.primary .btn:first-child:hover {
+  background: var(--p1);
+  filter: brightness(1.1);
 }
 .more {
   display: flex;
@@ -94,9 +106,9 @@ h1 {
   gap: 6px;
   padding: 7px 15px;
   border-radius: 999px;
-  border: 1px solid #ffffff26;
-  background: #ffffff0d;
-  color: #f4eff9;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -104,14 +116,14 @@ h1 {
     border-color 0.15s;
 }
 .more a:hover {
-  background: #ffffff1f;
-  border-color: #f3b36a;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--accent);
 }
 .more small {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #f3b36a;
+  color: var(--accent);
 }
 .group,
 .pair {
@@ -126,12 +138,12 @@ h1 {
 }
 .pair .pdf {
   padding: 7px 11px;
-  color: #f3b36a;
+  color: var(--accent);
   font-size: 12px;
   letter-spacing: 0.08em;
 }
 .label {
-  color: #c9bfd6;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -140,14 +152,14 @@ h1 {
 .soon {
   border-style: dashed;
   background: transparent;
-  color: #c9bfd6;
+  color: var(--muted);
   font-style: italic;
   font-weight: 500;
 }
 .meta {
   margin: 36px 0 0;
   max-width: 44em;
-  color: #c9bfd6;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -186,6 +198,13 @@ h1 {
   }
 }
 a:focus-visible {
-  outline: 3px solid #ffb25e;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+.theme-toggle {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
 }

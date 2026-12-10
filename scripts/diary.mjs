@@ -85,7 +85,7 @@ for (const profile of MANUAL_PROFILES) {
   const pdf = join(ROOT, 'docs', 'manual', `${profile}.pdf`);
   if (existsSync(pdf)) copyFileSync(pdf, join(OUT, 'manuales', `${profile}.pdf`));
 }
-for (const file of ['common.css', 'favicon.svg'])
+for (const file of ['common.css', 'theme.js', 'favicon.svg'])
   copyFileSync(join(DIARY_OUT, file), join(OUT, file));
 const manuals = await writeManualSites({ root: ROOT, out: OUT, sharp });
 console.log(`Manuales en la web: ${manuals.join(', ')}.`);
