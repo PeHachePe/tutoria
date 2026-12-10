@@ -4,7 +4,9 @@ html {
 }
 body {
   min-height: 100vh;
-  background: radial-gradient(70rem 40rem at 50% 0, #3b2a14, transparent 70%) no-repeat, #1a1621;
+  background:
+    radial-gradient(70rem 40rem at 50% 0, #3b2a14, transparent 70%) no-repeat,
+    #1a1621;
   color: #f4eff9;
 }
 main {
@@ -148,6 +150,40 @@ h1 {
   color: #c9bfd6;
   font-size: 14px;
   line-height: 1.7;
+}
+/*
+ * On a desktop everything fits in one screen, from 1280×720 up: the content is centred in the
+ * viewport and the mascot, the title and the gaps shrink with its height. Phones and tablets scroll.
+ */
+@media (min-width: 1024px) {
+  main {
+    box-sizing: border-box;
+    justify-content: center;
+    min-height: 100vh;
+    max-width: 1100px;
+    padding: 3vh 32px;
+    gap: 0;
+  }
+  .hero img {
+    width: clamp(88px, 15vh, 150px);
+    height: auto;
+  }
+  .kind {
+    margin-top: 2.2vh;
+  }
+  h1 {
+    margin: 1vh 0;
+    font-size: clamp(72px, 15vh, 150px);
+  }
+  .tagline {
+    margin-bottom: 3vh;
+  }
+  .more {
+    margin-top: 3.4vh;
+  }
+  .meta {
+    margin-top: 3.4vh;
+  }
 }
 a:focus-visible {
   outline: 3px solid #ffb25e;
