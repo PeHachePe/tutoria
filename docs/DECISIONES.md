@@ -4650,3 +4650,18 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 **Alternativas:** una cuadrícula de tarjetas (se descartó por recargada); una portada con selector claro/oscuro; publicar el diario dentro de la aplicación.
 
 **Consecuencias:** hasta que existan la memoria y las versiones web de los manuales, esos enlaces salen como «próximamente» o apuntan al PDF.
+
+## D-170 · Los manuales en la web: páginas estáticas hechas del Markdown, dentro de `npm run diary` (10/12/2026)
+
+**Contexto:** los manuales se entregan en PDF (D-080, D-098), pero para el tribunal y la tutora una página que se hojea, se busca y se lee en el móvil es más cómoda. La portada del diario (D-169) ya preveía una versión web de cada manual.
+
+**Decisión:**
+
+- **Un generador sin framework ni dependencias nuevas** (`scripts/manual/web.mjs`, con tests): lee `docs/manual/<perfil>.md`, el mismo texto del PDF y de GitHub, y escribe `dist/diary/manuales/<perfil>/index.html` con las capturas WebP al lado. Lo hace `npm run diary` (`scripts/manual/web-site.mjs`), no `npm run manual`: así sale siempre junto a la portada, sin Playwright ni repetir las tareas guiadas, y la web, el PDF y el Markdown no pueden decir cosas distintas.
+- **Una página por perfil:** índice lateral de tareas agrupadas como en el Markdown, con la tarea en vista resaltada; buscador que filtra índice y tareas sin distinguir acentos; capturas con ancho y alto conocidos (sin saltos), carga diferida y ampliación en un `<dialog>`; claro y oscuro con los tokens de `common.css` y el `theme.js` del diario; en móvil, el índice se despliega con un botón. Cada perfil tiene su color; el texto no depende de él, así que el contraste es AA. Sin JavaScript la página se lee entera.
+- **Los PDF se copian** a `manuales/` y cada página enlaza al suyo; las tareas compartidas de la administración enlazan a la página del docente.
+- **`WEB_MANUALS`** (rutas fijas `manuales/<perfil>/`) y el campo `web` de `COVER` conectan la portada.
+
+**Alternativas:** generarlas desde `tmp/manual` (obliga a haber hecho las tareas); una aplicación Angular (no es producto); un índice de búsqueda precalculado (el texto de un manual cabe de sobra en la página).
+
+**Consecuencias:** al cambiar el texto o las capturas de un manual basta `npm run manual` (o `-- --reescribir`) y luego `npm run diary`. Axe, sin violaciones en claro, oscuro, escritorio y móvil.

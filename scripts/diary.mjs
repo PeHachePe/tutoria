@@ -1,9 +1,18 @@
 // npm run diary [-- --pdf]
 // The project diary: reads docs/ and writes a static site to dist/diary/ (ignored by git), with the
-// diary as a board of steps (index.html) and the presentation (laminas.html). With --pdf, also the
-// slides as a PDF. It is meant to be run when the project is closed (the PEC deliveries), so it
+// cover (index.html), the diary as a board of steps (diario/index.html) and the presentation
+// (diario/laminas.html), plus the manuals as PDF (manuales/). With --pdf, also the slides as a PDF.
+// It is meant to be run when the project is closed (the PEC deliveries), so it
 // gathers everything; nothing here is published by itself (step 7.0d, D-099).
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -11,34 +20,40 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
 import { selectCaptures, writeImages } from './diary/captures.mjs';
-import { MILESTONES, PROMPT_TEXT, SLIDES } from './diary/content.mjs';
+import { COVER, MILESTONES, MANUAL_PROFILES, PROMPT_TEXT, SLIDES } from './diary/content.mjs';
+import { renderCover } from './diary/cover.mjs';
 import { extract } from './diary/extract.mjs';
+import { writeManualSites } from './manual/web-site.mjs';
 
 const ROOT = process.cwd();
 const SITE = join(ROOT, 'scripts', 'diary', 'site');
 const OUT = join(ROOT, 'dist', 'diary');
-const PDF_NAME = 'tutoria-laminas.pdf';
+/** The diary and the slides live in their own folder; the root of OUT is the cover. */
+const DIARY_OUT = join(OUT, 'diario');
+const COVER_SITE = join(ROOT, 'scripts', 'diary', 'cover');
+const PDF_NAME = 'tutoria-presentacion.pdf';
 /** The slides are drawn at this size and printed one per page. */
 const SLIDE = { width: 1280, height: 720 };
 const withPdf = process.argv.includes('--pdf');
 
 rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+mkdirSync(DIARY_OUT, { recursive: true });
 
 const data = extract(ROOT);
 const { screens, skipped } = await selectCaptures(data.screens, sharp);
 data.screens = screens;
-const images = await writeImages(screens, sharp, OUT);
+const images = await writeImages(screens, sharp, DIARY_OUT);
 images.pug = 'favicon.svg';
 
 // `<` is escaped so no text from docs/ can close the script.
 const json = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 writeFileSync(
-  join(OUT, 'data.js'),
+  join(DIARY_OUT, 'data.js'),
   `window.DIARY = ${json(data)};\nwindow.DIARY_TEXT = ${json({ prompts: PROMPT_TEXT, slides: SLIDES, milestones: MILESTONES })};\nwindow.IMAGES = ${json(images)};\n`,
 );
-for (const file of readdirSync(SITE)) copyFileSync(join(SITE, file), join(OUT, file));
-copyFileSync(join(ROOT, 'public', 'favicon.svg'), join(OUT, 'favicon.svg'));
+for (const file of readdirSync(SITE, { withFileTypes: true }))
+  if (file.isFile()) copyFileSync(join(SITE, file.name), join(DIARY_OUT, file.name));
+copyFileSync(join(ROOT, 'public', 'favicon.svg'), join(DIARY_OUT, 'favicon.svg'));
 
 console.log(
   `Diario en dist/diary/: ${data.steps.length} pasos, ${data.decisions.length} decisiones y ${screens.reduce((n, s) => n + s.versions.length, 0)} versiones de ${screens.length} pantallas.`,
@@ -48,16 +63,39 @@ if (skipped.length) console.log(`Capturas que no se muestran: ${skipped.join(', 
 if (withPdf) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: SLIDE, colorScheme: 'light' });
-  await page.goto(`${pathToFileURL(join(OUT, 'laminas.html')).href}?print`, { waitUntil: 'load' });
+  await page.goto(`${pathToFileURL(join(DIARY_OUT, 'laminas.html')).href}?print`, {
+    waitUntil: 'load',
+  });
   await page.waitForSelector('html[data-ready="true"]');
   await page.evaluate(() => document.fonts.ready);
   await page.pdf({
-    path: join(OUT, PDF_NAME),
+    path: join(DIARY_OUT, PDF_NAME),
     width: `${SLIDE.width}px`,
     height: `${SLIDE.height}px`,
     printBackground: true,
     tagged: true,
   });
   await browser.close();
-  console.log(`Láminas en PDF: dist/diary/${PDF_NAME}.`);
+  console.log(`Presentación en PDF: dist/diary/diario/${PDF_NAME}.`);
 }
+
+// The cover goes last: it only offers the PDF of the slides if it has been made.
+mkdirSync(join(OUT, 'manuales'), { recursive: true });
+for (const profile of MANUAL_PROFILES) {
+  const pdf = join(ROOT, 'docs', 'manual', `${profile}.pdf`);
+  if (existsSync(pdf)) copyFileSync(pdf, join(OUT, 'manuales', `${profile}.pdf`));
+}
+for (const file of ['common.css', 'favicon.svg'])
+  copyFileSync(join(DIARY_OUT, file), join(OUT, file));
+const manuals = await writeManualSites({ root: ROOT, out: OUT, sharp });
+console.log(`Manuales en la web: ${manuals.join(', ')}.`);
+copyFileSync(join(COVER_SITE, 'portada.css'), join(OUT, 'portada.css'));
+writeFileSync(
+  join(OUT, 'index.html'),
+  readFileSync(join(COVER_SITE, 'portada.html'), 'utf8').replace('<!--COVER-->', () =>
+    renderCover(COVER, (path) => existsSync(join(OUT, path))),
+  ),
+);
+// Nothing here is meant to be found by a search engine (the host's own headers are not ours to set).
+writeFileSync(join(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+console.log('Portada en dist/diary/index.html.');

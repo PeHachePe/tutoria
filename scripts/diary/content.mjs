@@ -82,9 +82,13 @@ export const COVER = {
       id: 'manuals',
       label: 'Manuales',
       items: [
-        { label: 'alumnado', pdf: 'manuales/alumno.pdf', web: null },
-        { label: 'profesorado', pdf: 'manuales/docente.pdf', web: null },
-        { label: 'administración', pdf: 'manuales/administracion.pdf', web: null },
+        { label: 'alumnado', pdf: 'manuales/alumno.pdf', web: 'manuales/alumno/' },
+        { label: 'profesorado', pdf: 'manuales/docente.pdf', web: 'manuales/docente/' },
+        {
+          label: 'administración',
+          pdf: 'manuales/administracion.pdf',
+          web: 'manuales/administracion/',
+        },
       ],
     },
     { id: 'repo', label: 'Código', url: 'https://github.com/PeHachePe/tutoria' },
