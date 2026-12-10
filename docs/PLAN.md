@@ -1659,6 +1659,7 @@ La app que ya funciona en local, publicada en Supabase en la nube y en Vercel, c
 - Guion de demo de 5 minutos que sirva también para la demostración en directo de la PEC4: un caso de uso de principio a fin (el alumno resuelve un ejercicio con pistas, reacciones y voz, y lo entrega; el docente lo sigue en la sesión en vivo y abre el detalle del intento; un vistazo a la administración), mejor que un recorrido pantalla a pantalla.
 - Vídeo de 5 minutos como máximo con ese guion, grabado de la pantalla y montado.
 - Lo que no haya llegado, justificado en la memoria y en el checklist.
+- **Todo regenerado y publicado (D-171), lo último antes de entregar:** `npm run check` (la cobertura), `npm run build` (el peso de la carga inicial), `npm run manual` y `npm run diary -- --pdf`, que reescriben `docs/manual/` y `docs/diary/` (las cifras y el PDF de la presentación); el agente prepara el commit y el autor lo hace y sube (`git push`). Después, comprobar en `tutoria-docs.vercel.app` que la portada, el diario, la presentación con su PDF, los manuales y las cifras (cobertura, carga inicial y tests) están al día.
 - **Memoria:**
   - decisiones de la sección 3, con el cambio de Docker a QuickJS en la Edge Function (D-042);
   - modelo de datos;
@@ -1676,6 +1677,7 @@ Etiqueta: `v0.9` (la versión entregada en la PEC3).
 - Presentación escrita-visual, a partir de las láminas del diario (7.0d, `npm run diary -- --pdf`).
 - Autoinforme de competencias transversales.
 - La versión 1.0 pública sigue en marcha el día de la entrega: la cuenta de administración del tribunal entra, el smoke semanal está en verde y Supabase no está pausado.
+- **Todo regenerado y publicado (D-171), lo último antes de entregar:** `npm run check` (la cobertura), `npm run build` (el peso de la carga inicial), `npm run manual` y `npm run diary -- --pdf`, que reescriben `docs/manual/` y `docs/diary/` (las cifras y el PDF de la presentación); el agente prepara el commit y el autor lo hace y sube (`git push`). Después, comprobar en `tutoria-docs.vercel.app` que la portada, el diario, la presentación con su PDF, los manuales y las cifras (cobertura, carga inicial y tests) están al día, con el PDF que se entrega como presentación.
 
 #### Fase 4 · Panel docente (capa 2, ≈42 h)
 
