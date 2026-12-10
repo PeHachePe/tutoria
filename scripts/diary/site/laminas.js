@@ -406,7 +406,12 @@ function show(i, instant = false) {
     }
   }
   cur = i;
-  for (const b of $$('[data-count]', el)) countUp(b, +b.dataset.count);
+  for (const b of $$('[data-count]', el)) {
+    // The figures fade in (0.6 s) with the sheet's `.in` stagger (laminas.css). The count waits
+    // until they are almost opaque, so the 0 is seen for an instant and then the climb.
+    const step = +(b.closest('.in')?.style.getPropertyValue('--i') || 0);
+    countUp(b, +b.dataset.count, undefined, '', 120 + step * 80 + 450);
+  }
   SHEETS[i].after?.(el);
   for (const b of $$('button', dots)) b.setAttribute('aria-current', String(+b.dataset.to === i));
   $(`[data-to="${i}"]`, dots).scrollIntoView({ inline: 'center', block: 'nearest' });

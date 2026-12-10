@@ -83,11 +83,17 @@ const CAL_MONTHS = [
 
 // Animated number. It keeps the decimals of its target (a cost of 6,2 $ must not count up to 6).
 const decimalsOf = (n) => Math.min(2, (String(n).split('.')[1] ?? '').length);
-function countUp(el, to, digits = decimalsOf(to), suffix = '') {
+// `delay` (ms) holds the count until the element fades in, so it is not spent while invisible.
+function countUp(el, to, digits = decimalsOf(to), suffix = '', delay = 0) {
   if (reduced) return (el.textContent = fmt(to, digits) + suffix);
-  const t0 = performance.now();
+  // Reserve the room of the final number (tabular digits are 1ch wide), so a centred figure does
+  // not shift as it gains digits.
+  if (getComputedStyle(el).display === 'inline') el.style.display = 'inline-block';
+  el.style.minWidth = `${(fmt(to, digits) + suffix).length}ch`;
+  el.style.textAlign = 'center';
+  const t0 = performance.now() + delay;
   const tick = (t) => {
-    const k = Math.min(1, (t - t0) / 900);
+    const k = Math.min(1, Math.max(0, (t - t0) / 900));
     el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)), digits) + suffix;
     if (k < 1) requestAnimationFrame(tick);
   };
