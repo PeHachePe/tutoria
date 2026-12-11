@@ -4687,6 +4687,7 @@ Se parte al empezarlo, como el 7.1 y el 7.2: al llegar, `PENDIENTES.md` tenía 1
         - la parte de `demo-public` del 7.4h3, en un proyecto propio de Playwright (`E2E_TARGET=demo-public`, `npm run e2e:public` y su paso en el CI);
         - los tres recorridos por perfil, con los datos simulados;
         - toda la batería en verde: `npm run e2e`, `npm run e2e:public` y `npm run e2e:local`, una cada vez.
+        - la nube: el 11/12/2026, al subir la migración del 7.4g5a, `db push` aplicó en producción también las diez migraciones del 7.4i1 al 7.4n7 que esperaban al 7.4h5, con las Edge Functions y el front aún sin desplegar. Hay que comprobar que la app publicada sigue funcionando con la base nueva (acceso, catálogo, ejercicio, tutor, En vivo y Bloques, con el smoke contra la nube si sirve) y dejar dicho qué falta desplegar y con qué comando (funciones, secretos, ajustes y el push a `master`), para hacerlo aquí o en el 7.4h5.
 - **7.4h5 · La versión 1.0 (≈2 h, antes de la entrega de la PEC3):** README con la instalación y el despliegue, manual y diario regenerados, despliegue final con sus comprobaciones en la nube (`DESPLIEGUE.md`, paso 10), cuenta de administración para el tribunal, `npm run screenshots -- pec4` y la etiqueta `v1.0`.
 
 Commit: `release: v1.0`.
