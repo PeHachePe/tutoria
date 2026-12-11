@@ -4785,3 +4785,22 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - En la app: `toolCallsOf` y `ToolCall`, en `tutor-tools.ts`.
 - La batería: `scripts/elusion.mjs`, `cases.mjs`, `verdict.mjs` y `report.mjs`, con sus tests.
 - La función importa un fichero nuevo de `src/` (`teacher-tools.ts`): hay que reiniciar Supabase en local, y el despliegue va en el 7.4h5.
+
+## D-176 · Los e2e finales en cinco subpasos (11/12/2026, propuesta)
+
+**Contexto:** el plan daba al 7.4g unas 2 h. Al revisarlo antes de empezar, la batería tenía unos 315 e2e y `E2E-PENDIENTES.md`, 31 filas (cinco añadidas en esa revisión: el 7.4i1, Asignaturas, el 7.4o2, el 7.4o3 y lo que pide el propio 7.4g), unos 70 u 80 e2e nuevos, además de los intermitentes del CI y los fallos en Windows (fila del 7.1a1). No cabía en una sesión.
+
+**Decisión:** partirlo en cinco subpasos, como el 7.1, el 7.2 y el 7.4:
+
+- **7.4g1:** primero, una base estable: los intermitentes y los de Windows, y toda la batería en verde antes de añadir nada, para que un fallo nuevo sea del test nuevo.
+- **7.4g2, 7.4g3 y 7.4g4:** por área (la pantalla de trabajo del alumno; la mascota, la cuenta y las paletas del alumno; el docente y la administración), con datos simulados.
+- **7.4g5:** todo lo que va contra Supabase local junto, porque `e2e:local` hace `db reset` (D-101) y es más lento, con los recorridos por perfil y el cierre del paso.
+
+Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte contra Supabase local deja esa parte al 7.4g5.
+
+**Alternativas:**
+
+- **Un solo paso:** no cabe en una sesión, y mezclar arreglar intermitentes con escribir e2e nuevos hace difícil saber qué falla.
+- **Un subpaso por fila:** demasiados cierres (bitácora, métricas, commits) para trabajo muy parecido.
+
+**Consecuencias:** cambian el 7.4g y el orden de los pasos en `PLAN.md`, la fila del 7.1a1 de `PENDIENTES.md` (pasa al 7.4g1) y la nota de `E2E-PENDIENTES.md`.
