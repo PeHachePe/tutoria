@@ -17,7 +17,7 @@ import {
   recordExercise,
   recordGroup,
   studentRecord,
-} from '../student-record/student-record-testing';
+} from '../../data/student-record-testing';
 import {
   blockProgressOf,
   groupLabel,

@@ -1,4 +1,5 @@
-import type { TutorToolDefinition } from './tutor-tools';
+// With its extension, so the Edge Function finds it too: a type-only import may have it (7.4o2)
+import type { TutorToolDefinition } from './tutor-tools.ts';
 
 /*
  * The tools of the teacher's area (7.4l, D-047, D-173), in the format of the contract: the agents of

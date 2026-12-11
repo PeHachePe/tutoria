@@ -1,9 +1,9 @@
 import type { SessionTurn, ToolResult } from '../../../src/app/data/tutor/tutor-contract.ts';
-import { isGeneralTool, type StudentPage } from '../../../src/app/data/tutor/tutor-tools.ts';
+import type { StudentPage } from '../../../src/app/data/tutor/tutor-tools.ts';
 import { syntaxTopicsIn } from '../../../src/app/data/tutor/syntax-examples.ts';
 import type { ChatMessage } from '../_shared/llm-provider.ts';
 import type { GeneralTurn } from './answer-store.ts';
-import type { AnswerProblem } from './model-answer.ts';
+import { type AnswerProblem, GENERAL_TOOLS } from './model-answer.ts';
 import {
   absoluteRule,
   answerFormat,
@@ -48,7 +48,7 @@ export function generalSystemPrompt(language: TutorLanguage): string {
     humour('general'),
     absoluteRule('general', GENERAL_TAGS),
     noCode('general'),
-    tools('general', isGeneralTool),
+    tools('general', GENERAL_TOOLS),
     answerFormat('general'),
   ].join('\n\n');
 }

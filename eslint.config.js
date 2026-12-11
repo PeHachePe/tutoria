@@ -137,9 +137,8 @@ module.exports = defineConfig([
   },
   {
     // Nothing of the teacher reaches the code of the student (7.4o, D-174): neither its tools nor
-    // its conversation can be loaded in their area. The tests may share the data of a fixture
+    // its conversation can be loaded in their area, not even by its tests (7.4o2)
     files: ['src/app/student/**/*.ts'],
-    ignores: ['**/*.spec.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

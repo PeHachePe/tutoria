@@ -16,7 +16,7 @@ import { StatsService } from '../../data/stats-service';
 import type { TutorInteraction } from '../../data/tutor';
 import { TutorService } from '../../data/tutor-service';
 import type { AppUser } from '../../data/user';
-import { recordGroup, studentRecord } from '../../teacher/student-record/student-record-testing';
+import { recordGroup, studentRecord } from '../../data/student-record-testing';
 import { exerciseAt, selfTools } from './self-tools';
 
 function entry(id: string, title: string): AssignedExercise {

@@ -8,7 +8,7 @@ import {
   recordBlockOf,
   recordExercise,
   recordGroup,
-} from './student-record-testing';
+} from '../../data/student-record-testing';
 
 function setup(group: StudentGroupRecord): ProgressSummary {
   const fixture = TestBed.createComponent(ProgressSummary);

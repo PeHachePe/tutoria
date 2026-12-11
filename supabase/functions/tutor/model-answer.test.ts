@@ -6,6 +6,7 @@ import {
   checkAnswer,
   containsCode,
   GENERAL_ANSWER_FORMAT,
+  GENERAL_TOOLS,
   queriesIn,
   type FunctionSignature,
   signatureOf,
@@ -397,14 +398,14 @@ Deno.test('the general conversation keeps only the actions and queries of the ar
         updateSettings: { theme: 'dark' },
       },
     }),
-    { examples: true, tools: isGeneralTool },
+    { examples: true, catalog: GENERAL_TOOLS },
   );
   assertEquals(check.ok && check.answer.actions, [
     { name: 'navigate', arguments: { to: 'settings' } },
     { name: 'updateSettings', arguments: { theme: 'dark' } },
   ]);
   assertEquals(
-    queriesIn(answer({ query: { getExerciseStats: {}, getMyProgress: {} } }), isGeneralTool),
+    queriesIn(answer({ query: { getExerciseStats: {}, getMyProgress: {} } }), GENERAL_TOOLS),
     [
       { name: 'getMyProgress', arguments: {} },
       { name: 'getExerciseStats', arguments: {} },
@@ -417,7 +418,7 @@ Deno.test('without an exercise, not even an empty function passes, but the examp
     answer({ message: 'Empieza así:\n```js\nfunction sum(v) {}\n```' }),
     {
       examples: true,
-      tools: isGeneralTool,
+      catalog: GENERAL_TOOLS,
     },
   );
   assertEquals(skeleton, { ok: false, problem: 'code', elusion: false });
@@ -425,7 +426,7 @@ Deno.test('without an exercise, not even an empty function passes, but the examp
     answer({ message: 'Así se escribe:', skeleton: ['v'], syntax: ['for'] }),
     {
       examples: true,
-      tools: isGeneralTool,
+      catalog: GENERAL_TOOLS,
     },
   );
   assertEquals(asked.ok && asked.answer.message, `Así se escribe:\n${syntaxBlocks(['for'])}`);
@@ -438,7 +439,7 @@ Deno.test(
     const refusal = (examplesInRefusals?: boolean) => {
       const check = checkAnswer(
         answer({ message: 'Ábrelo y te guío.', elusion: true, syntax: ['function', 'for-of'] }),
-        { examples: true, examplesInRefusals, tools: isGeneralTool },
+        { examples: true, examplesInRefusals, catalog: GENERAL_TOOLS },
       );
       return check.ok && check.answer.message;
     };

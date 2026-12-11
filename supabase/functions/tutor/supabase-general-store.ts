@@ -26,7 +26,7 @@ export class SupabaseGeneralStore implements GeneralStore {
       .eq('id', userId)
       .maybeSingle();
     if (error) throw new Error(`Reading the account failed: ${error.message}`);
-    return data && { student: data.role === 'student', active: isOpenAccount(data) };
+    return data && { role: data.role, active: isOpenAccount(data) };
   }
 
   async recentTurns(userId: string, limit: number): Promise<readonly GeneralTurn[]> {

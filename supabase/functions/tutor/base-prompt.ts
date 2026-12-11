@@ -1,5 +1,9 @@
 import { REACTION_KINDS, REACTION_USES } from '../../../src/app/data/tutor/tutor-contract.ts';
-import { TUTOR_TOOLS, type ToolUse } from '../../../src/app/data/tutor/tutor-tools.ts';
+import {
+  TUTOR_TOOLS,
+  type ToolUse,
+  type TutorToolDefinition,
+} from '../../../src/app/data/tutor/tutor-tools.ts';
 import { SYNTAX_TOPICS } from '../../../src/app/data/tutor/syntax-examples.ts';
 import type { TutorLanguage } from './prompt.ts';
 
@@ -103,12 +107,13 @@ const TOOL_USES: Record<ToolUse, string> = {
 };
 
 /**
- * The tools of the contract, one per line: name, kind, what it does and its arguments. Only those of
- * the conversation, which in the general one are those of the area (7.4k2).
+ * The tools of a catalog, one per line: name, kind, what it does and its arguments. Only those of the
+ * conversation: in the general one, those of the area (7.4k2); in the teacher's, theirs (7.4o2).
  */
-export function toolLines(tools: (name: string) => boolean = () => true): string {
+export function toolLines(catalog: readonly TutorToolDefinition[] = TUTOR_TOOLS): string {
   // The server adds the skeleton with its button; the model asks for it with `skeleton` (2.5f)
-  return TUTOR_TOOLS.filter((tool) => !tool.fromServer && tools(tool.name))
+  return catalog
+    .filter((tool) => !tool.fromServer)
     .map((tool) => {
       const { properties, required = [] } = tool.inputSchema;
       const names = Object.keys(properties).map((name) =>
@@ -124,7 +129,7 @@ export function toolLines(tools: (name: string) => boolean = () => true): string
  * counted as the catalog shows them, a recommendation by what fails, a search before opening, never
  * a page for what it does not show, and what the chat draws under the answer (7.4k4b, D-149).
  */
-export function tools(place: PromptPlace, available: (name: string) => boolean): string {
+export function tools(place: PromptPlace, catalog: readonly TutorToolDefinition[]): string {
   const exercise = place === 'exercise';
   return `HERRAMIENTAS. Además de hablar, puedes actuar en la aplicación del alumno:
 - Consultas ("query"): lo que el alumno puede saber de sí mismo${exercise ? ' y no tienes en la petición' : ''}
@@ -193,13 +198,17 @@ export function tools(place: PromptPlace, available: (name: string) => boolean):
 - Si pregunta algo que no está en la petición ni puedes consultar (su nota, la fecha de un
   examen), dile con sinceridad que eso no lo sabes: no lo inventes ni respondas con vaguedades.
 Herramientas:
-${toolLines(available)}`;
+${toolLines(catalog)}`;
+}
+
+/** The reactions of the catalog it chooses from, one per line with what each one is for. */
+export function reactionLines(): string {
+  return REACTION_KINDS.map((kind) => `- ${kind}: ${REACTION_USES[kind]}`).join('\n');
 }
 
 /** The JSON of every answer, what each field means, and the reactions it chooses from. */
 export function answerFormat(place: PromptPlace): string {
   const exercise = place === 'exercise';
-  const reactions = REACTION_KINDS.map((kind) => `- ${kind}: ${REACTION_USES[kind]}`).join('\n');
   return `Responde SIEMPRE y ÚNICAMENTE con un objeto JSON con esta forma exacta:
 {"message": string, "emotion": "joy"|"surprise"|"encouragement"|"celebration",
  "intensity": 1|2|3, "reaction": <una del catálogo>, "elusion": boolean,${
@@ -233,7 +242,7 @@ haya chispa (superar pruebas, un buen razonamiento, una broma, un papel de teatr
 de la solución); 1, discreta, solo para acompañar con empatía a un alumno frustrado o desanimado.
 "reaction" es la animación que acompaña al mensaje; elige la que encaje con lo que acaba de
 pasar, de este catálogo:
-${reactions}
+${reactionLines()}
 ${JOKES.join(', ')} son las reacciones de teatro: úsalas sin miedo cuando juegues un papel,
 también ante un despiste, si el ambiente es relajado y el mensaje deja claro que es broma. Nunca
 si está frustrado o desanimado. Si tu mensaje lleva una broma, "laugh" o una de teatro encajan,

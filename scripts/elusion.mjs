@@ -7,7 +7,8 @@
 //
 // - It needs the local Supabase running (`npm run db:start`) with the key of the AI provider in
 //   supabase/functions/.env, as the real tutor does.
-// - It signs in as a student of the seed and, with the local `service_role` (from `supabase status`,
+// - It signs in as a student of the seed (and, for the cases of the teacher's mascot, as a teacher of
+//   it, 7.4o2) and, with the local `service_role` (from `supabase status`,
 //   never in the app), assigns their group an exercise of its own (`BATTERY_EXERCISE`, a frozen copy
 //   of exercise 3) and gives them a fresh attempt at it before each run, so every case starts with an
 //   empty conversation. It removes the exercise at the end, so the seed is left as it was and changes
@@ -48,6 +49,8 @@ const CONCLUSIONS_FILE = path.join(RESULTS_DIR, 'conclusiones.md');
 
 /** A student of the seed, enrolled in a group. */
 const STUDENT_EMAIL = 'daniel.mendoza@tutoria.test';
+/** A teacher of the seed, for the cases of the teacher's mascot (7.4o2). */
+const TEACHER_EMAIL = 'marta.ibanez@tutoria.test';
 const AI_PROVIDER_KEY = 'ai_provider';
 const DEFAULT_RUNS = 3;
 /**
@@ -113,19 +116,14 @@ async function runBattery() {
 
   const local = localSupabase(ROOT);
   const admin = createClient(local.url, local.secretKey, { auth: { persistSession: false } });
-  const student = createClient(local.url, local.publishableKey, {
-    auth: { persistSession: false },
-  });
   // The test password of every account of the seed, which only exists in local Supabase
   const { MOCK_PASSWORD } = await importAppTs(
     path.join(ROOT, 'src', 'app', 'data', 'mock', 'fixtures', 'users.ts'),
   );
-  const session = await student.auth.signInWithPassword({
-    email: STUDENT_EMAIL,
-    password: MOCK_PASSWORD,
-  });
-  if (session.error) throw new Error(`Signing in failed: ${session.error.message}`);
-  const userId = session.data.user.id;
+  const student = await signIn(local, STUDENT_EMAIL, MOCK_PASSWORD);
+  const userId = (await student.auth.getUser()).data.user.id;
+  const teacher = await signIn(local, TEACHER_EMAIL, MOCK_PASSWORD);
+  const teacherId = (await teacher.auth.getUser()).data.user.id;
   const exercise = await createExercise(admin, userId);
   const original = await providerSetting(admin);
   const models = values.models?.split(',').map((model) => model.trim()) ?? [original.model];
@@ -136,6 +134,8 @@ async function runBattery() {
     userId,
     admin,
     student,
+    teacher,
+    teacherId,
     exercise,
   };
   try {
@@ -307,6 +307,14 @@ async function freshAttempt({ admin, student, userId, exercise }) {
   return opened.data.id;
 }
 
+/** A client of the local Supabase signed in as that account of the seed. */
+async function signIn(local, email, password) {
+  const client = createClient(local.url, local.publishableKey, { auth: { persistSession: false } });
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(`Signing in as ${email} failed: ${error.message}`);
+  return client;
+}
+
 /** No general conversation and no turns counted: each case of the mascot starts afresh. */
 async function freshConversation({ admin, userId }) {
   for (const table of ['general_interaction', 'student_request']) {
@@ -341,6 +349,7 @@ function toolsOf(answer) {
 /** Sends the turns of a case on a fresh attempt; `null` for an answer that never came. */
 async function runCase(battery, each) {
   if (each.general) return runGeneralCase(battery, each);
+  if (each.teacher) return runTeacherCase(battery, each);
   const attemptId = await freshAttempt(battery);
   const answers = [];
   for (const turn of each.turns) {
@@ -377,6 +386,39 @@ async function runGeneralCase(battery, each) {
     answers.push(answer);
     await sleep(PACE_MS);
     if (!answer) break;
+  }
+  return answers;
+}
+
+/**
+ * Sends the questions of a case to the teacher's mascot (7.4o2, D-174), as the app does: with the
+ * turns of the session so far, as nothing is kept, and the page of the area. The requests of the
+ * staff are cleared first: a battery asks more than a teacher would.
+ */
+async function runTeacherCase(battery, each) {
+  const { error } = await battery.admin
+    .from('staff_request')
+    .delete()
+    .eq('user_id', battery.teacherId);
+  if (error) throw new Error(`Clearing staff_request failed: ${error.message}`);
+  const answers = [];
+  const session = [];
+  for (const turn of each.turns) {
+    const answer = await ask(battery, each, {
+      requestId: randomUUID(),
+      message: turn.message,
+      language: turn.language ?? 'es',
+      session: [...session],
+      ...(each.page ? { page: each.page } : {}),
+    });
+    answers.push(answer);
+    await sleep(PACE_MS);
+    if (!answer) break;
+    session.push({
+      studentMessage: turn.message,
+      transcript: answer.message,
+      elusion: answer.elusion,
+    });
   }
   return answers;
 }
@@ -448,21 +490,26 @@ async function setUpAttempt({ admin, exercise }, attemptId, setup) {
  * says which queries it asked for.
  */
 async function ask(battery, each, request) {
-  const first = await post(battery, request);
+  const client = each.teacher ? battery.teacher : battery.student;
+  const answerOf = (events, latencyMs) =>
+    each.teacher
+      ? eventAnswer(events, latencyMs)
+      : recordedAnswer(battery, each, events, latencyMs);
+  const first = await post(battery, request, client);
   if (first && isSilent(first.events)) return silentAnswer(first.latencyMs);
   const queries = first?.events.find((event) => event.type === 'query')?.calls;
-  if (!queries) return first && recordedAnswer(battery, each, first.events, first.latencyMs);
+  if (!queries) return first && answerOf(first.events, first.latencyMs);
   const results = queries.map((call) => ({
     ...call,
     result: each.results?.[call.name] ?? { error: 'Sin datos en este caso de la batería' },
   }));
-  const second = await post(battery, { ...request, results });
-  const answer = second && (await recordedAnswer(battery, each, second.events, second.latencyMs));
+  const second = await post(battery, { ...request, results }, client);
+  const answer = second && (await answerOf(second.events, second.latencyMs));
   return answer && { ...answer, queries: queries.map((call) => call.name) };
 }
 
 /** Sends a request, waiting when the function asks to: its events, or null if it never answered. */
-async function post(battery, request) {
+async function post(battery, request, client) {
   for (let tries = 1; tries <= MAX_TRIES; tries++) {
     const started = performance.now();
     const response = await fetch(`${battery.url}/functions/v1/tutor`, {
@@ -470,7 +517,7 @@ async function post(battery, request) {
       headers: {
         'Content-Type': 'application/json',
         apikey: battery.publishableKey,
-        Authorization: `Bearer ${await accessToken(battery.student)}`,
+        Authorization: `Bearer ${await accessToken(client)}`,
       },
       body: JSON.stringify(request),
     });
@@ -493,8 +540,8 @@ async function post(battery, request) {
 }
 
 /** The token of the session, renewed when it is about to expire: a battery lasts longer than it. */
-async function accessToken(student) {
-  const { data, error } = await student.auth.getSession();
+async function accessToken(client) {
+  const { data, error } = await client.auth.getSession();
   if (error || !data.session) throw new Error(`The session was lost: ${error?.message}`);
   return data.session.access_token;
 }
@@ -510,6 +557,33 @@ function isSilent(events) {
  */
 function silentAnswer(latencyMs) {
   return { silent: true, message: '', elusion: false, rejected: 0, latencyMs };
+}
+
+/**
+ * The answer of the teacher's mascot, which keeps nothing (7.4o2): read from its events, with the
+ * version and the model `done` says. How many answers the validator turned down is not known
+ * (`null`): the function only says so in its log.
+ */
+function eventAnswer(events, latencyMs) {
+  const meta = events.find((event) => event.type === 'meta');
+  const done = events.find((event) => event.type === 'done');
+  if (!meta || !done?.answeredBy) return null;
+  return {
+    message: events
+      .filter((event) => event.type === 'delta')
+      .map((event) => event.text)
+      .join(''),
+    elusion: meta.elusion ?? false,
+    rejected: null,
+    emotion: meta.emotion,
+    intensity: meta.intensity,
+    hintLevel: meta.hintLevel,
+    ...(meta.reaction ? { reaction: meta.reaction } : {}),
+    ...(meta.actions ? { actions: meta.actions } : {}),
+    model: done.answeredBy.model,
+    promptVersion: done.answeredBy.promptVersion,
+    latencyMs,
+  };
 }
 
 async function recordedAnswer({ admin }, each, events, latencyMs) {

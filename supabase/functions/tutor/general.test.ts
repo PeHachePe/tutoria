@@ -94,7 +94,7 @@ class ExerciseStore implements AnswerStore {
 
 /** The general conversation in memory: Lucía is an active student. */
 class FakeGeneral implements GeneralStore {
-  account: GeneralAccount | null = { student: true, active: true };
+  account: GeneralAccount | null = { role: 'student', active: true };
   turns: GeneralTurn[] = [];
   answers: RecordedGeneralAnswer[] = [];
   outcome: GeneralRecordOutcome | null = null;
@@ -248,9 +248,9 @@ Deno.test(
 
 Deno.test('only an active student has the general conversation', async () => {
   const { handle, general, llm } = setup();
-  general.account = { student: false, active: true };
+  general.account = { role: 'admin', active: true };
   assertEquals((await handle(post())).status, 403);
-  general.account = { student: true, active: false };
+  general.account = { role: 'student', active: false };
   const disabled = await handle(post());
   assertEquals(disabled.status, 403);
   assertStringIncludes(await disabled.text(), 'disabled');

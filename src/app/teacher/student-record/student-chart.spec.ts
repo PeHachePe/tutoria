@@ -8,7 +8,7 @@ import {
   recordBlock,
   recordBlockOf,
   recordExercise,
-} from './student-record-testing';
+} from '../../data/student-record-testing';
 
 function setup(blocks: StudentBlockRecord[]): void {
   const fixture = TestBed.createComponent(StudentChart);

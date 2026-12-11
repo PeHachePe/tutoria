@@ -15,7 +15,7 @@ import {
   recordExercise,
   recordGroup,
   studentRecord,
-} from './student-record-testing';
+} from '../../data/student-record-testing';
 
 const YEAR = schoolYearOf(new Date());
 const PAGE = '/docente/alumnos/u-hugo';

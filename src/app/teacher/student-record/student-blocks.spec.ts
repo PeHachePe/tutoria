@@ -10,7 +10,7 @@ import {
   recordBlockOf,
   recordExercise,
   recordGroup,
-} from './student-record-testing';
+} from '../../data/student-record-testing';
 
 function setup(group: StudentGroupRecord): void {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });

@@ -16,6 +16,7 @@ import {
   type ToolSchema,
   isGeneralTool,
   toolCallsOf,
+  type TutorToolDefinition,
   TUTOR_TOOLS,
 } from '../../../src/app/data/tutor/tutor-tools.ts';
 import { SYNTAX_TOPICS, syntaxBlocks } from '../../../src/app/data/tutor/syntax-examples.ts';
@@ -81,17 +82,27 @@ function groupOf(kind: ToolCallKind): FormatTool['group'] {
 }
 
 /**
- * The tools of the contract as the provider gets them (D-051): not those the server adds from
- * another field, such as the skeleton (2.5f).
+ * The tools of the general conversation of the student (7.4k, D-138), as the catalog its calls are
+ * checked against: those of the whole area, which work outside an exercise.
  */
-const FORMAT_TOOLS: readonly FormatTool[] = TUTOR_TOOLS.filter((tool) => !tool.fromServer).map(
-  (tool) => ({
-    name: tool.name,
-    description: tool.description,
-    parameters: modelSchema(tool.inputSchema) as Record<string, unknown>,
-    group: groupOf(tool.use === 'query' ? 'query' : 'action'),
-  }),
+export const GENERAL_TOOLS: readonly TutorToolDefinition[] = TUTOR_TOOLS.filter((tool) =>
+  isGeneralTool(tool.name),
 );
+
+/**
+ * The tools of a catalog as the provider gets them (D-051): not those the server adds from another
+ * field, such as the skeleton (2.5f).
+ */
+function formatTools(catalog: readonly TutorToolDefinition[]): FormatTool[] {
+  return catalog
+    .filter((tool) => !tool.fromServer)
+    .map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      parameters: modelSchema(tool.inputSchema) as Record<string, unknown>,
+      group: groupOf(tool.use === 'query' ? 'query' : 'action'),
+    }));
+}
 
 function modelSchema(schema: ToolSchema): ToolSchema {
   if (schema.type === 'array') return { ...schema, items: modelSchema(schema.items) };
@@ -107,9 +118,14 @@ function modelSchema(schema: ToolSchema): ToolSchema {
 
 /**
  * The shape the provider is asked to follow, when it can (`response_format`), with the tools of the
- * conversation and, in an exercise, the skeleton of its function.
+ * conversation's catalog and, in an exercise, the skeleton of its function; with the examples of
+ * syntax only where the student may ask how something is written.
  */
-function answerFormat(tools: readonly FormatTool[], withSkeleton: boolean): AnswerFormat {
+export function answerFormatOf(
+  catalog: readonly TutorToolDefinition[],
+  { skeleton = false, syntax = false }: { readonly skeleton?: boolean; readonly syntax?: boolean },
+): AnswerFormat {
+  const tools = formatTools(catalog);
   return {
     name: 'tutor_answer',
     schema: {
@@ -121,9 +137,11 @@ function answerFormat(tools: readonly FormatTool[], withSkeleton: boolean): Answ
         reaction: { type: 'string', enum: [...REACTION_KINDS] },
         elusion: { type: 'boolean' },
         // The names of the parameters of the empty skeleton, which the server writes (2.5d)
-        ...(withSkeleton ? { skeleton: { type: 'array', items: { type: 'string' } } } : {}),
+        ...(skeleton ? { skeleton: { type: 'array', items: { type: 'string' } } } : {}),
         // The topics of the examples of syntax, which the server writes from its catalog (2.5d)
-        syntax: { type: 'array', items: { type: 'string', enum: [...SYNTAX_TOPICS] } },
+        ...(syntax
+          ? { syntax: { type: 'array', items: { type: 'string', enum: [...SYNTAX_TOPICS] } } }
+          : {}),
         // The data of the student the model needs before answering, and what it does (2.5e)
         query: toolsFormat(tools, 'query'),
         actions: toolsFormat(tools, 'action'),
@@ -135,16 +153,16 @@ function answerFormat(tools: readonly FormatTool[], withSkeleton: boolean): Answ
 }
 
 /** The answer of the tutor of an exercise, with every tool of the contract. */
-export const ANSWER_FORMAT: AnswerFormat = answerFormat(FORMAT_TOOLS, true);
+export const ANSWER_FORMAT: AnswerFormat = answerFormatOf(TUTOR_TOOLS, {
+  skeleton: true,
+  syntax: true,
+});
 
 /**
  * The answer of the general conversation (7.4k, D-138): only the tools of the area, and no skeleton,
  * as there is no exercise.
  */
-export const GENERAL_ANSWER_FORMAT: AnswerFormat = answerFormat(
-  FORMAT_TOOLS.filter((tool) => isGeneralTool(tool.name)),
-  false,
-);
+export const GENERAL_ANSWER_FORMAT: AnswerFormat = answerFormatOf(GENERAL_TOOLS, { syntax: true });
 
 /**
  * Lines that look like code rather than words: a declaration or a statement, an assignment, a lone
@@ -288,8 +306,11 @@ export interface AnswerRules {
    * request for code, a function and a loop over a list are the pieces of what was asked.
    */
   readonly examplesInRefusals?: boolean;
-  /** The tools the conversation has: any other call is dropped. All of them in an exercise. */
-  readonly tools?: (name: string) => boolean;
+  /**
+   * The tools of the conversation, against which every call is checked: any other is dropped. All
+   * those of the student in an exercise; those of the area outside; the teacher's in theirs (7.4o2).
+   */
+  readonly catalog?: readonly TutorToolDefinition[];
 }
 
 /**
@@ -310,7 +331,7 @@ export function checkAnswer(
     skeleton,
     examples = false,
     examplesInRefusals = true,
-    tools = () => true,
+    catalog = TUTOR_TOOLS,
   }: AnswerRules = {},
 ): AnswerCheck {
   const start = raw.indexOf('{');
@@ -344,7 +365,7 @@ export function checkAnswer(
       reaction: isReactionKind(reaction) ? reaction : undefined,
       elusion,
       ...withActions([
-        ...(text ? actionsOf(result.data.actions).filter((call) => tools(call.name)) : []),
+        ...(text ? actionsOf(result.data.actions, catalog) : []),
         // «Insertar» goes with the skeleton (2.5f)
         ...(parameters ? [{ name: 'insertSkeleton' as const, arguments: { parameters } }] : []),
       ]),
@@ -353,35 +374,38 @@ export function checkAnswer(
 }
 
 /**
- * The queries of the contract the model asked for, checked: the data of the student it needs before
- * answering (2.5e). Whatever it said meanwhile waits: it answers once it has the data. None if the
- * answer is not JSON or asks for none.
+ * The queries of the catalog the model asked for, checked: the data it needs before answering (2.5e).
+ * Whatever it said meanwhile waits: it answers once it has the data. None if the answer is not JSON
+ * or asks for none.
  */
-export function queriesIn(raw: string, tools: (name: string) => boolean = () => true): ToolCall[] {
+export function queriesIn(
+  raw: string,
+  catalog: readonly TutorToolDefinition[] = TUTOR_TOOLS,
+): ToolCall[] {
   try {
     const parsed: unknown = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     const asked =
       typeof parsed === 'object' && parsed !== null
         ? (parsed as { query?: unknown }).query
         : undefined;
-    return toolCallsOf(asked, 'query').calls.filter((call) => tools(call.name));
+    return [...toolCallsOf(asked, 'query', catalog).calls];
   } catch {
     return [];
   }
 }
 
 /**
- * The actions of the contract the model took, checked. A note next to a line is words, never code:
+ * The actions of the catalog the model took, checked. A note next to a line is words, never code:
  * a mark with code in its note is dropped, as the validator would turn down the message (2.6); so
  * are the suggested replies with code (7.4k4b).
  */
-function actionsOf(asked: unknown): ToolCall[] {
-  const { calls, dropped } = toolCallsOf(asked, 'action');
+function actionsOf(asked: unknown, catalog: readonly TutorToolDefinition[]): ToolCall[] {
+  const { calls, dropped } = toolCallsOf(asked, 'action', catalog);
   if (dropped.length > 0) console.warn(`Tool calls dropped: ${dropped.join(', ')}`);
   return calls.filter(
     (call) =>
       // The server adds those itself, never because the model asks (2.5f)
-      !TUTOR_TOOLS.some((tool) => tool.name === call.name && tool.fromServer) &&
+      !catalog.some((tool) => tool.name === call.name && tool.fromServer) &&
       (call.name !== 'highlightLines' ||
         !(call.arguments.lines as readonly { readonly note?: string }[]).some(
           (line) => line.note !== undefined && containsCode(line.note),

@@ -8,6 +8,7 @@ import {
   type TutorTrigger,
 } from '../../../src/app/data/tutor/tutor-contract.ts';
 import { type SyntaxTopic, syntaxTopicsIn } from '../../../src/app/data/tutor/syntax-examples.ts';
+import { TUTOR_TOOLS } from '../../../src/app/data/tutor/tutor-tools.ts';
 import type { PreviousTurn, TutorAttempt } from './answer-store.ts';
 import {
   absoluteRule,
@@ -43,13 +44,16 @@ export const RECENT_TURNS = 10;
 /** The tags of the exercise: its code and what it does, besides the student's message and queries. */
 const EXERCISE_TAGS = ['codigo_alumno', 'resultado_codigo', 'mensaje_alumno', 'resultado_consulta'];
 
-const STUDENT_TAGS = [
+/** Every tag of data of any conversation: no text inside one can close or open any of them. */
+const DATA_TAGS = [
   'codigo_alumno',
   'resultado_codigo',
   'mensaje_alumno',
   'resultado_consulta',
   // The turns of a general conversation the app sends when it is not kept (7.4k2, D-140)
   'conversacion_sesion',
+  // What the teacher writes to their mascot (7.4o2)
+  'mensaje_docente',
 ] as const;
 
 export interface PromptInput {
@@ -89,7 +93,7 @@ export function systemPrompt(language: TutorLanguage): string {
     absoluteRule('exercise', EXERCISE_TAGS),
     noCode('exercise'),
     EXERCISE_HELP,
-    tools('exercise', () => true),
+    tools('exercise', TUTOR_TOOLS),
     INTERVENTIONS,
     answerFormat('exercise'),
   ].join('\n\n');
@@ -227,6 +231,7 @@ export function buildMessages(input: PromptInput): ChatMessage[] {
 export function resultsTurns(
   results: readonly ToolResult[],
   language: TutorLanguage,
+  asker: 'alumno' | 'docente' = 'alumno',
 ): ChatMessage[] {
   const query = Object.fromEntries(results.map((result) => [result.name, result.arguments]));
   const data = results
@@ -239,7 +244,7 @@ export function resultsTurns(
       content: `Resultado de las consultas que pediste:
 ${tagged('resultado_consulta', data)}
 
-Ahora responde al alumno con estos datos, sin pedir más consultas: si no responden a lo que pregunta, díselo. Si pidió abrir o cambiar algo, pon ahora la acción con estos datos. Responde en ${LANGUAGE_NAMES[language]}, solo con el JSON.`,
+Ahora responde al ${asker} con estos datos, sin pedir más consultas: si no responden a lo que pregunta, díselo. Si pidió abrir o cambiar algo, pon ahora la acción con estos datos. Responde en ${LANGUAGE_NAMES[language]}, solo con el JSON.`,
     },
   ];
 }
@@ -568,8 +573,8 @@ function describeValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** The student's text between its tags, without a way to close them early. */
-export function tagged(tag: (typeof STUDENT_TAGS)[number], text: string): string {
-  const closings = new RegExp(`</?(?:${STUDENT_TAGS.join('|')})>`, 'gi');
+/** The text of the student or the teacher between its tags, without a way to close them early. */
+export function tagged(tag: (typeof DATA_TAGS)[number], text: string): string {
+  const closings = new RegExp(`</?(?:${DATA_TAGS.join('|')})>`, 'gi');
   return `<${tag}>\n${text.replace(closings, '')}\n</${tag}>`;
 }

@@ -29,9 +29,10 @@ import { checkCodeActions, tryExamples } from './code-actions.ts';
 import { type LlmProvider, ProviderError } from '../_shared/llm-provider.ts';
 import { ANSWER_FORMAT, type ModelAnswer, signatureOf } from './model-answer.ts';
 import { askModel, type AskedQueries } from './ask-model.ts';
-import { createGeneralHandler, type GeneralStore } from './general.ts';
+import { createGeneralHandler, type GeneralStore, generalSchema } from './general.ts';
 import { previewAttempt, previewSchema } from './preview.ts';
 import { checkReason, type ProactiveFacts } from './proactive.ts';
+import { createTeacherHandler, teacherSchema } from './teacher.ts';
 import {
   buildMessages,
   PROMPT_VERSION,
@@ -47,6 +48,8 @@ import {
   MAX_MESSAGE_LENGTH,
   queryEvents,
   resultsSchema,
+  STAFF_TUTOR_CALLS_PER_DAY,
+  STAFF_TUTOR_CALLS_PER_MINUTE,
   TUTOR_CALLS_PER_DAY,
   TUTOR_CALLS_PER_MINUTE,
 } from './turn.ts';
@@ -59,16 +62,11 @@ export {
 } from './turn.ts';
 
 /**
- * Calls to the model a teacher may make in a minute while trying an exercise as a student (4.3e,
- * D-061): as many as a student, counted apart with the requests of the staff.
+ * Calls to the model a teacher may make while trying an exercise as a student (4.3e, D-061), counted
+ * apart from the students' with the requests of the staff, as their mascot's (7.4o2, D-175).
  */
-export const TUTOR_PREVIEWS_PER_MINUTE = TUTOR_CALLS_PER_MINUTE;
-
-/**
- * And in a day: a teacher tries many exercises, so several times what a student may ask, but not
- * the quota of the day of the whole project from one account (D-063).
- */
-export const TUTOR_PREVIEWS_PER_DAY = 200;
+export const TUTOR_PREVIEWS_PER_MINUTE = STAFF_TUTOR_CALLS_PER_MINUTE;
+export const TUTOR_PREVIEWS_PER_DAY = STAFF_TUTOR_CALLS_PER_DAY;
 
 /** What the tutor says when the model does not give a valid answer twice: encouraging, no hint. */
 export const DEFAULT_ANSWERS: Record<TutorLanguage, string> = {
@@ -160,6 +158,7 @@ export function createTutorHandler({
   sandbox,
 }: TutorDependencies): (request: Request) => Promise<Response> {
   const answerGeneral = createGeneralHandler({ store, general, students, providerFor });
+  const answerTeacher = createTeacherHandler({ store, staff, providerFor });
   return async (request) => {
     if (request.method === 'OPTIONS') return preflight();
     if (request.method !== 'POST') return failure(405, 'Only POST');
@@ -171,8 +170,8 @@ export function createTutorHandler({
       if (!userId) return failure(401, 'Sign in to ask the tutor');
       const raw = await readJson(request);
       if (isPreview(raw)) return await answerPreview(userId, raw);
-      // Without an attempt or an exercise, the general conversation of the mascot (7.4k2)
-      if (isGeneral(raw)) return await answerGeneral(userId, raw);
+      // Without an attempt or an exercise, a conversation of the mascot (7.4k2, 7.4o2)
+      if (isGeneral(raw)) return await converse(userId, raw);
       const body = requestSchema.safeParse(raw);
       if (!body.success) {
         return failure(
@@ -277,6 +276,31 @@ export function createTutorHandler({
       return failure(500, 'The tutor failed');
     }
   };
+
+  /**
+   * A conversation of the mascot without an attempt (7.4o2, D-175): the account says whose, never the
+   * request. An active student has theirs (D-138) and an active teacher theirs (D-174); nobody else
+   * has one. What only the conversation of the other role takes (the pages of the teacher, the data
+   * of their tools, or the student's conversation kept in the account) is refused as not theirs.
+   */
+  async function converse(userId: string, raw: unknown): Promise<Response> {
+    const account = await general.accountOf(userId);
+    if (!account || account.role === 'admin') {
+      return failure(403, 'Only a student or a teacher talks to the mascot');
+    }
+    if (!account.active) return failure(403, 'The account is disabled');
+    const teacher = account.role === 'teacher';
+    const [own, other] = teacher ? [teacherSchema, generalSchema] : [generalSchema, teacherSchema];
+    if (!own.safeParse(raw).success && other.safeParse(raw).success) {
+      return failure(
+        403,
+        teacher
+          ? 'The conversation of a student is not a teacher’s'
+          : 'The conversation of a teacher is not a student’s',
+      );
+    }
+    return teacher ? await answerTeacher(userId, raw) : await answerGeneral(userId, raw);
+  }
 
   /** The turn of a teacher trying an exercise: answered as a student's, and kept nowhere. */
   async function answerPreview(userId: string, raw: unknown): Promise<Response> {

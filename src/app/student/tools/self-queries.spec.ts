@@ -7,7 +7,7 @@ import {
   recordExercise,
   recordGroup,
   studentRecord,
-} from '../../teacher/student-record/student-record-testing';
+} from '../../data/student-record-testing';
 import {
   accountOf,
   activityOf,

@@ -1,15 +1,6 @@
 import { z } from 'zod';
 
-import {
-  elusionReaction,
-  MAX_SESSION_TRANSCRIPT_LENGTH,
-  SESSION_TURNS,
-} from '../../../src/app/data/tutor/tutor-contract.ts';
-import {
-  isGeneralTool,
-  STUDENT_PAGES,
-  type ToolCall,
-} from '../../../src/app/data/tutor/tutor-tools.ts';
+import { STUDENT_PAGES, type ToolCall } from '../../../src/app/data/tutor/tutor-tools.ts';
 import { TUTOR_CHANNELS } from '../../../src/app/shared/tutor-channel.ts';
 import { failure, json, tutorOff } from '../_shared/http.ts';
 import type { LlmProvider } from '../_shared/llm-provider.ts';
@@ -22,16 +13,19 @@ import {
   GENERAL_PROMPT_VERSION,
   generalRetryMessages,
 } from './general-prompt.ts';
-import { GENERAL_ANSWER_FORMAT, type ModelAnswer } from './model-answer.ts';
+import { GENERAL_ANSWER_FORMAT, GENERAL_TOOLS, type ModelAnswer } from './model-answer.ts';
 import { RECENT_TURNS, TUTOR_LANGUAGES, type TutorLanguage } from './prompt.ts';
 import {
   answersQueries,
+  CONVERSATION_HINT_LEVEL,
   eventsOf,
   MAX_MESSAGE_LENGTH,
   queryEvents,
   resultsSchema,
+  sessionSchema,
   TUTOR_CALLS_PER_DAY,
   TUTOR_CALLS_PER_MINUTE,
+  withElusionJoke,
 } from './turn.ts';
 
 export type { GeneralStore } from './answer-store.ts';
@@ -46,33 +40,19 @@ export const GENERAL_DEFAULT_ANSWERS: Record<TutorLanguage, string> = {
   ca: 'Ui, se m’ha embolicat la llengua. M’ho preguntes d’una altra manera? Et puc dir què et queda per fer, buscar-te un exercici o explicar-te alguna cosa de JavaScript.',
 };
 
-/** The general conversation has no hints: its answers go at the first level, which the app ignores. */
-const GENERAL_HINT_LEVEL = 1;
-
 /**
  * A question of the general conversation (7.4k, D-139): no attempt, no code, no kind. Its queries
  * and the turns of the session, only of the area (D-138).
  */
-const generalSchema = z
+export const generalSchema = z
   .object({
     requestId: z.uuid(),
     message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
     channel: z.enum(TUTOR_CHANNELS).optional(),
     language: z.enum(TUTOR_LANGUAGES),
-    results: resultsSchema(isGeneralTool).optional(),
+    results: resultsSchema(GENERAL_TOOLS).optional(),
     // Only when the student chose not to keep it (D-140): the latest turns of this session
-    session: z
-      .array(
-        z
-          .object({
-            studentMessage: z.string().max(MAX_MESSAGE_LENGTH),
-            transcript: z.string().max(MAX_SESSION_TRANSCRIPT_LENGTH),
-            elusion: z.boolean(),
-          })
-          .strict(),
-      )
-      .max(SESSION_TURNS)
-      .optional(),
+    session: sessionSchema().optional(),
     // Where the student is, so it does not send them there (7.4k2, D-143)
     page: z.enum(STUDENT_PAGES).optional(),
   })
@@ -92,8 +72,9 @@ export interface GeneralDependencies {
 }
 
 /**
- * The general conversation of the mascot in the Edge Function `tutor` (7.4k2, D-138, D-140): only an
- * active student, with the same limits and counter as the tutor of the exercise; a prompt without
+ * The general conversation of the mascot in the Edge Function `tutor` (7.4k2, D-138, D-140): for an
+ * active student, which the function checks first by the account (7.4o2, D-175), with the same limits
+ * and counter as the tutor of the exercise; a prompt without
  * statement or hints (g1), the tools of the area, the latest turns and the same validator, so it
  * never writes code but the examples of the catalog. Kept in `general_interaction`, unless the
  * student chose not to keep it: then the app sends the turns of the session and nothing is kept.
@@ -113,9 +94,6 @@ export function createGeneralHandler({
       );
     }
     const ask = body.data;
-    const account = await general.accountOf(userId);
-    if (!account?.student) return failure(403, 'Only a student has the general conversation');
-    if (!account.active) return failure(403, 'The account is disabled');
     // In an exam, the mascot would answer what the tutor of the exercise does not (D-137, D-150)
     if (await store.inExamMode(userId)) return tutorOff();
     const kept = ask.session === undefined;
@@ -157,7 +135,7 @@ export function createGeneralHandler({
       }),
       format: GENERAL_ANSWER_FORMAT,
       // No exercise: no skeleton, so no code at all but the examples of the catalog (2.5d)
-      rules: { examples: true, examplesInRefusals: false, tools: isGeneralTool },
+      rules: { examples: true, examplesInRefusals: false, catalog: GENERAL_TOOLS },
       mayQuery: !ask.results,
       // What `showData` draws: the data of the queries of this answer (7.4k4b)
       shown: ask.results,
@@ -173,7 +151,7 @@ export function createGeneralHandler({
 
     const answeredBy = { promptVersion: GENERAL_PROMPT_VERSION, model: provider.model };
     if (!kept) {
-      return json(200, { events: eventsOf(answer, GENERAL_HINT_LEVEL, null, answeredBy) });
+      return json(200, { events: eventsOf(answer, CONVERSATION_HINT_LEVEL, null, answeredBy) });
     }
     const outcome = await general.recordGeneralAnswer({
       userId,
@@ -187,20 +165,12 @@ export function createGeneralHandler({
     });
     if (outcome.status === 'recorded') {
       return json(200, {
-        events: eventsOf(answer, GENERAL_HINT_LEVEL, outcome.interactionId, answeredBy),
+        events: eventsOf(answer, CONVERSATION_HINT_LEVEL, outcome.interactionId, answeredBy),
       });
     }
     // The same request arrived twice at once: both get the answer kept first
     return await replayRecorded(general, ask, userId);
   };
-}
-
-/** Asked for the solution, the next joke of the conversation, whatever the model chose (2.5). */
-function withElusionJoke(
-  answer: ModelAnswer,
-  previous: readonly { readonly elusion: boolean }[] = [],
-): ModelAnswer {
-  return answer.elusion ? { ...answer, reaction: elusionReaction(previous) } : answer;
 }
 
 /** The answer kept for the request, as it was given; a request id of another student is not it. */
@@ -211,7 +181,7 @@ function replay(answered: RecordedGeneralAnswer, userId: string): Response {
     // The reaction is not kept (D-036): the app shows the one of the emotion
     events: eventsOf(
       { message: transcript, emotion, intensity, elusion, actions: actions as ToolCall[] },
-      GENERAL_HINT_LEVEL,
+      CONVERSATION_HINT_LEVEL,
       id,
       answeredBy,
     ),

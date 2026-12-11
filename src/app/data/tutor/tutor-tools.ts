@@ -640,9 +640,12 @@ export function isDisplayTool(name: string): boolean {
   return TUTOR_TOOLS.some((tool) => tool.name === name && tool.use === 'display');
 }
 
-/** A call of the model to a tool, once checked. */
+/**
+ * A call of the model to a tool, once checked against the catalog of its conversation: the student's
+ * tools, or the teacher's (`teacher-tools.ts`, 7.4o2).
+ */
 export interface ToolCall {
-  readonly name: TutorToolName;
+  readonly name: string;
   readonly arguments: Readonly<Record<string, unknown>>;
   /** What `showData` draws: the result of its query, added by the server (7.4k4b). */
   readonly data?: unknown;
@@ -760,27 +763,32 @@ export type ToolCallKind = 'query' | 'action';
 
 /**
  * The calls the model asked for, as an object with the arguments of each tool by its name: those of
- * the kind asked for, in the order of the contract and no more than MAX_TOOL_CALLS. What is not in
- * the contract, is of the other kind or has wrong arguments is dropped, and said, never run.
+ * the kind asked for, in the order of the catalog and no more than MAX_TOOL_CALLS. What is not in the
+ * catalog, is of the other kind or has wrong arguments is dropped, and said, never run. The catalog
+ * is that of the conversation (7.4o2): the student's tools by default, or the teacher's, so neither
+ * conversation can run a tool of the other.
  */
 export function toolCallsOf(
   asked: unknown,
   kind: ToolCallKind,
+  catalog: readonly TutorToolDefinition[] = TUTOR_TOOLS,
 ): { readonly calls: readonly ToolCall[]; readonly dropped: readonly string[] } {
   if (!isRecord(asked)) return { calls: [], dropped: [] };
   const named = Object.entries(asked).filter(([, value]) => value !== null);
   const dropped = named
     .filter(([name, value]) => {
-      const tool = TUTOR_TOOLS.find((candidate) => candidate.name === name);
+      const tool = catalog.find((candidate) => candidate.name === name);
       return !tool || kindOf(tool.use) !== kind || !checkToolArguments(tool.inputSchema, value).ok;
     })
     .map(([name]) => name);
-  const calls = TUTOR_TOOLS.filter(
-    (tool) => kindOf(tool.use) === kind && asked[tool.name] != null && !dropped.includes(tool.name),
-  )
+  const calls = catalog
+    .filter(
+      (tool) =>
+        kindOf(tool.use) === kind && asked[tool.name] != null && !dropped.includes(tool.name),
+    )
     .slice(0, MAX_TOOL_CALLS)
     .map((tool) => ({
-      name: tool.name as TutorToolName,
+      name: tool.name,
       arguments: asked[tool.name] as Readonly<Record<string, unknown>>,
     }));
   return { calls, dropped };

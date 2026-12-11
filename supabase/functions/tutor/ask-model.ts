@@ -3,6 +3,8 @@ import {
   TUTOR_TOOL,
   type ToolCall,
   toolCallsOf,
+  type TutorToolDefinition,
+  TUTOR_TOOLS,
   withShownData,
 } from '../../../src/app/data/tutor/tutor-tools.ts';
 import type { AnswerFormat, ChatMessage, LlmProvider } from '../_shared/llm-provider.ts';
@@ -67,7 +69,7 @@ export async function askModel(
     const raw = await provider.complete(messages, format);
     // A question may need data of the student, once: with the results, it answers (2.5e)
     if (mayQuery) {
-      const queries = queriesIn(raw, rules.tools);
+      const queries = queriesIn(raw, rules.catalog);
       if (queries.length > 0) return { queries };
     }
     const check = checkAnswer(raw, rules);
@@ -75,7 +77,7 @@ export async function askModel(
     if (check.ok) {
       // Drawing data it has not looked up yet: the queries first, and with their data it answers
       if (mayQuery) {
-        const queries = queriesToShow(check.answer, rules.tools);
+        const queries = queriesToShow(check.answer, rules.catalog);
         if (queries.length > 0) return { queries };
       }
       return { answer: check.answer.message ? withData(check.answer, shown) : null, rejected };
@@ -105,11 +107,12 @@ function withData(answer: ModelAnswer, shown: readonly ToolResult[] | undefined)
  * often draws without looking the data up in the same answer, which would draw nothing, so the
  * server asks for them in its place.
  */
-function queriesToShow(answer: ModelAnswer, tools?: (name: string) => boolean): ToolCall[] {
+function queriesToShow(
+  answer: ModelAnswer,
+  catalog: readonly TutorToolDefinition[] = TUTOR_TOOLS,
+): ToolCall[] {
   const asked = (answer.actions ?? [])
     .filter((action) => action.name === TUTOR_TOOL.showData.name)
     .map((action) => [action.arguments['query'] as string, {}]);
-  return toolCallsOf(Object.fromEntries(asked), 'query').calls.filter(
-    (call) => tools?.(call.name) ?? true,
-  );
+  return [...toolCallsOf(Object.fromEntries(asked), 'query', catalog).calls];
 }

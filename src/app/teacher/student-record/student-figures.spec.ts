@@ -10,7 +10,7 @@ import {
   recordBlockOf,
   recordExercise,
   recordGroup,
-} from './student-record-testing';
+} from '../../data/student-record-testing';
 
 describe('student figures', () => {
   describe('blockFigures', () => {

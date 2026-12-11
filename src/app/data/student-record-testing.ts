@@ -1,11 +1,11 @@
-import type { ClassBlock } from '../../data/exercise';
+import type { ClassBlock } from './exercise';
 import type {
   StudentAttemptRecord,
   StudentBlockRecord,
   StudentExerciseRecord,
   StudentGroupRecord,
   StudentRecord,
-} from '../../data/stats-service';
+} from './stats-service';
 
 /** Test helpers of the student page: records with what each test changes. */
 

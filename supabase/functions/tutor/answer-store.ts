@@ -133,9 +133,12 @@ export interface GeneralTurn {
   readonly actions: readonly ToolRequest[];
 }
 
-/** Whose account asks: only an active student has the general conversation (D-138). */
+/**
+ * Whose account asks a conversation of the mascot without an attempt, which decides which one it has
+ * (7.4o2, D-175): an active student, theirs (D-138); an active teacher, theirs (D-174); nobody else.
+ */
 export interface GeneralAccount {
-  readonly student: boolean;
+  readonly role: 'student' | 'teacher' | 'admin';
   readonly active: boolean;
 }
 
@@ -172,8 +175,8 @@ export type GeneralRecordOutcome =
 /** The general conversation of the mascot (7.4k2, D-140), with `service_role` (`general_interaction`). */
 export interface GeneralStore {
   /**
-   * Whether the user is a student and their account may use the app (`isOpenAccount`); null if
-   * there is no such user.
+   * The role of the user and whether their account may use the app (`isOpenAccount`); null if there
+   * is no such user.
    */
   accountOf(userId: string): Promise<GeneralAccount | null>;
   /** The latest `limit` turns of the student, oldest first. */

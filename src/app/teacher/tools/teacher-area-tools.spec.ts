@@ -7,7 +7,7 @@ import { LiveService } from '../../data/live-service';
 import { StatsService } from '../../data/stats-service';
 import { blockStats } from '../history/history-testing';
 import { FakeLiveService, GROUPS, testSnapshot } from '../live/live-testing';
-import { studentRecord } from '../student-record/student-record-testing';
+import { studentRecord } from '../../data/student-record-testing';
 import { teacherTools } from './teacher-area-tools';
 
 /** The same class two years ago: a name that matches one of this year too. */
