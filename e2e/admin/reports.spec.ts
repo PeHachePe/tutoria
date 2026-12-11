@@ -135,7 +135,12 @@ test.describe('informes del tutor', () => {
     await page.goto(APP_PATHS.admin.reports);
     await expect(page.getByRole('list', { name: '1 informe' })).toBeVisible();
     await startFromPanel(page, 'tour-reports');
-    expect((await followTour(page)).length).toBeGreaterThan(0);
+    // «Conocer Informes» goes through the filters, the list and «Ver el informe» (7.4i5)
+    expect((await followTour(page)).map(({ title }) => title)).toEqual([
+      'Buscar y filtrar',
+      'Los informes',
+      'Ver el informe',
+    ]);
     await expectTourEnded(page);
 
     await startFromPanel(page, 'review-report');
