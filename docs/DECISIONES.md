@@ -4804,3 +4804,26 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **Un subpaso por fila:** demasiados cierres (bitácora, métricas, commits) para trabajo muy parecido.
 
 **Consecuencias:** cambian el 7.4g y el orden de los pasos en `PLAN.md`, la fila del 7.1a1 de `PENDIENTES.md` (pasa al 7.4g1) y la nota de `E2E-PENDIENTES.md`.
+
+## D-177 · Una base estable de e2e: esperar a lo que ve el usuario, no a un texto ni a un tiempo (11/12/2026, propuesta)
+
+**Contexto:** al empezar el 7.4g1, el trabajo `e2e` del CI llevaba en rojo desde el 06/12/2026, con 23 o 24 tests fallando de 328, y el Mac daba los mismos con dos trabajadores. Casi ninguno era intermitente: como los e2e no se ejecutan durante los pasos (D-026), los tests se habían quedado atrás de lo que hicieron los pasos siguientes (las asignaturas fuera de Sistema y dos pasos más en la bienvenida de la administración en el 7.4k5; el cambio de contraseña del primer acceso en el 7.4i3; la espera entre pistas del 7.4n1; volver a la pestaña del grupo en el 7.4n4; lo no soportado a la vista, tachado, del 7.4n7a; el tono antes de la llamada). Cuatro sí eran errores de la app y tres, carreras de los propios tests.
+
+**Decisión:**
+
+- **Cada fallo, con su causa confirmada antes de tocar nada:** la traza o una reproducción aislada, y la decisión del paso que cambió la app como referencia. Un test que se quedó atrás se lleva a lo que la app hace ahora; nada se salta ni se desactiva.
+- **Las tareas de Informes necesitan un informe (`hasReports`):** «Conocer Informes» y «Revisar un informe del tutor» salen en el panel de ayuda como no disponibles, «Cuando un alumno informe de un problema con el tutor», como las del docente sin clase. Sin informes, la pantalla no tiene ninguna de sus piezas, y el recorrido no enseñaba nada; la segunda tarea acababa en «Ya estaba revisado». `adminFacts` recibe cuántos informes hay, que el perfil lee con `AdminService.listTutorReports()`.
+- **Una zona desplazable de una tabla se nombra con el `caption` de su tabla,** no con el título de su sección: dos regiones con el mismo nombre no pasan la regla `landmark-unique` de axe (Histórico), y en el muestrario, donde ese título no existe, las dos tablas se quedaban sin nombre.
+- **Una rejilla de una columna se escribe con `grid-cols-1`:** la pista implícita crece hasta el contenido más ancho, y la fila de tonos de llamada desplazaba Ajustes de lado a 320 px.
+- **axe espera a las transiciones de color** tras cambiar a claro u oscuro (`colorTransitionsDone()` en `e2e/support/axe.ts`): la etiqueta de una pestaña de Material funde su color en 150 ms, tras 100 ms, y con las animaciones activadas axe medía el contraste a medias. Solo las de color: las piezas de una reacción siguen en marcha, que es lo que ese test comprueba.
+- **La URL se lee con `expect.poll`:** el router la escribe un momento después del clic.
+- **La espera entre pistas se salta con el reloj de la página** (`page.clock.install()` y `waitOutHint()`), no esperando 20 s: dos tests de dos pistas aprobaban a 21 y 23 s de un límite de 30.
+- **La llamada se da por lista con el micrófono abierto** (`listening` en el reconocimiento falso), no con el texto «Te escucho», que la tarjeta ya enseña mientras suena el tono.
+
+**Alternativas:**
+
+- **Más tiempo de espera en los tests lentos o los intermitentes:** esconde la causa y alarga la batería, que ya había pasado de 8 a 14,6 min en el CI por los tests que agotaban sus 30 s.
+- **Un informe de ejemplo en los datos simulados,** para que el recorrido de Informes tuviera qué enseñar: cambia el número del menú y las capturas de la administración, y el recorrido seguiría sin enseñar nada en un centro sin informes.
+- **Que el recorrido de Informes explique la pantalla vacía:** una pieza más en el estado vacío para un caso que dura hasta el primer informe; el panel ya tiene una forma de decir cuándo es posible una tarea.
+
+**Consecuencias:** `guide-tasks.spec.ts` salta las dos tareas de Informes, así que su e2e con un informe pasa a la fila del 7.4k5 de `E2E-PENDIENTES.md` (7.4g4). Las asignaturas de Sistema van a `e2e/admin/subjects.spec.ts`. Que la llamada diga «Te escucho» con el micrófono aún cerrado queda en `PENDIENTES.md`. Con los dos trabajadores del Mac la batería tarda 6,3 min; con los cuatro por defecto, 4,3.
