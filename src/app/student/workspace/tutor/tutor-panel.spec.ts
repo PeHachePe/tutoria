@@ -330,6 +330,13 @@ describe('TutorPanel', () => {
     });
   });
 
+  it('has no banner of its own: outside <main>, as the mascot of the area is, it would sit inside its region', async () => {
+    await renderPanel();
+
+    expect(screen.getByRole('region', { name: 'Tutor' })).toBeTruthy();
+    expect(screen.queryByRole('banner')).toBeNull();
+  });
+
   it('greets the student, says what to expect and suggests how to start', async () => {
     await renderPanel();
 

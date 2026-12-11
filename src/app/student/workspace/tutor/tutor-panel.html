@@ -1,4 +1,6 @@
-<header class="flex items-center gap-3">
+<!-- Not a <header>: outside <main>, as the mascot of the area is, it would be a banner inside the
+     region of the panel (axe: landmark-banner-is-top-level) -->
+<div class="flex items-center gap-3">
   <!-- In a call, the mascot goes down to its card, as the face of the tutor -->
   @if (store.turns().length > 0 && !call?.active()) {
     <app-mascot
@@ -160,7 +162,7 @@
       <mat-icon>remove</mat-icon>
     </button>
   }
-</header>
+</div>
 
 <!-- It scrolls on its own, so it takes the focus to scroll with the keyboard (WCAG 2.1.1). Reversed,
      it stays at the bottom while the answers grow, with no script; a whole answer taller than it is
