@@ -127,6 +127,25 @@ describe('applyLiveUpdate with tutor interactions', () => {
     expect(state.students.get('bea')).toBe(start.students.get('bea'));
   });
 
+  it('takes the new rating of an interaction it already has, and only that one', () => {
+    const answers = [testInteraction('a1', NOW), { ...testInteraction('a1', NOW), id: 'other' }];
+    const withTwo = answers.reduce(
+      (state, interaction) => applyLiveUpdate(state, { type: 'interaction', interaction }),
+      start,
+    );
+
+    const rated = applyLiveUpdate(withTwo, {
+      type: 'interaction',
+      interaction: { ...answers[0], helpful: false },
+    });
+
+    expect(rated.students.get('ana')?.interactions).toEqual([
+      { ...answers[0], helpful: false },
+      answers[1],
+    ]);
+    expect(withTwo.students.get('ana')?.interactions[0].helpful).toBeUndefined();
+  });
+
   it('ignores an interaction of an unknown attempt and one it already has', () => {
     const interaction = testInteraction('a1', NOW);
     const withOne = applyLiveUpdate(start, { type: 'interaction', interaction });

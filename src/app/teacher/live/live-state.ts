@@ -72,10 +72,22 @@ function applyInteraction(state: LiveState, interaction: TutorInteraction): Live
   const activity = [...state.students.values()].find(({ attempts }) =>
     attempts.some((attempt) => attempt.id === interaction.attemptId),
   );
-  if (!activity || activity.interactions.some((known) => known.id === interaction.id)) {
-    return state;
+  if (!activity) return state;
+  const known = activity.interactions.find(({ id }) => id === interaction.id);
+  if (!known) {
+    return withStudent(state, {
+      ...activity,
+      interactions: [...activity.interactions, interaction],
+    });
   }
-  return withStudent(state, { ...activity, interactions: [...activity.interactions, interaction] });
+  // The same answer again is nothing new; one changed is what the student said of it (7.4i4, D-152)
+  if (JSON.stringify(known) === JSON.stringify(interaction)) return state;
+  return withStudent(state, {
+    ...activity,
+    interactions: activity.interactions.map((row) =>
+      row.id === interaction.id ? interaction : row,
+    ),
+  });
 }
 
 function applyAttempt(state: LiveState, attempt: Attempt): LiveState {
