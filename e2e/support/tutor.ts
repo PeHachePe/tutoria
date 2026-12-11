@@ -92,6 +92,7 @@ const SETTING_KEYS = {
   readAloud: 'tutoria.read-aloud',
   audioNoticeSeen: 'tutoria.audio-notice-seen',
   interruptBySpeaking: 'tutoria.interrupt-by-speaking',
+  controlInterrupts: 'tutoria.control-interrupts',
   proactive: 'tutoria.proactive',
 } as const;
 

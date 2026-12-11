@@ -113,6 +113,21 @@ test.describe('probar como alumno', () => {
     await expect(hintLevel(page, 2)).toBeVisible();
   });
 
+  // A student waits 20 s between hints (7.4n1); the teacher trying the exercise, who knows what it
+  // says, never does
+  test('las pistas se piden seguidas, sin esperar entre ellas', async ({ page }) => {
+    await openTryout(page);
+    const hint = page.getByRole('button', { name: /^(Pedir pista|Otra pista)$/ });
+    for (const level of [1, 2, 3] as const) {
+      await expect(hint).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(hint).not.toContainText('· ');
+      await askForHint(page);
+      await expect(hintLevel(page, level)).toBeVisible();
+    }
+    await expect(hint).toHaveAccessibleName('Otra pista');
+    await expect(hint).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   test('entregar y «Practicar de nuevo», en memoria y sin guardar nada', async ({ page }) => {
     await openTryout(page);
     const before = await storedRows(page);

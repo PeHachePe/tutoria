@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LOADING_INDICATOR_DELAY_MS } from '../src/app/shared/skeleton/loading-skeleton';
 import { A11Y, expectNoAxeViolations } from './support/axe';
 import { startAs } from './support/session';
+import { fakeSpeech } from './support/speech';
 
 const HEADING = { level: 1, name: 'Muestrario de la interfaz' } as const;
 
@@ -29,6 +30,33 @@ test.describe('muestrario', () => {
     await page.getByRole('button', { name: 'Entregar…' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expectNoAxeViolations(page, 'diálogo');
+  });
+
+  // The menu of a call, where the browser cannot recognise speech: a call cannot start there, so the
+  // showcase is where its options can be seen struck through with the reason (7.4n7b, D-163)
+  test('sin reconocimiento de voz, el menú de la llamada tacha sus opciones con el motivo', async ({
+    page,
+  }) => {
+    await fakeSpeech(page, { recognition: 'none' });
+    await page.reload();
+    await expect(page.getByRole('heading', HEADING)).toBeVisible();
+    const card = page.getByRole('region', { name: 'Llamada con el tutor' });
+    await card.getByRole('button', { name: 'Ajustes de la llamada' }).first().click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    for (const name of [
+      'Interrumpir al tutor hablando',
+      'Interrumpir al tutor con la tecla Control',
+    ]) {
+      const item = menu.getByRole('menuitemcheckbox', { name });
+      await expect(item).toHaveAttribute('aria-disabled', 'true');
+      await expect(item).toHaveAccessibleDescription(/Tu navegador no reconoce la voz/);
+    }
+    for (const ring of await menu
+      .getByRole('menuitemradio', { name: /^(Trino|Campanitas|Gotas|Melodía)$/ })
+      .all()) {
+      await expect(ring).toHaveAttribute('aria-disabled', 'true');
+    }
   });
 
   test('«Repetir la carga» enseña el esqueleto pasados 300 ms, y «Reintentar» cuenta', async ({

@@ -89,6 +89,15 @@ export function results(page: Page): Locator {
   return page.getByRole('group', { name: 'Resultados de las pruebas' });
 }
 
+/**
+ * The lines of the editor marked as the error of the last run (2.4). Only the colour says it, which
+ * has no role or name to look for: the results name the line in words, and this checks the mark is
+ * where they say.
+ */
+export function errorLines(page: Page): Locator {
+  return page.locator('.cm-line.bg-error-container\\/60');
+}
+
 /** Writes the code, runs the tests and waits for the results. */
 export async function runCode(page: Page, code: string): Promise<void> {
   await writeCode(page, code);

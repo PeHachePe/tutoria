@@ -264,4 +264,23 @@ test.describe('ajustes: voz', () => {
     await expect(interrupt).toHaveAttribute('aria-disabled', 'true');
     await expect(interrupt).toHaveAccessibleDescription(/Tu navegador no reconoce la voz/);
   });
+
+  test('sin reconocimiento de voz, «Interrumpir al tutor con la tecla Control» y «Tono de llamada» salen tachados con el motivo (7.4n7a)', async ({
+    page,
+  }) => {
+    await fakeSpeech(page, { recognition: 'none' });
+    await startAs(page, USERS.student);
+    await openSettings(page);
+    await turnVoiceOn(page);
+
+    const control = page.getByRole('switch', { name: 'Interrumpir al tutor con la tecla Control' });
+    await expect(control).toHaveAttribute('aria-disabled', 'true');
+    await expect(control).toHaveAccessibleDescription(/Tu navegador no reconoce la voz/);
+    const rings = page.getByRole('radiogroup', { name: 'Tono de llamada' });
+    for (const ring of await rings.getByRole('radio').all()) {
+      await expect(ring).toBeDisabled();
+    }
+    // The reason describes the group, in place of its hint
+    await expect(rings).toHaveAccessibleDescription(/Tu navegador no reconoce la voz/);
+  });
 });
