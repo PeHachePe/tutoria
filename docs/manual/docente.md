@@ -4,7 +4,7 @@
 
 Cómo se usa TutorIA como docente: preparar tus clases y sus asignaturas, escribir y asignar ejercicios, seguir la clase en vivo y ver cómo evoluciona cada grupo.
 
-_Edición del 26/11/2026._
+_Edición del 11/12/2026._
 
 Todo lo que cuenta este manual está también dentro de la aplicación: el botón «Ayuda» (?), arriba a la derecha, hace estas mismas tareas contigo sobre tus propios datos.
 
@@ -70,7 +70,7 @@ Aquí la tienes siempre: tus primeros pasos, el recorrido de cada pantalla y la 
 
 ### 3. Claro u oscuro
 
-El tema: claro, oscuro o el de tu sistema. Pruébalo ahora si quieres.
+El tema: claro, oscuro o el de tu sistema, y el color. Pruébalo ahora si quieres.
 
 ![Paso 3: Claro u oscuro](capturas/docente/welcome-03.webp)
 
@@ -82,7 +82,7 @@ Español, català o English. Si prefieres otro, elígelo ahora y seguimos en él
 
 ### 5. Tu menú
 
-Con qué cuenta has entrado y «Cerrar sesión».
+Con qué cuenta has entrado, «Cambiar la contraseña» y «Cerrar sesión».
 
 ![Paso 5: Tu menú](capturas/docente/welcome-05.webp)
 
@@ -94,7 +94,7 @@ Todo lo que haces está en este menú. El botón de arriba a la izquierda lo pli
 
 ### 7. En vivo
 
-Cómo va tu grupo mientras trabaja, ejercicio a ejercicio, y quién necesita ayuda.
+Cómo va cada grupo mientras trabaja, ejercicio a ejercicio, y quién necesita ayuda.
 
 ![Paso 7: En vivo](capturas/docente/welcome-07.webp)
 
@@ -224,7 +224,7 @@ Su título, como «Tema 1: Bucles». Puedes dejarlo oculto o hacer que se abra s
 
 #### 5. Tus bloques
 
-En el orden en que los verá tu alumnado. Con «Visible» decides si lo ven, y desde su menú le añades ejercicios.
+En el orden en que los verá el alumnado. Con «Visible» decides si lo ven, y desde su menú le añades ejercicios.
 
 ![Paso 5: Tus bloques](capturas/docente/create-block-05.webp)
 
@@ -274,7 +274,7 @@ Lo que recibe y lo que debe devolver. Deja visibles los ejemplos del enunciado y
 
 #### 7. Probar mi solución
 
-Escribe una solución y comprueba que tus pruebas están bien antes de dárselo a tu alumnado.
+Escribe una solución y comprueba que tus pruebas están bien antes de dárselo al alumnado.
 
 ![Paso 7: Probar mi solución](capturas/docente/add-exercise-07.webp)
 
@@ -286,11 +286,11 @@ Cuando esté todo, pulsa «Crear el ejercicio»: si falta algo, te dice qué. Se
 
 ### <a id="assign-exercise"></a>Asignar un ejercicio a un bloque
 
-_Llevar ejercicios del banco a un bloque de tu grupo._
+_Llevar ejercicios del banco a un bloque de un grupo._
 
 #### 1. Tus bloques
 
-Los ejercicios se asignan a un bloque, y tu alumnado los ve en ese orden.
+Los ejercicios se asignan a un bloque, y el alumnado los ve en ese orden.
 
 ![Paso 1: Tus bloques](capturas/docente/assign-exercise-01.webp)
 
@@ -304,7 +304,7 @@ Cada bloque tiene el suyo, al final.
 
 #### 3. Elige del banco
 
-Busca y marca los que quieras: se añaden al final del bloque. Si no hay ninguno de tu asignatura, escribe uno antes en Ejercicios.
+Busca y marca los que quieras: se añaden al final del bloque. Si no hay ninguno de su asignatura, escribe uno antes en Ejercicios.
 
 **Qué haces:** Marca los ejercicios y pulsa «Añadir»
 
@@ -318,11 +318,11 @@ Cada uno con su fecha de entrega, el ojo para ocultarlo y su menú. Si nadie lo 
 
 ### <a id="follow-live"></a>Seguir la clase en vivo
 
-_Ver cómo va tu grupo y quién necesita ayuda._
+_Ver cómo va un grupo y quién necesita ayuda._
 
 #### 1. En vivo
 
-Lo que hace tu grupo ahora mismo está en En vivo.
+Lo que hace cada grupo ahora mismo está en En vivo.
 
 **Qué haces:** Pulsa «En vivo»
 
@@ -506,7 +506,7 @@ _Quién promociona, repite, titula o deja los estudios._
 
 #### 1. Evaluación final
 
-Al acabar el curso. Con ella, la administración sabe qué cuentas desactivar y tu clase del curso siguiente, a quién traer.
+Al acabar el curso. Con ella, la administración sabe qué cuentas desactivar y la clase del curso siguiente, a quién traer.
 
 **Qué haces:** Pulsa «Evaluación final»
 
@@ -596,11 +596,11 @@ La misma fecha para todos sus ejercicios. Después puedes cambiar la de alguno.
 
 ### <a id="hide-content"></a>Ocultar un bloque o un ejercicio
 
-_Prepararlo antes de que tu alumnado lo vea._
+_Prepararlo antes de que el alumnado lo vea._
 
 #### 1. Visible
 
-Apagado, tu alumnado no ve el bloque hasta que lo enciendas. Prepáralo oculto y enciéndelo en clase.
+Apagado, el alumnado no ve el bloque hasta que lo enciendas. Prepáralo oculto y enciéndelo en clase.
 
 ![Paso 1: Visible](capturas/docente/hide-content-01.webp)
 
@@ -616,7 +616,7 @@ _De los bloques y de sus ejercicios._
 
 #### 1. Arrastrar
 
-Por aquí se arrastran los bloques, y los ejercicios por el suyo, al orden en que los verá tu alumnado.
+Por aquí se arrastran los bloques, y los ejercicios por el suyo, al orden en que los verá el alumnado.
 
 ![Paso 1: Arrastrar](capturas/docente/reorder-01.webp)
 
@@ -628,7 +628,7 @@ Con el teclado o en el móvil, «Subir» y «Bajar» de su menú «⋮» hacen l
 
 ### <a id="move-exercise"></a>Mover un ejercicio a otro bloque
 
-_Con su fecha y el trabajo de tu alumnado._
+_Con su fecha y el trabajo del alumnado._
 
 #### 1. El menú del ejercicio
 
@@ -750,7 +750,7 @@ Rellena la pestaña con un borrador que revisas antes de guardar; el código no 
 
 ### <a id="try-as-student"></a>Probar un ejercicio como alumno
 
-_Verlo como lo verá tu alumnado, con el tutor._
+_Verlo como lo verá el alumnado, con el tutor._
 
 #### 1. Probar como alumno
 
@@ -806,11 +806,17 @@ Cuántas pistas pide de media cada alumno en cada bloque: si bajan, el grupo gan
 
 ![Paso 2: Su evolución](capturas/docente/group-evolution-02.webp)
 
-#### 3. Cada bloque
+#### 3. Bloque a bloque
 
-Cuántos superaron cada ejercicio, cuánto tardaron y dónde se atascaron.
+Cuándo se trabajó cada bloque y, en cada ejercicio, cuántos lo superaron, cuánto tardaron y dónde se atascaron.
 
-![Paso 3: Cada bloque](capturas/docente/group-evolution-03.webp)
+![Paso 3: Bloque a bloque](capturas/docente/group-evolution-03.webp)
+
+#### 4. El alumnado
+
+Quién superó qué en cada bloque. Una celda abre sus ejercicios, y cada uno, su intento.
+
+![Paso 4: El alumnado](capturas/docente/group-evolution-04.webp)
 
 ## Recorridos de pantalla
 
@@ -880,7 +886,7 @@ Tus primeros pasos, el recorrido de cada pantalla, la ayuda de cada pieza y la b
 
 #### 11. Tema
 
-Claro, oscuro o el de tu sistema.
+Claro, oscuro o el de tu sistema, y el color de la aplicación.
 
 ![Paso 11: Tema](capturas/docente/tour-live-11.webp)
 
@@ -892,13 +898,13 @@ Español, català o English. Los ejercicios se ven en el idioma que tengan tradu
 
 #### 13. Tu menú
 
-Con qué cuenta has entrado y «Cerrar sesión».
+Con qué cuenta has entrado, «Cambiar la contraseña» y «Cerrar sesión».
 
 ![Paso 13: Tu menú](capturas/docente/tour-live-13.webp)
 
 #### 14. En vivo
 
-Cómo va tu grupo ahora mismo, ejercicio a ejercicio, y quién necesita ayuda.
+Cómo va cada grupo ahora mismo, ejercicio a ejercicio, y quién necesita ayuda.
 
 ![Paso 14: En vivo](capturas/docente/tour-live-14.webp)
 
@@ -1118,7 +1124,7 @@ Un tema, un repaso o una recuperación, con la fecha en que se abre si quieres.
 
 #### 5. Los bloques del grupo
 
-En el orden en que los verá tu alumnado.
+En el orden en que los verá el alumnado.
 
 ![Paso 5: Los bloques del grupo](capturas/docente/tour-blocks-05.webp)
 
@@ -1130,7 +1136,7 @@ Arrastra un bloque o un ejercicio a su sitio, o usa «Subir» y «Bajar» de su 
 
 #### 7. Visible
 
-Apagado, tu alumnado no ve el bloque hasta que lo enciendas.
+Apagado, el alumnado no ve el bloque hasta que lo enciendas.
 
 ![Paso 7: Visible](capturas/docente/tour-blocks-07.webp)
 
@@ -1148,13 +1154,13 @@ Su número en el bloque, su dificultad y cuántos alumnos lo han empezado.
 
 #### 10. Fecha de entrega
 
-La de este ejercicio, que tu alumnado ve en su lista. «Fecha de entrega para todo el bloque», en el menú del bloque.
+La de este ejercicio, que el alumnado ve en su lista. «Fecha de entrega para todo el bloque», en el menú del bloque.
 
 ![Paso 10: Fecha de entrega](capturas/docente/tour-blocks-10.webp)
 
 #### 11. Ocultar
 
-Oculta el ejercicio a tu alumnado sin quitarlo del bloque.
+Oculta el ejercicio al alumnado sin quitarlo del bloque.
 
 ![Paso 11: Ocultar](capturas/docente/tour-blocks-11.webp)
 
@@ -1268,8 +1274,14 @@ Cuántas pistas pide de media cada alumno en cada bloque: si bajan, el grupo gan
 
 ![Paso 2: Evolución del grupo](capturas/docente/tour-history-02.webp)
 
-#### 3. Cada bloque
+#### 3. Bloque a bloque
 
-Cuántos superaron cada ejercicio, cuánto tardaron, dónde se atascaron y qué llegó a tiempo en cada fecha de entrega.
+Cuándo se trabajó cada bloque y, en cada ejercicio, cuántos lo superaron, cuánto tardaron, dónde se atascaron y qué llegó a tiempo en cada fecha de entrega.
 
-![Paso 3: Cada bloque](capturas/docente/tour-history-03.webp)
+![Paso 3: Bloque a bloque](capturas/docente/tour-history-03.webp)
+
+#### 4. El alumnado
+
+Cuántos ejercicios superó cada alumno en cada bloque. Pulsa una celda para abrir sus intentos.
+
+![Paso 4: El alumnado](capturas/docente/tour-history-04.webp)

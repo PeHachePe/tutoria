@@ -4,7 +4,7 @@
 
 Cómo se usa TutorIA desde la administración: las cuentas de usuario, el proveedor de IA y las asignaturas. La administración puede hacer además todo lo que hace un docente.
 
-_Edición del 26/11/2026._
+_Edición del 11/12/2026._
 
 Todo lo que cuenta este manual está también dentro de la aplicación: el botón «Ayuda» (?), arriba a la derecha, hace estas mismas tareas contigo sobre tus propios datos.
 
@@ -25,9 +25,12 @@ Todo lo que cuenta este manual está también dentro de la aplicación: el botó
   - [Ver la trayectoria de un alumno](#trajectory)
   - [Cambiar el proveedor o el modelo de IA](#change-provider)
   - [Añadir un modelo de respaldo](#fallback-model)
+  - [Revisar un informe del tutor](#review-report)
   - [Crear o traducir una asignatura](#subjects)
 - Recorridos de pantalla
   - [Conocer Usuarios](#tour-users)
+  - [Conocer Asignaturas](#tour-subjects)
+  - [Conocer Informes](#tour-reports)
   - [Conocer Sistema](#tour-system)
 - [Las tareas del docente](#tareas-compartidas)
 
@@ -49,7 +52,7 @@ Aquí la tienes siempre: tus primeros pasos, el recorrido de cada pantalla y la 
 
 ### 3. Claro u oscuro
 
-El tema: claro, oscuro o el de tu sistema. Pruébalo ahora si quieres.
+El tema: claro, oscuro o el de tu sistema, y el color. Pruébalo ahora si quieres.
 
 ![Paso 3: Claro u oscuro](capturas/administracion/welcome-03.webp)
 
@@ -61,7 +64,7 @@ Español, català o English. Si prefieres otro, elígelo ahora y seguimos en él
 
 ### 5. Tu menú
 
-Con qué cuenta has entrado y «Cerrar sesión».
+Con qué cuenta has entrado, «Cambiar la contraseña» y «Cerrar sesión».
 
 ![Paso 5: Tu menú](capturas/administracion/welcome-05.webp)
 
@@ -79,7 +82,7 @@ Todas las pantallas del docente, con todos los grupos del centro: puedes prepara
 
 ### 8. En vivo
 
-Cómo va tu grupo mientras trabaja, ejercicio a ejercicio, y quién necesita ayuda.
+Cómo va cada grupo mientras trabaja, ejercicio a ejercicio, y quién necesita ayuda.
 
 ![Paso 8: En vivo](capturas/administracion/welcome-08.webp)
 
@@ -113,23 +116,35 @@ Las cuentas del centro: altas, roles, contraseñas y quién ya terminó. Estás 
 
 ![Paso 13: Usuarios](capturas/administracion/welcome-13.webp)
 
-### 14. Sistema
+### 14. Asignaturas
 
-El proveedor de IA que hace de tutor y las asignaturas.
+Las que los docentes eligen para sus clases, con su nombre en cada idioma.
 
-![Paso 14: Sistema](capturas/administracion/welcome-14.webp)
+![Paso 14: Asignaturas](capturas/administracion/welcome-14.webp)
 
-### 15. Muestrario
+### 15. Informes
+
+Lo que los alumnos envían con «Informar de un problema» del tutor. El número, los que quedan por revisar.
+
+![Paso 15: Informes](capturas/administracion/welcome-15.webp)
+
+### 16. Sistema
+
+El proveedor de IA que hace de tutor.
+
+![Paso 16: Sistema](capturas/administracion/welcome-16.webp)
+
+### 17. Muestrario
 
 Cada pieza de la aplicación en todos sus estados, para revisarlas. Es una página de trabajo, no un fallo.
 
-![Paso 15: Muestrario](capturas/administracion/welcome-15.webp)
+![Paso 17: Muestrario](capturas/administracion/welcome-17.webp)
 
-### 16. Por dónde seguir
+### 18. Por dónde seguir
 
 Tus primeros pasos te enseñan lo principal de la aplicación con datos de verdad. Están siempre en «Ayuda».
 
-![Paso 16: Por dónde seguir](capturas/administracion/welcome-16.webp)
+![Paso 18: Por dónde seguir](capturas/administracion/welcome-18.webp)
 
 ## Primeros pasos
 
@@ -243,11 +258,11 @@ Cada modelo, con su respuesta o con su error explicado. Si cambias algo, pruéba
 
 ### <a id="follow-live"></a>Seguir la clase en vivo
 
-_Ver cómo va tu grupo y quién necesita ayuda._
+_Ver cómo va un grupo y quién necesita ayuda._
 
 #### 1. En vivo
 
-Lo que hace tu grupo ahora mismo está en En vivo.
+Lo que hace cada grupo ahora mismo está en En vivo.
 
 **Qué haces:** Pulsa «En vivo»
 
@@ -449,6 +464,10 @@ Como al cambiar el principal: primero la prueba, que gasta una llamada a cada un
 
 ![Paso 3: Probar y guardar](capturas/administracion/fallback-model-03.webp)
 
+### <a id="review-report"></a>Revisar un informe del tutor
+
+_No disponible: Cuando un alumno informe de un problema con el tutor._ La ayuda de la aplicación te la ofrece en cuanto puedes hacerla.
+
 ### <a id="subjects"></a>Crear o traducir una asignatura
 
 _Las que los docentes eligen para sus clases._
@@ -557,7 +576,7 @@ Tus primeros pasos, el recorrido de cada pantalla, la ayuda de cada pieza y la b
 
 #### 14. Tema
 
-Claro, oscuro o el de tu sistema.
+Claro, oscuro o el de tu sistema, y el color de la aplicación.
 
 ![Paso 14: Tema](capturas/administracion/tour-users-14.webp)
 
@@ -569,13 +588,13 @@ Español, català o English. Los ejercicios se ven en el idioma que tengan tradu
 
 #### 16. Tu menú
 
-Con qué cuenta has entrado y «Cerrar sesión».
+Con qué cuenta has entrado, «Cambiar la contraseña» y «Cerrar sesión».
 
 ![Paso 16: Tu menú](capturas/administracion/tour-users-16.webp)
 
 #### 17. En vivo
 
-Cómo va tu grupo ahora mismo, ejercicio a ejercicio, y quién necesita ayuda.
+Cómo va cada grupo ahora mismo, ejercicio a ejercicio, y quién necesita ayuda.
 
 ![Paso 17: En vivo](capturas/administracion/tour-users-17.webp)
 
@@ -609,21 +628,59 @@ Las cuentas del centro: altas, roles, contraseñas y quién ya terminó.
 
 ![Paso 22: Usuarios](capturas/administracion/tour-users-22.webp)
 
-#### 23. Sistema
+#### 23. Asignaturas
 
-El proveedor de IA que hace de tutor y las asignaturas.
+Las que los docentes eligen para sus clases, con su nombre en cada idioma.
 
-![Paso 23: Sistema](capturas/administracion/tour-users-23.webp)
+![Paso 23: Asignaturas](capturas/administracion/tour-users-23.webp)
 
-#### 24. Muestrario
+#### 24. Informes
+
+Lo que los alumnos envían con «Informar de un problema» del tutor. El número, los que quedan por revisar.
+
+![Paso 24: Informes](capturas/administracion/tour-users-24.webp)
+
+#### 25. Sistema
+
+El proveedor de IA que hace de tutor.
+
+![Paso 25: Sistema](capturas/administracion/tour-users-25.webp)
+
+#### 26. Muestrario
 
 Cada pieza de la aplicación en todos sus estados, para revisarlas. Es una página de trabajo, no un fallo.
 
-![Paso 24: Muestrario](capturas/administracion/tour-users-24.webp)
+![Paso 26: Muestrario](capturas/administracion/tour-users-26.webp)
+
+### <a id="tour-subjects"></a>Conocer Asignaturas
+
+_La lista de asignaturas y cómo crearlas y traducirlas._
+
+#### 1. Asignaturas
+
+Las que los docentes eligen para sus clases, con su nombre en cada idioma.
+
+![Paso 1: Asignaturas](capturas/administracion/tour-subjects-01.webp)
+
+#### 2. Nueva asignatura
+
+Con su nombre en el idioma en que lo escribes.
+
+![Paso 2: Nueva asignatura](capturas/administracion/tour-subjects-02.webp)
+
+#### 3. Editar
+
+Su nombre y sus traducciones: sin ellas, se ve el original.
+
+![Paso 3: Editar](capturas/administracion/tour-subjects-03.webp)
+
+### <a id="tour-reports"></a>Conocer Informes
+
+_No disponible: Cuando un alumno informe de un problema con el tutor._ La ayuda de la aplicación te la ofrece en cuanto puedes hacerla.
 
 ### <a id="tour-system"></a>Conocer Sistema
 
-_El proveedor de IA y las asignaturas, pieza a pieza._
+_El proveedor de IA y sus respaldos, pieza a pieza._
 
 #### 1. Proveedor
 
@@ -666,24 +723,6 @@ Pregunta a cada modelo si responde. Gasta una llamada a cada uno.
 Después de probar, y solo si el principal responde. Vale desde la siguiente petición.
 
 ![Paso 7: Guardar](capturas/administracion/tour-system-07.webp)
-
-#### 8. Asignaturas
-
-Las que los docentes eligen para sus clases, con su nombre en cada idioma.
-
-![Paso 8: Asignaturas](capturas/administracion/tour-system-08.webp)
-
-#### 9. Nueva asignatura
-
-Con su nombre en el idioma en que lo escribes.
-
-![Paso 9: Nueva asignatura](capturas/administracion/tour-system-09.webp)
-
-#### 10. Editar
-
-Su nombre y sus traducciones: sin ellas, se ve el original.
-
-![Paso 10: Editar](capturas/administracion/tour-system-10.webp)
 
 ## <a id="tareas-compartidas"></a>Las tareas del docente
 

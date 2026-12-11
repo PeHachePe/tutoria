@@ -4,7 +4,7 @@
 
 Cómo se usa TutorIA como alumno o alumna: ver tus ejercicios, resolverlos con la ayuda del tutor, entregarlos y ajustar la aplicación a tu gusto.
 
-_Edición del 26/11/2026._
+_Edición del 11/12/2026._
 
 Todo lo que cuenta este manual está también dentro de la aplicación: el botón «Ayuda» (?), arriba a la derecha, hace estas mismas tareas contigo sobre tus propios datos.
 
@@ -23,6 +23,7 @@ Todo lo que cuenta este manual está también dentro de la aplicación: el botó
   - [Cerrar sesión](#sign-out)
   - [Ver por qué falla una prueba](#failing-test)
   - [Preguntar al tutor con tus palabras](#ask-question)
+  - [Que el tutor te lea el enunciado](#read-statement)
   - [Escuchar, dictar o llamar al tutor](#talk)
   - [Configurar la voz del tutor](#voice)
   - [Cambiar las reacciones del tutor](#reactions)
@@ -58,7 +59,7 @@ Aquí la tienes siempre: los primeros pasos, cómo se hace cada cosa y el recorr
 
 ### 3. Claro u oscuro
 
-El tema: claro, oscuro o el de tu sistema. Pruébalo ahora si quieres.
+El tema: claro, oscuro o el de tu sistema, y el color. Pruébalo ahora si quieres.
 
 ![Paso 3: Claro u oscuro](capturas/alumno/welcome-03.webp)
 
@@ -70,7 +71,7 @@ Español, català o English. Si prefieres otro, elígelo ahora y seguimos en él
 
 ### 5. Tu menú
 
-Tus ajustes (la mascota, las reacciones, la voz del tutor), tus datos registrados y «Cerrar sesión».
+Tus ajustes (la mascota, las reacciones, la voz del tutor), tus datos registrados, «Cambiar la contraseña» y «Cerrar sesión».
 
 ![Paso 5: Tu menú](capturas/alumno/welcome-05.webp)
 
@@ -144,7 +145,7 @@ El tutor te ayuda a avanzar sin darte nunca la solución.
 
 #### 2. De menos a más
 
-Cada pista te ayuda un poco más que la anterior. Aquí ves por cuál vas.
+Cada pista te ayuda un poco más que la anterior. Aquí ves por cuál vas. Entre una y otra hay una espera corta, para que pruebes lo que te dijo.
 
 ![Paso 2: De menos a más](capturas/alumno/ask-hint-02.webp)
 
@@ -198,7 +199,7 @@ _Desde la barra, en cualquier pantalla._
 
 #### 1. El tema
 
-Pulsa aquí y elige claro, oscuro o el de tu sistema. Se aplica al momento. También está en Ajustes.
+Pulsa aquí y elige claro, oscuro o el de tu sistema, y el color. Se aplica al momento. También está en Ajustes.
 
 ![Paso 1: El tema](capturas/alumno/change-theme-01.webp)
 
@@ -264,15 +265,51 @@ Escríbele tu duda como se la dirías a un profesor. Intro la envía; Mayús + I
 
 ![Paso 2: Tu pregunta](capturas/alumno/ask-question-02.webp)
 
+#### 3. O díctasela
+
+Dila en voz alta y se escribe sola. Si la voz está apagada, pulsar el micrófono la activa.
+
+![Paso 3: O díctasela](capturas/alumno/ask-question-03.webp)
+
+### <a id="read-statement"></a>Que el tutor te lea el enunciado
+
+_Escucharlo y que te lo explique con otras palabras._
+
+#### 1. Léeme el enunciado
+
+El tutor te lo lee en voz alta, aunque no leas sus respuestas, y te lo explica con otras palabras. Si la voz está apagada, pulsarlo la activa.
+
+**Qué haces:** Pulsa «Léeme el enunciado»
+
+![Paso 1: Léeme el enunciado](capturas/alumno/read-statement-01.webp)
+
+#### 2. Su explicación
+
+Queda en la conversación, por si quieres volver a leerla. No cuenta como una pista.
+
+![Paso 2: Su explicación](capturas/alumno/read-statement-02.webp)
+
 ### <a id="talk"></a>Escuchar, dictar o llamar al tutor
 
 _Usar la voz en un ejercicio._
 
-#### 1. Nunca se graba el audio
+#### 1. Dictar
 
-Si no ves estos botones, activa «Hablar con el tutor por voz» en Ajustes.
+Dile tu pregunta y se escribe sola.
 
-![Paso 1: Nunca se graba el audio](capturas/alumno/talk-01.webp)
+![Paso 1: Dictar](capturas/alumno/talk-01.webp)
+
+#### 2. Llamar al tutor
+
+Habla con él como en una llamada. Si la voz está apagada, pulsarlo la activa.
+
+![Paso 2: Llamar al tutor](capturas/alumno/talk-02.webp)
+
+#### 3. Nunca se graba el audio
+
+«Dictar» y «Llamar al tutor» están siempre, y al pulsarlos se activa la voz. Si no ves «Escuchar», activa «Hablar con el tutor por voz» en Ajustes. Si no te oye, mira que el sistema deje usar el micrófono al navegador (en Windows, Configuración › Privacidad › Micrófono).
+
+![Paso 3: Nunca se graba el audio](capturas/alumno/talk-03.webp)
 
 ### <a id="voice"></a>Configurar la voz del tutor
 
@@ -302,11 +339,23 @@ Te lee en voz alta cada respuesta nueva, sin pulsar «Escuchar».
 
 ![Paso 4: Leer las respuestas](capturas/alumno/voice-04.webp)
 
-#### 5. En cada ejercicio
+#### 5. Interrumpir al tutor
 
-Con la voz activada, junto al tutor tienes «Escuchar», «Dictar» y «Llamar al tutor». Nunca se graba el audio.
+En una llamada, se calla si hablas mientras habla (en Chrome y Edge, también con altavoces) o si pulsas y sueltas Control. Si Control lo corta sin querer, apágalo.
 
-![Paso 5: En cada ejercicio](capturas/alumno/voice-05.webp)
+![Paso 5: Interrumpir al tutor](capturas/alumno/voice-05.webp)
+
+#### 6. Dónde se reconoce tu voz
+
+En este equipo, sin que el audio salga de él, o en el servicio de tu navegador. Si se puede, «Reconocer la voz en este equipo» lo descarga.
+
+![Paso 6: Dónde se reconoce tu voz](capturas/alumno/voice-06.webp)
+
+#### 7. En cada ejercicio
+
+Junto al tutor tienes «Dictar» y «Llamar al tutor» (si tu navegador reconoce la voz) y, con la voz activada, también «Escuchar». Nunca se graba el audio.
+
+![Paso 7: En cada ejercicio](capturas/alumno/voice-07.webp)
 
 ### <a id="reactions"></a>Cambiar las reacciones del tutor
 
@@ -584,7 +633,7 @@ Tus primeros pasos, cómo se hace cada cosa, la ayuda de cada pantalla y la bien
 
 #### 16. Tema
 
-Claro, oscuro o el de tu sistema. Se aplica al momento y se recuerda en este navegador.
+Claro, oscuro o el de tu sistema, y el color de la aplicación. Se aplica al momento y se recuerda en este navegador.
 
 ![Paso 16: Tema](capturas/alumno/tour-catalog-16.webp)
 
@@ -596,7 +645,7 @@ Español, català o English. Los ejercicios también se ven en tu idioma cuando 
 
 #### 18. Tu menú
 
-Tu nombre, tus ajustes, tus datos registrados y «Cerrar sesión».
+Tu nombre, tus ajustes, tus datos registrados, «Cambiar la contraseña» y «Cerrar sesión».
 
 ![Paso 18: Tu menú](capturas/alumno/tour-catalog-18.webp)
 
@@ -634,111 +683,135 @@ Pliégalo cuando ya lo tengas claro y el código ganará sitio.
 
 ![Paso 5: Plegar el enunciado](capturas/alumno/tour-workspace-05.webp)
 
-#### 6. El enunciado
+#### 6. Que te lo lea
+
+El tutor te lee el enunciado en voz alta y te lo explica con otras palabras, sin darte la solución.
+
+![Paso 6: Que te lo lea](capturas/alumno/tour-workspace-06.webp)
+
+#### 7. El enunciado
 
 Qué tiene que hacer tu función. Lo que va en otro formato es código.
 
-![Paso 6: El enunciado](capturas/alumno/tour-workspace-06.webp)
+![Paso 7: El enunciado](capturas/alumno/tour-workspace-07.webp)
 
-#### 7. Los ejemplos
+#### 8. Los ejemplos
 
 Llamadas a tu función y lo que debe devolver. Son las pruebas visibles; además hay otras ocultas.
 
-![Paso 7: Los ejemplos](capturas/alumno/tour-workspace-07.webp)
+![Paso 8: Los ejemplos](capturas/alumno/tour-workspace-08.webp)
 
-#### 8. Más enunciado o más código
+#### 9. Más enunciado o más código
 
 Arrástralo, o usa las flechas del teclado, para repartir el alto entre el enunciado y el código.
 
-![Paso 8: Más enunciado o más código](capturas/alumno/tour-workspace-08.webp)
+![Paso 9: Más enunciado o más código](capturas/alumno/tour-workspace-09.webp)
 
-#### 9. Formatear el código
+#### 10. Formatear el código
 
 Ordena las sangrías y los espacios, como un editor profesional. También con Mayús + Alt + F.
 
-![Paso 9: Formatear el código](capturas/alumno/tour-workspace-09.webp)
+![Paso 10: Formatear el código](capturas/alumno/tour-workspace-10.webp)
 
-#### 10. Ampliar el código
+#### 11. Ampliar el código
 
 Le da al código todo el alto; el tutor se recoge en la mascota. Vuelve a pulsarlo para deshacerlo.
 
-![Paso 10: Ampliar el código](capturas/alumno/tour-workspace-10.webp)
+![Paso 11: Ampliar el código](capturas/alumno/tour-workspace-11.webp)
 
-#### 11. El editor
+#### 12. El editor
 
 Aquí escribes tu función. Ejecuta las pruebas con Ctrl + Intro sin salir de él.
 
-![Paso 11: El editor](capturas/alumno/tour-workspace-11.webp)
+![Paso 12: El editor](capturas/alumno/tour-workspace-12.webp)
 
-#### 12. Más código o más tutor
+#### 13. Más código o más tutor
 
 Arrástralo, o usa las flechas del teclado, para repartir el ancho entre el código y el tutor.
 
-![Paso 12: Más código o más tutor](capturas/alumno/tour-workspace-12.webp)
+![Paso 13: Más código o más tutor](capturas/alumno/tour-workspace-13.webp)
 
-#### 13. Ejecutar las pruebas
+#### 14. Ejecutar las pruebas
 
 Comprueban tu código con los ejemplos y con pruebas ocultas. Puedes ejecutarlas tantas veces como quieras.
 
-![Paso 13: Ejecutar las pruebas](capturas/alumno/tour-workspace-13.webp)
+![Paso 14: Ejecutar las pruebas](capturas/alumno/tour-workspace-14.webp)
 
-#### 14. Entregar
+#### 15. Entregar
 
 Se activa cuando superas todas las pruebas. Es definitivo: después ya no se puede cambiar.
 
-![Paso 14: Entregar](capturas/alumno/tour-workspace-14.webp)
+![Paso 15: Entregar](capturas/alumno/tour-workspace-15.webp)
 
-#### 15. El nivel de las pistas
+#### 16. Llamar al profesor
+
+Avisa a tu docente para que se acerque, y dile para qué. Te verá el primero en su lista hasta que te atienda o pulses «Ya no hace falta».
+
+![Paso 16: Llamar al profesor](capturas/alumno/tour-workspace-16.webp)
+
+#### 17. El nivel de las pistas
 
 Por qué pista vas: cada una te ayuda un poco más que la anterior, sin darte nunca la solución.
 
-![Paso 15: El nivel de las pistas](capturas/alumno/tour-workspace-15.webp)
+![Paso 17: El nivel de las pistas](capturas/alumno/tour-workspace-17.webp)
 
-#### 16. Fijo o flotante
+#### 18. Llamar al tutor
+
+Habla con él por voz, como en una llamada. Nunca se graba el audio.
+
+![Paso 18: Llamar al tutor](capturas/alumno/tour-workspace-18.webp)
+
+#### 19. Fijo o flotante
 
 Deja el tutor en su columna o flotando sobre el código, como prefieras.
 
-![Paso 16: Fijo o flotante](capturas/alumno/tour-workspace-16.webp)
+![Paso 19: Fijo o flotante](capturas/alumno/tour-workspace-19.webp)
 
-#### 17. La conversación
+#### 20. La conversación
 
 Lo que hablas con el tutor en este ejercicio. A veces señala una línea de tu código o una prueba.
 
-![Paso 17: La conversación](capturas/alumno/tour-workspace-17.webp)
+![Paso 20: La conversación](capturas/alumno/tour-workspace-20.webp)
 
-#### 18. Preguntas sugeridas
+#### 21. Preguntas sugeridas
 
 Para empezar a hablar con el tutor con un solo clic.
 
-![Paso 18: Preguntas sugeridas](capturas/alumno/tour-workspace-18.webp)
+![Paso 21: Preguntas sugeridas](capturas/alumno/tour-workspace-21.webp)
 
-#### 19. Pedir pista
+#### 22. Pedir pista
 
-El tutor te da una pista para avanzar. Si no basta, pide otra: cada una ayuda un poco más.
+El tutor te da una pista para avanzar. Si no basta, pide otra: cada una ayuda un poco más, tras una espera corta para que pruebes la anterior.
 
-![Paso 19: Pedir pista](capturas/alumno/tour-workspace-19.webp)
+![Paso 22: Pedir pista](capturas/alumno/tour-workspace-22.webp)
 
-#### 20. Pregunta al tutor
+#### 23. Pregunta al tutor
 
 Escríbele tu duda con tus palabras. Intro la envía; Mayús + Intro, nueva línea.
 
-![Paso 20: Pregunta al tutor](capturas/alumno/tour-workspace-20.webp)
+![Paso 23: Pregunta al tutor](capturas/alumno/tour-workspace-23.webp)
 
-#### 21. Enviar
+#### 24. Dictar
+
+Dile tu pregunta en voz alta y se escribe sola. Si la voz está apagada, al pulsarlo se activa. Nunca se graba el audio.
+
+![Paso 24: Dictar](capturas/alumno/tour-workspace-24.webp)
+
+#### 25. Enviar
 
 Envía tu pregunta al tutor.
 
-![Paso 21: Enviar](capturas/alumno/tour-workspace-21.webp)
+![Paso 25: Enviar](capturas/alumno/tour-workspace-25.webp)
 
 ### <a id="tour-settings"></a>Conocer tus ajustes
 
 _El tema, el idioma, la mascota, las reacciones y la voz._
 
-#### 1. El tema
+#### 1. El tema y el color
 
-Claro, oscuro o el de tu sistema; también desde la barra.
+Claro, oscuro o el de tu sistema, y el color: verde, azul, violeta o teja. También desde la barra.
 
-![Paso 1: El tema](capturas/alumno/tour-settings-01.webp)
+![Paso 1: El tema y el color](capturas/alumno/tour-settings-01.webp)
 
 #### 2. El idioma
 
@@ -778,7 +851,7 @@ Si llevas un rato sin avanzar, o superas algo que se te resistía, te escribe si
 
 #### 8. Hablar con el tutor por voz
 
-Actívalo para escuchar sus respuestas, dictarle y llamarle. Al activarlo, aparecen sus opciones.
+Actívalo para escuchar sus respuestas, dictarle y llamarle (pulsar «Dictar» o «Llamar al tutor» también la activa). Al activarlo, aparecen sus opciones.
 
 ![Paso 8: Hablar con el tutor por voz](capturas/alumno/tour-settings-08.webp)
 
@@ -800,11 +873,11 @@ Te lee en voz alta cada respuesta nueva, sin pulsar «Escuchar».
 
 ![Paso 11: Leer las respuestas](capturas/alumno/tour-settings-11.webp)
 
-#### 12. Interrumpir hablando
+#### 12. Interrumpir al tutor
 
-En una llamada, si hablas mientras el tutor habla, se calla. Mejor con auriculares.
+En una llamada, se calla si hablas mientras habla (en Chrome y Edge, también con altavoces) o si pulsas y sueltas Control. Si Control lo corta sin querer, apágalo.
 
-![Paso 12: Interrumpir hablando](capturas/alumno/tour-settings-12.webp)
+![Paso 12: Interrumpir al tutor](capturas/alumno/tour-settings-12.webp)
 
 #### 13. Dónde se reconoce tu voz
 
@@ -852,8 +925,14 @@ Qué reciben el proveedor de IA y el reconocimiento de voz de tu navegador.
 
 ![Paso 5: Servicios externos](capturas/alumno/tour-registered-data-05.webp)
 
-#### 6. Tú decides
+#### 6. Tus derechos
+
+Qué puedes pedir sobre tus datos, y la baja con un botón.
+
+![Paso 6: Tus derechos](capturas/alumno/tour-registered-data-06.webp)
+
+#### 7. Tú decides
 
 Lo que puedes cambiar en tus ajustes.
 
-![Paso 6: Tú decides](capturas/alumno/tour-registered-data-06.webp)
+![Paso 7: Tú decides](capturas/alumno/tour-registered-data-07.webp)
