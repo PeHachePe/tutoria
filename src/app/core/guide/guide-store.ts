@@ -53,8 +53,14 @@ export class GuideStore {
     source: this.auth.userId,
     computation: () => undefined,
   });
+  /**
+   * Nothing until the account has changed the password the administration gave it: the server
+   * answers no data for it until then (D-151), and the account does not change with the password,
+   * so a reading before would stay. It only happens when another account used the tab before, as
+   * the store comes to life with the first layout (7.4g5b).
+   */
   private readonly saved = resource({
-    params: () => this.auth.userId(),
+    params: () => (this.auth.mustChangePassword() ? undefined : this.auth.userId()),
     loader: () => this.service.guideState(),
   });
   /** What is saved, with the changes of this visit; it starts again with another user. */

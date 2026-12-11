@@ -70,6 +70,7 @@ describe('GuideStore', () => {
   let runner: FakeTourRunner;
   let userId: ReturnType<typeof signal<string | undefined>>;
   let noticeSeen: ReturnType<typeof signal<boolean>>;
+  let mustChangePassword: ReturnType<typeof signal<boolean>>;
   let loadFacts: ReturnType<typeof vi.fn<GuideProfile['loadFacts']>>;
   let profile: GuideProfile;
   let store: GuideStore;
@@ -80,6 +81,7 @@ describe('GuideStore', () => {
     runner = new FakeTourRunner();
     userId = signal<string | undefined>('lucia');
     noticeSeen = signal(true);
+    mustChangePassword = signal(false);
     loadFacts = vi.fn<GuideProfile['loadFacts']>(() => Promise.resolve(FACTS));
     profile = {
       id: 'student',
@@ -104,7 +106,7 @@ describe('GuideStore', () => {
       providers: [
         provideRouter([{ path: '**', component: EmptyPage }]),
         { provide: AuthService, useValue: service },
-        { provide: AuthStore, useValue: { userId } },
+        { provide: AuthStore, useValue: { userId, mustChangePassword } },
         { provide: TourRunner, useValue: runner },
       ],
     });
@@ -236,6 +238,26 @@ describe('GuideStore', () => {
       store.use({ ...profile, id: 'teacher', loadFacts: teacherFacts });
       await settle();
       expect(teacherFacts).toHaveBeenCalledOnce();
+    });
+
+    it('reads nothing saved until the account has changed the password it was given (7.4g5b)', async () => {
+      await useProfile();
+      service.guideState.mockClear();
+      service.guideState.mockResolvedValue({ welcome: 1 });
+
+      // Another account comes in the same tab, still with the password of the administration
+      mustChangePassword.set(true);
+      userId.set('irene');
+      await settle();
+      expect(service.guideState).not.toHaveBeenCalled();
+
+      mustChangePassword.set(false);
+      await settle();
+      expect(service.guideState).toHaveBeenCalledOnce();
+      store.use(profile);
+      await settle();
+      expect(store.state()).toEqual({ welcome: 1 });
+      expect(store.loaded()).toBe(true);
     });
 
     it('counts no first step pending once they are hidden', async () => {
