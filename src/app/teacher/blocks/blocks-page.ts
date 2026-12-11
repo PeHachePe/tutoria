@@ -41,7 +41,7 @@ import type { AssignedGroup, ClassBlock, Exercise } from '../../data/exercise';
 import { ExerciseService } from '../../data/exercise-service';
 import { appTool, declareAppTool, ToolError } from '../../core/tools/app-tool';
 import { pickOne } from '../tools/teacher-queries';
-import { ASSIGN_EXERCISE } from '../tools/teacher-tools';
+import { ASSIGN_EXERCISE } from '../../data/tutor/teacher-tools';
 import { blockTitle, exerciseText, subjectName } from '../../data/localized-text';
 import { groupTitle } from '../../data/group-name';
 import { isPastSchoolYear, schoolYearOf } from '../../data/school-year';
@@ -649,7 +649,7 @@ export class BlocksPage {
     );
     const confirmed = await confirmAction(this.dialog, {
       title: $localize`:@@blocks.agentAssign.title:¿Asignar este ejercicio?`,
-      text: $localize`:@@blocks.agentAssign.text:Un asistente del navegador pide añadir «${exerciseName}:ejercicio:» al final del bloque «${blockName}:bloque:» de ${groupName}:grupo:. Sus alumnos lo verán si el bloque está visible.`,
+      text: $localize`:@@blocks.agentAssign.text:Un asistente pide añadir «${exerciseName}:ejercicio:» al final del bloque «${blockName}:bloque:» de ${groupName}:grupo:. Sus alumnos lo verán si el bloque está visible.`,
       confirm: $localize`:@@blocks.agentAssign.confirm:Asignar`,
     });
     if (!confirmed) {

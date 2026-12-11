@@ -576,11 +576,8 @@
 <ng-template #intro>
   @if (store.readonly()) {
     <span i18n="@@tutor.emptySubmitted">En este ejercicio no pediste ayuda al tutor.</span>
-  } @else if (store.general) {
-    <span i18n="@@tutor.general.intro"
-      >Pregúntame por tus ejercicios, por la app o por una duda de JavaScript. Esta conversación
-      solo la ves tú.</span
-    >
+  } @else if (area) {
+    <span>{{ area.intro }}</span>
   } @else {
     <span i18n="@@tutor.intro"
       >Pregúntame lo que necesites o pide una pista. No te daré la solución, pero te ayudaré a

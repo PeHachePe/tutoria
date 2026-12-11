@@ -52,6 +52,10 @@ describe('TryoutTutorService', () => {
         yield* [];
         throw new DataError('forbidden');
       },
+      // The mascot of the teacher, which the try does not have: the app's own answers it (7.4o)
+      async *converseAsTeacher() {
+        yield* ANSWER;
+      },
       clearConversation: () => Promise.reject(new DataError('forbidden')),
       requestTimes: () => Promise.reject(new DataError('forbidden')),
       report: () => Promise.reject(new DataError('forbidden')),
@@ -232,6 +236,19 @@ describe('TryoutTutorService', () => {
     ).rejects.toEqual(new DataError('forbidden'));
     await expect(service.clearConversation()).rejects.toEqual(new DataError('forbidden'));
     await expect(service.requestTimes()).rejects.toEqual(new DataError('forbidden'));
+  });
+
+  it('leaves the conversation of the teacher’s mascot to the tutor of the app (7.4o)', async () => {
+    expect(
+      await collect(
+        service.converseAsTeacher({
+          requestId: 'r1',
+          message: 'Hola',
+          language: 'es',
+          session: [],
+        }),
+      ),
+    ).toEqual(ANSWER);
   });
 
   it('leaves «Informar de un problema» to the tutor of the app, which is only for students (7.4k5)', async () => {

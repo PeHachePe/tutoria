@@ -74,11 +74,14 @@ const RECORDED: readonly DataItem[] = [
   },
 ];
 
-/** The model of the tutor, the first external service that takes part. */
+/**
+ * The model of the tutor, the first external service that takes part; also of the teacher's mascot,
+ * which sends the progress of the students under an alias (7.4o, D-174).
+ */
 const AI_SERVICE: DataItem = {
   icon: 'smart_toy',
   title: $localize`:@@myData.services.ai.title:El modelo de IA del tutor`,
-  detail: $localize`:@@myData.services.ai:Las respuestas del tutor las redacta un modelo de inteligencia artificial de un proveedor externo. Recibe el enunciado, tu código, la conversación y el nivel de pista, pero no tu nombre ni tu correo.`,
+  detail: $localize`:@@myData.services.ai:Las respuestas del tutor las redacta un modelo de inteligencia artificial de un proveedor externo. Recibe el enunciado, tu código, la conversación y el nivel de pista, pero no tu nombre ni tu correo. Si tu docente pregunta a su mascota por sus grupos, también recibe tu progreso, con un seudónimo en lugar de tu nombre.`,
 };
 
 /**

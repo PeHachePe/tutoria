@@ -23,6 +23,7 @@ import { AuthStore } from '../../auth/auth-store';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../core/guide/guide-anchor';
 import { GuideStore } from '../../core/guide/guide-store';
 import type { Exercise } from '../../data/exercise';
+import { MASCOT_AREA, type MascotWelcome } from '../../mascot/mascot-area';
 import { Mascot, type MascotMood } from '../../shared/mascot/mascot';
 import type { Reaction } from '../../shared/reactions/reaction';
 import { SettingsStore } from '../settings/settings-store';
@@ -81,6 +82,11 @@ export class FloatingTutor {
 
   protected readonly store = inject(TutorStore);
   private readonly settings = inject(SettingsStore);
+  /**
+   * The welcome of the general conversation, the first time, if its area has one (D-138): the
+   * student's; never in an exercise.
+   */
+  private readonly welcome = this.store.general ? inject(MASCOT_AREA).welcome : undefined;
   private readonly speaker = inject(TutorSpeaker, { optional: true });
   /** The call with the tutor (2.11): only in an exercise. */
   protected readonly call = inject(VoiceCall, { optional: true });
@@ -110,7 +116,6 @@ export class FloatingTutor {
   protected readonly anchor = this.store.general ? null : GUIDE_ANCHORS.tutorToggle;
   protected readonly openLabel = $localize`:@@workspace.openTutor:Abrir el tutor`;
   protected readonly closeLabel = $localize`:@@workspace.closeTutor:Cerrar el tutor`;
-  protected readonly welcomeText = $localize`:@@mascot.welcome:¿Te ayudo a elegir ejercicio?`;
   protected readonly hangUpLabel = $localize`:@@call.hangUp:Colgar`;
 
   /** The student opened it here: its panel takes the focus. */
@@ -173,9 +178,10 @@ export class FloatingTutor {
     if (this.unread() && this.store.latestAnswerId() !== this.closedAnswerId()) {
       return { state: 'answer', text: this.store.announcement(), welcome: false };
     }
-    const welcome =
-      this.store.general &&
-      !this.settings.mascotWelcomeSeen() &&
+    const welcome = this.welcome;
+    const welcoming =
+      welcome !== undefined &&
+      !welcome.seen() &&
       this.store.turns().length === 0 &&
       !this.store.loading() &&
       !this.store.loadError() &&
@@ -183,7 +189,7 @@ export class FloatingTutor {
       this.guide.loaded() &&
       !this.guide.welcomeDue() &&
       !this.guide.running();
-    return welcome ? { state: 'answer', text: this.welcomeText, welcome: true } : null;
+    return welcoming ? { state: 'answer', text: welcome.text, welcome: true } : null;
   });
 
   /** Folded, the panel's own announcer is not in the page: this one says each bubble once. */
@@ -227,10 +233,8 @@ export class FloatingTutor {
     this.asked.set(null);
     this.openedHere.set(true);
     this.open.set(true);
-    // Once the student has opened it, the welcome has nothing to say
-    if (this.store.general && !this.settings.mascotWelcomeSeen()) {
-      this.settings.setMascotWelcomeSeen();
-    }
+    // Once the user has opened it, the welcome has nothing to say
+    if (this.welcome && !this.welcome.seen()) this.welcome.markSeen();
   }
 
   /** «Minimizar», the mascot or Esc: folded, with the focus back on the mascot. */
@@ -248,7 +252,8 @@ export class FloatingTutor {
 
   /** «Cerrar el aviso»: an answer keeps its dot; the welcome does not show again. */
   protected closeBubble(welcome: boolean): void {
-    if (welcome) this.settings.setMascotWelcomeSeen();
+    // Only the welcome of the area shows as one
+    if (welcome) (this.welcome as MascotWelcome).markSeen();
     else this.closedAnswerId.set(this.store.latestAnswerId());
     this.asked.set(null);
     this.focusToggle();

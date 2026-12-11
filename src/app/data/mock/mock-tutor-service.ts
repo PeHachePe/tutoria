@@ -7,6 +7,7 @@ import {
   type GeneralInteraction,
   type GeneralTutorRequest,
   type ProactiveReason,
+  type TeacherTutorRequest,
   type TutorEvent,
   type TutorInteraction,
   type TutorPreviewRequest,
@@ -34,6 +35,7 @@ import type { MockTables } from './mock-tables';
 import { MockNetwork } from './mock-network';
 import { TUTOR_TYPING_MS, typeOut } from '../tutor/typing';
 import { type ScriptedAnswer, scriptedAnswer, scriptedGeneralAnswer } from './scripted-answer';
+import { scriptedTeacherAnswer } from './scripted-teacher-answer';
 
 /** Version of the prompt the interactions record (2.6); the scripted tutor follows v0. */
 const PROMPT_VERSION = 'v0';
@@ -177,6 +179,26 @@ export class MockTutorService extends TutorService {
   /** A question outside any exercise, answered and kept as the server will (7.4k, D-139). */
   converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
     return this.answer(() => this.recordGeneral(request));
+  }
+
+  /**
+   * A question of the teacher's mascot (7.4o, D-174), answered as the server will in 7.4o2: only for
+   * an active teacher, never the administration, and nothing kept, as it lives in the tab.
+   */
+  converseAsTeacher({
+    message,
+    language,
+    results,
+    page,
+  }: TeacherTutorRequest): AsyncIterable<TutorEvent> {
+    return this.answer(() => {
+      if (!message.trim()) throw new DataError('invalid', 'A question needs its message');
+      this.db.requireUser('teacher');
+      return {
+        answer: scriptedTeacherAnswer({ message, language, results, page }),
+        interactionId: null,
+      };
+    });
   }
 
   private async *answer(

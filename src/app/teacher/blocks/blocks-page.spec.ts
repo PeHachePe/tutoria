@@ -1676,7 +1676,7 @@ describe('BlocksPage', () => {
       const run = assign({ exercise: 'bisiesto', block: 'Repaso final' });
       const dialog = await openDialog();
       expect(text(dialog)).toContain(
-        'Un asistente del navegador pide añadir «Año bisiesto» al final del bloque «Repaso final» de 1.º DAW A',
+        'Un asistente pide añadir «Año bisiesto» al final del bloque «Repaso final» de 1.º DAW A',
       );
       await userEvent.click(within(dialog).getByRole('button', { name: 'Asignar' }));
 

@@ -4,6 +4,7 @@ import { MAX_HINT_LEVEL, type ToolRequest } from '../../../data/tutor';
 import { TUTOR_TOOL } from '../../../data/tutor/tutor-tools';
 import { dataView, dataViewText } from '../../../shared/shown-data/data-view';
 import type { TutorTurn } from '../tutor-store';
+import type { ToolLabels } from '../../../mascot/mascot-area';
 import { actionView, queriedText } from './action-labels';
 
 /** What «Descargar la conversación» writes. */
@@ -26,6 +27,8 @@ export interface ConversationCopy {
   readonly turns: readonly TutorTurn[];
   /** The code as it is now, which a fix of the tutor is said against (2.5f), as in the chat. */
   readonly code?: string;
+  /** How the area says what its own tools did (7.4o), as in the chat. */
+  readonly labels?: ToolLabels;
 }
 
 /**
@@ -53,7 +56,14 @@ export function conversationText({ title, at, locale, turns }: ConversationFile)
  * what it did, as the chat says them, with what it drew as text and the replies it suggested
  * (7.4k4b). A turn whose answer did not arrive says so.
  */
-export function conversationCopyText({ title, at, locale, turns, code }: ConversationCopy): string {
+export function conversationCopyText({
+  title,
+  at,
+  locale,
+  turns,
+  code,
+  labels,
+}: ConversationCopy): string {
   const lines = [
     $localize`:@@tutor.download.heading:Conversación con el tutor de TutorIA`,
     title === undefined
@@ -71,7 +81,7 @@ export function conversationCopyText({ title, at, locale, turns, code }: Convers
       continue;
     }
     lines.push(...turnLines(turn, locale));
-    const queried = queriedText(turn.queried);
+    const queried = queriedText(turn.queried, labels);
     if (queried) lines.push(`  ${queried}`);
     for (const action of turn.actions) {
       const shown = shownLines(action.call, locale);
@@ -79,7 +89,7 @@ export function conversationCopyText({ title, at, locale, turns, code }: Convers
         lines.push(...shown.map((line) => `  ${line}`));
         continue;
       }
-      const view = actionView(action, code);
+      const view = actionView(action, code, labels);
       lines.push(
         `  ` +
           (view.kind === 'button'

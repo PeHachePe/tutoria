@@ -1,6 +1,6 @@
 import { CallSounds, type RingStyle } from '../../core/speech/call-sounds';
 import { Component, computed, ErrorHandler, inject, signal } from '@angular/core';
-import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatButton, MatFabButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import {
   MatCard,
@@ -118,6 +118,7 @@ const SAMPLE_INSTALL_MS = 2000;
     RouterLink,
     MatToolbar,
     MatButton,
+    MatFabButton,
     MatIconButton,
     MatIcon,
     MatTooltip,
@@ -319,6 +320,11 @@ export class ShowcasePage {
 
   /** Lines of the scroll-shadows example: more than its height, so it scrolls. */
   protected readonly scrollLines = [1, 2, 3, 4, 5, 6, 7, 8];
+  /** The foot of a page with the teacher's mascot and without it, for `above-mascot-*` (7.4o). */
+  protected readonly mascotRooms = [
+    { label: 'Con la mascota del docente', value: '4rem' },
+    { label: 'Sin mascota', value: null },
+  ];
   protected readonly sampleCode = [
     '// Suma de los elementos de un vector',
     'function sum(numbers) {',

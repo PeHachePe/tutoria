@@ -6,6 +6,7 @@ import type {
   Emotion,
   GeneralInteraction,
   GeneralTutorRequest,
+  TeacherTutorRequest,
   HintLevel,
   Intensity,
   PreviewTurn,
@@ -61,6 +62,10 @@ export class TryoutTutorService extends TutorService {
 
   converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent> {
     return this.tutor.converse(request);
+  }
+
+  converseAsTeacher(request: TeacherTutorRequest): AsyncIterable<TutorEvent> {
+    return this.tutor.converseAsTeacher(request);
   }
 
   clearConversation(): Promise<void> {

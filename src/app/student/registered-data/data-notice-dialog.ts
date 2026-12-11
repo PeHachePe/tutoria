@@ -50,7 +50,8 @@ import { APP_PATHS } from '../../core/app-paths';
         </p>
         <p i18n="@@dataNotice.ai">
           Para que el tutor te responda, un proveedor externo de inteligencia artificial recibe el
-          enunciado, tu código y la conversación, pero no tu nombre ni tu correo.
+          enunciado, tu código y la conversación, pero no tu nombre ni tu correo. Si tu docente
+          pregunta a su mascota, también tu progreso, sin tu nombre.
         </p>
       </div>
     </mat-dialog-content>

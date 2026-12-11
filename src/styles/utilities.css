@@ -101,3 +101,11 @@
 @utility price-tag {
   clip-path: polygon(50% 0, 100% 1.25rem, 100% 100%, 0 100%, 0 1.25rem);
 }
+
+/* Above the mascot: what floats at the foot of a page, such as the «Nuevo» button of the bank or the
+   bar of «Guardar los cambios», which the teacher's mascot would cover (7.4o). Like `bottom-6`, plus
+   the room the folded mascot takes, which the teacher's area sets in `--mascot-room`; without a
+   mascot, nothing more. */
+@utility above-mascot-* {
+  bottom: calc(var(--spacing) * --value(integer) + var(--mascot-room, 0rem));
+}

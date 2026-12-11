@@ -1,11 +1,12 @@
-import type { TutorToolDefinition } from '../../data/tutor/tutor-tools';
+import type { TutorToolDefinition } from './tutor-tools';
 
 /*
- * The tools of the teacher's area (7.4l, D-047, D-173), in the format of the contract so a mascot of
- * the teacher could use them as they are. Today only the agents of the browser call them, through
- * WebMCP: the teacher has no conversation with the tutor. They read what the teacher's own screens
- * already show, with their session and its row level security, and change nothing without the
- * teacher confirming it in a dialog of the app.
+ * The tools of the teacher's area (7.4l, D-047, D-173), in the format of the contract: the agents of
+ * the browser call them through WebMCP and, since 7.4o, the teacher's mascot (D-174). They read what
+ * the teacher's own screens already show, with their session and its row level security, and change
+ * nothing without the teacher confirming it in a dialog of the app. Apart from the student's
+ * (`tutor-tools.ts`): neither contract lists the tools of the other. The Edge Function imports this
+ * file as it is, so it imports nothing but the types of the contract.
  */
 
 /** Words of a name, or an id: what the agent says of a group, a block, a student or an exercise. */
@@ -133,3 +134,17 @@ export const TEACHER_TOOL = {
   getStudentSummary: GET_STUDENT_SUMMARY,
   openTeacherPage: OPEN_TEACHER_PAGE,
 } as const;
+
+/**
+ * Every tool of the teacher's mascot (7.4o, D-174), in the order the model sees them: those of the
+ * area and the one of the blocks, which only works there. None of the student's.
+ */
+export const TEACHER_TUTOR_TOOLS: readonly TutorToolDefinition[] = [
+  ...Object.values(TEACHER_TOOL),
+  ASSIGN_EXERCISE,
+];
+
+/** Whether the teacher's conversation has that tool: any other one is dropped (D-174). */
+export function isTeacherTool(name: string): boolean {
+  return TEACHER_TUTOR_TOOLS.some((tool) => tool.name === name);
+}

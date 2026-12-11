@@ -18,6 +18,7 @@ import { RegisteredDataPage } from '../registered-data/registered-data-page';
 import { SettingsStore } from '../settings/settings-store';
 import { TutorStore } from '../workspace/tutor-store';
 import { READING_PAGE_CLASS, StudentLayout, WIDE_PAGE_CLASS } from './student-layout';
+import { provideStudentMascotArea } from '../floating-tutor/student-mascot-area';
 
 @Component({ template: '<h1>Página</h1>' })
 class Page {}
@@ -48,6 +49,7 @@ describe('StudentLayout', () => {
         },
         // The general conversation of the mascot (7.4k, D-139), with nothing said yet
         TutorStore,
+        provideStudentMascotArea(),
         provideMascotOpen(),
         { provide: AttemptService, useValue: {} },
         {

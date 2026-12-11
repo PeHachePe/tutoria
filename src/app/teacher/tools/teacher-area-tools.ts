@@ -18,7 +18,7 @@ import {
   studentSummaryOf,
   teacherGroupsOf,
 } from './teacher-queries';
-import { TEACHER_TOOL, type TeacherPage } from './teacher-tools';
+import { TEACHER_TOOL, type TeacherPage } from '../../data/tutor/teacher-tools';
 
 /** The pages that show one group, chosen by `?grupo=`. */
 const GROUP_PAGES: Partial<Record<TeacherPage, string>> = {

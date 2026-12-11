@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatIconButton } from '@angular/material/button';
 import { MatDivider } from '@angular/material/divider';
@@ -160,6 +160,12 @@ export const SIDE_MENU_FOLDED_KEY = 'tutoria.side-menu-folded';
   templateUrl: './staff-layout.html',
 })
 export class StaffLayout {
+  /**
+   * Room at the end of the page, so the mascot of the teacher (7.4o) never covers its last lines,
+   * as in the area of the student (D-138).
+   */
+  readonly mascotRoom = input(false);
+
   private readonly auth = inject(AuthStore);
   /** The reports still to review, beside their entry (7.4k5): only the administration loads them. */
   protected readonly pendingReports = inject(TutorReportsStore).pendingCount;

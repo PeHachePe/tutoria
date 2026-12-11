@@ -1,8 +1,9 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 
 import { isDisplayTool } from '../../../data/tutor/tutor-tools';
+import { MASCOT_AREA } from '../../../mascot/mascot-area';
 import type { TurnAction } from '../tutor-store';
 import { actionView, queriedText } from './action-labels';
 
@@ -101,13 +102,18 @@ export class TutorActions {
   readonly run = output<number>();
   readonly undo = output<number>();
 
+  /** How the area says what its own tools did (7.4o); none in an exercise of a teacher's try. */
+  private readonly labels = inject(MASCOT_AREA, { optional: true })?.labels;
+
   /** Each action said, by its place among the actions; what the chat draws is not said (7.4k4b). */
   protected readonly views = computed(() =>
     this.actions().flatMap((action, index) =>
-      isDisplayTool(action.call.name) ? [] : [{ index, view: actionView(action, this.code()) }],
+      isDisplayTool(action.call.name)
+        ? []
+        : [{ index, view: actionView(action, this.code(), this.labels) }],
     ),
   );
-  protected readonly queried = computed(() => queriedText(this.queriedNames()));
+  protected readonly queried = computed(() => queriedText(this.queriedNames(), this.labels));
 
   /** Running, or the attempt submitted: the button stays focusable, but does nothing. */
   protected idle(index: number): boolean {

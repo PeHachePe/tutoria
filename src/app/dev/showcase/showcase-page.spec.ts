@@ -114,6 +114,19 @@ describe('ShowcasePage', () => {
     expect(zone?.querySelectorAll('p')).toHaveLength(8);
   });
 
+  it('raises what floats at the foot of a page over the teacher’s mascot, only with one (7.4o)', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const [withMascot, without] = Array.from(
+      element.querySelectorAll<HTMLElement>('.above-mascot-4'),
+      (button) => button.parentElement as HTMLElement,
+    );
+
+    expect(withMascot.style.getPropertyValue('--mascot-room')).toBe('4rem');
+    expect(withMascot.querySelector('app-mascot')).not.toBeNull();
+    expect(without.style.getPropertyValue('--mascot-room')).toBe('');
+    expect(without.querySelector('app-mascot')).toBeNull();
+  });
+
   it('shows the code editor, editable and read only, and the states of the save indicator', () => {
     const page = within(fixture.nativeElement as HTMLElement);
     const editable = page.getByRole('textbox', { name: 'Código de ejemplo editable' });

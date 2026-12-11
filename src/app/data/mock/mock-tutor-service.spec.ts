@@ -5,13 +5,16 @@ import { DataError } from '../data-error';
 import {
   GENERAL_CONVERSATION_SHOWN,
   type GeneralTutorRequest,
+  type TeacherTutorRequest,
   type TutorEvent,
   type TutorPreviewRequest,
   type TutorRequest,
 } from '../tutor';
 import { assignmentId, exerciseId } from './fixtures/exercises';
+import { TEACHER_SCRIPTS } from './fixtures/teacher-script';
 import { GENERAL_SCRIPTS, TUTOR_SCRIPTS } from './fixtures/tutor-script';
 import {
+  ADMIN_ID,
   DAW_CLASS_ID,
   DAW_GROUP_ID,
   DAW_STUDENT_IDS,
@@ -601,6 +604,61 @@ describe('MockTutorService', () => {
       await expect(service.conversation()).rejects.toEqual(new DataError('forbidden'));
       await expect(collect(service.converse(general()))).rejects.toEqual(
         new DataError('forbidden'),
+      );
+    });
+  });
+
+  describe('the conversation of the teacher’s mascot (7.4o, D-174)', () => {
+    function teacher(overrides: Partial<TeacherTutorRequest> = {}): TeacherTutorRequest {
+      return {
+        requestId: crypto.randomUUID(),
+        message: '¿Quién necesita ayuda?',
+        language: 'es',
+        session: [],
+        ...overrides,
+      };
+    }
+
+    it('answers a teacher as the server will, and keeps nothing', async () => {
+      setUp();
+      db.setSession(TEACHER_ID);
+
+      const asked = await collect(service.converseAsTeacher(teacher()));
+      const answered = await collect(
+        service.converseAsTeacher(teacher({ message: 'Asigna Suma al Tema 1', page: 'live' })),
+      );
+
+      expect(asked).toEqual([
+        { type: 'query', calls: [{ name: 'getStuckStudents', arguments: {} }] },
+      ]);
+      expect(answered[0]).toEqual(
+        expect.objectContaining({
+          type: 'meta',
+          actions: [{ name: 'openTeacherPage', arguments: { to: 'blocks' } }],
+        }),
+      );
+      expect(answered.at(-1)).toEqual(
+        expect.objectContaining({ type: 'done', interactionId: null }),
+      );
+      expect(
+        answered.flatMap((event) => (event.type === 'delta' ? [event.text] : [])).join(''),
+      ).toBe(TEACHER_SCRIPTS.es.assignElsewhere);
+      expect(db.tables().interactions).toEqual([]);
+    });
+
+    it('is only for the teachers, never a student or the administration, and needs a message', async () => {
+      setUp();
+
+      await expect(collect(service.converseAsTeacher(teacher()))).rejects.toEqual(
+        new DataError('forbidden'),
+      );
+      db.setSession(ADMIN_ID);
+      await expect(collect(service.converseAsTeacher(teacher()))).rejects.toEqual(
+        new DataError('forbidden'),
+      );
+      db.setSession(TEACHER_ID);
+      await expect(collect(service.converseAsTeacher(teacher({ message: ' ' })))).rejects.toEqual(
+        new DataError('invalid', 'A question needs its message'),
       );
     });
   });

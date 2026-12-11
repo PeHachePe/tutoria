@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { AuthStore } from '../../auth/auth-store';
-import { GENERAL_CONVERSATION_SHOWN, type GeneralInteraction } from '../../data/tutor';
+import { AuthStore } from '../auth/auth-store';
+import { GENERAL_CONVERSATION_SHOWN, type GeneralInteraction } from '../data/tutor';
 import { SESSION_CONVERSATION_KEY, SessionConversation } from './session-conversation';
 
 const TURN: GeneralInteraction = {
@@ -15,6 +15,9 @@ const TURN: GeneralInteraction = {
   promptVersion: '',
   createdAt: '2026-12-06T10:00:00.000Z',
 };
+
+const STUDENT = 'student';
+const TEACHER = 'teacher';
 
 describe('SessionConversation', () => {
   let userId: ReturnType<typeof signal<string | undefined>>;
@@ -52,21 +55,31 @@ describe('SessionConversation', () => {
       id: `s${index}`,
     }));
 
-    session.save(turns);
+    session.save(STUDENT, turns);
 
-    expect(session.read()).toEqual(turns.slice(1));
+    expect(session.read(STUDENT)).toEqual(turns.slice(1));
     userId.set('u2');
-    expect(session.read()).toEqual([]);
+    expect(session.read(STUDENT)).toEqual([]);
     userId.set('u1');
-    session.clear();
-    expect(session.read()).toEqual([]);
+    session.clear(STUDENT);
+    expect(session.read(STUDENT)).toEqual([]);
+  });
+
+  it('keeps the conversation of each area apart, also of the same user (7.4o)', () => {
+    session.save(TEACHER, [TURN]);
+
+    expect(session.read(STUDENT)).toEqual([]);
+    expect(session.read(TEACHER)).toEqual([TURN]);
+    expect(sessionStorage.getItem(`${SESSION_CONVERSATION_KEY}.${TEACHER}.u1`)).not.toBeNull();
+    session.clear(STUDENT);
+    expect(session.read(TEACHER)).toEqual([TURN]);
   });
 
   it('reads nothing from what it cannot understand', () => {
-    sessionStorage.setItem(`${SESSION_CONVERSATION_KEY}.u1`, '{');
-    expect(session.read()).toEqual([]);
-    sessionStorage.setItem(`${SESSION_CONVERSATION_KEY}.u1`, '{"id":"s1"}');
-    expect(session.read()).toEqual([]);
+    sessionStorage.setItem(`${SESSION_CONVERSATION_KEY}.${STUDENT}.u1`, '{');
+    expect(session.read(STUDENT)).toEqual([]);
+    sessionStorage.setItem(`${SESSION_CONVERSATION_KEY}.${STUDENT}.u1`, '{"id":"s1"}');
+    expect(session.read(STUDENT)).toEqual([]);
   });
 
   it('keeps nothing in a full or blocked storage, without failing', () => {
@@ -74,28 +87,30 @@ describe('SessionConversation', () => {
       throw new DOMException('Full', 'QuotaExceededError');
     });
 
-    expect(() => session.save([TURN])).not.toThrow();
-    expect(session.read()).toEqual([]);
+    expect(() => session.save(STUDENT, [TURN])).not.toThrow();
+    expect(session.read(STUDENT)).toEqual([]);
   });
 
-  it('forgets every conversation of the tab on signing out, and nothing else', () => {
-    session.save([TURN]);
+  it('forgets every conversation of the tab on signing out, of any area, and nothing else', () => {
+    session.save(STUDENT, [TURN]);
+    session.save(TEACHER, [TURN]);
     userId.set('u2');
-    session.save([TURN]);
+    session.save(STUDENT, [TURN]);
     sessionStorage.setItem('tutoria.other', 'kept');
 
     signOut();
 
-    expect(session.read()).toEqual([]);
+    expect(session.read(STUDENT)).toEqual([]);
     userId.set('u1');
-    expect(session.read()).toEqual([]);
+    expect(session.read(STUDENT)).toEqual([]);
+    expect(session.read(TEACHER)).toEqual([]);
     expect(sessionStorage.getItem('tutoria.other')).toBe('kept');
   });
 
   it('keeps the turns of nobody signed in apart', () => {
     userId.set(undefined);
-    session.save([TURN]);
+    session.save(STUDENT, [TURN]);
 
-    expect(sessionStorage.getItem(`${SESSION_CONVERSATION_KEY}.`)).not.toBeNull();
+    expect(sessionStorage.getItem(`${SESSION_CONVERSATION_KEY}.${STUDENT}.`)).not.toBeNull();
   });
 });

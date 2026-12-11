@@ -71,6 +71,7 @@ import { ReportDialog, type ReportDialogData } from './report-dialog';
 import { studentPageAt } from '../../tools/student-tools';
 import { GUIDE_ANCHORS, GuideAnchor } from '../../../core/guide/guide-anchor';
 import { ESCAPE } from '../../../shared/keyboard-shortcuts';
+import { MASCOT_AREA, type MascotArea } from '../../../mascot/mascot-area';
 
 /** What the chat offers after a thumb down, so the student gets something out of saying it (7.4i4). */
 const ANOTHER_WAY = $localize`:@@tutor.rating.anotherWay:Explícamelo de otra forma`;
@@ -82,13 +83,6 @@ const SUGGESTIONS = {
   improve: $localize`:@@tutor.suggestion.improve:¿Se puede mejorar mi código?`,
   statement: $localize`:@@tutor.suggestion.statement:No entiendo el enunciado`,
 };
-
-/** What the general conversation suggests (7.4k): its data, an exercise and a doubt of syntax. */
-const GENERAL_SUGGESTIONS = [
-  $localize`:@@tutor.general.suggestion.left:¿Qué me queda por hacer?`,
-  $localize`:@@tutor.general.suggestion.loops:Practicar bucles`,
-  $localize`:@@tutor.general.suggestion.for:¿Cómo se escribe un bucle for?`,
-];
 
 /** Bubbles drawn while the conversation loads. */
 const SKELETON_BUBBLES = ['w-3/4 self-start', 'w-1/2 self-end', 'w-2/3 self-start'];
@@ -186,6 +180,8 @@ export class TutorPanel {
   });
 
   protected readonly store = inject(TutorStore);
+  /** The area of the general conversation (7.4o): what it is for and what it suggests. */
+  protected readonly area = this.store.general ? inject(MASCOT_AREA) : null;
   /**
    * «¿Te ha ayudado?» (7.4i4, D-152) goes under the answers of an exercise: the general conversation
    * nobody but the student reads (D-138), and a try of a teacher keeps nothing.
@@ -307,6 +303,7 @@ export class TutorPanel {
       locale: this.locale,
       turns: this.store.turns(),
       code: this.code() ?? '',
+      ...(this.area?.labels ? { labels: this.area.labels } : {}),
     });
     this.snackBar.open(
       this.clipboard.copy(text)
@@ -399,7 +396,8 @@ export class TutorPanel {
 
   /** A suggestion that fits the moment, and one about the statement. */
   protected readonly suggestions = computed(() => {
-    if (!this.attempt) return GENERAL_SUGGESTIONS;
+    // Without an attempt, the general conversation: those of its area
+    if (!this.attempt) return (this.area as MascotArea).suggestions;
     switch (this.attempt.status()) {
       case 'passed':
         return [SUGGESTIONS.improve, SUGGESTIONS.statement];

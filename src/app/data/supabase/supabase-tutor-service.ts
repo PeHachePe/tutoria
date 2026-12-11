@@ -7,6 +7,7 @@ import {
   GENERAL_CONVERSATION_SHOWN,
   type GeneralInteraction,
   type GeneralTutorRequest,
+  type TeacherTutorRequest,
   type Intensity,
   type ToolRequest,
   type TutorEvent,
@@ -102,6 +103,14 @@ export class SupabaseTutorService extends TutorService {
   }
 
   /**
+   * The same function and the same request without an attempt (7.4o, D-174): the server tells the
+   * teacher's conversation from the student's by the account, never by anything sent here.
+   */
+  converseAsTeacher(request: TeacherTutorRequest): AsyncIterable<TutorEvent> {
+    return this.answer(request);
+  }
+
+  /**
    * «Borrar la conversación» (D-140): every turn of the student signed in. The RLS lets them delete
    * only theirs; the filter says whose, as PostgREST deletes nothing without one.
    */
@@ -146,7 +155,7 @@ export class SupabaseTutorService extends TutorService {
   }
 
   private async *answer(
-    request: TutorRequest | TutorPreviewRequest | GeneralTutorRequest,
+    request: TutorRequest | TutorPreviewRequest | GeneralTutorRequest | TeacherTutorRequest,
   ): AsyncGenerator<TutorEvent> {
     const { data, error } = await this.supabase.functions.invoke<TutorAnswer>(TUTOR_FUNCTION, {
       body: request,

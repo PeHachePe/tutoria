@@ -14,6 +14,8 @@ import { SettingsStore } from '../settings/settings-store';
 import { TutorSpeaker } from '../workspace/tutor-speaker';
 import { TutorStore } from '../workspace/tutor-store';
 import { FloatingTutor } from './floating-tutor';
+import { provideStudentMascotArea } from './student-mascot-area';
+import { MASCOT_AREA, type MascotArea } from '../../mascot/mascot-area';
 
 /** A promise the test resolves when it wants. */
 function deferred() {
@@ -43,6 +45,8 @@ interface Setup {
   /** The answer waits for this before its words. */
   hold?: Promise<void>;
   speaking?: string | null;
+  /** An area with no welcome to say, as the teacher's (7.4o). */
+  noWelcome?: boolean;
 }
 
 async function renderMascot({
@@ -52,6 +56,7 @@ async function renderMascot({
   guide = {},
   hold,
   speaking = null,
+  noWelcome = false,
 }: Setup = {}) {
   const converse = vi.fn<TutorService['converse']>(async function* (): AsyncGenerator<TutorEvent> {
     yield { type: 'meta', emotion: 'joy', intensity: 1, hintLevel: 1, reaction: 'applause' };
@@ -71,6 +76,7 @@ async function renderMascot({
         noticeSeen ? { privacyNoticeSeenAt: '2026-09-01T08:00:00.000Z' } : {},
       ),
       TutorStore,
+      provideStudentMascotArea(),
       { provide: AttemptService, useValue: {} },
       {
         provide: TutorService,
@@ -81,6 +87,22 @@ async function renderMascot({
         provide: BreakpointObserver,
         useValue: { observe: () => of({ matches: phone, breakpoints: {} } as BreakpointState) },
       },
+      noWelcome
+        ? [
+            {
+              provide: MASCOT_AREA,
+              useValue: {
+                kept: signal(false),
+                storage: 'teacher',
+                pageAt: () => undefined,
+                converse,
+                goesWhereItIs: () => false,
+                intro: 'Pregúntame por tus grupos.',
+                suggestions: [],
+              } satisfies MascotArea,
+            },
+          ]
+        : [],
       speaking === null
         ? []
         : [
@@ -322,6 +344,16 @@ describe('FloatingTutor', () => {
     it('waits for the notice on the data', async () => {
       await renderMascot({ noticeSeen: false });
       expect(screen.queryByRole('button', { name: /¿Te ayudo/ })).toBeNull();
+    });
+
+    it('is not said in an area without one, as the teacher’s (7.4o)', async () => {
+      await renderMascot({ noWelcome: true });
+      expect(screen.queryByRole('button', { name: /¿Te ayudo/ })).toBeNull();
+
+      await userEvent.click(mascot());
+
+      expect(screen.getByRole('region', { name: 'Tutor' })).toBeTruthy();
+      expect(TestBed.inject(SettingsStore).mascotWelcomeSeen()).toBe(false);
     });
   });
 

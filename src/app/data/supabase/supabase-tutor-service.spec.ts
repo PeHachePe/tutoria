@@ -326,6 +326,24 @@ describe('SupabaseTutorService', () => {
       expect(events).toEqual(ANSWER);
     });
 
+    it('sends a question of the teacher’s mascot to the same function, which knows the account (7.4o)', async () => {
+      reducedMotion = true;
+      server.on('POST', TUTOR, { body: { events: ANSWER } });
+      const request = {
+        requestId: 'r1',
+        message: '¿Quién necesita ayuda?',
+        language: 'es',
+        session: [],
+        page: 'live',
+      } as const;
+
+      const events = await collect(service().converseAsTeacher(request));
+
+      // Nothing in it says who asks: the server reads the role of the account (7.4o2)
+      expect(server.sentTo('POST', TUTOR)[0].body).toEqual(request);
+      expect(events).toEqual(ANSWER);
+    });
+
     it('deletes every turn of the student signed in', async () => {
       server
         .acceptSignIn(appUserRow({ id: 'lucia', email: 'lucia@tutoria.test' }))

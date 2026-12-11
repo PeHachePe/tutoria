@@ -6,7 +6,6 @@ import { STAFF_GUIDE } from '../core/guide/staff-guide-token';
 import { provideLocalizedPaginator } from '../core/i18n/localized-paginator-intl';
 import { provideAppTools } from '../core/tools/app-tool';
 import { unsavedChangesGuard } from '../core/unsaved-changes-guard';
-import { StaffLayout } from '../shared/staff-layout/staff-layout';
 import {
   AttemptDetailPage,
   DETAIL_FROM_HISTORY,
@@ -20,21 +19,27 @@ import { HistoryPage } from './history/history-page';
 import { LivePage } from './live/live-page';
 import { LiveStore } from './live/live-store';
 import { teacherTools } from './tools/teacher-area-tools';
+import { provideTeacherMascotArea } from './mascot/teacher-mascot-area';
+import { TeacherLayout } from './teacher-layout/teacher-layout';
+import { TutorStore } from '../student/workspace/tutor-store';
 import { staffGuide } from '../admin/admin-guide/staff-guide';
 
 /** Teacher area (2.2), also open to the admin. Loaded lazily by app.routes.ts. */
 export const teacherRoutes: Routes = [
   {
     path: '',
-    component: StaffLayout,
+    component: TeacherLayout,
     // Material defaults of the area, not in app.config.ts (D-021)
     providers: [
       provideFormFieldDefaults(),
       provideLocalizedPaginator(),
       // The guided help of the staff, by role (2.12, D-093)
       { provide: STAFF_GUIDE, useValue: staffGuide },
-      // What its pages show, for the agents of the browser (7.4l, D-173)
+      // What its pages show, for the agents of the browser and the mascot (7.4l, D-173)
       provideAppTools(teacherTools),
+      // The general conversation of the teacher's mascot (7.4o, D-174): only a teacher sees it
+      TutorStore,
+      provideTeacherMascotArea(),
     ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: SEGMENTS.teacher.live },

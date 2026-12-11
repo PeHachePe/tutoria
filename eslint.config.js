@@ -118,6 +118,43 @@ module.exports = defineConfig([
     rules: { '@angular-eslint/no-experimental': 'off' },
   },
   {
+    // The mascot of each area (7.4o, D-174): its common piece knows neither the student nor the
+    // teacher, and asks each area for what differs through `MASCOT_AREA`
+    files: ['src/app/mascot/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)(student|teacher)/',
+              message: 'The common mascot asks its area through MASCOT_AREA (D-174).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Nothing of the teacher reaches the code of the student (7.4o, D-174): neither its tools nor
+    // its conversation can be loaded in their area. The tests may share the data of a fixture
+    files: ['src/app/student/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)teacher/',
+              message: 'The area of the student never loads the teacher’s code (D-174).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Not translated: the templates of the tests, and the development tools (dev toolbar, showcase
     // and data explorer), which never reach a production build (D-014, D-023)
     files: ['**/*.spec.ts/**/*.html', 'src/app/dev/**/*.html', 'src/index.html'],

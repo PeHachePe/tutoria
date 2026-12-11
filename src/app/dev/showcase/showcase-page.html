@@ -208,6 +208,29 @@
         <button type="button" class="inline-action">Quitar los filtros</button>
       </div>
     </div>
+
+    <!-- above-mascot-* (src/styles/utilities.css): what floats at the foot of a page rises over the
+         teacher's mascot (7.4o); without one (`--mascot-room` unset) it stays where `bottom-*` puts it -->
+    <div class="flex flex-col gap-2 rounded-xl bg-panel p-4 shadow-sm">
+      <h3 class="text-title-medium">Por encima de la mascota</h3>
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (room of mascotRooms; track room.label) {
+          <div
+            class="relative h-40 rounded-lg border border-outline-variant"
+            [style.--mascot-room]="room.value"
+          >
+            <p class="p-3 text-body-small text-on-surface-variant">{{ room.label }}</p>
+            <button matFab extended type="button" class="absolute! end-4 above-mascot-4">
+              <mat-icon>add</mat-icon>
+              Nuevo
+            </button>
+            @if (room.value) {
+              <app-mascot class="absolute end-4 bottom-4 size-12" mood="idle" />
+            }
+          </div>
+        }
+      </div>
+    </div>
   </section>
 
   <section aria-labelledby="mascot-title" class="flex flex-col gap-3">

@@ -31,6 +31,7 @@ import { APP_VERSION } from '../../../core/app-version';
 import type { TutorReportDraft } from '../../../data/tutor-report';
 import type { Role } from '../../../data/user';
 import { APP_PATHS } from '../../../core/app-paths';
+import { provideStudentMascotArea } from '../../floating-tutor/student-mascot-area';
 
 const TODAY = new Date().toISOString();
 const LONG_AGO = '2026-10-13T09:00:00.000Z';
@@ -254,6 +255,7 @@ describe('TutorPanel', () => {
         providers: [
           ...provideSessionOf('student'),
           TutorStore,
+          provideStudentMascotArea(),
           { provide: AttemptService, useValue: {} },
           {
             provide: TutorService,

@@ -1,5 +1,6 @@
 import type { ToolRequest } from '../../../data/tutor';
 import { type CodeFix, type FixChange, previewFix } from '../../../data/tutor/code-fix';
+import type { ToolLabels } from '../../../mascot/mascot-area';
 import { type TurnAction, waitsForStudent } from '../tutor-store';
 
 /** How the chat shows an action of the tutor (2.5e): a line that says what it did, or a button. */
@@ -115,9 +116,12 @@ const QUERIES: Record<string, string> = {
   getTeacherView: $localize`:@@tutorAction.query.teacher:lo que ve tu docente`,
 };
 
-/** «tu progreso, tus ejercicios»: what the tutor looked up before answering. */
-export function queriedText(names: readonly string[]): string {
-  const known = names.map((name) => QUERIES[name]).filter(Boolean);
+/**
+ * «tu progreso, tus ejercicios»: what the tutor looked up before answering, with the words of the
+ * area for its own tools (7.4o).
+ */
+export function queriedText(names: readonly string[], labels?: ToolLabels): string {
+  const known = names.map((name) => QUERIES[name] ?? labels?.query(name)).filter(Boolean);
   if (known.length === 0) return '';
   const list = known.join(', ');
   return $localize`:@@tutorAction.queried:Ha consultado ${list}:list:`;
@@ -127,9 +131,15 @@ export function queriedText(names: readonly string[]): string {
  * What the chat shows of an action: what it did once done, a button while it waits. A fix is shown
  * against the code as it is now (2.5f): what it changes, or that the student already fixed it.
  */
-export function actionView({ call, status, result }: TurnAction, code = ''): ActionView {
+export function actionView(
+  { call, status, result }: TurnAction,
+  code = '',
+  labels?: ToolLabels,
+): ActionView {
   if (status === 'failed') {
-    const action = waitsForStudent(call) ? buttonOf(call, code).text : doneText(call);
+    const action = waitsForStudent(call)
+      ? buttonOf(call, code, labels).text
+      : doneText(call, undefined, labels);
     return {
       kind: 'failed',
       text: $localize`:@@tutorAction.failed:No se ha podido hacer: ${action}:action:`,
@@ -148,7 +158,7 @@ export function actionView({ call, status, result }: TurnAction, code = ''): Act
       };
     }
   }
-  if (status === 'pending' || status === 'running') return buttonOf(call, code);
+  if (status === 'pending' || status === 'running') return buttonOf(call, code, labels);
   // The settings asked for were already so: nothing changed, nothing to undo
   const changed = (result as { readonly changed?: object } | undefined)?.changed;
   if (status === 'done' && changed && Object.keys(changed).length === 0) {
@@ -178,7 +188,7 @@ export function actionView({ call, status, result }: TurnAction, code = ''): Act
     return {
       kind: 'note',
       icon: 'history',
-      text: $localize`:@@tutorAction.offered:Te propuso: ${buttonOf(call, code).text}:action:`,
+      text: $localize`:@@tutorAction.offered:Te propuso: ${buttonOf(call, code, labels).text}:action:`,
     };
   }
   return {
@@ -187,13 +197,17 @@ export function actionView({ call, status, result }: TurnAction, code = ''): Act
     text:
       status === 'undone'
         ? $localize`:@@tutorAction.undone:Ajustes como estaban`
-        : doneText(call, result),
+        : doneText(call, result, labels),
     // Only what the tutor changed in this visit can go back
     undo: status === 'done' && call.name === 'updateSettings',
   };
 }
 
-function buttonOf(call: ToolRequest, code: string): Extract<ActionView, { kind: 'button' }> {
+function buttonOf(
+  call: ToolRequest,
+  code: string,
+  labels?: ToolLabels,
+): Extract<ActionView, { kind: 'button' }> {
   const args = call.arguments;
   switch (call.name) {
     case 'proposeFix': {
@@ -224,13 +238,18 @@ function buttonOf(call: ToolRequest, code: string): Extract<ActionView, { kind: 
         hint: $localize`:@@tutorAction.language.hint:La página se vuelve a cargar`,
       };
     }
-    default:
-      return { kind: 'button', icon: 'play_arrow', text: doneText(call) };
+    default: {
+      // A tool of the area (7.4o) says its own button
+      const own = labels?.button(call);
+      return own
+        ? { kind: 'button', ...own }
+        : { kind: 'button', icon: 'play_arrow', text: doneText(call, undefined, labels) };
+    }
   }
 }
 
 /** What the tutor did, in words. */
-function doneText(call: ToolRequest, result?: unknown): string {
+function doneText(call: ToolRequest, result?: unknown, labels?: ToolLabels): string {
   const args = call.arguments;
   switch (call.name) {
     case 'highlightLines': {
@@ -279,7 +298,7 @@ function doneText(call: ToolRequest, result?: unknown): string {
     case 'navigate':
       return PLACES[String(args['to'])].text;
     default:
-      return call.name;
+      return labels?.done(call, result) ?? call.name;
   }
 }
 

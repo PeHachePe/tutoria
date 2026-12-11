@@ -16,9 +16,15 @@ import type {
 } from '../../data/tutor';
 import { TutorService } from '../../data/tutor-service';
 import { appTool, ToolError, ToolRegistry } from '../../core/tools/app-tool';
+import { TEACHER_TOOL } from '../../data/tutor/teacher-tools';
 import { TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import { EXAM_MODE } from '../exam-mode/exam-mode';
-import { SessionConversation } from '../floating-tutor/session-conversation';
+import { MASCOT_AREA, type MascotArea } from '../../mascot/mascot-area';
+import { SessionConversation } from '../../mascot/session-conversation';
+import {
+  provideStudentMascotArea,
+  STUDENT_MASCOT_STORAGE,
+} from '../floating-tutor/student-mascot-area';
 import { SettingsStore } from '../settings/settings-store';
 import { AttemptStore } from './attempt-store';
 import { HINT_WAIT_MS } from './tutor/hint-wait';
@@ -1270,8 +1276,17 @@ describe('TutorStore', () => {
           TutorStore,
           { provide: AttemptService, useValue: { history } },
           { provide: TutorService, useValue: { ask, conversation, converse, clearConversation } },
-          { provide: SettingsStore, useValue: { mascotHistory } },
+          {
+            provide: SettingsStore,
+            useValue: {
+              mascotHistory,
+              mascotWelcomeSeen: signal(true),
+              setMascotWelcomeSeen: vi.fn(),
+            },
+          },
           { provide: SessionConversation, useValue: session },
+          // The student's area, as its route provides it (7.4o)
+          provideStudentMascotArea(),
         ],
       });
       general = TestBed.inject(TutorStore);
@@ -1429,6 +1444,7 @@ describe('TutorStore', () => {
         await generalLoaded();
 
         expect(general.kept()).toBe(false);
+        expect(session.read).toHaveBeenCalledWith(STUDENT_MASCOT_STORAGE);
         expect(conversation).not.toHaveBeenCalled();
         expect(general.turns().map((turn) => turn.id)).toEqual(['s1']);
         // Kept before 7.4k5, it does not say what answered
@@ -1445,7 +1461,7 @@ describe('TutorStore', () => {
         expect(general.turns()[0].answeredBy).toEqual({ promptVersion: 'g3', model: 'flash' });
         await general.ask('Hola', 'typed');
 
-        const kept = session.save.mock.lastCall?.[0] as GeneralInteraction[];
+        const kept = session.save.mock.lastCall?.[1] as GeneralInteraction[];
         expect(kept[1]).toMatchObject({ promptVersion: 'g3', model: 'flash' });
       });
 
@@ -1493,7 +1509,7 @@ describe('TutorStore', () => {
           },
           { studentMessage: 'Segunda', transcript: 'Vale.', elusion: false },
         ]);
-        const kept = session.save.mock.lastCall?.[0] as GeneralInteraction[];
+        const kept = session.save.mock.lastCall?.[1] as GeneralInteraction[];
         expect(kept.map((turn) => turn.studentMessage)).toEqual([
           '¿Qué es un bucle?',
           'Segunda',
@@ -1515,7 +1531,7 @@ describe('TutorStore', () => {
       await general.clearConversation();
 
       expect(clearConversation).toHaveBeenCalledTimes(1);
-      expect(session.clear).toHaveBeenCalledTimes(1);
+      expect(session.clear).toHaveBeenCalledExactlyOnceWith(STUDENT_MASCOT_STORAGE);
       expect(general.turns()).toEqual([]);
     });
 
@@ -1528,6 +1544,185 @@ describe('TutorStore', () => {
       expect(session.clear).not.toHaveBeenCalled();
       expect(general.turns()).toHaveLength(1);
     });
+  });
+});
+
+describe('TutorStore with an area that hides names from the model (7.4o, D-174)', () => {
+  const conversation = vi.fn<TutorService['conversation']>();
+  let converse: ReturnType<typeof vi.fn<MascotArea['converse']>>;
+  let prepare: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  let session: {
+    read: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
+    clear: ReturnType<typeof vi.fn>;
+  };
+  const summary = vi.fn((args: { student: string }) => ({ student: args.student, solved: 3 }));
+  const kept = signal(false);
+  let store: TutorStore;
+
+  /** «Aya Benali» is «Alumno 1» to the model, as the teacher's area does. */
+  const hide = (text: string) => text.replaceAll('Aya Benali', 'Alumno 1');
+  const show = (value: unknown): unknown =>
+    typeof value === 'string'
+      ? value.replaceAll('Alumno 1', 'Aya Benali')
+      : Array.isArray(value)
+        ? value.map(show)
+        : value && typeof value === 'object'
+          ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, show(item)]))
+          : value;
+
+  beforeEach(() => {
+    conversation.mockClear();
+    summary.mockClear();
+    converse = vi.fn<MascotArea['converse']>(() => answer(['Vale.']));
+    prepare = vi.fn(() => Promise.resolve());
+    session = { read: vi.fn(() => []), save: vi.fn(), clear: vi.fn() };
+    kept.set(false);
+    const area: MascotArea = {
+      kept,
+      storage: 'teacher',
+      pageAt: (url) => (url === '/docente/en-vivo' ? 'live' : undefined),
+      converse,
+      goesWhereItIs: (call, page) => call.arguments['to'] === page,
+      intro: 'Pregúntame por tus grupos.',
+      suggestions: [],
+      privacy: {
+        prepare,
+        outgoingText: hide,
+        outgoingData: (value) => JSON.parse(hide(JSON.stringify(value))) as unknown,
+        incoming: <T>(value: T) => show(value) as T,
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        TutorStore,
+        { provide: AttemptService, useValue: {} },
+        { provide: TutorService, useValue: { conversation } },
+        { provide: SessionConversation, useValue: session },
+        { provide: MASCOT_AREA, useValue: area },
+      ],
+    });
+    TestBed.inject(ToolRegistry).register(
+      appTool(TEACHER_TOOL.getStudentSummary, summary),
+      TestBed.inject(DestroyRef),
+    );
+    vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/docente/en-vivo');
+    store = TestBed.inject(TutorStore);
+  });
+
+  async function loaded(): Promise<void> {
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(store.loading()).toBe(false);
+    });
+  }
+
+  it('keeps it only in the tab of its area, never asking the server for it', async () => {
+    await loaded();
+
+    expect(store.kept()).toBe(false);
+    expect(session.read).toHaveBeenCalledWith('teacher');
+    expect(conversation).not.toHaveBeenCalled();
+  });
+
+  it('sends the question, the turns of the session and the data without the names', async () => {
+    session.read.mockReturnValue([
+      {
+        id: 's1',
+        studentMessage: '¿Y Aya Benali?',
+        transcript: 'Aya Benali va bien.',
+        emotion: 'joy',
+        intensity: 2,
+        elusion: false,
+        promptVersion: '',
+        createdAt: '2026-12-11T10:00:00.000Z',
+      },
+    ]);
+    async function* querying(): AsyncGenerator<TutorEvent> {
+      yield {
+        type: 'query',
+        calls: [{ name: 'getStudentSummary', arguments: { student: 'Alumno 1' } }],
+      };
+    }
+    converse.mockImplementationOnce(querying);
+    await loaded();
+
+    expect(await store.ask('¿Cómo va Aya Benali?', 'typed')).toBe(true);
+
+    expect(prepare).toHaveBeenCalledTimes(2);
+    const [[first], [second]] = converse.mock.calls;
+    expect(first).toMatchObject({
+      message: '¿Cómo va Alumno 1?',
+      page: 'live',
+      session: [
+        { studentMessage: '¿Y Alumno 1?', transcript: 'Alumno 1 va bien.', elusion: false },
+      ],
+    });
+    // The tool reads the real name; the model gets its own call back, and the data without it
+    expect(summary).toHaveBeenCalledWith({ student: 'Aya Benali' }, expect.anything());
+    expect(second.results).toEqual([
+      {
+        name: 'getStudentSummary',
+        arguments: { student: 'Alumno 1' },
+        result: { student: 'Alumno 1', solved: 3 },
+      },
+    ]);
+  });
+
+  it('shows the answer and its buttons with the names, also while it arrives', async () => {
+    let release!: () => void;
+    const waitFor = new Promise<void>((resolve) => (release = resolve));
+    async function* naming(): AsyncGenerator<TutorEvent> {
+      yield {
+        type: 'meta',
+        emotion: 'joy',
+        intensity: 2,
+        hintLevel: 1,
+        actions: [
+          { name: 'openTeacherPage', arguments: { to: 'student', student: 'Alumno 1' } },
+          { name: 'openTeacherPage', arguments: { to: 'live' } },
+        ],
+      };
+      yield { type: 'delta', text: 'Habla con Alum' };
+      await waitFor;
+      yield { type: 'delta', text: 'no 1.' };
+      yield { type: 'done', interactionId: null, silent: false };
+    }
+    converse.mockImplementationOnce(naming);
+    await loaded();
+
+    const asked = store.ask('¿Quién?', 'typed');
+    await vi.waitFor(() => expect(store.turns().at(-1)?.answer).toBe('Habla con Alum'));
+    release();
+    await asked;
+
+    const turn = store.turns().at(-1);
+    expect(turn?.answer).toBe('Habla con Aya Benali.');
+    // The one to the page the teacher is on goes (D-143)
+    expect(turn?.actions.map(({ call }) => call.arguments)).toEqual([
+      { to: 'student', student: 'Aya Benali' },
+    ]);
+  });
+
+  it('sends no turns of its own when the area keeps the conversation', async () => {
+    kept.set(true);
+    conversation.mockResolvedValue([]);
+    await loaded();
+
+    await store.ask('¿Y Aya Benali?', 'typed');
+
+    expect(converse.mock.lastCall?.[0]).not.toHaveProperty('session');
+    expect(converse.mock.lastCall?.[0].message).toBe('¿Y Alumno 1?');
+  });
+
+  it('sends nothing when it cannot read the names it must hide', async () => {
+    prepare.mockRejectedValueOnce(new DataError('network', 'Offline'));
+    await loaded();
+
+    expect(await store.ask('¿Cómo va Aya Benali?', 'typed')).toBe(false);
+
+    expect(converse).not.toHaveBeenCalled();
+    expect(store.turns().at(-1)?.status).toBe('failed');
   });
 });
 

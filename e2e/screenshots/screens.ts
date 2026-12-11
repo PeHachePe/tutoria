@@ -89,6 +89,34 @@ async function callTheTeacher(page: Page): Promise<void> {
 }
 
 /**
+ * Where the mascot keeps a conversation in the tab, by area and user (`SESSION_CONVERSATION_KEY` of
+ * src/app/mascot/session-conversation.ts, which the e2e do not import: it is an Angular service).
+ */
+const MASCOT_SESSION_KEY = 'tutoria.mascot-session';
+
+/**
+ * After Lucía's call, Marta asks her mascot who needs help (7.4o): the answer names Lucía, whose name
+ * the model never saw (D-174), with the button to her page.
+ */
+async function askTheTeacherMascot(page: Page): Promise<void> {
+  // Each size captures again, always with a new conversation: changing the user of the demo does not
+  // sign out, so the one of the size before would still be in the tab
+  await page.evaluate((prefix) => {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(`${prefix}.`)) sessionStorage.removeItem(key);
+    }
+  }, MASCOT_SESSION_KEY);
+  await callTheTeacher(page);
+  await page.getByRole('button', { name: 'Abrir el tutor', exact: true }).click();
+  const tutor = page.getByRole('region', { name: 'Tutor' });
+  await tutor.getByRole('button', { name: '¿Quién necesita ayuda ahora?' }).click();
+  // The answer is written out word by word: its buttons come at the end
+  await tutor.getByRole('button', { name: /Abrir la ficha de / }).waitFor();
+  // Out of the mascot, so its tooltip does not stay in the capture
+  await page.mouse.move(0, 0);
+}
+
+/**
  * Screens with their step closed. Each screen step adds its entry when it closes, so the
  * screenshots of a delivery only show finished screens.
  */
@@ -156,6 +184,13 @@ export const SCREENS: readonly Screen[] = [
     code: '14-ficha-alumno',
     path: '/docente/alumnos/10000000-0000-4000-8000-000000000012?grupo=20000000-0000-4000-8000-000000000001',
     user: 'teacher',
+  },
+  // The mascot of the teacher, open over En vivo with who needs help (7.4o1)
+  {
+    code: '18-mascota-docente',
+    path: '/docente/en-vivo',
+    user: 'teacher',
+    prepare: askTheTeacherMascot,
   },
   // The accounts of the seed, by name: the administration first, with «Tú» (5.1b)
   { code: '10-usuarios', path: '/admin/usuarios', user: 'admin' },

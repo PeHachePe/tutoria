@@ -1,6 +1,7 @@
 import type {
   GeneralInteraction,
   GeneralTutorRequest,
+  TeacherTutorRequest,
   TutorEvent,
   TutorPreviewRequest,
   TutorRequest,
@@ -33,6 +34,13 @@ export abstract class TutorService {
 
   /** A question of the general conversation, answered as `ask()` does, without hints (D-139). */
   abstract converse(request: GeneralTutorRequest): AsyncIterable<TutorEvent>;
+
+  /**
+   * A question of the teacher's mascot (7.4o, D-174), answered as `converse()`, with the tools of the
+   * teacher's area and nothing kept. The server decides by the account who asks, never by the
+   * request: `forbidden` for a student or the administration.
+   */
+  abstract converseAsTeacher(request: TeacherTutorRequest): AsyncIterable<TutorEvent>;
 
   /**
    * When the student's turns of the tutor were counted in the last 24 hours, in both conversations,

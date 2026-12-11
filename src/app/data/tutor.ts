@@ -12,6 +12,7 @@ import type {
   ToolResult,
   TutorTrigger,
 } from './tutor/tutor-contract';
+import type { TeacherPage } from './tutor/teacher-tools';
 import type { StudentPage } from './tutor/tutor-tools';
 
 // The contract the Edge Function `tutor` shares with the app lives in a file without imports
@@ -136,6 +137,17 @@ export interface GeneralTutorRequest {
    * already are. None in a page it cannot go to.
    */
   readonly page?: StudentPage;
+}
+
+/**
+ * A question of the teacher's mascot (7.4o, D-174): as a general conversation kept only in the tab,
+ * so its latest turns always come with it, and with the pages of the teacher. It says nothing of who
+ * asks: the server knows it from the account (7.4o2). The names of the students go as «Alumno 3».
+ */
+export interface TeacherTutorRequest extends Omit<GeneralTutorRequest, 'session' | 'page'> {
+  readonly session: readonly SessionTurn[];
+  /** The page of the teacher's area they are on, if it is one the tutor can open. */
+  readonly page?: TeacherPage;
 }
 
 /**

@@ -8,6 +8,7 @@ import { MASCOT_ACCESSORIES } from '../shared/mascot/mascot-accessories';
 import { CatalogPage } from './catalog/catalog-page';
 import { provideExamMode } from './exam-mode/exam-mode';
 import { provideMascotOpen } from './floating-tutor/mascot-open';
+import { provideStudentMascotArea } from './floating-tutor/student-mascot-area';
 import { RegisteredDataPage } from './registered-data/registered-data-page';
 import { SettingsPage } from './settings/settings-page';
 import { SettingsStore } from './settings/settings-store';
@@ -31,6 +32,8 @@ export const studentRoutes: Routes = [
       // the workspace provides its own, which hide these inside it
       TutorStore,
       TutorSpeaker,
+      // What that conversation is in this area: the student's, with its texts and settings (7.4o)
+      provideStudentMascotArea(),
       // Whether the one mascot is open, the same in an exercise and out of it (7.4k3, D-146)
       provideMascotOpen(),
       // Whether an exam switched every tutor of the student off (7.4i2, D-150)

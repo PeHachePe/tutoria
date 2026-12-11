@@ -28,13 +28,12 @@ import {
 import type { ProcessEvent } from '../../data/process-event';
 import { DataError } from '../../data/data-error';
 import { TutorService } from '../../data/tutor-service';
-import { isDisplayTool, type StudentPage, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
+import { isDisplayTool, TUTOR_TOOL } from '../../data/tutor/tutor-tools';
 import type { LineMark } from '../../shared/code-editor/line-mark';
 import type { Reaction } from '../../shared/reactions/reaction';
+import { MASCOT_AREA, type MascotQuestion, type ModelPrivacy } from '../../mascot/mascot-area';
+import { SessionConversation } from '../../mascot/session-conversation';
 import { EXAM_MODE } from '../exam-mode/exam-mode';
-import { SessionConversation } from '../floating-tutor/session-conversation';
-import { SettingsStore } from '../settings/settings-store';
-import { studentPageAt } from '../tools/student-tools';
 import { AttemptStore } from './attempt-store';
 import { hintWaitEnd } from './tutor/hint-wait';
 
@@ -134,9 +133,10 @@ export interface TutorTurn {
  * tutor asks for: the queries before it answers, and its actions once the answer is whole, or when
  * the student presses their button; and it keeps where the tutor marks the code and points.
  *
- * Without an attempt, provided by the area of the student, it is the general conversation (7.4k,
- * D-139): one for each student, outside any exercise, with the tools of the area and no hints,
- * interventions or code. The workspace provides its own, which hides that one inside it.
+ * Without an attempt, provided by an area, it is its general conversation (7.4k, D-139): outside any
+ * exercise, with the tools of the area and no hints, interventions or code. The workspace provides
+ * its own, which hides that one inside it. Whatever differs between the student's and the teacher's
+ * (7.4o, D-174), it asks the area for (`MASCOT_AREA`): it never knows whose it is.
  */
 @Service({ autoProvided: false }) // provided by the area and by the workspace route, with its attempt
 export class TutorStore {
@@ -152,14 +152,17 @@ export class TutorStore {
 
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
-  /** Whether the student keeps the general conversation in their account (D-140); none in an exercise. */
-  private readonly keepsGeneral = this.general ? inject(SettingsStore).mascotHistory : null;
+  /** The area of the general conversation (7.4o): where it goes and what it keeps; none in an exercise. */
+  private readonly area = this.general ? inject(MASCOT_AREA) : null;
+  /** What the model must not see of the area, changed on the way out and back (D-174). */
+  private readonly privacy: ModelPrivacy | undefined = this.area?.privacy;
 
   /**
-   * The conversation is kept in the account: always in an exercise; in the general one, unless the
-   * student chose to keep it only in this session (7.4k2, D-140).
+   * The conversation is kept in the account: always in an exercise; in the general one, as its area
+   * says: the student's unless they chose to keep it only in this session (7.4k2, D-140), never the
+   * teacher's (D-174).
    */
-  readonly kept = computed(() => this.keepsGeneral?.() ?? true);
+  readonly kept = computed(() => this.area?.kept() ?? true);
 
   private readonly attemptId = computed(() => this.attemptStore?.attempt()?.id);
 
@@ -172,7 +175,10 @@ export class TutorStore {
       this.general ? (this.kept() ? GENERAL_CONVERSATION : SESSION_CONVERSATION) : this.attemptId(),
     loader: async ({ params }) => {
       if (params === SESSION_CONVERSATION) {
-        return { turns: this.sessionConversation().read().map(pastGeneralTurn), events: [] };
+        return {
+          turns: this.sessionConversation().read(this.storage()).map(pastGeneralTurn),
+          events: [],
+        };
       }
       if (params === GENERAL_CONVERSATION) {
         const interactions = await this.tutor.conversation();
@@ -516,14 +522,62 @@ export class TutorStore {
     );
   }
 
-  /** The queries the tutor asked for, run here: what each one gave, or why it could not (2.5e). */
+  /**
+   * The queries the tutor asked for, run here: what each one gave, or why it could not (2.5e). Run
+   * with what the area hid back in place, and sent with the arguments as the model asked for them,
+   * which the server compares (D-174).
+   */
   private query(calls: readonly ToolRequest[]): Promise<ToolResult[]> {
     return Promise.all(
       calls.map(async (call) => {
-        const run = await this.tools.run(call.name, call.arguments);
+        const run = await this.tools.run(call.name, this.incoming(call.arguments));
         return { ...call, result: run.ok ? run.result : { error: run.error } };
       }),
     );
+  }
+
+  /**
+   * A question of the general conversation, through its area: first what the model must not see is
+   * changed, in the question, the turns of the session and the data of the queries (D-174).
+   */
+  private async *converse(question: MascotQuestion): AsyncGenerator<TutorEvent> {
+    const area = this.area as NonNullable<typeof this.area>;
+    const privacy = this.privacy;
+    if (privacy) {
+      await privacy.prepare();
+      question = {
+        ...question,
+        message: privacy.outgoingText(question.message),
+        ...(question.session
+          ? {
+              session: question.session.map((turn) => ({
+                ...turn,
+                studentMessage: privacy.outgoingText(turn.studentMessage),
+                transcript: privacy.outgoingText(turn.transcript),
+              })),
+            }
+          : {}),
+        ...(question.results
+          ? {
+              results: question.results.map((result) => ({
+                ...result,
+                result: privacy.outgoingData(result.result),
+              })),
+            }
+          : {}),
+      };
+    }
+    yield* area.converse(question);
+  }
+
+  /** What comes from the model, with what the area hid back in its place (D-174). */
+  private incoming<T>(value: T): T {
+    return this.privacy ? this.privacy.incoming(value) : value;
+  }
+
+  /** Where the area keeps its conversation of this session in the tab. */
+  private storage(): string {
+    return (this.area as NonNullable<typeof this.area>).storage;
   }
 
   /**
@@ -555,8 +609,8 @@ export class TutorStore {
         ? { message }
         : null;
     if (!target || !this.canAsk()) return false;
-    // Outside an exercise, the page the student is on when they ask (7.4k2, D-143)
-    const page = target.attempt ? undefined : studentPageAt(this.router.url);
+    // Outside an exercise, the page the user is on when they ask (7.4k2, D-143)
+    const page = target.attempt ? undefined : this.area?.pageAt(this.router.url);
     this.turnsState.update((turns) => [
       ...turns,
       { ...newTurn(id, kind, message ?? null), channel },
@@ -577,7 +631,7 @@ export class TutorStore {
               language: this.language,
               ...asked,
             })
-          : this.tutor.converse({
+          : this.converse({
               requestId: id,
               message: target.message,
               channel,
@@ -591,6 +645,8 @@ export class TutorStore {
       // The tutor may ask for data of the student first: they are read here and the same request
       // goes again with them, once (2.5e)
       let results: readonly ToolResult[] | undefined;
+      // What the model wrote, as it arrives: the answer is that with what the area hid back (D-174)
+      let written = '';
       for (;;) {
         let queries: readonly ToolRequest[] = [];
         for await (const event of request(results)) {
@@ -601,12 +657,15 @@ export class TutorStore {
             case 'meta':
               // No level outside an exercise: it has no hints
               patch(() => ({
-                ...metaChange(event, page),
+                ...metaChange(this.incoming(event), (call) =>
+                  Boolean(this.area?.goesWhereItIs(call, page)),
+                ),
                 ...(attempt ? {} : { hintLevel: null }),
               }));
               break;
             case 'delta':
-              patch((turn) => ({ answer: turn.answer + event.text }));
+              written += event.text;
+              patch(() => ({ answer: this.incoming(written) }));
               break;
             case 'done':
               if (event.silent) {
@@ -681,7 +740,7 @@ export class TutorStore {
    */
   async clearConversation(): Promise<void> {
     await this.tutor.clearConversation();
-    this.sessionConversation().clear();
+    this.sessionConversation().clear(this.storage());
     this.turnsState.set([]);
   }
 
@@ -710,6 +769,7 @@ export class TutorStore {
   /** The answered turns, kept in this tab: a reload or an exercise and back still show them. */
   private keepSession(): void {
     this.sessionConversation().save(
+      this.storage(),
       this.turnsState().flatMap((turn): GeneralInteraction[] =>
         turn.status === 'done' && turn.studentMessage && turn.emotion && turn.intensity
           ? [
@@ -787,10 +847,13 @@ function newTurn(id: string, trigger: TutorTrigger, studentMessage: string | nul
   };
 }
 
-/** What the `meta` of an answer decides of its turn: level, emotion, reaction and actions (2.6). */
+/**
+ * What the `meta` of an answer decides of its turn: level, emotion, reaction and actions (2.6), but
+ * those that only go where the user already is (7.4k2, D-143).
+ */
 function metaChange(
   event: Extract<TutorEvent, { type: 'meta' }>,
-  page?: StudentPage,
+  goesWhereItIs: (call: ToolRequest) => boolean = () => false,
 ): Partial<TutorTurn> {
   return {
     hintLevel: event.hintLevel,
@@ -800,25 +863,12 @@ function metaChange(
     elusion: event.elusion ?? false,
     // What the chat draws runs nothing: it is done as it arrives (7.4k4b)
     actions: (event.actions ?? [])
-      .filter((call) => !goesWhereItIs(call, page))
+      .filter((call) => !goesWhereItIs(call))
       .map((call) => ({
         call,
         status: isDisplayTool(call.name) ? ('done' as const) : ('pending' as const),
       })),
   };
-}
-
-/**
- * Whether an action only goes to the page the student is already on (7.4k2, D-143): a button that
- * would do nothing. To the catalog with a subject, it still changes the tab.
- */
-function goesWhereItIs(call: ToolRequest, page: StudentPage | undefined): boolean {
-  return (
-    page !== undefined &&
-    call.name === TUTOR_TOOL.navigate.name &&
-    call.arguments['to'] === page &&
-    call.arguments['subject'] === undefined
-  );
 }
 
 /** What a past turn needs of an interaction kept, of an attempt or of the general conversation. */
