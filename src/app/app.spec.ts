@@ -59,6 +59,9 @@ describe('App', () => {
     });
     const withRibbon = TestBed.createComponent(App);
     await withRibbon.whenStable();
-    expect(withRibbon.nativeElement.textContent).toContain('Cinta de prueba');
+    // In a landmark of its own, outside <main> (axe's `region`, 7.4g5b)
+    const landmark = (withRibbon.nativeElement as HTMLElement).querySelector('aside');
+    expect(landmark?.getAttribute('aria-label')).toBe('Demostración');
+    expect(landmark?.textContent).toContain('Cinta de prueba');
   });
 });

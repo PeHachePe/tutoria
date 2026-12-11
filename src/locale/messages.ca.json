@@ -2802,6 +2802,7 @@
     "login.tryDemo": "Provar la demo",
     "login.tryDemoDetail": "sense compte",
     "login.tryDemoFree": "Gratis",
+    "demo.ribbon.landmark": "Demostració",
     "demo.ribbon": "Versió de demostració: dades d’exemple i un tutor sense intel·ligència artificial",
     "brand.demo": "DEMO",
     "callTeacher.reason.statement": "No entenc l’enunciat",

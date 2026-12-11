@@ -2802,6 +2802,7 @@
     "login.tryDemo": "Try the demo",
     "login.tryDemoDetail": "no account",
     "login.tryDemoFree": "Free",
+    "demo.ribbon.landmark": "Demo",
     "demo.ribbon": "Demo version: sample data and a tutor without artificial intelligence",
     "brand.demo": "DEMO",
     "callTeacher.reason.statement": "I don’t understand the statement",

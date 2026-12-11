@@ -14,7 +14,10 @@ import { DEMO_RIBBON } from './core/public-demo';
       <ng-container *ngComponentOutlet="devToolbar" />
     }
     @if (demoRibbon) {
-      <ng-container *ngComponentOutlet="demoRibbon" />
+      <!-- Outside <main>: a landmark of its own, as the development tools have (7.4g5b) -->
+      <aside i18n-aria-label="@@demo.ribbon.landmark" aria-label="Demostración">
+        <ng-container *ngComponentOutlet="demoRibbon" />
+      </aside>
     }
   `,
 })
