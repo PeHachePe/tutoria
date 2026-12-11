@@ -26,15 +26,16 @@ const COLUMN_COUNT = 7;
   selector: 'app-block-table',
   imports: [BlockDeadlines, LinkList],
   template: `
-    <!-- Focusable, as it scrolls sideways on a phone and the keyboard has to reach it -->
+    <!-- Named by its caption: the heading names the section around it, and two regions with the
+         same name are one too many (axe's landmark-unique). Focusable, as it scrolls sideways on a phone and the keyboard has to reach it -->
     <div
       tabindex="0"
       role="region"
-      aria-labelledby="history-blocks-heading"
+      aria-labelledby="history-blocks-caption"
       class="overflow-x-auto rounded-md outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
     >
       <table class="w-full border-collapse text-start text-body-medium">
-        <caption class="sr-only" i18n="@@history.blocks.caption">
+        <caption id="history-blocks-caption" class="sr-only" i18n="@@history.blocks.caption">
           Cifras de cada bloque y de sus ejercicios
         </caption>
         <thead>

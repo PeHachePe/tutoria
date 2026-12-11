@@ -281,7 +281,9 @@
         class="flex flex-col gap-5 rounded-2xl bg-panel p-4 sm:p-6 lg:col-span-2"
       >
         <h2 id="settings-voice" class="text-title-large" i18n="@@settings.voice.heading">Voz</h2>
-        <div class="grid items-start gap-x-10 gap-y-5 lg:grid-cols-2">
+        <!-- grid-cols-1 (minmax(0, 1fr)): an implicit track grows to the widest content, and the
+             row of ringtones pushed the page sideways at 320 px -->
+        <div class="grid grid-cols-1 items-start gap-x-10 gap-y-5 lg:grid-cols-2">
           <div class="flex flex-col gap-2" [appGuideAnchor]="anchors.settingsTutorVoice">
             <h3
               id="settings-tutor-voice"

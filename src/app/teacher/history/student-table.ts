@@ -43,16 +43,17 @@ interface ExerciseEntry {
     StatusChip,
   ],
   template: `
-    <!-- Focusable, as it scrolls sideways with many blocks and the keyboard has to reach it -->
+    <!-- Named by its caption: the heading names the section around it, and two regions with the
+         same name are one too many (axe's landmark-unique). Focusable, as it scrolls sideways with many blocks and the keyboard has to reach it -->
     <div
       tabindex="0"
       role="region"
-      aria-labelledby="history-students-heading"
+      aria-labelledby="history-students-caption"
       class="overflow-x-auto rounded-md outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
     >
       <!-- As wide as its blocks: with one or two, a full width table leaves the counts far from the names -->
       <table class="border-collapse text-body-medium">
-        <caption class="sr-only" i18n="@@history.students.caption">
+        <caption id="history-students-caption" class="sr-only" i18n="@@history.students.caption">
           Ejercicios superados por cada alumno en cada bloque
         </caption>
         <thead>

@@ -147,8 +147,11 @@ describe('BlockTable', () => {
   it('is a region that takes the focus, as it scrolls sideways', async () => {
     await setup([blockStats('Tema 1')]);
 
-    const region = screen.getByRole('region');
+    // Named by its own caption, not by the heading of its section: two landmarks with the same name
+    // fail axe's landmark-unique, and in the showcase that heading does not exist (7.4g1)
+    const region = screen.getByRole('region', {
+      name: 'Cifras de cada bloque y de sus ejercicios',
+    });
     expect(region.getAttribute('tabindex')).toBe('0');
-    expect(region.getAttribute('aria-labelledby')).toBe('history-blocks-heading');
   });
 });

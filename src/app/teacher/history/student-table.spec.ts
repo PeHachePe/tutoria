@@ -54,6 +54,15 @@ describe('StudentTable', () => {
     );
   });
 
+  it('is a region named by its caption that takes the focus, as it scrolls sideways', async () => {
+    await setup();
+
+    const region = screen.getByRole('region', {
+      name: 'Ejercicios superados por cada alumno en cada bloque',
+    });
+    expect(region.getAttribute('tabindex')).toBe('0');
+  });
+
   it('has a row per student by name and a column per block', async () => {
     const table = await setup();
 
