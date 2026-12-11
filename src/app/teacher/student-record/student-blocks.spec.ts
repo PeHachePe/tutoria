@@ -36,6 +36,17 @@ function rows(): string[][] {
 describe('StudentBlocks', () => {
   afterEach(() => document.body.replaceChildren());
 
+  it('names its scrollable zone by the caption of its table, not by the heading around it', () => {
+    setup(recordGroup({ id: 'g1', blocks: [recordBlockOf('Tema 1', [])] }));
+
+    const zone = screen.getByRole('region', {
+      name: 'Ejercicios de cada bloque y lo que hizo en cada uno',
+    });
+    expect(zone.contains(screen.getByRole('table'))).toBe(true);
+    // Two regions with the same name fail axe's landmark-unique
+    expect(screen.queryByRole('region', { name: 'Bloque a bloque' })).toBeNull();
+  });
+
   it('lists every block with its figures and, under it, each exercise as it was left', () => {
     setup(
       recordGroup({

@@ -25,15 +25,17 @@ const DAY_FORMAT = 'd MMM';
   selector: 'app-student-blocks',
   imports: [MatIcon, MatTooltip, RouterLink, StatusChip],
   template: `
-    <!-- Focusable, as it scrolls sideways on a phone and the keyboard has to reach it -->
+    <!-- Named by its caption: the heading names the section around it, and two regions with the
+         same name are one too many (axe's landmark-unique). Focusable, as it scrolls sideways on a
+         phone and the keyboard has to reach it -->
     <div
       tabindex="0"
       role="region"
-      aria-labelledby="student-blocks-heading"
+      aria-labelledby="student-blocks-caption"
       class="overflow-x-auto rounded-md outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
     >
       <table class="w-full border-collapse text-start text-body-medium">
-        <caption class="sr-only" i18n="@@student.blocks.caption">
+        <caption id="student-blocks-caption" class="sr-only" i18n="@@student.blocks.caption">
           Ejercicios de cada bloque y lo que hizo en cada uno
         </caption>
         <thead>
