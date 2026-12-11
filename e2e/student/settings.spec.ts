@@ -248,7 +248,9 @@ test.describe('ajustes: voz', () => {
     expect((await speechLog(page)).installs).toEqual(['es-ES']);
   });
 
-  test('sin reconocimiento de voz, dicen que se puede escuchar y escribir', async ({ page }) => {
+  test('sin reconocimiento de voz, dicen que se puede escuchar y escribir, y lo que pide reconocerla dice por qué no', async ({
+    page,
+  }) => {
     await fakeSpeech(page, { recognition: 'none' });
     await startAs(page, USERS.student);
     await openSettings(page);
@@ -257,8 +259,9 @@ test.describe('ajustes: voz', () => {
     await expect(
       page.getByText('Tu navegador no reconoce la voz: puedes escuchar al tutor y escribirle'),
     ).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Interrumpir al tutor hablando' })).toHaveCount(
-      0,
-    );
+    // In sight, disabled and struck through, the reason in place of its hint (D-163)
+    const interrupt = page.getByRole('switch', { name: 'Interrumpir al tutor hablando' });
+    await expect(interrupt).toHaveAttribute('aria-disabled', 'true');
+    await expect(interrupt).toHaveAccessibleDescription(/Tu navegador no reconoce la voz/);
   });
 });

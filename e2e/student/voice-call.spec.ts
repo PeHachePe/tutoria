@@ -22,12 +22,17 @@ function callState(page: Page, state: string) {
   return callCard(page).getByText(state, { exact: true });
 }
 
-/** Ends every sentence the tutor is saying, until the call listens again. */
+/**
+ * Ends every sentence the tutor is saying, until the call listens again: «Te escucho» and the
+ * microphone open. The card already says «Te escucho» while the call rings and greets, with the
+ * microphone still closed (7.4n7a): what is said then is not heard (7.4g1).
+ */
 async function finishTalking(page: Page): Promise<void> {
   await expect
     .poll(async () => {
-      if ((await speechLog(page)).speaking) await finishSpeaking(page);
-      return callState(page, 'Te escucho').isVisible();
+      const { speaking, listening } = await speechLog(page);
+      if (speaking) await finishSpeaking(page);
+      return listening && (await callState(page, 'Te escucho').isVisible());
     })
     .toBe(true);
 }

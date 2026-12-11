@@ -32,6 +32,8 @@ export interface SpeechLog {
   readonly speaking: boolean;
   /** The languages the microphone was opened in, one each time. */
   readonly listens: readonly string[];
+  /** Whether a microphone is open now: what `hear()` says reaches the app only then. */
+  readonly listening: boolean;
   /** The languages whose recognition pack was downloaded. */
   readonly installs: readonly string[];
 }
@@ -178,6 +180,9 @@ export async function fakeSpeech(
         get listens() {
           return [...listens];
         },
+        get listening() {
+          return microphone !== null;
+        },
         get installs() {
           return [...installs];
         },
@@ -205,8 +210,8 @@ export async function fakeSpeech(
 /** What the page said and heard so far. */
 export function speechLog(page: Page): Promise<SpeechLog> {
   return page.evaluate(() => {
-    const { spoken, speaking, listens, installs } = window.__fakeSpeech;
-    return { spoken, speaking, listens, installs };
+    const { spoken, speaking, listens, listening, installs } = window.__fakeSpeech;
+    return { spoken, speaking, listens, listening, installs };
   });
 }
 

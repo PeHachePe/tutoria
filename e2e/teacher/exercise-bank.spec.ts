@@ -127,8 +127,10 @@ test.describe('banco de ejercicios', () => {
     await expect(card(page, 'Quitar los repetidos')).toContainText('De otro docente');
     await expect(loading).toHaveCount(0);
     await expect(search).toHaveValue('repetidos');
-    expect(new URL(page.url()).searchParams.get('buscar')).toBe('repetidos');
-    expect(new URL(page.url()).searchParams.get('asignatura')).toBe(ADVANCED_PROGRAMMING_ID);
+    await expect.poll(() => new URL(page.url()).searchParams.get('buscar')).toBe('repetidos');
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('asignatura'))
+      .toBe(ADVANCED_PROGRAMMING_ID);
   });
 
   test('buscar sin tildes, la dificultad, «Solo los míos» y la página, en la URL', async ({

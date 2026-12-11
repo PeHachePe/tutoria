@@ -152,10 +152,18 @@ test.describe('dictado', () => {
     await expect(dictateButton(page)).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('sin reconocimiento de voz en el navegador, no hay «Dictar»', async ({ page }) => {
+  // What the browser cannot do is in sight, disabled and struck through, with the reason (D-163)
+  test('sin reconocimiento de voz en el navegador, «Dictar» y «Llamar al tutor» dicen por qué no', async ({
+    page,
+  }) => {
     await openWithVoice(page, { recognition: 'none' });
     await expect(questionField(page)).toBeVisible();
-    await expect(dictateButton(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Llamar al tutor' })).toHaveCount(0);
+    for (const button of [
+      dictateButton(page),
+      page.getByRole('button', { name: 'Llamar al tutor' }),
+    ]) {
+      await expect(button).toHaveAttribute('aria-disabled', 'true');
+      await expect(button).toHaveAccessibleDescription(/Tu navegador no reconoce la voz/);
+    }
   });
 });

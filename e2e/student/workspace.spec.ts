@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { STUDENT_PARAMS } from '../../src/app/core/app-paths';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { failNextRequest } from '../support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
@@ -89,8 +90,9 @@ test.describe('pantalla de trabajo', () => {
     await expect(page).toHaveTitle(`${LEAP_YEAR} · TutorIA`);
     await expect(page.getByRole('main').getByText('En curso')).toBeVisible();
 
+    // Back to the tab of its group (7.4n4)
     await page.getByRole('link', { name: 'Volver a los ejercicios' }).first().click();
-    await expect(page).toHaveURL(/\/alumno$/);
+    await expect(page).toHaveURL(new RegExp(`/alumno\\?${STUDENT_PARAMS.group}=[\\w-]+$`));
     await expect(card).toContainText('En curso');
     await expect(card.getByRole('link', { name: `Continuar : ${LEAP_YEAR}` })).toBeVisible();
   });

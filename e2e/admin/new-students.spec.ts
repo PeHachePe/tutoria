@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 import { APP_PATHS } from '../../src/app/core/app-paths';
-import { accountRow, openUsers, signInAs, signOut } from '../support/admin';
+import { accountRow, chooseOwnPassword, openUsers, signInAs, signOut } from '../support/admin';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { failNextRequest } from '../support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
@@ -185,6 +185,8 @@ test.describe('alta de varios alumnos', () => {
 
     await signOut(page);
     await signInAs(page, CREATED[0].email, password);
+    // A new account chooses its own password first (7.4i3)
+    await chooseOwnPassword(page, password);
     await expect(page).toHaveURL(APP_PATHS.student.catalog);
     await expect(page.getByRole('dialog', { name: 'Antes de empezar: tus datos' })).toBeVisible();
   });

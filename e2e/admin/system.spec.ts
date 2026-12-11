@@ -33,15 +33,12 @@ async function choose(page: Page, select: Locator, option: string): Promise<void
   await expect(page.getByRole('listbox')).toHaveCount(0);
 }
 
-/** Opens the system settings and waits for both sections. */
+/** Opens the system settings and waits for the provider (the subjects have their own screen). */
 async function openSystem(page: Page): Promise<void> {
   await page.goto(APP_PATHS.admin.system);
   await expect(provider(page).getByRole('textbox', { name: 'Modelo principal' })).not.toHaveValue(
     '',
   );
-  await expect(
-    page.getByRole('list', { name: 'Asignaturas' }).getByRole('listitem').first(),
-  ).toBeVisible();
 }
 
 // The system settings of the administration (ficha 12, step 5.3b) with the simulated data
@@ -51,7 +48,7 @@ test.describe('sistema', () => {
   });
 
   test(
-    'accesibilidad: con datos, la prueba bien y con un fallo, y el diálogo de asignatura, en cada ancho',
+    'accesibilidad: con datos, y la prueba bien y con un fallo, en cada ancho',
     A11Y,
     async ({ page }) => {
       test.slow();
@@ -77,14 +74,6 @@ test.describe('sistema', () => {
         await expectNoAxeViolations(page, `prueba con un fallo, ${name}`);
         await page.getByRole('button', { name: 'Descartar los cambios' }).click();
         await expect(model).not.toHaveValue(FAILING_MODEL);
-
-        await page.getByRole('button', { name: 'Nueva asignatura' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Nueva asignatura' });
-        await dialog.getByRole('button', { name: 'Crear la asignatura' }).click();
-        await expect(dialog.getByRole('textbox', { name: 'Nombre', exact: true })).toBeFocused();
-        await expectNoAxeViolations(page, `diálogo de asignatura con errores, ${name}`);
-        await dialog.getByRole('button', { name: 'Cancelar' }).click();
-        await expect(dialog).toHaveCount(0);
       }
     },
   );
@@ -192,24 +181,5 @@ test.describe('sistema', () => {
       }
     }
     await expect(page.getByRole('button', { name: 'Añadir un respaldo' })).toBeFocused();
-  });
-
-  test('crear «Bases de datos II» la pone en su sitio por orden', async ({ page }) => {
-    await openSystem(page);
-    await page.getByRole('button', { name: 'Nueva asignatura' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Nueva asignatura' });
-    // A name another subject shows is turned down
-    await dialog.getByRole('textbox', { name: 'Nombre', exact: true }).fill('bases de DATOS');
-    await dialog.getByRole('button', { name: 'Crear la asignatura' }).click();
-    await expect(dialog.getByText('Ya hay una asignatura con ese nombre')).toBeVisible();
-
-    await dialog.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Bases de datos II');
-    await dialog.getByRole('textbox', { name: 'Nombre en inglés' }).fill('Databases II');
-    await dialog.getByRole('button', { name: 'Crear la asignatura' }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByText('Asignatura creada')).toBeVisible();
-    const subjects = page.getByRole('list', { name: 'Asignaturas' }).getByRole('listitem');
-    await expect(subjects.nth(1)).toContainText('Bases de datos');
-    await expect(subjects.nth(2)).toContainText('Bases de datos II');
   });
 });

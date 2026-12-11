@@ -5,7 +5,14 @@ import { MOCK_PASSWORD } from '../../src/app/data/mock/fixtures/users';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
 import { startAs, USERS } from '../support/session';
-import { accountRow, openUsers, signInAs, signOut, usersTable } from '../support/admin';
+import {
+  accountRow,
+  chooseOwnPassword,
+  openUsers,
+  signInAs,
+  signOut,
+  usersTable,
+} from '../support/admin';
 
 /** Active accounts of the seed, the default filter of the list. */
 const ACTIVE_ACCOUNTS = 59;
@@ -42,7 +49,10 @@ function count(page: Page): Locator {
   return page.getByText(/^\s*(\d+|Ninguna) cuentas?( de \d+)?\s*$/);
 }
 
-/** The value of a query parameter of the page. */
+/**
+ * The value of a query parameter of the page. Read with `expect.poll`: the router writes the URL a
+ * moment after the click, and a read at once may see the one before (7.4g1).
+ */
 function param(page: Page, name: string): string | null {
   return new URL(page.url()).searchParams.get(name);
 }
@@ -124,7 +134,7 @@ test.describe('usuarios', () => {
 
     await expect(dialog).toHaveCount(0);
     await expect(
-      page.getByText('Cuenta creada. Entrégale la contraseña en persona.'),
+      page.getByText('Cuenta creada. Entrégale la contraseña en persona: la cambiará al entrar.'),
     ).toBeVisible();
     await expect(count(page)).toHaveText(`${ACTIVE_ACCOUNTS + 1} cuentas`);
     await page.getByRole('searchbox', { name: 'Buscar por nombre o correo' }).fill('irene');
@@ -132,6 +142,8 @@ test.describe('usuarios', () => {
 
     await signOut(page);
     await signInAs(page, 'irene.casas@tutoria.test', password);
+    // A new account chooses its own password first (7.4i3)
+    await chooseOwnPassword(page, password);
     await expect(page).toHaveURL(APP_PATHS.student.catalog);
   });
 
@@ -207,14 +219,14 @@ test.describe('usuarios', () => {
     await expect(usersTable(page).getByRole('row')).toHaveCount(PAGE_SIZE + 1);
 
     await choose(page, 'Estado', 'Desactivadas');
-    expect(param(page, 'estado')).toBe('desactivadas');
+    await expect.poll(() => param(page, 'estado')).toBe('desactivadas');
     const disabledRows = usersTable(page).getByRole('row');
     await expect(disabledRows.nth(1)).toContainText('Desactivada');
     await expect(disabledRows.filter({ hasNotText: 'Desactivada' })).toHaveCount(1);
     await choose(page, 'Estado', 'Activas');
 
     await choose(page, 'Rol', 'Profesorado');
-    expect(param(page, 'rol')).toBe('teacher');
+    await expect.poll(() => param(page, 'rol')).toBe('teacher');
     await expect(count(page)).toHaveText(/^\s*3 cuentas de \d+/);
 
     // The search ignores accents and case, and goes back to the first page
@@ -222,10 +234,10 @@ test.describe('usuarios', () => {
     await search.fill('IBANEZ');
     await expect(count(page)).toHaveText(/^\s*1 cuenta de \d+/);
     await expect(accountRow(page, 'Marta Ibáñez Soler')).toBeVisible();
-    expect(param(page, 'buscar')).toBe('IBANEZ');
+    await expect.poll(() => param(page, 'buscar')).toBe('IBANEZ');
     await search.fill('');
     await choose(page, 'Rol', 'Todos los roles');
-    expect(param(page, 'rol')).toBeNull();
+    await expect.poll(() => param(page, 'rol')).toBeNull();
     await expect(count(page)).toHaveText(`${ACTIVE_ACCOUNTS} cuentas`);
 
     // By role, and by name within it: the students first and, the other way, the administration
@@ -242,7 +254,7 @@ test.describe('usuarios', () => {
 
     // Changing the page takes the focus back to the table
     await page.getByRole('button', { name: 'Página siguiente' }).click();
-    expect(param(page, 'pagina')).toBe('2');
+    await expect.poll(() => param(page, 'pagina')).toBe('2');
     await expect(page.locator('[tabindex="-1"]:focus')).toHaveCount(1);
     await page.reload();
     await expect(page.getByText(`11 – 20 de ${ACTIVE_ACCOUNTS}`)).toBeVisible();

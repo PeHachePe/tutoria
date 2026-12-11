@@ -12,6 +12,7 @@ import {
   hintLevel,
   questionField,
   tutorToggle,
+  waitOutHint,
 } from '../support/tutor';
 import { ASSIGNMENTS, exercisePath, openExercise } from '../support/workspace';
 
@@ -125,10 +126,12 @@ test.describe('chat del tutor', () => {
   test('pedir pista tres veces sube el nivel de 1 a 3, con sus etiquetas y el medidor', async ({
     page,
   }) => {
+    await page.clock.install();
     await startAs(page, USERS.student);
     await openExercise(page, ASSIGNMENTS.notStarted);
     await expect(hintLevel(page, 0)).toBeVisible();
     for (const level of [1, 2, 3] as const) {
+      if (level > 1) await waitOutHint(page);
       await askForHint(page);
       await expect(hintLevel(page, level)).toBeVisible();
       await expect(conversation(page).getByText(`Pista · nivel ${level}`)).toBeVisible();
@@ -166,9 +169,11 @@ test.describe('chat del tutor', () => {
   });
 
   test('recargar conserva la conversación y el nivel de las pistas', async ({ page }) => {
+    await page.clock.install();
     await startAs(page, USERS.student);
     await openExercise(page, ASSIGNMENTS.notStarted);
     await askForHint(page);
+    await waitOutHint(page);
     await askForHint(page);
     await askTutor(page, QUESTION);
     await page.reload();

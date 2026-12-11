@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { HINT_WAIT_MS } from '../../src/app/student/workspace/tutor/hint-wait';
+
 /** «Pedir pista», or «Otra pista» at the last level. */
 export function hintButton(page: Page): Locator {
   return page.getByRole('button', { name: /^(Pedir pista|Otra pista)$/ });
@@ -49,6 +51,14 @@ export async function askForHint(page: Page): Promise<void> {
   const before = await times(page).count();
   await hintButton(page).click();
   await waitForMessages(page, before, 1);
+}
+
+/**
+ * Lets the wait between hints go by (D-157: «Pedir pista» waits 20 s after a hint), on the clock of
+ * the page, which the test installs before the first page (`page.clock.install()`).
+ */
+export async function waitOutHint(page: Page): Promise<void> {
+  await page.clock.fastForward(HINT_WAIT_MS);
 }
 
 /** The meter of the hint level, by its words («Pista nivel 2 de 3 · Concepto»). */

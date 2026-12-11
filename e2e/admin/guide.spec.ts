@@ -25,6 +25,8 @@ import { startAs, USERS } from '../support/session';
 const USERS_PATH = '/admin/usuarios';
 const SYSTEM_PATH = '/admin/sistema';
 const CREATE_CLASS = 'Crear una clase y matricular a su alumnado';
+/** The steps of the welcome: Asignaturas and Informes joined the menu in 7.4k5. */
+const WELCOME_STEPS = 18;
 
 function firstSteps(page: Page) {
   return helpPanel(page).getByRole('region', { name: 'Primeros pasos' });
@@ -37,7 +39,7 @@ function materialDialog(page: Page) {
 
 // The guided help of the administration (ficha 13, step 7.0b2)
 test.describe('ayuda guiada de la administración', () => {
-  test('la bienvenida, en 16 pasos, acaba en «Dar de alta un usuario», que no avanza con el formulario vacío', async ({
+  test(`la bienvenida, en ${WELCOME_STEPS} pasos, acaba en «Dar de alta un usuario», que no avanza con el formulario vacío`, async ({
     page,
   }) => {
     test.slow();
@@ -45,8 +47,8 @@ test.describe('ayuda guiada de la administración', () => {
     await page.goto(USERS_PATH);
 
     expect((await waitForGlobe(page)).title).toBe('¡Hola, Administración!');
-    await expect(globeProgress(page)).toHaveText('Paso 1 de 16');
-    expect(await followToLast(page)).toHaveLength(16);
+    await expect(globeProgress(page)).toHaveText(`Paso 1 de ${WELCOME_STEPS}`);
+    expect(await followToLast(page)).toHaveLength(WELCOME_STEPS);
     await globeButton(page, 'Siguiente: Dar de alta un usuario').click();
 
     const save = await followUntil(page, 'La cuenta');

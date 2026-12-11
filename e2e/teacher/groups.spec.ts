@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 import { APP_PATHS } from '../../src/app/core/app-paths';
-import { openUsers } from '../support/admin';
+import { chooseOwnPassword, openUsers } from '../support/admin';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import {
   chooseOption,
@@ -211,7 +211,7 @@ test.describe('grupos y matrícula', () => {
 
       await chooseOption(page, 'Curso', '2025/26');
       await expect(page.getByRole('combobox', { name: 'Curso' })).toHaveText('2025/26');
-      expect(new URL(page.url()).searchParams.get('clase')).not.toBe(CLASSES.daw);
+      await expect.poll(() => new URL(page.url()).searchParams.get('clase')).not.toBe(CLASSES.daw);
       await expect(rosterTable(page)).toHaveAccessibleName(/2025\/26/);
     });
 
@@ -409,6 +409,9 @@ test.describe('grupos y matrícula', () => {
     await create.getByRole('textbox', { name: 'Nombre y apellidos' }).fill('Irene Casas Prieto');
     await create.getByRole('textbox', { name: 'Correo' }).fill('irene.casas@tutoria.test');
     await create.getByRole('button', { name: 'Generar' }).click();
+    const field = create.getByLabel('Contraseña', { exact: true });
+    await expect(field).not.toHaveValue('');
+    const password = await field.inputValue();
     await create.getByRole('button', { name: 'Crear la cuenta' }).click();
     await expect(create).toHaveCount(0);
     const student = (
@@ -431,6 +434,8 @@ test.describe('grupos y matrícula', () => {
 
     await switchUser(page, student!);
     await page.goto(APP_PATHS.student.catalog);
+    // A new account chooses its own password first (7.4i3)
+    await chooseOwnPassword(page, password);
     await expect(
       page.getByRole('heading', { level: 2, name: /^Tema 1: Bucles y condicionales/ }),
     ).toBeVisible();
