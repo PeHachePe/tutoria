@@ -84,6 +84,7 @@
     "guide.admin.tour.reports.summary": "Lo que los alumnos envían del tutor y cómo revisarlo.",
     "guide.admin.tour.system.title": "Conocer Sistema",
     "guide.admin.tour.system.summary": "El proveedor de IA y sus respaldos, pieza a pieza.",
+    "guide.admin.unavailable.noReports": "Cuando un alumno informe de un problema con el tutor",
     "guide.admin.addUser.title": "Dar de alta un usuario",
     "guide.admin.addUser.summary": "Una cuenta de alumno, docente o administración.",
     "guide.admin.addUser.keywords": "alta nuevo usuario cuenta crear alumno docente",

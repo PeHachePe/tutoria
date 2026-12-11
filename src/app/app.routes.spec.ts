@@ -79,7 +79,14 @@ describe('app routes', () => {
           provide: StatsService,
           useValue: { studentRecord: () => Promise.reject(new DataError('not_found')) },
         },
-        { provide: AdminService, useValue: { listUsers: () => Promise.resolve([]) } },
+        {
+          provide: AdminService,
+          // The administration's guided help reads the reports of the tutor (7.4g1)
+          useValue: {
+            listUsers: () => Promise.resolve([]),
+            listTutorReports: () => Promise.resolve([]),
+          },
+        },
         {
           provide: GroupService,
           useValue: {
