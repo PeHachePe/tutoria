@@ -40,7 +40,7 @@ Se desarrolla en macOS (zsh) y, alguna vez, en Windows. Todo tiene que funcionar
 
 Una aplicación Angular normal, sin capas ni patrones extra (`docs/PLAN.md` §4).
 
-- **Estructura:** carpetas por funcionalidad (`auth/`, `student/`, `teacher/`, `admin/`) o por tema (`core/`, `data/`, `shared/`, `dev/`), nunca por tipo.
+- **Estructura:** carpetas por funcionalidad (`auth/`, `student/`, `teacher/`, `admin/`) o por tema (`core/`, `data/`, `shared/`, `dev/`, `mascot/`), nunca por tipo. Nada del docente llega al alumno: el lint impide que `student/` importe de `teacher/` y que `mascot/`, lo común de las dos mascotas, importe de cualquiera de ellas; cada área le da lo suyo por `MASCOT_AREA` (D-174).
 - **Datos:** pantallas y stores dependen solo de los servicios de datos (clases abstractas en `src/app/data`), nunca de Supabase ni de los datos simulados.
 - **Tests:** cobertura del 100 % en la app Angular, que exige `npm run check`; solo se exime lo que no depende de nosotros, justificado en un comentario y en la bitácora (D-010). Los scripts auxiliares no entran. TDD en la lógica de stores, servicios simulados y funciones puras: primero el test.
 - **UI:** Material para los componentes y Tailwind para la disposición y las piezas propias. **Tailwind siempre primero**, también para animaciones (`animate-*` del tema); CSS o SCSS solo si Tailwind complica o ensucia la plantilla, en `src/styles/` o en el parcial de la pieza (D-039). Sin CSS por componente: el aspecto de Material solo se toca en `src/theme.scss`. Colores solo con tokens (nunca directos ni `dark:`), y fuentes e iconos autoalojados, sin Google Fonts.
