@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { render, screen } from '@testing-library/angular';
+import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
 import { provideSessionOf, restoreSession } from '../../auth/auth-testing';
@@ -23,15 +24,17 @@ describe('ShowcaseGuide', () => {
       hideBeacons: vi.fn(),
       beaconsShown: signal(false),
     };
-    await render(ShowcaseGuide, {
+    TestBed.configureTestingModule({
       providers: [
         provideSessionOf('admin'),
         provideRouter([]),
         { provide: TourRunner, useValue: runner },
       ],
     });
-    // As in the app: the showcase is for a signed-in user
+    // As in the app: the showcase is for a signed-in user, whose session is restored before any page
+    // (the guided help forgets the profile given before another account, 7.4o3)
     await restoreSession();
+    await TestBed.createComponent(ShowcaseGuide).whenStable();
   });
 
   it('shows the help button with the first steps of the sample, halfway at first', async () => {

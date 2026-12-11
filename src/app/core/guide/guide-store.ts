@@ -45,7 +45,14 @@ export class GuideStore {
   private readonly runner = inject(TourRunner);
   private readonly router = inject(Router);
 
-  private readonly profileState = signal<GuideProfile | undefined>(undefined);
+  /**
+   * The profile of the area open now, forgotten with the account: signing out and in with another
+   * one, nothing is read with the new session until its own area gives its profile (7.4o3).
+   */
+  private readonly profileState = linkedSignal<string | undefined, GuideProfile | undefined>({
+    source: this.auth.userId,
+    computation: () => undefined,
+  });
   private readonly saved = resource({
     params: () => this.auth.userId(),
     loader: () => this.service.guideState(),

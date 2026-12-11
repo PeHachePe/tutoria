@@ -221,6 +221,23 @@ describe('GuideStore', () => {
       expect(teacherFacts).toHaveBeenCalledOnce();
     });
 
+    it('forgets the profile with the account: the next one reads nothing until its area gives its own', async () => {
+      await useProfile();
+
+      userId.set(undefined);
+      await settle();
+      userId.set('marta');
+      await settle();
+
+      expect(loadFacts).toHaveBeenCalledOnce();
+      expect(store.tasks()).toEqual([]);
+      expect(store.facts().known.size).toBe(0);
+      const teacherFacts = vi.fn(() => Promise.resolve(FACTS));
+      store.use({ ...profile, id: 'teacher', loadFacts: teacherFacts });
+      await settle();
+      expect(teacherFacts).toHaveBeenCalledOnce();
+    });
+
     it('counts no first step pending once they are hidden', async () => {
       await useProfile({ firstStepsHidden: true });
 
