@@ -1,6 +1,6 @@
 # 18 · La mascota del docente
 
-Todas las pantallas del área del docente (`/docente/…`) · Docente (no la administración) · Capa 1, con las herramientas del 7.4l · ≈4–5 h la app (7.4o1) y ≈3 h el servidor (7.4o2) · D-138, D-140, D-146, D-173, D-174
+Todas las pantallas del área del docente (`/docente/…`) · Docente (no la administración) · Capa 1, con las herramientas del 7.4l · ≈4–5 h la app (7.4o1) y ≈3 h el servidor (7.4o2) · D-138, D-140, D-146, D-173, D-174, D-175
 
 ## Objetivo
 
@@ -12,6 +12,7 @@ Que el docente pregunte a la mascota por sus grupos sin buscar en cada pantalla:
 - **Sus herramientas** (7.4l, D-173), declaradas por la ruta del área: `getTeacherGroups`, `getStuckStudents`, `getBlockProgress`, `getStudentSummary` y `openTeacherPage`; y `assignExercise`, que solo existe en Bloques. Leen con la sesión del docente y su RLS, por los mismos servicios que sus pantallas. Sus definiciones están en el contrato, en un fichero propio (`data/tutor/teacher-tools.ts`), aparte de las del alumno.
 - **`TutorService.converseAsTeacher()`:** la pregunta, el idioma, la página en la que está, los resultados de sus consultas y los turnos de la sesión. Sin papel en la petición: el servidor lo decide por la cuenta (7.4o2). La versión simulada responde con un guion del docente.
 - **Solo en la pestaña** (como «Guardar la conversación» desactivado, D-140): sin tabla ni ajustes. Los turnos van al `sessionStorage` con una clave propia del docente (`tutoria.mascot-session.teacher.<id>`), que cerrar la sesión borra con la del alumno.
+- **En el servidor** (7.4o2, D-175): la función `tutor` decide la conversación por la cuenta. Un docente activo recibe la suya, con la instrucción `t1`, solo sus herramientas (`assignExercise`, solo con la página `blocks`) y el contador del personal, que comparte con «Probar como alumno»; no se guarda nada. Un alumno que pide la del docente, un docente que pide la del alumno, la administración o una cuenta desactivada reciben un 403, y la herramienta del otro papel que el modelo pida se descarta.
 - **Seudónimos** (D-174): antes de salir de la pestaña, los nombres de los alumnos (también los que escribe el docente, enteros o en parte) y sus ids pasan a «Alumno 3»; lo que vuelve del modelo trae los nombres de nuevo, en el texto y en los botones. La tabla de equivalencias no sale de la pestaña.
 
 ## Contenido y disposición
@@ -44,6 +45,7 @@ La de la ficha 15: botón con `aria-expanded`, región «Tutor», Esc pliega y d
 - [ ] Lo que sale hacia el modelo no lleva ningún nombre de alumno, tampoco el que escribe el docente.
 - [ ] La conversación sigue al recargar y se pierde al cerrar la pestaña o la sesión; un alumno que entra después en la misma pestaña no la ve, ni el docente la del alumno.
 - [ ] En Bloques, «asigna Suma al tema 1» abre la confirmación y solo asigna con «Asignar»; fuera de Bloques, lleva a Bloques sin asignar nada.
+- [ ] Contra Supabase, responde con el modelo real y los nombres de vuelta; la petición a `tutor` no lleva ningún nombre de alumno, y la mascota del alumno sigue igual.
 - [ ] El «Nuevo» de Bloques y del banco y la barra de guardar del formulario quedan por encima de la mascota.
 
 ## Fuera de alcance

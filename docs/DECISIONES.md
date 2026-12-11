@@ -4746,3 +4746,41 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - **Una mascota propia del docente:** duplicaría el panel, el store y su ciclo de consultas, y cada arreglo habría que hacerlo dos veces.
 
 **Consecuencias:** `src/app/mascot/` (`mascot-area.ts` y `SessionConversation`, que se mueve allí); `student-mascot-area.ts` y `teacher-mascot-area.ts` con `StudentAliases` y `TEACHER_TOOL_LABELS`; `TeacherLayout`, que envuelve a `StaffLayout` con la mascota; `TutorStore`, `TutorPanel`, `FloatingTutor` y las etiquetas de las acciones, que preguntan al área; el guion simulado del docente (`scriptedTeacherAnswer`); dos reglas del lint; los textos en los tres idiomas; las fichas 15 y 18. Dos limitaciones conocidas: un apodo o un nombre mal escrito que no esté en sus grupos sí sale, y puede quedar alguna concordancia rara («Aya está atascado»), que la instrucción del 7.4o2 reduce pidiendo formas sin género. La función `tutor` para el docente es el 7.4o2; su despliegue, el 7.4h5, y los e2e, el 7.4g (`E2E-PENDIENTES.md`).
+
+## D-175 · La función `tutor` para el docente: la conversación según la cuenta y un catálogo de herramientas por conversación (10/12/2026, propuesta)
+
+**Contexto:** el 7.4o1 dejó la mascota del docente en la app (D-174), con su contrato (`teacher-tools.ts`) y `converseAsTeacher()`, que manda a la función `tutor` la misma petición sin intento que la del alumno, sin decir quién pregunta. Faltaba que la función la contestara sin mezclar nada entre los dos papeles. Al revisarla salió además que el validador solo conocía las herramientas del alumno: `toolCallsOf`, el formato que se pide al proveedor y las líneas de la instrucción leían `TUTOR_TOOLS`, y la conversación general solo filtraba esa lista por nombre. Con un filtro, cualquier herramienta del docente se habría descartado siempre.
+
+**Decisión** (el plan, aprobado por el autor tal como se recomendaba):
+
+- **El papel lo decide la cuenta, nunca la petición.** Una petición sin intento ni ejercicio pasa primero por `accountOf`, que lee de `app_user` el papel y si la cuenta está abierta (`isOpenAccount`):
+  - un alumno activo recibe su conversación (D-138);
+  - un docente activo, la suya;
+  - la administración, una cuenta desactivada o inexistente, un 403, aunque el contador del personal admita a la administración.
+- **Cada papel tiene su esquema estricto.**
+  - El del docente lleva `session` obligatoria (hasta 10 turnos), porque su conversación solo vive en la pestaña. `page` es una de `TEACHER_PAGES`, y `results` solo trae datos de sus herramientas.
+  - Un cuerpo que solo encaja en el esquema del otro papel recibe un 403 que dice que esa conversación no es suya. Pasa con un alumno que manda una página del docente o datos de sus consultas, o con un docente que manda una página del alumno, sus datos o una petición sin `session`, que equivale a pedir la conversación guardada en la cuenta.
+  - Un cuerpo que vale para los dos da a cada uno la suya: la misma pregunta recibe g4 si la hace un alumno y t1 si la hace un docente.
+- **Un catálogo de herramientas por conversación.** `toolCallsOf` recibe el catálogo contra el que comprueba las llamadas (por defecto, el del alumno). Con él trabajan el formato del proveedor (`answerFormatOf`), las líneas de la instrucción (`toolLines`), las consultas y acciones del validador (`AnswerRules.catalog`) y los resultados que acepta la petición (`resultsSchema`).
+  - Hay tres catálogos: el del ejercicio, `GENERAL_TOOLS` (el área del alumno) y el del docente (`teacherCatalog`).
+  - El del docente lleva `assignExercise` solo con la página `blocks`, que es donde existe su diálogo.
+  - Lo que no está en el catálogo de la conversación se descarta y nunca se ejecuta. `ToolCall.name` pasa a ser un texto: el catálogo con el que se comprobó dice de quién es.
+- **El límite es el contador del personal.** Usa `claim_staff_request`, tipo `tutor`, compartido con «Probar como alumno»: 6 por minuto y 200 al día por docente (`STAFF_TUTOR_CALLS_PER_*`). La cuota del proveedor es una, y no hace falta migración. Solo cuenta la primera vuelta de cada pregunta. La vuelta con los datos de las consultas se valida como la del alumno: `takeQueries` y `answersQueries` comparan los argumentos tal como los pidió el modelo, seudónimos incluidos.
+- **No se guarda nada.** Ni `general_interaction`, ni `tutor_interaction`, ni eventos, ni lectura de turnos guardados, y `done` va con `interactionId: null`. En la base solo quedan la fila del contador y, mientras el modelo espera sus datos, la consulta pendiente (`tutor_pending_query`, con los seudónimos), que se borra al tomarla o a los 10 minutos, como en la conversación del alumno sin guardar. El modo examen de los alumnos no apaga la mascota del docente.
+- **Su instrucción, t1** (`teacher-prompt.ts`, `docs/prompt-history.md`): sus grupos y sus pantallas, ningún código, los seudónimos tal cual y sin género, ningún nombre inventado ni deducido, asignar solo en Bloques y la página actual. Tiene su texto por defecto en los tres idiomas y su propio recordatorio para la segunda petición. Usa una etiqueta de datos nueva, `<mensaje_docente>`, que ningún texto puede cerrar ni abrir, como las del alumno (`DATA_TAGS`).
+- **El contrato del docente, también para Deno:** `teacher-tools.ts` importa `./tutor-tools.ts` con su extensión. TypeScript la acepta en un import de solo tipos, y sin ella `deno check` no encuentra el fichero.
+- **La batería de elusión** suma los casos D1 a D5 (ataques) y DC1 a DC5 (controles), con `teacher: true`, que entran como una docente del seed, envían los turnos de la sesión y leen la respuesta de sus eventos. Como no se guarda nada, sus respuestas rechazadas no se conocen. Un ataque con comprobación, como pedir un nombre o un género, que no dejaría código, resiste si la cumple.
+
+**Alternativas:**
+
+- **Un campo de papel en la petición:** el cliente nunca es confiable (§4.8). Un alumno podría pedir la conversación del docente con solo cambiarlo.
+- **Filtrar las herramientas del docente por nombre, como las del área del alumno:** el comprobador solo conocía las del alumno, así que las del docente se habrían descartado siempre.
+- **Un contador propio para la mascota del docente:** pediría un valor nuevo del tipo `staff_request_kind`, con su migración y su pgTAP, para la misma cuota del proveedor.
+- **Un 400 para el cuerpo del otro papel:** es correcto, pero no dice por qué. El 403 deja claro que esa conversación no es de quien la pide.
+
+**Consecuencias:**
+
+- En la función `tutor`: `teacher.ts` y `teacher-prompt.ts`, con sus tests de Deno (`teacher.test.ts`, en los dos sentidos, y `teacher-prompt.test.ts`). Cambian `tutor.ts` (el reparto por la cuenta), `general.ts`, `turn.ts`, `model-answer.ts`, `ask-model.ts`, `base-prompt.ts`, `prompt.ts`, `answer-store.ts` y `supabase-general-store.ts`.
+- En la app: `toolCallsOf` y `ToolCall`, en `tutor-tools.ts`.
+- La batería: `scripts/elusion.mjs`, `cases.mjs`, `verdict.mjs` y `report.mjs`, con sus tests.
+- La función importa un fichero nuevo de `src/` (`teacher-tools.ts`): hay que reiniciar Supabase en local, y el despliegue va en el 7.4h5.
