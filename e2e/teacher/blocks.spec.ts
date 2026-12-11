@@ -1,10 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { APP_PATHS, STUDENT_PARAMS } from '../../src/app/core/app-paths';
-import { DAW_ENGLISH_GROUP_ID } from '../../src/app/data/mock/fixtures/users';
+import { fixtureId } from '../../src/app/data/mock/fixtures/fixture-id';
+import { DAW_ENGLISH_GROUP_ID, DAW_STUDENT_IDS } from '../../src/app/data/mock/fixtures/users';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
-import { startAs, switchUser, USERS } from '../support/session';
+import { type SeedVariant, startAs, switchUser, USERS } from '../support/session';
 import { bankUrl, blocksUrl, GROUPS } from '../support/teacher';
 
 /** The blocks of 1.º DAW A, Desarrollo web, in their order in the seed. */
@@ -259,5 +260,110 @@ test.describe('bloques', () => {
     await page.keyboard.press('Escape');
     menu = await openMenu(page, `Acciones del bloque «${title}»`);
     await expect(menu.getByRole('menuitem', { name: 'Borrar (ya tiene intentos)' })).toBeDisabled();
+  });
+});
+
+/**
+ * The deadlines of the seed are in Nov 2026 and the reminder of Bloques only looks 14 days around
+ * now, so these tests set the clock of the page to Wed 25 Nov 2026, noon: «Tema 5» of Programación
+ * is due on Fri 27 (in 2 days), «Recuperación del tema 2» on Fri 20 (5 days ago) and «Tema 4» on 6 Nov (19 days ago).
+ */
+const REMINDER_NOW = new Date('2026-11-25T12:00:00+01:00');
+const TEMA_5 = 'Tema 5: Funciones con números';
+const TEMA_4 = 'Tema 4: Cadenas y formato';
+const RECOVERY = 'Recuperación del tema 2';
+const DUE_TEMA_5 = '2026-11-27T22:59:00.000Z';
+
+/**
+ * The seed where the first `count` students of 1.º DAW A have submitted, on time, every exercise
+ * of «Tema 5», so the reminder of its date has someone to count.
+ */
+function submittedTema5(count: number): SeedVariant {
+  return (tables) => {
+    const due = tables.assignments.filter(
+      (assignment) => assignment.groupId === GROUPS.basic && assignment.dueAt === DUE_TEMA_5,
+    );
+    const attempts = due.flatMap((assignment, row) =>
+      DAW_STUDENT_IDS.slice(0, count).map((userId, column) => ({
+        id: fixtureId('attempt', 9000 + row * 100 + column),
+        exerciseId: assignment.exerciseId,
+        userId,
+        assignmentId: assignment.id,
+        number: 1,
+        currentCode: 'return 1;',
+        finalCode: 'return 1;',
+        status: 'submitted' as const,
+        startedAt: '2026-11-25T08:00:00.000Z',
+        finishedAt: '2026-11-25T09:00:00.000Z',
+        updatedAt: '2026-11-25T09:00:00.000Z',
+      })),
+    );
+    return { ...tables, attempts: [...tables.attempts, ...attempts] };
+  };
+}
+
+/** The reminder under the title of a block: its line of «Entrega:» and who is missing. */
+function reminder(page: Page, title: string): Locator {
+  return block(page, title).locator('app-deadline-reminder');
+}
+
+// The reminder of a due date near in Bloques (step 7.4d, D-118): who is missing, by name
+test.describe('recordatorio de una entrega cercana', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  async function open(page: Page, count = 0): Promise<void> {
+    await page.clock.setFixedTime(REMINDER_NOW);
+    await startAs(page, USERS.teacher, { seed: submittedTema5(count) });
+    await page.goto(blocksUrl(GROUPS.basic));
+    await expect(blockList(page)).toBeVisible();
+  }
+
+  test('una entrega en dos días recuerda quién falta, por su nombre', async ({ page }) => {
+    await open(page, 3);
+    await expect(reminder(page, TEMA_5)).toContainText(
+      /Entrega:\s*vie 27 nov, 23:59\s*·\s*en 2 días/,
+    );
+    await expect(reminder(page, TEMA_5)).toContainText('3 de 24 lo han entregado todo');
+    await expect(reminder(page, TEMA_5)).toContainText(/Faltan 21:\s*Adrián López Vidal/);
+    // The ones who submitted are not named, and the line that did not need it is not drawn
+    await expect(reminder(page, TEMA_5)).not.toContainText('Lucía Martín Gómez');
+  });
+
+  test('una entrega pasada hace cinco días sin nadie lo dice sin nombrar a nadie', async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(reminder(page, TEMA_5)).toContainText('Nadie ha entregado todavía');
+    await expect(reminder(page, RECOVERY)).toContainText(
+      /Entrega:\s*vie 20 nov, 23:59\s*·\s*hace 5 días/,
+    );
+    await expect(reminder(page, RECOVERY)).toContainText('Nadie ha entregado todavía');
+  });
+
+  test('con todo el grupo entregado, dice «Todos lo han entregado»', async ({ page }) => {
+    await open(page, DAW_STUDENT_IDS.length);
+    await expect(reminder(page, TEMA_5)).toContainText('Todos lo han entregado');
+    await expect(reminder(page, TEMA_5)).not.toContainText('Faltan');
+  });
+
+  test('una fecha de hace 19 días no se recuerda', async ({ page }) => {
+    await open(page);
+    await expect(block(page, TEMA_4)).toContainText('hace 19 días');
+    await expect(reminder(page, TEMA_4)).toHaveCount(0);
+  });
+
+  test('al cambiar la fecha de un bloque, el recordatorio sale sin recargar', async ({ page }) => {
+    await open(page);
+    const title = 'Tema 1: Bucles y condicionales';
+    await expect(reminder(page, title)).toHaveCount(0);
+
+    const menu = await openMenu(page, `Acciones del bloque «${title}»`);
+    await menu.getByRole('menuitem', { name: 'Fecha de entrega para todo el bloque' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Fecha de entrega' });
+    await dialog.getByRole('textbox', { name: 'Día' }).fill('28/11/2026');
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+
+    await expect(reminder(page, title)).toContainText(/Entrega:\s*sáb 28 nov/);
+    await expect(reminder(page, title)).toContainText('Todos lo han entregado');
   });
 });

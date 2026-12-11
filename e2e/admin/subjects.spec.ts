@@ -10,6 +10,11 @@ function subjectList(page: Page): Locator {
   return page.getByRole('list', { name: /asignatura/ });
 }
 
+/** The search box of Asignaturas. */
+function search(page: Page): Locator {
+  return page.getByRole('searchbox', { name: 'Buscar por nombre, en cualquier idioma' });
+}
+
 /** Opens Asignaturas and waits for its list. */
 async function openSubjects(page: Page): Promise<void> {
   await page.goto(APP_PATHS.admin.subjects);
@@ -17,7 +22,7 @@ async function openSubjects(page: Page): Promise<void> {
 }
 
 // The subjects of the administration (ficha 12, step 7.4k5: before, a section of Sistema) with the
-// simulated data. Moved here from the e2e of Sistema in 7.4g1; the rest of the screen, in 7.4g4.
+// simulated data. Moved here from the e2e of Sistema in 7.4g1 and completed in 7.4g4.
 test.describe('asignaturas', () => {
   test.beforeEach(async ({ page }) => {
     await startAs(page, USERS.admin);
@@ -61,12 +66,78 @@ test.describe('asignaturas', () => {
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Asignatura creada')).toBeVisible();
 
-    await page
-      .getByRole('searchbox', { name: 'Buscar por nombre, en cualquier idioma' })
-      .fill('bases de datos');
+    await search(page).fill('bases de datos');
     const subjects = subjectList(page).getByRole('listitem');
     await expect(subjects).toHaveCount(2);
     await expect(subjects.nth(0)).toContainText('Bases de datos');
     await expect(subjects.nth(1)).toContainText('Bases de datos II');
+  });
+
+  test('Sistema ya no tiene «Nueva asignatura»: las asignaturas tienen su pantalla', async ({
+    page,
+  }) => {
+    await page.goto(APP_PATHS.admin.system);
+    await expect(page.getByRole('heading', { level: 1, name: 'Sistema' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nueva asignatura' })).toHaveCount(0);
+  });
+
+  test('«Editar» y guardar dan «Asignatura guardada» y el nombre nuevo se busca', async ({
+    page,
+  }) => {
+    await openSubjects(page);
+    await search(page).fill('programación básica');
+    await page.getByRole('button', { name: 'Editar Programación básica' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Editar la asignatura' });
+    await dialog.getByRole('textbox', { name: 'Nombre en inglés' }).fill('Basic coding');
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Asignatura guardada')).toBeVisible();
+
+    await search(page).fill('basic coding');
+    await expect(subjectList(page).getByRole('listitem')).toHaveCount(1);
+    await expect(subjectList(page)).toContainText('Programación básica');
+  });
+
+  test('«programacion», «basic programming» y «programacio basica» encuentran «Programación básica», y la búsqueda sigue en la URL', async ({
+    page,
+  }) => {
+    await openSubjects(page);
+    await search(page).fill('programacion');
+    await expect(page.getByText('4 asignaturas de 21')).toBeVisible();
+    await expect(subjectList(page)).toContainText('Programación básica');
+    await expect.poll(() => new URL(page.url()).searchParams.get('buscar')).toBe('programacion');
+
+    // The names in the other languages find it too, with or without accents
+    for (const name of ['basic programming', 'programacio basica']) {
+      await search(page).fill(name);
+      await expect(subjectList(page).getByRole('listitem')).toHaveCount(1);
+      await expect(subjectList(page)).toContainText('Programación básica');
+    }
+
+    await page.reload();
+    await expect(search(page)).toHaveValue('programacio basica');
+    await expect(subjectList(page).getByRole('listitem')).toHaveCount(1);
+  });
+
+  test('«Quitar la búsqueda» deja la lista entera con el foco en el buscador', async ({ page }) => {
+    await openSubjects(page);
+    await search(page).fill('zzz');
+    await expect(page.getByText('Ninguna asignatura coincide')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Quitar la búsqueda' }).click();
+    await expect(search(page)).toHaveValue('');
+    await expect(search(page)).toBeFocused();
+    await expect(page.getByText('21 asignaturas', { exact: true })).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.has('buscar')).toBe(false);
+  });
+
+  test('paginar deja la página en la URL y el foco en la lista', async ({ page }) => {
+    await openSubjects(page);
+    await expect(page.getByText('1 – 10 de 21')).toBeVisible();
+    await page.getByRole('button', { name: 'Página siguiente' }).click();
+
+    await expect(page.getByText('11 – 20 de 21')).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.get('pagina')).toBe('2');
+    await expect(subjectList(page)).toBeFocused();
   });
 });

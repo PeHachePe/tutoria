@@ -372,6 +372,33 @@ test.describe('grupos y matrícula', () => {
       ).not.toBeChecked();
     });
 
+    test('las siglas de las asignaturas de la tabla son DAW y DIW, en español y en catalán', async ({
+      page,
+    }) => {
+      await openGroups(page);
+      const subjects = await addClass(page, '1.º DAW B');
+      await pickSubject(subjects, 'Despliegue de aplicaciones web');
+      await pickSubject(subjects, 'Diseño de interfaces web');
+      await subjects.getByRole('button', { name: 'Añadir (2)' }).click();
+      await expect(subjects).toHaveCount(0);
+
+      const headers = rosterTable(page).getByRole('columnheader');
+      await expect(headers.filter({ hasText: 'Despliegue de aplicaciones web' })).toContainText(
+        'DAW',
+      );
+      await expect(headers.filter({ hasText: 'Diseño de interfaces web' })).toContainText('DIW');
+
+      // The Catalan names drop «d'», which says nothing, so the initials stay the same
+      await page.getByRole('button', { name: 'Cambiar el idioma' }).click();
+      await page.getByRole('menuitemradio', { name: 'Català' }).click();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+      const catalan = page.getByRole('table').getByRole('columnheader');
+      await expect(catalan.filter({ hasText: "Desplegament d'aplicacions web" })).toContainText(
+        'DAW',
+      );
+      await expect(catalan.filter({ hasText: "Disseny d'interfícies web" })).toContainText('DIW');
+    });
+
     test('una clase de «El que viene» aparece en el desplegable «Curso»', async ({ page }) => {
       await openGroups(page);
       await expect(page.getByRole('combobox', { name: 'Curso' })).toHaveText('2026/27');

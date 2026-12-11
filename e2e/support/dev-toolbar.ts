@@ -107,3 +107,50 @@ export async function simulate(
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 }
+
+/**
+ * Runs a tool the screen has open from the inspector of the dev toolbar («Herramientas del tutor
+ * y WebMCP»), as an agent of the browser would through WebMCP, with the arguments a person would
+ * type as JSON (step 7.4g4). The toolbar is closed after, so it covers nothing. With `wait`, it
+ * returns what the tool answered as text; a tool that asks the teacher first (`assignExercise`
+ * opens a dialog) answers only when the teacher decides, so the test runs it without waiting and
+ * reads the answer afterwards with `lastToolResult`, which also closes the toolbar.
+ */
+export async function runScreenTool(
+  page: Page,
+  tool: string,
+  args: Record<string, unknown> = {},
+  { wait = true }: { wait?: boolean } = {},
+): Promise<string> {
+  const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo', exact: true });
+  await toggle.click();
+  await page.getByRole('combobox', { name: 'Herramienta' }).click();
+  await page.getByRole('option', { name: new RegExp(`^${tool}\\b`) }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Argumentos (JSON)' }).fill(JSON.stringify(args));
+  await page.getByRole('button', { name: 'Ejecutar', exact: true }).click();
+  const result = page.getByLabel('Resultado', { exact: true });
+  if (wait) await expect(result).not.toHaveText(NOT_RUN);
+  const text = wait ? ((await result.textContent()) ?? '') : '';
+  // A dialog the tool opened covers the toolbar: it stays open until `lastToolResult` closes it
+  if (wait) {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  }
+  return text;
+}
+
+/** What the inspector says before any tool has run. */
+const NOT_RUN = 'Sin ejecutar todavía.';
+
+/** The answer of the last tool run from the inspector, once there is one. */
+export async function lastToolResult(page: Page): Promise<string> {
+  const toggle = page.getByRole('button', { name: 'Herramientas de desarrollo', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  const result = page.getByLabel('Resultado', { exact: true });
+  await expect(result).not.toHaveText(NOT_RUN);
+  const text = (await result.textContent()) ?? '';
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  return text;
+}

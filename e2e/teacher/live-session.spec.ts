@@ -123,6 +123,29 @@ test.describe('sesión en vivo', () => {
     await expect(queue(page)).toContainText('Todo en orden');
   });
 
+  test('«Atendido» avisa de quién sale de la cola, «Deshacer» lo devuelve y sigue al recargar', async ({
+    page,
+  }) => {
+    await openValidation(page);
+    const student = await oneStuck(page);
+    const attend = queue(page).getByRole('button', { name: `Marcar como atendido: ${student}` });
+
+    await attend.click();
+    await expect(page.getByText(`${student} sale de la cola`)).toBeVisible();
+    await expect(queue(page)).toContainText('Todo en orden');
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await expect(queue(page).getByRole('link', { name: student })).toBeVisible();
+
+    // Attended again, it stays out of the queue after a reload (it is kept for the tab)
+    await attend.click();
+    await expect(queue(page)).toContainText('Todo en orden');
+    await page.reload();
+    await expectLiveLoaded(page);
+    await expect(page.getByText('En directo', { exact: true })).toBeVisible();
+    await expect(queue(page)).toContainText('Todo en orden');
+    await expect(queue(page).getByRole('link')).toHaveCount(0);
+  });
+
   test('«Atascar en el chat» lo pone en la cola por lo que le dice al tutor', async ({ page }) => {
     await openValidation(page);
     await simulate(page, 'Atascar en el chat');

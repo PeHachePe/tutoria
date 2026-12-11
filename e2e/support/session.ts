@@ -191,3 +191,63 @@ export async function switchUser(page: Page, userId: string): Promise<void> {
     },
   );
 }
+
+/**
+ * A second tab of the same browser, signed in as another user of the same simulated data: the
+ * teacher watching while a student works, with what one does reaching the other without a reload
+ * (the tabs share the database through `localStorage` events, as the Realtime of Supabase does
+ * between browsers, step 7.4g4).
+ *
+ * The simulated session lives in `localStorage` too, shared by every tab and followed on the
+ * `storage` event, so a second user in it would sign the first one out. In this tab the session
+ * key goes to `sessionStorage`, which is its own. Open it after `startAs` and the first
+ * `page.goto()` of the first tab, and go to its first page with the returned page.
+ */
+export async function openSecondTab(page: Page, userId: string): Promise<Page> {
+  const other = await page.context().newPage();
+  await other.addInitScript(
+    ({ dbKey, sessionKey, userId, seenAt, welcome }) => {
+      const own = sessionStorage;
+      const shared = Storage.prototype;
+      const { getItem, setItem, removeItem } = shared;
+      shared.getItem = function (key: string) {
+        return this === localStorage && key === sessionKey
+          ? own.getItem(key)
+          : getItem.call(this, key);
+      };
+      shared.setItem = function (key: string, value: string) {
+        if (this === localStorage && key === sessionKey) own.setItem(key, value);
+        else setItem.call(this, key, value);
+      };
+      shared.removeItem = function (key: string) {
+        if (this === localStorage && key === sessionKey) own.removeItem(key);
+        else removeItem.call(this, key);
+      };
+      // Only on the first load of this tab: a reload keeps what the app saved (sign out…)
+      if (own.getItem('e2e-started')) return;
+      own.setItem('e2e-started', 'yes');
+      own.setItem(sessionKey, userId);
+      const saved = JSON.parse(getItem.call(localStorage, dbKey) ?? 'null') as {
+        tables: {
+          users: { id: string; privacyNoticeSeenAt: string | null }[];
+          guideStates: Record<string, { welcome: number }>;
+        };
+      } | null;
+      if (!saved) return;
+      const { tables } = saved;
+      tables.users = tables.users.map((user) =>
+        user.id === userId ? { ...user, privacyNoticeSeenAt: seenAt } : user,
+      );
+      tables.guideStates = { ...tables.guideStates, [userId]: { welcome } };
+      setItem.call(localStorage, dbKey, JSON.stringify(saved));
+    },
+    {
+      dbKey: MOCK_DB_KEY,
+      sessionKey: SESSION_KEY,
+      userId,
+      seenAt: NOTICE_SEEN_AT,
+      welcome: Math.max(...Object.values(WELCOME_VERSIONS)),
+    },
+  );
+  return other;
+}

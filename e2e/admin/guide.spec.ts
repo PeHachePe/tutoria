@@ -21,6 +21,7 @@ import {
 } from '../support/guide';
 import { VIEWPORTS } from '../support/layout';
 import { startAs, USERS } from '../support/session';
+import { openUsers } from '../support/admin';
 
 const USERS_PATH = '/admin/usuarios';
 const SYSTEM_PATH = '/admin/sistema';
@@ -110,6 +111,37 @@ test.describe('ayuda guiada de la administración', () => {
       expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(
         true,
       );
+    });
+  }
+
+  test('«Ver su trayectoria» explica por qué no está en el menú de una cuenta sin clases (7.4c)', async ({
+    page,
+  }) => {
+    await startAs(page, USERS.admin);
+    // Marina is new this year and has been in no class: the menu of her account has no trajectory
+    await openUsers(page, `${USERS_PATH}?buscar=Marina`);
+    await startFromPanel(page, 'trajectory');
+
+    const steps = await followTour(page);
+    expect(steps.at(-1)?.title).toBe('Esta cuenta no tiene trayectoria');
+    expect(steps.at(-1)?.text).toContain('Solo la tiene quien ha estado en alguna clase');
+    await expectTourEnded(page);
+  });
+
+  for (const path of ['/docente/en-vivo', '/docente/bloques', '/docente/grupos']) {
+    test(`el recorrido de ${path}, que la administración comparte con el docente, no habla de «tu» grupo (7.4c)`, async ({
+      page,
+    }) => {
+      await startAs(page, USERS.admin);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await (await openHelp(page)).getByRole('button', { name: /Recorrer esta pantalla/ }).click();
+
+      const globes = await followToLast(page);
+      expect(globes.length).toBeGreaterThan(1);
+      for (const { title, text } of globes) {
+        expect(`${title} ${text}`).not.toMatch(/\b(tu|tus)\s+(grupo|clase|alumnado|asignatura)/i);
+      }
     });
   }
 

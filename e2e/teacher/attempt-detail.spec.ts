@@ -230,6 +230,20 @@ test.describe('detalle del intento', () => {
     await expect(focused).toContainText('0 de 6');
   });
 
+  test('la línea temporal dice por qué se acercó el tutor por su cuenta', async ({ page }) => {
+    await startAs(page, USERS.teacher);
+    await page.goto(attemptUrl(ATTEMPTS.leftFailing));
+    await expect(timeline(page)).toBeVisible();
+    await expect(
+      timeline(page).getByText('El tutor intervino por su cuenta · tras varios fallos seguidos'),
+    ).toBeVisible();
+    // Under the entry goes what the tutor wrote, and the hint the student asked keeps its own words
+    await expect(
+      timeline(page).getByText('Llevas un rato con la misma prueba.', { exact: false }),
+    ).toBeVisible();
+    await expect(timeline(page).getByText('Pidió una pista · nivel 1')).toBeVisible();
+  });
+
   test('«Atascar a un alumno» da una sola entrada «Ejecutó 4 veces»', async ({ page }) => {
     await startAs(page, USERS.teacher);
     await openStuckFromQueue(page);

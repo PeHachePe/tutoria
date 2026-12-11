@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { APP_PATHS } from '../../src/app/core/app-paths';
 import { accountRow, chooseOwnPassword, openUsers, signInAs, signOut } from '../support/admin';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
+import { CLASSES, groupsUrl, rosterTable, studentRow } from '../support/groups';
 import { failNextRequest } from '../support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
 import { startAs, USERS } from '../support/session';
@@ -189,6 +190,62 @@ test.describe('alta de varios alumnos', () => {
     await chooseOwnPassword(page, password);
     await expect(page).toHaveURL(APP_PATHS.student.catalog);
     await expect(page.getByRole('dialog', { name: 'Antes de empezar: tus datos' })).toBeVisible();
+  });
+
+  test('matricula a quien ya tenía cuenta sin crear otra, y deja fuera a quien ya está en una clase del curso', async ({
+    page,
+  }) => {
+    await openUsers(page);
+    const dialog = await openDialog(page);
+    await review(
+      dialog,
+      [
+        'Nora Prieto Gil;nora.prieto@tutoria.test',
+        // Marina has an account and is in no class this year
+        'Marina Vidal Soto;marina.vidal@tutoria.test',
+        // Lucía is in 1.º DAW A already
+        'Lucía Martín Gómez;lucia.martin@tutoria.test',
+      ].join('\n'),
+    );
+    await dialog.getByRole('combobox', { name: 'Matricular en una clase' }).click();
+    await page.getByRole('option', { name: '1.º DAM B · 2026/27', exact: true }).click();
+
+    await expect(dialog.getByText('Se crea 1 cuenta de alumno')).toBeVisible();
+    await expect(dialog.getByText('1 se matricula con su cuenta')).toBeVisible();
+    await expect(dialog.getByText('1 línea se queda fuera')).toBeVisible();
+    const enrolled = dialog.getByRole('region', { name: 'Se matriculan con su cuenta' });
+    await expect(enrolled).toContainText('Marina Vidal Soto');
+    const left = dialog.getByRole('region', { name: 'No se crean' });
+    await expect(left).toContainText('Lucía Martín Gómez');
+    await expect(left).toContainText('Ya está en 1.º DAW A · 2026/27');
+
+    await dialog.getByRole('button', { name: 'Crear 1 cuenta y matricular a 1' }).click();
+    await expect(
+      dialog.getByText('1 cuenta creada y matriculada en 1.º DAM B · 2026/27'),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText('1 alumno que ya tenía cuenta, matriculado en 1.º DAM B · 2026/27'),
+    ).toBeVisible();
+    // Marina keeps her password: only the new account gets one to hand over
+    await expect(dialog.getByRole('list', { name: 'Cuentas creadas' })).toContainText(
+      'nora.prieto@tutoria.test',
+    );
+    await expect(dialog.getByRole('list', { name: 'Cuentas creadas' })).not.toContainText(
+      'marina.vidal@tutoria.test',
+    );
+
+    await dialog.getByRole('button', { name: 'Cerrar' }).click();
+    await page
+      .getByRole('dialog', { name: '¿Cerrar sin guardar las contraseñas?' })
+      .getByRole('button', { name: 'Cerrar sin guardarlas' })
+      .click();
+
+    // In Grupos both are in 1.º DAM B, and Lucía has not moved
+    await page.goto(groupsUrl(CLASSES.dam));
+    await expect(rosterTable(page).getByRole('rowheader').first()).toBeVisible();
+    await expect(studentRow(page, 'Nora Prieto Gil')).toBeVisible();
+    await expect(studentRow(page, 'Marina Vidal Soto')).toBeVisible();
+    await expect(studentRow(page, 'Lucía Martín Gómez')).toHaveCount(0);
   });
 
   test('con la red cortada en una tanda, «Reintentar los que faltan» las crea', async ({

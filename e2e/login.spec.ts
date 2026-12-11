@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { PUBLIC_DEMO_URL } from '../src/app/core/public-demo';
 import { A11Y, expectNoAxeViolations } from './support/axe';
 import { failNextRequest, HIDE_DEV_ONLY_CSS, type SimulatedFailure } from './support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from './support/layout';
@@ -102,6 +103,19 @@ test.describe('acceso', () => {
     await page.getByRole('menuitem', { name: /^Docente(?! sin clases)/ }).click();
 
     await expect(page).toHaveURL('/docente/en-vivo');
+  });
+
+  test('la etiqueta «Probar la demo» lleva a la demo pública y va después del formulario', async ({
+    page,
+  }) => {
+    const tag = page.getByRole('link', { name: /Probar la demo/ });
+    await expect(tag).toHaveAttribute('href', PUBLIC_DEMO_URL);
+    await expect(tag).toContainText('Gratis');
+    await expect(tag).toContainText('sin cuenta');
+
+    await page.getByRole('button', { name: 'Entrar' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(tag).toBeFocused();
   });
 
   test('cabe en la pantalla sin scroll en móvil, tablet y escritorio', async ({ page }) => {

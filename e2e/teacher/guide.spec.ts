@@ -1,6 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { followTour } from '../manual/tour';
+import { startFromPanel } from '../manual/panel';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
+import { CLASSES, groupsUrl } from '../support/groups';
 import {
   beacons,
   expectTourEnded,
@@ -178,6 +181,20 @@ test.describe('ayuda guiada del docente', () => {
       }
     },
   );
+
+  test('«Editar» de la clase explica por qué no está en el menú de quien no la creó (7.4c)', async ({
+    page,
+  }) => {
+    // Javier gives a subject in Marta's class: he can duplicate it but not rename it
+    await startAs(page, USERS.otherTeacher);
+    await page.goto(groupsUrl(CLASSES.daw));
+    await startFromPanel(page, 'edit-class');
+
+    const steps = await followTour(page);
+    expect(steps.at(-1)?.title).toBe('«Editar» no está en tu menú');
+    expect(steps.at(-1)?.text).toContain('Solo cambia el nombre o el curso quien creó la clase');
+    await expectTourEnded(page);
+  });
 
   test('asignar el primer ejercicio ofrece «Siguiente: Seguir la clase en vivo» (7.0b2)', async ({
     page,
