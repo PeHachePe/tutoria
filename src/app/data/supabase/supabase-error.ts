@@ -31,8 +31,9 @@ const KIND_OF_CODE: Readonly<Record<string, DataErrorKind>> = {
   '23514': 'invalid',
   // A value an RPC does not accept, such as a new order without every row (reorder_blocks)
   '22023': 'invalid',
-  // A write that starts from what is no longer saved, as an order read in another tab (D-111)
-  '40001': 'conflict',
+  // A write that starts from what is no longer saved, as an order read in another tab (D-111):
+  // `PT409`, not `40001`, which PostgREST would retry for ever (7.4g5a)
+  PT409: 'conflict',
   // Past the reports of a day (report_tutor_problem, 7.4k5)
   '53400': 'rate_limited',
   // The RLS or the column privileges reject the write

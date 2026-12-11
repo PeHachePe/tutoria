@@ -38,7 +38,7 @@ select lives_ok(
 select throws_ok(
   $$ select reorder_blocks('20000000-0000-4000-8000-000000000001',
        (select blocks from opened), (select blocks from opened)) $$,
-  '40001', null,
+  'PT409', null,
   'another tab, still with that order, cannot overwrite the new one'
 );
 select is(
@@ -54,7 +54,7 @@ select throws_ok(
   $$ select reorder_blocks('20000000-0000-4000-8000-000000000001',
        (select array(select unnest(blocks) order by 1 desc) from opened),
        (select array(select unnest(blocks) order by 1) from opened)) $$,
-  '40001', null,
+  'PT409', null,
   'another tab, without it, cannot reorder: its order is no longer the one saved'
 );
 
@@ -67,7 +67,7 @@ select lives_ok(
 select throws_ok(
   $$ select reorder_assignments('a0000000-0000-4000-8000-000000000004',
        (select assignments from opened), (select assignments from opened)) $$,
-  '40001', null,
+  'PT409', null,
   'another tab, still with that order, cannot overwrite it'
 );
 select is(

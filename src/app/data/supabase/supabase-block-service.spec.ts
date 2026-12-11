@@ -226,10 +226,10 @@ describe('SupabaseBlockService', () => {
     });
   });
 
-  it('says so when the order read is no longer the saved one (7.2e)', async () => {
+  it('says so when the order read is no longer the saved one (7.2e, 7.4g5a)', async () => {
     server.on('POST', '/rest/v1/rpc/reorder_blocks', {
-      status: 500,
-      body: { code: '40001', message: 'The order of the blocks changed since it was read' },
+      status: 409,
+      body: { code: 'PT409', message: 'The order of the blocks changed since it was read' },
     });
 
     await expect(
