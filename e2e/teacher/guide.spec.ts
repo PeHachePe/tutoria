@@ -196,6 +196,27 @@ test.describe('ayuda guiada del docente', () => {
     await expectTourEnded(page);
   });
 
+  test('«Duplicar…» explica por qué no está en el menú de quien no da ninguna asignatura (7.4c)', async ({
+    page,
+  }) => {
+    // Javier created 1.º DAM B, but here Marta gives both its subjects: he can rename it, not
+    // duplicate it, because the new class would take no subject of his
+    const othersSubjects: SeedVariant = (tables) => ({
+      ...tables,
+      groups: tables.groups.map((group) =>
+        group.classId === CLASSES.dam ? { ...group, teacherId: USERS.teacher } : group,
+      ),
+    });
+    await startAs(page, USERS.otherTeacher, { seed: othersSubjects });
+    await page.goto(groupsUrl(CLASSES.dam));
+    await startFromPanel(page, 'duplicate-class');
+
+    const steps = await followTour(page);
+    expect(steps.at(-1)?.title).toBe('«Duplicar…» no está en tu menú');
+    expect(steps.at(-1)?.text).toContain('La duplica quien da en ella alguna asignatura');
+    await expectTourEnded(page);
+  });
+
   test('asignar el primer ejercicio ofrece «Siguiente: Seguir la clase en vivo» (7.0b2)', async ({
     page,
   }) => {

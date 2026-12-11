@@ -1,4 +1,4 @@
-import { expect, type Page, type Response } from '@playwright/test';
+import { expect, test, type Browser, type Page, type Response } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -43,10 +43,36 @@ export const LOCAL_STUDENTS = {
   askedLive: 'alex.ruiz@tutoria.test',
   /** Calls the tutor of a teacher's preview from outside the interface (7.1b2): refused. */
   previewRefused: 'noa.fernandez@tutoria.test',
+  /** Changes her password from the user menu (7.4h2). */
+  passwordChange: 'daniel.mendoza@tutoria.test',
+  /** Gets a password from the administration and chooses her own on entering (7.4i3). */
+  passwordReset: 'irene.delgado@tutoria.test',
+  /** Asks the tutor in each of its four ways (7.4i1). */
+  channels: 'samuel.okafor@tutoria.test',
+  /** Keeps a conversation with the mascot and erases it all (7.4k2). */
+  mascotErase: 'laura.herrera@tutoria.test',
+  /** Asks for the conversation of the teacher from outside the interface (7.4o2). */
+  teacherRefused: 'pablo.jimenez@tutoria.test',
+  /** Signs in after Marta in the same tab, and Marta after her (7.4o3). */
+  accountSwitch: 'andrei.popescu@tutoria.test',
 } as const;
+
+/** Their names, as the screens of the staff show them. */
+export const LOCAL_STUDENT_NAMES = {
+  passwordReset: 'Irene Delgado Cano',
+} as const;
+
+/** The account of the administration in the seed. */
+export const LOCAL_ADMIN = 'admin@tutoria.test';
 
 /** Marta, the teacher of 1.º DAW A, who follows those students live. */
 export const LOCAL_TEACHER = 'marta.ibanez@tutoria.test';
+
+/**
+ * Javier, the teacher of 1.º DAM B, for the tests of the teacher's mascot (7.4o2): the tutor counts
+ * the calls of each account of the staff, and Marta's are those of «Probar como alumno».
+ */
+export const LOCAL_MASCOT_TEACHER = 'javier.ortega@tutoria.test';
 
 /** Fills in the login form: the seed accounts of local Supabase share the test password. */
 export async function fillSignIn(page: Page, email: string): Promise<void> {
@@ -82,6 +108,15 @@ export async function signInTeacherLocal(page: Page, email = LOCAL_TEACHER): Pro
   const body: unknown = await (await guide).json();
   const row = (Array.isArray(body) ? body[0] : body) as { state?: { welcome?: number } } | null;
   if (row?.state?.welcome === undefined) await skipWelcome(page);
+}
+
+/**
+ * A page in a browser of its own, with the options of the project (base URL, locale…): another
+ * person, with a session of their own in local Supabase.
+ */
+export async function otherBrowser(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ ...test.info().project.use });
+  return context.newPage();
 }
 
 /** Whether a response is the write of a table of local Supabase, not a read. */

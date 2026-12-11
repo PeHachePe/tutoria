@@ -114,6 +114,10 @@ test.describe('asignaturas', () => {
       await expect(subjectList(page)).toContainText('Programación básica');
     }
 
+    // The router writes the search a moment later: the reload must not come first (D-177)
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('buscar'))
+      .toBe('programacio basica');
     await page.reload();
     await expect(search(page)).toHaveValue('programacio basica');
     await expect(subjectList(page).getByRole('listitem')).toHaveCount(1);

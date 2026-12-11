@@ -40,8 +40,13 @@ async function waitForMessages(page: Page, before: number, added: number): Promi
 
 /** Writes a question and sends it with Intro, and waits for the answer. */
 export async function askTutor(page: Page, question: string): Promise<void> {
-  const before = await times(page).count();
   await questionField(page).fill(question);
+  await sendQuestion(page);
+}
+
+/** Sends with Intro the question already in the field (written or dictated), and waits. */
+export async function sendQuestion(page: Page): Promise<void> {
+  const before = await times(page).count();
   await questionField(page).press('Enter');
   await waitForMessages(page, before, 2);
 }

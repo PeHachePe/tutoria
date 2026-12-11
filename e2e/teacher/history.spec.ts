@@ -141,6 +141,25 @@ test.describe('histórico', () => {
     await expectNoAxeViolations(page, 'sin actividad');
   });
 
+  test('la pestaña lleva el grupo, y cambia al elegir otro (7.4c)', async ({ page }) => {
+    // The administration sees every group of the school: it opens with 1.º DAM B
+    await startAs(page, USERS.admin);
+    await page.goto(historyUrl());
+    await expect(
+      page.getByRole('heading', { level: 1, name: '1.º DAM B · Histórico' }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle('1.º DAM B · Histórico · TutorIA');
+
+    await page.getByRole('combobox', { name: 'Grupo' }).click();
+    await page
+      .getByRole('option', { name: '1.º DAW A · Programación básica', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: '1.º DAW A · Histórico' }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle('1.º DAW A · Histórico · TutorIA');
+  });
+
   test(
     'si falla la carga de los grupos o la del histórico, «Reintentar» la recupera',
     A11Y,

@@ -28,7 +28,7 @@ test.describe('reacciones del tutor', () => {
     await askForHint(page);
     await expect.poll(() => reactionPieces(page).count()).toBeGreaterThan(1);
     // The mascot of the conversation appears with the first answer, and moves with the next ones
-    const mascot = page.locator('app-tutor-panel header app-mascot');
+    const mascot = page.locator('app-tutor-panel app-mascot').first();
     await waitOutHint(page);
     await askForHint(page);
     await expect(mascot).toHaveClass(/mascot-move-/);

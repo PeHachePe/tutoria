@@ -1,10 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { accountRow, openUsers, usersTable } from '../support/admin';
-import { signInTeacherLocal } from '../support/local';
-
-/** The account of the administration in the seed. */
-const LOCAL_ADMIN = 'admin@tutoria.test';
+import { LOCAL_ADMIN, signInTeacherLocal } from '../support/local';
 
 /** Wide enough for the column of the groups, which shows from `md`. */
 const TABLE_VIEWPORT = { width: 1280, height: 900 } as const;

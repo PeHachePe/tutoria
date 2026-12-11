@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** A voice as `speechSynthesis.getVoices()` gives it. */
 export interface FakeVoice {
@@ -231,4 +231,27 @@ export function hear(page: Page, text: string, { final = true } = {}): Promise<v
 /** The recognition ends by itself: in silence, or with an error code of the Web Speech API. */
 export function endListening(page: Page, error?: string): Promise<void> {
   return page.evaluate((error) => window.__fakeSpeech.endListening(error), error);
+}
+
+/** The card of the call, with its state, what it understands or says, and its buttons. */
+export function callCard(page: Page) {
+  return page.getByRole('group', { name: 'Llamada con el tutor' });
+}
+
+/** The state the card names, in the line by its icon. */
+export function callState(page: Page, state: string) {
+  return callCard(page).getByText(state, { exact: true });
+}
+
+/**
+ * Ends every sentence the tutor is saying, until the call listens again: «Te escucho», which the
+ * card says only with the microphone open (7.4g2). While it rings and greets it says «Llamando…».
+ */
+export async function finishTalking(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      if ((await speechLog(page)).speaking) await finishSpeaking(page);
+      return callState(page, 'Te escucho').isVisible();
+    })
+    .toBe(true);
 }

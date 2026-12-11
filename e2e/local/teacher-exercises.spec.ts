@@ -157,15 +157,15 @@ test.describe('ejercicios y bloques contra Supabase local', () => {
     await other
       .getByRole('button', { name: `Acciones del bloque «${blocks.at(-1)?.trim()}»` })
       .click();
+    // Both writes are done before reading: each tab waits for its own reorder
+    const reordered = [page, other].map((tab) =>
+      tab.waitForResponse(`${LOCAL_API}/rest/v1/rpc/reorder_blocks`),
+    );
     await Promise.all([
       page.getByRole('menuitem', { name: 'Bajar' }).click(),
       other.getByRole('menuitem', { name: 'Subir' }).click(),
     ]);
-    // Both writes are done before reading
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(other.getByRole('menu')).toHaveCount(0);
-    await page.waitForLoadState('networkidle');
-    await other.waitForLoadState('networkidle');
+    await Promise.all(reordered);
 
     const stored = await callApi(
       page,

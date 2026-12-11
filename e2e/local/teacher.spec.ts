@@ -1,8 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { DAW_RESIT_BLOCK } from '../../src/app/data/mock/fixtures/exercises';
 import { fixtureId } from '../../src/app/data/mock/fixtures/fixture-id';
-import { LOCAL_STUDENTS, signInLocal, signInTeacherLocal } from '../support/local';
+import { LOCAL_STUDENTS, otherBrowser, signInLocal, signInTeacherLocal } from '../support/local';
 import { expectLiveLoaded, GROUPS, liveUrl } from '../support/teacher';
 import { conversation, questionField } from '../support/tutor';
 import { ASSIGNMENTS, openExercise, runCode, SUM_CODE } from '../support/workspace';
@@ -12,12 +12,6 @@ const RESIT_BLOCK = fixtureId('block', DAW_RESIT_BLOCK);
 
 /** Wide enough for the table of the students next to the open menu. */
 const TABLE_VIEWPORT = { width: 1440, height: 900 } as const;
-
-/** A second browser for the student, with the options of the project (base URL, locale…). */
-async function studentPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ ...test.info().project.use });
-  return context.newPage();
-}
 
 // What the teacher sees live against local Supabase (rows 4.1 and 4.2): Realtime, not the simulator
 test.describe('el docente en vivo contra Supabase local', () => {
@@ -33,7 +27,7 @@ test.describe('el docente en vivo contra Supabase local', () => {
     const row = page.getByRole('row').filter({ hasText: 'Alba Rubio Campos' });
     await expect(row).toContainText('Sin empezar');
 
-    const student = await studentPage(browser);
+    const student = await otherBrowser(browser);
     await signInLocal(student, LOCAL_STUDENTS.seenLive);
     await openExercise(student, ASSIGNMENTS.notStarted);
     await runCode(student, SUM_CODE.partial);
@@ -48,7 +42,7 @@ test.describe('el docente en vivo contra Supabase local', () => {
     browser,
   }) => {
     test.slow();
-    const student = await studentPage(browser);
+    const student = await otherBrowser(browser);
     await signInLocal(student, LOCAL_STUDENTS.askedLive);
     await openExercise(student, ASSIGNMENTS.notStarted);
     await runCode(student, SUM_CODE.partial);

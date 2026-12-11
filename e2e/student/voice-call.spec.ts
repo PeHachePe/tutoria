@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { VIEWPORTS } from '../support/layout';
 import { startAs, USERS } from '../support/session';
-import { fakeSpeech, finishSpeaking, hear, speechLog } from '../support/speech';
+import { callCard, callState, fakeSpeech, finishTalking, hear, speechLog } from '../support/speech';
 import { conversation, questionField, tutorToggle, withSettings } from '../support/tutor';
 import { ASSIGNMENTS, openExercise } from '../support/workspace';
 
@@ -16,29 +16,6 @@ const QUESTION = 'Qué tiene que devolver la función';
 interface CallSettings {
   readonly interruptBySpeaking?: boolean;
   readonly controlInterrupts?: boolean;
-}
-
-/** The card of the call, with its state, what it understands or says, and its buttons. */
-function callCard(page: Page) {
-  return page.getByRole('group', { name: 'Llamada con el tutor' });
-}
-
-/** The state the card names, in the line by its icon. */
-function callState(page: Page, state: string) {
-  return callCard(page).getByText(state, { exact: true });
-}
-
-/**
- * Ends every sentence the tutor is saying, until the call listens again: «Te escucho», which the
- * card says only with the microphone open (7.4g2). While it rings and greets it says «Llamando…».
- */
-async function finishTalking(page: Page): Promise<void> {
-  await expect
-    .poll(async () => {
-      if ((await speechLog(page)).speaking) await finishSpeaking(page);
-      return callState(page, 'Te escucho').isVisible();
-    })
-    .toBe(true);
 }
 
 /**

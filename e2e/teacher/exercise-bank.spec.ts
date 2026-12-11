@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { ADVANCED_PROGRAMMING_ID, WEB_CLIENT_ID } from '../../src/app/data/mock/fixtures/subjects';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
-import { setLatency } from '../support/dev-toolbar';
+import { failNextRequest, setLatency } from '../support/dev-toolbar';
 import { expectNoPageScroll, VIEWPORTS } from '../support/layout';
 import { SLOW_LATENCY, SLOW_START, startAs, USERS } from '../support/session';
 import { bankUrl, EXERCISES, exerciseUrl } from '../support/teacher';
@@ -224,6 +224,33 @@ test.describe('banco de ejercicios', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Ejercicio de otro docente' }),
     ).toBeVisible();
+  });
+
+  test('«Probar como alumno» desde el menú abre el ejercicio tal como está guardado (7.4c)', async ({
+    page,
+  }) => {
+    await openBank(page);
+    const menu = await openActions(page, 'Contar números pares');
+    await menu.getByRole('menuitem', { name: 'Probar como alumno' }).click();
+    const tryout = page.getByRole('dialog');
+    await expect(tryout).toContainText(
+      'Vista previa del ejercicio tal como está guardado: escribe, ejecuta y pide pistas como un alumno. No se guarda nada.',
+    );
+    await expect(tryout.getByRole('heading', { name: 'Contar números pares' })).toBeVisible();
+    await expect(page).toHaveURL(bankUrl());
+  });
+
+  test('si no se puede leer el ejercicio, «Probar como alumno» lo dice y no abre nada (7.4c)', async ({
+    page,
+  }) => {
+    await openBank(page);
+    await failNextRequest(page, 'Sin conexión');
+    const menu = await openActions(page, 'Contar números pares');
+    await menu.getByRole('menuitem', { name: 'Probar como alumno' }).click();
+    await expect(
+      page.getByText('No se ha podido abrir el ejercicio. Inténtalo de nuevo.'),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('«Nuevo ejercicio» lleva la asignatura que muestra el banco', async ({ page }) => {
