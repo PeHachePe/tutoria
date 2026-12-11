@@ -4860,3 +4860,20 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **Cambiar la app para que la sesión simulada sea por pestaña:** sería código de la app solo para los tests; el parche vive en el soporte de los e2e.
 
 **Consecuencias:** solo cambia `e2e/`. Quien use `openSecondTab` no debe cambiar de usuario en esa pestaña con `switchUser`, que escribe en el `localStorage` de la primera.
+
+## D-180 · Un orden que parte de otro ya cambiado se rechaza con `PT409`, no con `40001` (11/12/2026, propuesta)
+
+**Contexto:** desde el 7.2e (D-111), `reorder_blocks` y `reorder_assignments` rechazan con `40001` un orden nuevo que parte de uno que ya no es el guardado, y la app lo lee como un conflicto. Al ejecutar la batería contra Supabase local en el 7.4g5a, el e2e de dos pestañas que reordenan a la vez se quedaba esperando: la segunda pestaña nunca recibía respuesta. `40001` es el código de un fallo de serialización, y PostgREST vuelve a ejecutar la transacción cuando lo recibe. Como la función lo lanzaba otra vez, el bucle no acababa: la base registró el mismo error 77 382 veces en media hora.
+
+**Decisión:**
+
+- **Las dos funciones lanzan `PT409`** (migración `20261211120000_stale_order_code.sql`). PostgREST responde 409 a la primera, sin reintentar.
+- **La app traduce `PT409` como conflicto** (`supabase-error.ts`), igual que antes `40001`, así que lo que ve el docente no cambia.
+- **El e2e espera a la escritura de cada pestaña** (la respuesta de `reorder_blocks`), no a que la red se quede quieta (D-177).
+
+**Alternativas:**
+
+- **Un código propio de la clase `P0`:** PostgREST lo devolvería como 400 y la app tendría que distinguirlo por el código. `PT409` deja el estado HTTP correcto.
+- **Dejar `40001` y bloquear la fila:** el conflicto no es una carrera de la transacción, sino un orden leído antes en otra pestaña, y el reintento nunca lo arregla.
+
+**Consecuencias:** una migración nueva, que hay que subir a la nube con `supabase db push`. El test de pgTAP y el unitario del servicio esperan `PT409`.

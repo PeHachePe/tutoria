@@ -1227,7 +1227,7 @@ Cada paso indica una estimación orientativa de horas, lo que se hace, cuándo e
 
 ### Bloque A · Hasta la PEC3 (la aplicación completa, versión 1.0)
 
-Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d, 7.2a, 7.2b, 7.2c, 7.2d y 7.2e; 7.3; del 7.4a al 7.4f; del 7.4h1 al 7.4h3; 7.4i1; 7.4j; 7.4k1, 7.4k2, 7.4k3, 7.4k4a, 7.4k5 y 7.4k4b; del 7.4i2 al 7.4i6; 7.4m; del 7.4n1 al 7.4n6; 7.4n7a y 7.4n7b; 7.4h4a, 7.4h4c y 7.4h4b; 7.4l; 7.4o1, 7.4o2 y 7.4o3; del 7.4g1 al 7.4g5; 7.4h5 (versión 1.0); 3.2 (entrega de la PEC3), que ya no toca el código, y, al final, 3.3 (entrega de la PEC4). El bloque B, hasta la PEC4, es solo la memoria final y sus entregables: si la corrección de la PEC3 pidiera algo de código, se haría en un paso corto, el 7.5, antes del 3.3 (D-116). La numeración no cambia para no romper las referencias de la bitácora.
+Los pasos se hacen en este orden: fases 0, 1 y 2; 3.1 (despliegue en la nube); fases 4 y 5; 6.1 y 6.2; 7.0a, 7.0b1, 7.0b2, 7.0c, 7.0d, 7.1a1, 7.1a2, 7.1a3, 7.1b1, 7.1b2, 7.1c1, 7.1c2, 7.1d, 7.2a, 7.2b, 7.2c, 7.2d y 7.2e; 7.3; del 7.4a al 7.4f; del 7.4h1 al 7.4h3; 7.4i1; 7.4j; 7.4k1, 7.4k2, 7.4k3, 7.4k4a, 7.4k5 y 7.4k4b; del 7.4i2 al 7.4i6; 7.4m; del 7.4n1 al 7.4n6; 7.4n7a y 7.4n7b; 7.4h4a, 7.4h4c y 7.4h4b; 7.4l; 7.4o1, 7.4o2 y 7.4o3; del 7.4g1 al 7.4g4, 7.4g5a y 7.4g5b; 7.4h5 (versión 1.0); 3.2 (entrega de la PEC3), que ya no toca el código, y, al final, 3.3 (entrega de la PEC4). El bloque B, hasta la PEC4, es solo la memoria final y sus entregables: si la corrección de la PEC3 pidiera algo de código, se haría en un paso corto, el 7.5, antes del 3.3 (D-116). La numeración no cambia para no romper las referencias de la bitácora.
 
 #### Fase 0 · Cimientos (≈12 h)
 
@@ -4680,6 +4680,13 @@ Se parte al empezarlo, como el 7.1 y el 7.2: al llegar, `PENDIENTES.md` tenía 1
   - **7.4g3 · La mascota, la cuenta y las paletas del alumno (≈3 h):** las filas del 7.3, el 7.4h2, el 7.4i3, el 7.4i4, el 7.4i5, el 7.4k1, el 7.4k2, el 7.4k3, el 7.4k4a y el 7.4k4b.
   - **7.4g4 · El docente y la administración (≈3 h):** las filas del 7.4d, el 7.4h3, el 7.4i2, el 7.4j, el 7.4k5 (Informes y Asignaturas), el 7.4l, el 7.4n3, el 7.4n5 y el 7.4o1, y comprobar que los cambios del docente del 7.4c tienen e2e.
   - **7.4g5 · Contra Supabase local y los recorridos (≈3 h):** los recorridos por perfil, Duplicar y «Copiar de otro grupo», las filas del 7.4o2, el 7.4o3 y la del propio 7.4g, y lo que los subpasos anteriores dejaron contra Supabase local. Cierra el 7.4g: toda la batería en verde contra `demo` y contra Supabase local, y `E2E-PENDIENTES.md` vacía o con lo que no se pueda automatizar explicado.
+    - **Se partió en dos el 11/12/2026,** porque no cabía en una sesión:
+      - **7.4g5a · Contra Supabase local (≈1,5 h):** lo que faltaba del 7.4c, y contra Supabase local las filas del 7.4h2, el 7.4i3, el 7.4i1, el 7.4k2, el 7.4o1 y el 7.4o2. El tutor real responde con la clave de `supabase/functions/.env`, y los tests que lo necesitan se saltan sin ella, como en el CI. Las cuentas de alumno que necesitan los tests salen de `LOCAL_STUDENTS`, y la mascota del docente usa a Javier, porque el contador de peticiones del personal es por cuenta y el de Marta ya lo gasta «Probar como alumno».
+      - **7.4g5b · Los recorridos y el cierre del 7.4g (≈2 h):**
+        - contra Supabase local, la fila del 7.4o3, Duplicar, «Copiar de otro grupo» y el alta y la matrícula de la administración;
+        - la parte de `demo-public` del 7.4h3, en un proyecto propio de Playwright (`E2E_TARGET=demo-public`, `npm run e2e:public` y su paso en el CI);
+        - los tres recorridos por perfil, con los datos simulados;
+        - toda la batería en verde: `npm run e2e`, `npm run e2e:public` y `npm run e2e:local`, una cada vez.
 - **7.4h5 · La versión 1.0 (≈2 h, antes de la entrega de la PEC3):** README con la instalación y el despliegue, manual y diario regenerados, despliegue final con sus comprobaciones en la nube (`DESPLIEGUE.md`, paso 10), cuenta de administración para el tribunal, `npm run screenshots -- pec4` y la etiqueta `v1.0`.
 
 Commit: `release: v1.0`.
