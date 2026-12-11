@@ -2219,6 +2219,7 @@
     "guide.teacher.welcome.groups.text": "The classes, their subjects and their students: they are created and enrolled here.",
     "guide.teacher.welcome.next.title": "Where to go on",
     "guide.teacher.welcome.next.text": "Your first steps take you through preparing your first class from start to finish. They are always in «Help».",
+    "guide.admin.unavailable.noReports": "Once a student reports a problem with the tutor",
     "guide.teacher.unavailable.noClass": "Once you have a class with a subject of yours",
     "guide.teacher.unavailable.noBlock": "Once you have created a block",
     "guide.teacher.unavailable.noAssignment": "Once you have assigned an exercise to a block",

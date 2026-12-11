@@ -5,10 +5,12 @@ import { provideRouter } from '@angular/router';
 import { AuthStore } from '../../auth/auth-store';
 import { userWith } from '../../auth/auth-testing';
 import type { GuideBeacon } from '../../core/guide/guide-task';
+import { AdminService } from '../../data/admin-service';
 import { BlockService } from '../../data/block-service';
 import { ExerciseService } from '../../data/exercise-service';
 import { GroupService } from '../../data/group-service';
 import type { ManagedClass } from '../../data/group-service';
+import type { TutorReport } from '../../data/tutor-report';
 import type { Role } from '../../data/user';
 import { adminBeacons } from './admin-beacons';
 import { adminGuide, adminTours, adminWelcome } from './admin-guide';
@@ -90,7 +92,14 @@ describe('admin guide', () => {
         place: 'subjects',
       });
       expect(subjects.steps.map((step) => step.anchor)).toEqual(['subjects-new']);
-      expect(reports).toMatchObject({ id: 'tour-reports', tourOf: 'reports', place: 'reports' });
+      expect(reports).toMatchObject({
+        id: 'tour-reports',
+        tourOf: 'reports',
+        place: 'reports',
+        // Without a report, the screen has none of its pieces to show (7.4g1)
+        needs: 'hasReports',
+        unavailable: 'Cuando un alumno informe de un problema con el tutor',
+      });
       expect(reports.steps.map((step) => step.anchor)).toEqual(['reports-filter']);
       expect(system).toMatchObject({ id: 'tour-system', tourOf: 'system', place: 'system' });
       expect(system.steps.map((step) => step.anchor)).toEqual(['system-check']);
@@ -99,6 +108,7 @@ describe('admin guide', () => {
 
   describe('the profile', () => {
     const listClasses = vi.fn<GroupService['listClasses']>();
+    const listTutorReports = vi.fn<AdminService['listTutorReports']>();
 
     function configure(role: Role | null, name = 'Laura Herrera Molina') {
       TestBed.configureTestingModule({
@@ -113,6 +123,7 @@ describe('admin guide', () => {
             },
           },
           { provide: GroupService, useValue: { listClasses } },
+          { provide: AdminService, useValue: { listTutorReports } },
           {
             provide: ExerciseService,
             useValue: {
@@ -127,7 +138,10 @@ describe('admin guide', () => {
       });
     }
 
-    beforeEach(() => listClasses.mockResolvedValue([]));
+    beforeEach(() => {
+      listClasses.mockResolvedValue([]);
+      listTutorReports.mockResolvedValue([]);
+    });
 
     it('has its first steps, its tasks and every one of the teacher, done only by finishing', () => {
       configure('admin');
@@ -174,6 +188,20 @@ describe('admin guide', () => {
 
       expect([...facts.known]).toEqual(['hasClass', 'hasStudents']);
       expect(facts.places.users).toEqual(['/admin/usuarios']);
+    });
+
+    it('reads whether a student has reported a problem of the tutor (7.4g1)', async () => {
+      configure('admin');
+      listTutorReports.mockResolvedValue([{ id: 'r' } as TutorReport]);
+
+      const profile = TestBed.runInInjectionContext(() => adminGuide(SIDE_MENU));
+      const facts = await profile.loadFacts();
+
+      expect([...facts.known]).toEqual(['hasReports']);
+      expect(profile.tasks.find((task) => task.id === 'review-report')).toMatchObject({
+        needs: 'hasReports',
+        unavailable: 'Cuando un alumno informe de un problema con el tutor',
+      });
     });
 
     it('welcomes without a name if there is no user', () => {

@@ -14,6 +14,9 @@ export const ADD_USER_TASK = 'add-user';
  */
 export const ADMIN_FIRST_STEPS = [ADD_USER_TASK, CREATE_CLASS_TASK, 'test-provider', 'follow-live'];
 
+/** Why the tasks of Informes wait (7.4g1): without a report, the screen has nothing to show. */
+export const NO_REPORTS = $localize`:@@guide.admin.unavailable.noReports:Cuando un alumno informe de un problema con el tutor`;
+
 /**
  * The first steps of the administration that are its own (2.12, ficha 13): each one that creates
  * something, or spends something, says so before. They are done by finishing them (D-096).
@@ -299,6 +302,8 @@ export function adminHowTos(): readonly GuideTask[] {
       screen: 'reports',
       place: 'reports',
       title: $localize`:@@guide.admin.reviewReport.title:Revisar un informe del tutor`,
+      needs: 'hasReports',
+      unavailable: NO_REPORTS,
       summary: $localize`:@@guide.admin.reviewReport.summary:Lo que un alumno envió de una respuesta que no estuvo bien.`,
       keywords: [
         $localize`:@@guide.admin.reviewReport.keywords:informe problema error tutor revisar revisado conversación alumno`,

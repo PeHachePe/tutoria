@@ -49,7 +49,9 @@ export type GuideFact =
   | 'hasStudents'
   | 'hasBlock'
   | 'hasOwnExercise'
-  | 'hasAssignment';
+  | 'hasAssignment'
+  // The administration: a student has reported a problem of the tutor (7.4g1)
+  | 'hasReports';
 
 /**
  * Where a task starts: a fixed page or one the data gives (the next exercise, one already

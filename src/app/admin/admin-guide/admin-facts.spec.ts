@@ -30,7 +30,7 @@ function data(changes: Partial<TeacherData> = {}): TeacherData {
 
 describe('admin facts', () => {
   it('knows nothing of an empty centre, with the pages of the teacher and its own', () => {
-    const facts = adminFacts(data());
+    const facts = adminFacts(data(), 0);
 
     expect([...facts.known]).toEqual([]);
     expect(facts.places).toMatchObject({
@@ -47,9 +47,14 @@ describe('admin facts', () => {
   it('counts what exists in the centre, whoever made it (D-096)', () => {
     const facts = adminFacts(
       data({ classes: [managedClass([group(3)])], plans: [plan([]), plan([0, 2])] }),
+      0,
     );
 
     expect([...facts.known]).toEqual(['hasClass', 'hasStudents', 'hasBlock', 'hasAssignment']);
+  });
+
+  it('knows there are reports of the tutor once a student has sent one (7.4g1)', () => {
+    expect([...adminFacts(data(), 2).known]).toEqual(['hasReports']);
   });
 
   it('needs an open class with a subject, students in one, and an exercise in a block', () => {
@@ -58,6 +63,7 @@ describe('admin facts', () => {
         classes: [managedClass([]), managedClass([group(5)], false), managedClass([group()])],
         plans: [plan([0])],
       }),
+      0,
     );
 
     expect([...facts.known]).toEqual(['hasClass', 'hasBlock']);

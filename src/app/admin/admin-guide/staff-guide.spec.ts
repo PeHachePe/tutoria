@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../auth/auth-store';
+import { AdminService } from '../../data/admin-service';
 import { BlockService } from '../../data/block-service';
 import { ExerciseService } from '../../data/exercise-service';
 import { GroupService } from '../../data/group-service';
@@ -25,6 +26,7 @@ describe('staffGuide', () => {
           useValue: { user: signal(null), userId: signal('x'), role: signal(role) },
         },
         { provide: GroupService, useValue: {} },
+        { provide: AdminService, useValue: {} },
         { provide: ExerciseService, useValue: {} },
         { provide: BlockService, useValue: {} },
       ],

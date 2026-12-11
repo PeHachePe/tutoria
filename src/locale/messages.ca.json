@@ -2219,6 +2219,7 @@
     "guide.teacher.welcome.groups.text": "Les classes, les seves assignatures i el seu alumnat: aquí es creen i s’hi matricula.",
     "guide.teacher.welcome.next.title": "Per on continuar",
     "guide.teacher.welcome.next.text": "Els teus primers passos et porten a preparar la teva primera classe de principi a fi. Són sempre a «Ajuda».",
+    "guide.admin.unavailable.noReports": "Quan un alumne informi d'un problema amb el tutor",
     "guide.teacher.unavailable.noClass": "Quan tinguis una classe amb una assignatura teva",
     "guide.teacher.unavailable.noBlock": "Quan hagis creat un bloc",
     "guide.teacher.unavailable.noAssignment": "Quan hagis assignat un exercici a un bloc",

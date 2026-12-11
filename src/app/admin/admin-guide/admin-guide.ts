@@ -1,6 +1,7 @@
 import { EnvironmentInjector, inject } from '@angular/core';
 
 import { AuthStore } from '../../auth/auth-store';
+import { AdminService } from '../../data/admin-service';
 import { GUIDE_ANCHORS } from '../../core/guide/guide-anchor';
 import type {
   GuideBeacon,
@@ -22,7 +23,7 @@ import { teacherHowTos } from '../../teacher/teacher-guide/teacher-how-tos';
 import { teacherFirstSteps } from '../../teacher/teacher-guide/teacher-tasks';
 import { adminBeacons } from './admin-beacons';
 import { adminFacts, adminScreen } from './admin-facts';
-import { ADMIN_FIRST_STEPS, adminFirstSteps, adminHowTos } from './admin-tasks';
+import { ADMIN_FIRST_STEPS, adminFirstSteps, adminHowTos, NO_REPORTS } from './admin-tasks';
 
 const A = GUIDE_ANCHORS;
 
@@ -120,6 +121,9 @@ export function adminTours(beacons: readonly GuideBeacon[]): readonly GuideTask[
       screen: 'reports',
       place: 'reports',
       title: $localize`:@@guide.admin.tour.reports.title:Conocer Informes`,
+      // Without a report, the screen shows none of its pieces: it says when it will be possible
+      needs: 'hasReports',
+      unavailable: NO_REPORTS,
       summary: $localize`:@@guide.admin.tour.reports.summary:Lo que los alumnos envían del tutor y cómo revisarlo.`,
       keywords,
       steps: beaconSteps(beacons.filter((beacon) => beacon.screen === 'reports')),
@@ -145,6 +149,7 @@ export function adminTours(beacons: readonly GuideBeacon[]): readonly GuideTask[
  */
 export function adminGuide(sideMenu: GuideSideMenu): GuideProfile {
   const auth = inject(AuthStore);
+  const admin = inject(AdminService);
   const loadData = teacherDataLoader();
   const beacons = adminBeacons();
   const teacherTasks = [
@@ -162,6 +167,9 @@ export function adminGuide(sideMenu: GuideSideMenu): GuideProfile {
     screenOf: adminScreen,
     sideMenu,
     injector: inject(EnvironmentInjector),
-    loadFacts: async () => adminFacts(await loadData()),
+    loadFacts: async () => {
+      const [data, reports] = await Promise.all([loadData(), admin.listTutorReports()]);
+      return adminFacts(data, reports.length);
+    },
   };
 }

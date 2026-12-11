@@ -11,9 +11,10 @@ const { admin } = APP_PATHS;
 /**
  * What the data says to the administration (2.12, D-096): it works with every group of the centre,
  * so a task is possible once something exists, whoever made it. Its tasks are done only by
- * finishing them: what the centre has does not say what the administration did.
+ * finishing them: what the centre has does not say what the administration did. `reportCount`, the
+ * reports of the tutor sent so far: without one, Informes has none of its pieces to show (7.4g1).
  */
-export function adminFacts(data: TeacherData): GuideFacts {
+export function adminFacts(data: TeacherData, reportCount: number): GuideFacts {
   const known = new Set<GuideFact>();
   const open = data.classes.filter((managed) => managed.open);
   if (open.some((managed) => managed.groups.length > 0)) known.add('hasClass');
@@ -25,6 +26,7 @@ export function adminFacts(data: TeacherData): GuideFacts {
   if (withBlocks.some(({ blocks }) => blocks.some((block) => block.assignments.length > 0))) {
     known.add('hasAssignment');
   }
+  if (reportCount > 0) known.add('hasReports');
   return {
     known,
     places: {
