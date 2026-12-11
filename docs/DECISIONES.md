@@ -4827,3 +4827,19 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **Que el recorrido de Informes explique la pantalla vacía:** una pieza más en el estado vacío para un caso que dura hasta el primer informe; el panel ya tiene una forma de decir cuándo es posible una tarea.
 
 **Consecuencias:** `guide-tasks.spec.ts` salta las dos tareas de Informes, así que su e2e con un informe pasa a la fila del 7.4k5 de `E2E-PENDIENTES.md` (7.4g4). Las asignaturas de Sistema van a `e2e/admin/subjects.spec.ts`. Que la llamada diga «Te escucho» con el micrófono aún cerrado queda en `PENDIENTES.md`. Con los dos trabajadores del Mac la batería tarda 6,3 min; con los cuatro por defecto, 4,3.
+
+## D-178 · La llamada dice «Llamando…» hasta que el micrófono se abre (11/12/2026, propuesta)
+
+**Contexto:** desde el 7.4n7a suena un tono (unos 2,5 s) y el tutor saluda antes de que la llamada escuche, pero la tarjeta decía «Te escucho. Habla cuando quieras.» desde que se pulsaba «Llamar al tutor». Lo que el alumno decía en ese rato se perdía, y el 7.4g1 tuvo que cambiar los e2e para esperar al micrófono abierto y no a ese texto (D-177).
+
+**Decisión:**
+
+- **La tarjeta de la llamada y la línea sobre la mascota dicen «Llamando…»** (con el icono de llamada y «Micrófono cerrado.» como detalle) mientras el estado es `listening` y el micrófono sigue cerrado (`microphoneOpen`). «Te escucho» y «Habla cuando quieras.» salen solo con el micrófono abierto.
+- **Los e2e ya pueden esperar a lo que ve el alumno:** «Te escucho» significa que se puede hablar, así que `finishTalking` espera a ese texto (D-177: lo que ve el usuario, no un tiempo).
+
+**Alternativas:**
+
+- **Abrir el micrófono desde el primer momento,** para que «Te escucho» fuera verdad: el reconocimiento oiría el tono y el saludo del propio tutor, y hay que cortarlo para que no se escuche a sí mismo.
+- **Dejar el texto y que el e2e espere al micrófono:** lo que el alumno ve seguiría diciendo algo falso durante 2,5 s, y a un lector de pantalla se le anunciaría.
+
+**Consecuencias:** nuevo mensaje `call.calling` («Llamando…», «Trucant…»), reutiliza `call.hint.closed` para el detalle; `docs/screens/04-tutor.md` describe el estado nuevo. Sin cambios en la nube.
