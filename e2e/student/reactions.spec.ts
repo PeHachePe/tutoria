@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { APP_PATHS } from '../../src/app/core/app-paths';
 import { startAs, USERS } from '../support/session';
 import { askForHint, askTutor, hintButton, waitOutHint } from '../support/tutor';
 import { ASSIGNMENTS, editor, openExercise, writeCode } from '../support/workspace';
@@ -55,5 +56,16 @@ test.describe('reacciones del tutor', () => {
     await writeCode(page, 'function sum(numbers) {}');
     expect(await reactionPieces(page).count()).toBeGreaterThan(0);
     await expect(editor(page)).toHaveText('function sum(numbers) {}');
+  });
+
+  // RF-10 and CU-03, 4a: with the reactions reduced in the settings, a single icon in the exercise
+  test('con «Reducidas» en los ajustes, una pista lanza un solo icono', async ({ page }) => {
+    await startAs(page, USERS.student);
+    await page.goto(APP_PATHS.student.settings);
+    await page.getByRole('radio', { name: 'Reducidas' }).click();
+    await expect(page.getByRole('radio', { name: 'Reducidas' })).toBeChecked();
+    await openExercise(page, ASSIGNMENTS.notStarted);
+    await askForHint(page);
+    await expect(reactionPieces(page)).toHaveCount(1);
   });
 });

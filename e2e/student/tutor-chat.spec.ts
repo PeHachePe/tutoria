@@ -230,4 +230,26 @@ test.describe('chat del tutor', () => {
       String(byMouse),
     );
   });
+
+  // RF-23: the answer is written as it arrives, not all at once when it is complete
+  test('la respuesta llega por partes y se ve crecer antes de estar completa', async ({ page }) => {
+    await startAs(page, USERS.student);
+    await openExercise(page, ASSIGNMENTS.notStarted);
+    // Every length the conversation goes through while the answer arrives
+    await conversation(page).evaluate((element) => {
+      const lengths: number[] = [];
+      (window as unknown as { e2eLengths: number[] }).e2eLengths = lengths;
+      new MutationObserver(() => lengths.push(element.textContent?.length ?? 0)).observe(element, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    });
+    await askTutor(page, QUESTION);
+    const lengths = await page.evaluate(
+      () => (window as unknown as { e2eLengths: number[] }).e2eLengths,
+    );
+    // The question and the indicator are two changes; the chunks of the answer, several more
+    expect(new Set(lengths).size).toBeGreaterThan(4);
+  });
 });

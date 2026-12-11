@@ -228,4 +228,28 @@ test.describe('formulario de ejercicio', () => {
     expect(shown.type()).toBe('beforeunload');
     await shown.dismiss();
   });
+
+  // RF-17 and CU-05, step 4: the thresholds of the proactive tutor are kept with the exercise
+  test('los umbrales del tutor proactivo se guardan y siguen al recargar', async ({ page }) => {
+    await openForm(page, exerciseUrl(EXERCISES.unstarted), 'Editar el ejercicio');
+    const thresholds = page.getByRole('region', { name: 'Umbrales del tutor proactivo' });
+    const failures = thresholds.getByRole('slider', { name: 'Fallos seguidos de la misma prueba' });
+    const idle = thresholds.getByRole('slider', { name: 'Minutos sin actividad' });
+    const failuresBefore = Number(await failures.inputValue());
+    const idleBefore = Number(await idle.inputValue());
+
+    await failures.focus();
+    await page.keyboard.press('ArrowRight');
+    await idle.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(failures).toHaveValue(String(failuresBefore + 1));
+    await expect(idle).toHaveValue(String(idleBefore - 1));
+    await expect(thresholds).toContainText(`${failuresBefore + 1} fallos`);
+
+    await saveButton(page).click();
+    await expect(page.getByText('Cambios guardados')).toBeVisible();
+    await page.reload();
+    await expect(failures).toHaveValue(String(failuresBefore + 1));
+    await expect(idle).toHaveValue(String(idleBefore - 1));
+  });
 });

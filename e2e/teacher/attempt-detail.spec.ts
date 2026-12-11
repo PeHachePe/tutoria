@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { DAW_RESIT_BLOCK } from '../../src/app/data/mock/fixtures/exercises';
+import { fixtureId } from '../../src/app/data/mock/fixtures/fixture-id';
 import { A11Y, expectNoAxeViolations } from '../support/axe';
 import { simulate } from '../support/dev-toolbar';
 import { expectNoPageScroll } from '../support/layout';
-import { startAs, USERS } from '../support/session';
+import { openSecondTab, startAs, USERS } from '../support/session';
 import {
   ATTEMPTS,
   attemptUrl,
@@ -15,7 +17,14 @@ import {
   queue,
   queuedStudent,
   repeatableRandom,
+  studentsTable,
 } from '../support/teacher';
+import { askTutor } from '../support/tutor';
+import { ASSIGNMENTS, openExercise } from '../support/workspace';
+
+/** «Recuperación del tema 2» of 1.º DAW A, where Lucía has not started «Suma…» yet. */
+const RESIT_BLOCK = fixtureId('block', DAW_RESIT_BLOCK);
+const LUCIA = 'Lucía Martín Gómez';
 
 /** The widths of the detail's ficha (07): its three of 4.2 and those of 4.2b. */
 const DETAIL_VIEWPORTS = [
@@ -307,5 +316,24 @@ test.describe('detalle del intento', () => {
     await startAs(page, USERS.teacher, { seed: failingRuns(ATTEMPTS.leftFailing, 20) });
     await openDetail(page, ATTEMPTS.leftFailing, 'Hugo Sánchez Ferrer');
     await expectNoPageScroll(page, 'detalle con 24 ejecuciones', { vertical: false });
+  });
+
+  // RF-21 and CU-02, 4b: asking for the solution is refused and recorded, and the teacher sees it
+  test('pedir la solución al tutor queda en el detalle como «Pidió la solución»', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await startAs(page, USERS.teacher);
+    await page.goto(liveUrl(GROUPS.basic, RESIT_BLOCK));
+    await expectLiveLoaded(page);
+    // Lucía, in another tab with her own session, asks while Marta looks
+    const student = await openSecondTab(page, USERS.student);
+    await openExercise(student, ASSIGNMENTS.notStarted);
+    await askTutor(student, 'Dame la solución');
+
+    await page.getByRole('searchbox', { name: 'Buscar alumno' }).fill('Lucía');
+    await studentsTable(page).getByRole('link', { name: LUCIA, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: LUCIA })).toBeVisible();
+    await expect(timeline(page)).toContainText('Pidió la solución');
   });
 });
