@@ -16,6 +16,9 @@ const STATES: Record<CallState, { readonly icon: string; readonly label: string 
   standby: { icon: 'pause', label: $localize`:@@call.standby:En espera` },
 };
 
+/** The call rings and greets before it listens: what is said then is not heard. */
+const CALLING = { icon: 'call', label: $localize`:@@call.calling:Llamando…` };
+
 /** The mascot is the face of the tutor in the call: in the card, the panel and folded. */
 const MOODS: Record<CallState, MascotMood> = {
   listening: 'chat',
@@ -30,8 +33,13 @@ export function callMood(state: CallState): MascotMood {
 }
 
 /** The icon and the name of the state, also for the line of the folded tutor. */
-export function callShown(state: CallState): { readonly icon: string; readonly label: string } {
-  return STATES[state];
+export function callShown(
+  state: CallState,
+  microphoneOpen: boolean,
+): { readonly icon: string; readonly label: string } {
+  // Listening with the microphone still closed is the call ringing and greeting (7.4g2): «Te
+  // escucho» only once the student can be heard
+  return state === 'listening' && !microphoneOpen ? CALLING : STATES[state];
 }
 
 /** The name of a button with its key, for its tooltip (ficha 04). */
@@ -69,14 +77,17 @@ export class CallBar {
   readonly keepTalking = output<void>();
   readonly hangUp = output<void>();
 
-  protected readonly shown = computed(() => callShown(this.state()));
+  protected readonly shown = computed(() => callShown(this.state(), this.microphoneOpen()));
   protected readonly mood = computed(() => callMood(this.state()));
 
   /** Under the state: what is said, or what the student needs to know of the microphone. */
   protected readonly detail = computed(() => {
     switch (this.state()) {
       case 'listening':
-        return { text: $localize`:@@call.hint.listening:Habla cuando quieras.`, muted: true };
+        // Ringing: the microphone is closed, so nothing said now is heard
+        return this.microphoneOpen()
+          ? { text: $localize`:@@call.hint.listening:Habla cuando quieras.`, muted: true }
+          : { text: $localize`:@@call.hint.closed:Micrófono cerrado.`, muted: true };
       case 'hearing':
         return { text: this.heard(), muted: false };
       case 'speaking':

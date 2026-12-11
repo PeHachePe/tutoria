@@ -45,6 +45,20 @@ describe('CallBar', () => {
     expect(container.querySelector('.border-primary')).toBeTruthy();
   });
 
+  it('rings while the microphone is still closed: «Llamando…», and «Te escucho» only once it is open (7.4g2)', async () => {
+    const { container, rerender } = await renderBar('listening');
+    expect(card().textContent).toContain('Llamando…');
+    expect(card().textContent).toContain('Micrófono cerrado.');
+    expect(card().textContent).not.toContain('Te escucho');
+    expect(card().textContent).not.toContain('Habla cuando quieras.');
+    expect(container.querySelector('.border-primary')).toBeNull();
+    expect(container.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe('Llamando…');
+    await rerender({ partialUpdate: true, inputs: { microphoneOpen: true } });
+    expect(card().textContent).toContain('Te escucho');
+    expect(card().textContent).toContain('Habla cuando quieras.');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe('Te escucho');
+  });
+
   it('shows what it is understanding, with «Corregir»', async () => {
     await renderBar('hearing', { heard: '¿Por qué falla?', microphoneOpen: true });
     expect(card().textContent).toContain('¿Por qué falla?');
@@ -107,7 +121,7 @@ describe('CallBar', () => {
   });
 
   it('says each state once, and not again while the student speaks', async () => {
-    const { container, rerender } = await renderBar('listening');
+    const { container, rerender } = await renderBar('listening', { microphoneOpen: true });
     const announcer = container.querySelector('[aria-live="polite"]')!;
     expect(announcer.textContent?.trim()).toBe('Te escucho');
     await rerender({ partialUpdate: true, inputs: { state: 'hearing', heard: 'Hola' } });

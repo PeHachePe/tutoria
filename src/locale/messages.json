@@ -1617,6 +1617,7 @@
     "call.thinking": "Pensando…",
     "call.speaking": "Hablando…",
     "call.standby": "En espera",
+    "call.calling": "Llamando…",
     "call.hint.listening": "Habla cuando quieras.",
     "call.hint.closed": "Micrófono cerrado.",
     "call.failed": "No he podido responder.",

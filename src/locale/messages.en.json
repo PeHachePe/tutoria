@@ -1560,6 +1560,7 @@
     "call.resume": "Keep talking",
     "call.hangUp": "Hang up",
     "call.listening": "I am listening",
+    "call.calling": "Calling…",
     "call.thinking": "Thinking…",
     "call.speaking": "Speaking…",
     "call.standby": "On hold",

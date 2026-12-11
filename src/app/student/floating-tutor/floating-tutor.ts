@@ -144,9 +144,10 @@ export class FloatingTutor {
    * which would say the same.
    */
   protected readonly callLine = computed(() => {
-    const state = this.call?.state();
-    if (!state) return null;
-    const shown = callShown(state);
+    const call = this.call;
+    const state = call?.state();
+    if (!call || !state) return null;
+    const shown = callShown(state, call.microphoneOpen());
     const said =
       state === 'hearing'
         ? this.call?.heard()

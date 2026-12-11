@@ -1293,7 +1293,8 @@ describe('TutorPanel', () => {
       expect(call.start).toHaveBeenCalledOnce();
       // The mascot goes down to the card, as the face of the tutor
       expect(mascots()).toHaveLength(1);
-      expect(within(callCard()!).getByText('Te escucho')).toBeTruthy();
+      // The microphone is still closed: it rings (7.4g2)
+      expect(within(callCard()!).getByText('Llamando…')).toBeTruthy();
       expect(mascots()[0].classList).toContain('mascot-chat');
     });
 
