@@ -4880,3 +4880,19 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **Dejar `40001` y bloquear la fila:** el conflicto no es una carrera de la transacción, sino un orden leído antes en otra pestaña, y el reintento nunca lo arregla.
 
 **Consecuencias:** una migración nueva, que hay que subir a la nube con `supabase db push`. El test de pgTAP y el unitario del servicio esperan `PT409`.
+
+## D-181 · El tribunal entra con las cuentas de demostración, sin una cuenta propia (11/12/2026, propuesta)
+
+**Contexto:** el plan pedía para la versión 1.0 «una cuenta de administración para el tribunal» (PEC4). Una cuenta nueva solo sobrevive a cada vuelta a la semilla de la nube (paso 7 de `DESPLIEGUE.md`, D-110) si está en la semilla, porque ese paso borra las cuentas que no son suyas. En el 7.4h5 se añadió `tribunal@tutoria.test` a la semilla y se cargó en la nube, pero el tribunal tiene que ver la aplicación con los tres perfiles, y las cuentas de demostración ya los tienen con historial.
+
+**Decisión:**
+
+- **El tribunal usa las cuentas de demostración:** `admin@tutoria.test` (administración, que además entra en todas las pantallas del docente), `marta.ibanez@tutoria.test` (docente) y una alumna con historial, como `lucia.martin@tutoria.test`. Sus contraseñas, las de la nube, se entregan con la memoria.
+- **La semilla no cambia** (`SEED_VERSION` 29). La cuenta `tribunal@tutoria.test` que llegó a crear la nube se desactivó, y desaparece en la próxima vuelta a la semilla.
+
+**Alternativas:**
+
+- **Una cuenta propia en la semilla:** se podría desactivar después de la defensa sin tocar las demás, pero solo enseña un perfil y suma una contraseña más que guardar y entregar.
+- **Crearla a mano desde Usuarios:** la borraría la siguiente vuelta a la semilla antes de una demo.
+
+**Consecuencias:** antes de la defensa, la vuelta a la semilla (`npm run seed -- --cloud --demo-day …`) deja los datos y las contraseñas como se entregaron, aunque el tribunal los haya cambiado. La cuenta de la administración es la del autor: si hace falta separarlas, una cuenta propia en la semilla sigue siendo la alternativa.

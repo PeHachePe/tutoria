@@ -186,8 +186,8 @@ Igual en macOS y en Windows. Va contra `https://tutoria-aula.vercel.app` con la 
 
 ## 10 · Comprobaciones a mano · tú
 
-- **Bucle infinito:** en un ejercicio, `while (true) {}` y «Ejecutar pruebas» acaba en «Tiempo agotado». En el panel, Edge Functions → `execute` → Logs, el tiempo de CPU de esa ejecución (pendiente 2.3).
-- **Safari y Firefox:** escribe código, cambia de pestaña y vuelve; en Table Editor → `process_event` aparece el `tab_hidden` (escritura con `keepalive`, D-041; pendiente 2.2).
+- **Bucle infinito:** en un ejercicio, `while (true) {}` y «Ejecutar pruebas» acaba en «Tiempo agotado». En el panel, Edge Functions → `execute` → Logs, el tiempo de CPU de esa ejecución. En el 7.4h5, 1,1 s de CPU (`cpu_time_used` 1099 ms en el `shutdown` de la instancia, con `npx supabase logs --remote --service functions`), dentro de los 2 s del plan gratuito.
+- **Safari y Firefox:** escribe código, cambia de pestaña y vuelve; en Table Editor → `process_event` aparece el `focus_lost` de la salida, enviado con la pestaña ya oculta (escritura con `keepalive`, D-041). En el 7.4h5 se comprobó con los motores de los dos (WebKit y Gecko, con Playwright) contra Supabase local, donde la petición va también a otro origen y con la cabecera `Authorization`: los dos la entregan (201).
 
 ## Mantenimiento
 
