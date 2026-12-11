@@ -4843,3 +4843,20 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **Dejar el texto y que el e2e espere al micrófono:** lo que el alumno ve seguiría diciendo algo falso durante 2,5 s, y a un lector de pantalla se le anunciaría.
 
 **Consecuencias:** nuevo mensaje `call.calling` («Llamando…», «Trucant…»), reutiliza `call.hint.closed` para el detalle; `docs/screens/04-tutor.md` describe el estado nuevo. Sin cambios en la nube.
+
+## D-179 · Dos personas a la vez en los e2e con datos simulados: una segunda pestaña con su propia sesión (11/12/2026, propuesta)
+
+**Contexto:** las filas del 7.4i2 (modo examen) y el 7.4n3 (En vivo) piden que la docente y la alumna estén a la vez y que la docente vea lo que hace la alumna sin recargar. Con los datos simulados, la base y la sesión viven en el `localStorage` del navegador (`tutoria.mock-db` y `tutoria.mock-session`): dos contextos de Playwright no comparten datos, y dos pestañas de un mismo contexto sí los comparten, pero también la sesión, porque un evento `storage` sobre la clave de la sesión mete a la otra pestaña con el usuario nuevo.
+
+**Decisión:**
+
+- **`openSecondTab(page, userId)`** (`e2e/support/session.ts`) abre una segunda pestaña del mismo contexto y le da su propia sesión: antes de que cargue la app, `getItem`, `setItem` y `removeItem` de la clave de la sesión van al `sessionStorage` de esa pestaña. La base sigue compartida, así que la docente ve lo que hace la alumna por el evento `storage` de la base, sin recargar. También deja vistos el aviso de los datos y la bienvenida del usuario.
+- **La herramienta de los e2e `runScreenTool`** (`e2e/support/dev-toolbar.ts`) ejecuta una herramienta de la pantalla desde el inspector de la barra de desarrollo, como lo haría un agente por WebMCP, y `lastToolResult` lee la respuesta de una que espera al docente (`assignExercise`).
+
+**Alternativas:**
+
+- **Dos contextos:** no comparten los datos simulados, así que no hay forma de que una vea lo que hace la otra.
+- **`switchUser` en una sola pestaña:** no prueba lo que ve cada una a la vez ni la actualización sin recargar.
+- **Cambiar la app para que la sesión simulada sea por pestaña:** sería código de la app solo para los tests; el parche vive en el soporte de los e2e.
+
+**Consecuencias:** solo cambia `e2e/`. Quien use `openSecondTab` no debe cambiar de usuario en esa pestaña con `switchUser`, que escribe en el `localStorage` de la primera.
