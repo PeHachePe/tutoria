@@ -13,15 +13,22 @@ const SMOKE_URL = process.env['SMOKE_URL'];
 const LOCAL = process.env['E2E_TARGET'] === 'local';
 const LOCAL_PORT = 4301;
 
-/** The static server of a build, demo (simulated data) or local (local Supabase). */
-function serverOf(build: 'demo' | 'local', port: number) {
+/**
+ * `npm run e2e:public` (scripts/e2e-public.mjs) sets it: the `public` project runs against the
+ * public demo (7.4h3), the build with its ribbon and the notice of the login, on a port of its own.
+ */
+const PUBLIC = process.env['E2E_TARGET'] === 'demo-public';
+const PUBLIC_PORT = 4302;
+
+/** The static server of a build: demo (simulated data), local (local Supabase) or demo-public. */
+function serverOf(build: 'demo' | 'local' | 'demo-public', port: number) {
   return {
     // Built on every run (a few seconds with the cache), and never an already running server, so
     // the tests never see an old build
     command:
       build === 'demo'
         ? `npm run build:demo && npm run serve:demo -- ${port}`
-        : `npm run ng -- build --configuration local && npm run serve:demo -- ${port} local`,
+        : `npm run ng -- build --configuration ${build} && npm run serve:demo -- ${port} ${build}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 180_000,
@@ -54,7 +61,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: SMOKE_URL ?? `http://localhost:${LOCAL ? LOCAL_PORT : PORT}`,
+    baseURL: SMOKE_URL ?? `http://localhost:${LOCAL ? LOCAL_PORT : PUBLIC ? PUBLIC_PORT : PORT}`,
     locale: 'es-ES',
     timezoneId: TEST_TIME_ZONE,
     // Without animations: a click on a Material panel that is still opening (a mat-select scrolling
@@ -65,7 +72,7 @@ export default defineConfig({
   projects: [
     {
       name: 'e2e',
-      testIgnore: ['screenshots/**', 'smoke/**', 'manual/**', 'local/**'],
+      testIgnore: ['screenshots/**', 'smoke/**', 'manual/**', 'local/**', 'public/**'],
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -93,6 +100,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      // Against the public demo (7.4h3), only through `npm run e2e:public`: what only that build
+      // shows, as the rest is the same simulated app as `demo`
+      name: 'public',
+      testMatch: 'public/**/*.spec.ts',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'smoke',
       testMatch: 'smoke/**',
       // The free cloud starts cold and is farther than the local demo: more room to wait
@@ -100,5 +114,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: SMOKE_URL ? undefined : LOCAL ? serverOf('local', LOCAL_PORT) : serverOf('demo', PORT),
+  webServer: SMOKE_URL
+    ? undefined
+    : LOCAL
+      ? serverOf('local', LOCAL_PORT)
+      : PUBLIC
+        ? serverOf('demo-public', PUBLIC_PORT)
+        : serverOf('demo', PORT),
 });

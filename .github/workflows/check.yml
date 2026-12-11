@@ -1,7 +1,7 @@
 # Runs the same checks as `npm run check` on every push to master and every pull request:
 # formatting, lint, app unit tests with 100 % coverage (D-010) and the scripts' tests; and, in
-# parallel, the end-to-end tests with axe against the simulated data (D-011, step 0.6) and against
-# local Supabase (step 7.1a2, D-101).
+# parallel, the end-to-end tests with axe against the simulated data (D-011, step 0.6), the public
+# demo (7.4h3) and local Supabase (step 7.1a2, D-101).
 name: check
 
 on:
@@ -60,6 +60,8 @@ jobs:
       - run: npm ci
       # Against the `demo` build, served as static files (step 1.1e, D-025)
       - run: npm run e2e
+      # Against the public demo (7.4h3): its ribbon, the badge of the bar and the notice of the login
+      - run: npm run e2e:public
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

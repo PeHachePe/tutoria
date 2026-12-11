@@ -70,7 +70,8 @@ export const LOCAL_TEACHER = 'marta.ibanez@tutoria.test';
 
 /**
  * Javier, the teacher of 1.º DAM B, for the tests of the teacher's mascot (7.4o2): the tutor counts
- * the calls of each account of the staff, and Marta's are those of «Probar como alumno».
+ * the calls of each account of the staff, and Marta's are those of «Probar como alumno». Also for
+ * Duplicar and «Copiar de otro grupo» (7.4g5b): his classes are none of the ones Marta's tests see.
  */
 export const LOCAL_MASCOT_TEACHER = 'javier.ortega@tutoria.test';
 
@@ -99,6 +100,14 @@ export async function signInLocal(page: Page, email: string): Promise<void> {
  */
 export async function signInTeacherLocal(page: Page, email = LOCAL_TEACHER): Promise<void> {
   await page.goto('/login');
+  await enterTeacherLocal(page, email);
+}
+
+/**
+ * The same from the login already on screen, without loading the page again: the account that
+ * comes in after another one in the same tab (7.4o3).
+ */
+export async function enterTeacherLocal(page: Page, email = LOCAL_TEACHER): Promise<void> {
   const guide = page.waitForResponse(
     (response) =>
       response.url().startsWith(`${LOCAL_API}/rest/v1/user_guide_state`) &&
