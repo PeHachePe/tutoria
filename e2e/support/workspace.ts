@@ -104,6 +104,9 @@ export async function runCode(page: Page, code: string): Promise<void> {
   await runButton(page).click();
   await expect(page.getByRole('button', { name: 'Ejecutar pruebas' })).toBeEnabled();
   await expect(results(page)).toBeVisible();
+  // Moves the pointer off the button, as anyone going on does: left on it, its tooltip stays open
+  // and, with the fonts of the CI, covers the buttons of the results, so a click there never lands
+  await page.mouse.move(0, 0);
 }
 
 /** Solves the exercise and submits it through its dialog, and waits for the submitted note. */
