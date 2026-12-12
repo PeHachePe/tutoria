@@ -129,6 +129,8 @@ describe('countSqlObjects', () => {
     'create policy "own rows" on public.a for select using (true);\ncreate policy "all" on b for select using (true);',
     'drop policy if exists "all" on b;\ncreate policy "all rows" on b for select using (true);',
     'drop table if exists public.a;\ncreate table c (id int);\ncreate policy "mine" on c for select using (true);',
+    // A renamed table keeps its policies, dropped later by its new name
+    'create policy "theirs" on c for select using (true);\nalter table public.c rename to d;\ndrop policy "theirs" on public.d;',
   ];
 
   it('counts the tables that exist after the migrations, in order', () => {

@@ -112,7 +112,7 @@ function readPlan(read) {
   return { phases, steps };
 }
 
-function readMetrics(read) {
+export function readMetrics(read) {
   const [header, ...lines] = read('bitacora', 'metricas.csv').trim().split('\n');
   const columns = header.split(',');
   const rows = lines.map((line) =>
@@ -122,7 +122,8 @@ function readMetrics(read) {
   for (const row of rows) {
     const step = (byStep[row.step] ??= { usd: 0, lines: 0, unit: 0, e2e: 0 });
     step.usd += Number(row.cost_usd);
-    step.lines += Number(row.lines_added);
+    // Every session measures the repository since the step started, so it already counts the others
+    step.lines = Math.max(step.lines, Number(row.lines_added));
     step.unit = Math.max(step.unit, Number(row.unit_tests));
     step.e2e = Math.max(step.e2e, Number(row.e2e_tests));
   }

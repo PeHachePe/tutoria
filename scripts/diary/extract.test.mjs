@@ -13,6 +13,7 @@ import {
   phaseEstimate,
   phaseOf,
   publishedColumn,
+  readMetrics,
   workday,
 } from './extract.mjs';
 
@@ -72,6 +73,27 @@ describe('parseHours', () => {
 
   it('is 0 when there is no time', () => {
     assert.equal(parseHours('—'), 0);
+  });
+});
+
+describe('readMetrics', () => {
+  const csv = `step,session,requests,output_tokens,cache_read_tokens,cost_usd,lines_added,unit_tests,e2e_tests
+3.2,a,10,100,1000,1.5,120,40,5
+3.2,b,20,200,2000,2.25,150,41,5
+4.1,c,30,300,3000,1,80,42,6
+`;
+  const { byStep, tokens } = readMetrics(() => csv);
+
+  it('adds the cost of the sessions of a step', () => {
+    assert.equal(byStep['3.2'].usd, 3.75);
+  });
+
+  it('does not add its lines, which every session measures since the step started', () => {
+    assert.deepEqual(byStep['3.2'], { usd: 3.75, lines: 150, unit: 41, e2e: 5 });
+  });
+
+  it('adds the tokens of every session', () => {
+    assert.deepEqual(tokens, { sessions: 3, requests: 60, output: 600, cacheRead: 6000 });
   });
 });
 

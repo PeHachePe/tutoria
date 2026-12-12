@@ -71,6 +71,13 @@ const SQL_EVENTS = [
     new RegExp(String.raw`\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?${QUALIFIED}`, 'gi'),
   ],
   ['dropTable', new RegExp(String.raw`\bdrop\s+table\s+(?:if\s+exists\s+)?${QUALIFIED}`, 'gi')],
+  [
+    'renameTable',
+    new RegExp(
+      String.raw`\balter\s+table\s+(?:if\s+exists\s+)?${QUALIFIED}\s+rename\s+to\s+${QUALIFIED}`,
+      'gi',
+    ),
+  ],
   ['createPolicy', new RegExp(String.raw`\bcreate\s+policy\s+(${NAME})\s+on\s+${QUALIFIED}`, 'gi')],
   [
     'dropPolicy',
@@ -83,7 +90,7 @@ const SQL_EVENTS = [
 
 /**
  * The tables and policies that exist once the migrations (in order) have run: a dropped policy or
- * table is gone, and so are the policies of a dropped table.
+ * table is gone, and so are the policies of a dropped table. Those of a renamed table go with it.
  */
 export function countSqlObjects(migrations, kind) {
   const tables = new Set();
@@ -101,6 +108,15 @@ export function countSqlObjects(migrations, kind) {
         tables.delete(name);
         for (const policy of policies)
           if (policy.endsWith(`\u0000${name}`)) policies.delete(policy);
+      } else if (type === 'renameTable') {
+        const newName = match[2].toLowerCase();
+        tables.delete(name);
+        tables.add(newName);
+        for (const policy of [...policies]) {
+          if (!policy.endsWith(`\u0000${name}`)) continue;
+          policies.delete(policy);
+          policies.add(`${policy.split('\u0000')[0]}\u0000${newName}`);
+        }
       } else if (type === 'createPolicy') policies.add(`${name}\u0000${table}`);
       else policies.delete(`${name}\u0000${table}`);
     }

@@ -17,6 +17,7 @@ const TEST_KINDS = [
   ['scripts', 'de los scripts', 'ph6'],
   ['smoke', 'smoke (web publicada)', 'ph4'],
 ];
+const BYTES_PER_KB = 1000;
 const MANUAL_TASKS = CODE.tests.manual;
 const TOTAL_TESTS = TEST_KINDS.reduce((total, [key]) => total + CODE.tests[key], 0);
 const pct = (share, digits = 0) => `${fmt(share * 100, digits)} %`;
@@ -82,7 +83,8 @@ function qualityFacts() {
     [CODE.coverage ? `${fmt(CODE.coverage.lines, 1)} %` : '—', 'cobertura de líneas'],
     [CODE.latency ?? '—', 'mediana del tutor'],
   ];
-  if (CODE.bundle) facts.push([`${fmt(CODE.bundle.gzip / 1024)} kB`, 'carga inicial (gzip)']);
+  if (CODE.bundle)
+    facts.push([`${fmt(CODE.bundle.gzip / BYTES_PER_KB)} kB`, 'carga inicial (gzip)']);
   return facts;
 }
 

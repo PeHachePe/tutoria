@@ -322,7 +322,8 @@ kbd {
   transform-box: fill-box;
   transform-origin: center;
 }
-.sq text {
+.sq text,
+.deco text {
   fill: var(--ink);
   font-weight: 700;
   text-anchor: middle;
@@ -343,7 +344,8 @@ kbd {
   stroke-width: 4;
   filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--c) 45%, transparent));
 }
-.sq.dim {
+.sq.dim,
+.sq.dim + .deco {
   opacity: 0.18;
 }
 .sq.ghost .tile {
@@ -361,7 +363,8 @@ kbd {
 .sq.special text {
   fill: var(--bg);
 }
-.board.intro .sq {
+.board.intro .sq,
+.board.intro .deco {
   animation: sqin 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   animation-delay: var(--d);
 }
@@ -371,7 +374,8 @@ kbd {
     transform: translateY(-14px) scale(0.6);
   }
 }
-.sq {
+.sq,
+.deco {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -1152,6 +1156,7 @@ kbd {
 }
 .pager {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 6px;
@@ -1209,6 +1214,7 @@ kbd {
 /* ---------- Guion ---------- */
 #v-guion {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
   padding: 16px 20px 20px;

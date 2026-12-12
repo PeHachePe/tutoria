@@ -116,6 +116,7 @@ function drawBoard(intro = false) {
               ? 'Salida: presentación del diario'
               : 'Meta: lo que queda hasta la defensa';
     let extra = '';
+    const delay = (intro ? 0.35 + i * 0.012 : 0).toFixed(3);
     if (it.kind === 'step') {
       const prev = items[i - 1];
       if (cell >= 34 && (!prev.s || prev.s.date !== it.s.date))
@@ -127,7 +128,9 @@ function drawBoard(intro = false) {
       if (/\(plan\)/.test(it.s.id))
         extra += `<text class="badge" x="${x - s / 2 + 2}" y="${y + s / 2 - 2}" font-size="${Math.max(10, s * 0.26)}">📝</text>`;
     }
-    g += `<g class="${cls}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(aria)}" style="--d:${(intro ? 0.35 + i * 0.012 : 0).toFixed(3)}s"><rect class="tile" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="${s * 0.24}"/><text x="${x}" y="${y + 1}" font-size="${fs.toFixed(1)}">${esc(label)}</text>${extra}</g>`;
+    g += `<g class="${cls}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(aria)}" style="--d:${delay}s"><rect class="tile" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="${s * 0.24}"/><text x="${x}" y="${y + 1}" font-size="${fs.toFixed(1)}">${esc(label)}</text></g>`;
+    // Out of the button, so its accessible name is all the text it shows
+    if (extra) g += `<g class="deco" aria-hidden="true" style="--d:${delay}s">${extra}</g>`;
   });
   board.innerHTML = `<svg aria-label="El camino del proyecto">${g}</svg>`;
   token = document.createElement('img');
@@ -370,7 +373,7 @@ function renderCifras() {
   const commits = Object.fromEntries(CAL.map((d) => [d, D.commitsPerDay[d] || 0]));
   const lines = Object.fromEntries(CAL.map((d) => [d, D.linesPerDay[d] || 0]));
   const tok = T.tokens;
-  $('#v-cifras').innerHTML = `<div class="bento">
+  $('#v-cifras').innerHTML = `<h2 class="sr-only">Cifras</h2><div class="bento">
     <div class="kpirow">${kp.map(([v, l], i) => `<div class="ph${i}" style="--d:${i * 0.05}s"><b data-count="${v}">0</b><span>${l}</span></div>`).join('')}</div>
     <section class="tile s5" style="--d:.1s"><h3>Plan frente a realidad <small>horas por fase</small></h3>
       <div class="legend2"><span><i></i>horas estimadas del autor</span><span><i class="d"></i>estimado en el plan</span></div>
@@ -507,9 +510,11 @@ function togglePlay() {
 // ---------------------------------------------------------------- Decisiones
 const dec = { q: '', phase: null, status: 'all', sort: 'citadas', page: 0 };
 function renderDecisiones() {
-  $('#v-decisiones').innerHTML = `<div class="dtool">
+  // With every decision approved there is nothing to filter by status
+  const proposed = D.decisions.some((d) => d.status === 'propuesta');
+  $('#v-decisiones').innerHTML = `<h2 class="sr-only">Decisiones</h2><div class="dtool">
       <input type="search" placeholder="Buscar en las ${D.decisions.length} decisiones…" aria-label="Buscar decisiones">
-      <span class="seg" role="group" aria-label="Estado"><button type="button" data-st="all" aria-pressed="true">Todas</button><button type="button" data-st="aprobada" aria-pressed="false">Aprobadas</button><button type="button" data-st="propuesta" aria-pressed="false">Propuestas</button></span>
+      ${proposed ? '<span class="seg" role="group" aria-label="Estado"><button type="button" data-st="all" aria-pressed="true">Todas</button><button type="button" data-st="aprobada" aria-pressed="false">Aprobadas</button><button type="button" data-st="propuesta" aria-pressed="false">Propuestas</button></span>' : ''}
       <span class="seg" role="group" aria-label="Orden"><button type="button" data-so="citadas" aria-pressed="true">Más citadas</button><button type="button" data-so="recientes" aria-pressed="false">Recientes</button><button type="button" data-so="numero" aria-pressed="false">Por número</button></span>
     </div>
     <div class="legend dphase" role="group" aria-label="Filtrar por fase">${PHASE.map((p) => `<button type="button" class="chip ph${p.i}" data-ph="${p.i}" aria-pressed="false">${p.icon} ${esc(p.short)}</button>`).join('')}</div>
