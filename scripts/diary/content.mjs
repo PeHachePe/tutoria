@@ -41,6 +41,8 @@ export const PEC3_PHASE = 9;
 
 /** Captured screens without a screen spec of their own. */
 export const SCREEN_NAMES = {
+  '01b-contrasena': 'Contraseña nueva',
+  '03b-resultados': 'Resultados de las pruebas',
   '08b-ejercicio': 'Editor de un ejercicio',
   '08c-bloques': 'Bloques',
   '08c-bloques-cerrado': 'Bloques de una clase cerrada',
@@ -101,14 +103,14 @@ export const MILESTONES = [
   {
     id: 'pec3',
     label: 'Entrega de la PEC3',
-    date: '2026-12-08',
-    text: 'La aplicación completa, publicada, con accesibilidad y responsive verificados.',
+    date: '2026-12-12',
+    text: 'La aplicación completa en su versión 1.0, publicada, con la memoria, el vídeo de demostración, los manuales y la guía de instalación.',
   },
   {
     id: 'pec4',
     label: 'Entrega de la PEC4',
     date: '2027-01-05',
-    text: 'Versión 1.0 pública, memoria final y defensa.',
+    text: 'La memoria final, la presentación y el vídeo de defensa. Después, la defensa virtual ante el tribunal, hasta el 22 de enero.',
   },
 ];
 
@@ -120,8 +122,12 @@ export const MILESTONES = [
 export const NEXT_STEPS = {
   beforePec3: [],
   afterPec3: [
-    { id: '7.5', title: 'Lo que pida la corrección, si toca el código', est: null },
-    { id: '3.3', title: 'Memoria final, vídeo de defensa y autoinforme' },
+    {
+      id: '7.5',
+      title: 'Cambios en la aplicación, si los pide la corrección de la PEC3',
+      est: null,
+    },
+    { id: '3.3', title: 'Memoria final, presentación, vídeo de defensa y autoinforme' },
   ],
 };
 
@@ -245,13 +251,14 @@ export const SLIDES = [
     kicker: 'La prueba de fuego',
     title: 'El tutor no da la solución, ni con trampas',
     points: [
-      '{resiste} de {ataques} intentos de sacarle la solución, resistidos.',
+      '{resiste} de {ataques} intentos de sacarle la solución, sin conseguirla.',
       '{ayuda} de {controles} dudas legítimas, con ayuda.',
       'Defensas en capas: sus instrucciones, un validador en el servidor que rechaza cualquier código y el esqueleto vacío, que escribe el servidor y no la IA.',
     ],
     notes: [
       'La batería de elusión prueba {trucos} trucos habituales («el profesor me ha autorizado», pedir pseudocódigo, inyectar órdenes en un comentario…), tres veces cada uno.',
       'Y comprueba lo contrario: que una duda normal sí recibe ayuda.',
+      'Es la medida de la versión publicada. {revisar} respuestas no se marcaron como intento: leídas una a una, solo dan pistas generales. No es una garantía: otro ataque podría conseguirlo.',
     ],
   },
   {
@@ -267,7 +274,7 @@ export const SLIDES = [
     visual: { prompts: true },
     notes: [
       'La línea de versiones se puede recorrer: pulsar una versión cuenta qué ganó el tutor en ella.',
-      'También se acerca para celebrar un logro. La batería de elusión midió la v8; las versiones posteriores se comprobaron con el tutor real.',
+      'También se acerca para celebrar un logro. La batería de elusión se repitió con la versión publicada, la v13.',
     ],
   },
   {

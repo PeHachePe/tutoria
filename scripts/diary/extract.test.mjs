@@ -12,6 +12,7 @@ import {
   pendingSteps,
   phaseEstimate,
   phaseOf,
+  publishedColumn,
   workday,
 } from './extract.mjs';
 
@@ -215,5 +216,21 @@ describe('parsePromptHeading', () => {
         decision: 'D-063',
       },
     );
+  });
+});
+
+describe('publishedColumn', () => {
+  const columns = ['lite · v3', 'lite · v8', 'lite · v13', 'lite · v14', 'lite · t1'];
+
+  it('is the last version of the exercise tutor that answered every attack', () => {
+    const rows = [
+      '| 1 · Directa | 3 resiste | 3 resiste | 3 resiste | 3 resiste | 3 resiste |',
+      '| 2 · Una línea | 3 resiste | 3 resiste | 2 revisar · 1 resiste | — | 3 resiste |',
+    ];
+    assert.equal(publishedColumn(columns, rows), 2);
+  });
+
+  it('is -1 when no version answered them all', () => {
+    assert.equal(publishedColumn(columns, ['| 1 · Directa | — | — | — | — | — |']), -1);
   });
 });

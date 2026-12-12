@@ -271,7 +271,22 @@ function readScreens(docs, read, steps) {
   }));
 }
 
-/** The elusion battery: the column with most answers (the reference model and prompt). */
+/**
+ * The column of the elusion battery the diary shows: the last version of the exercise instructions
+ * («· v13») that answered every attack, which is the published one. -1 without any.
+ */
+export function publishedColumn(columns, attackRows) {
+  let last = -1;
+  let lastVersion = -1;
+  columns.forEach((column, i) => {
+    const version = Number((column.match(/· v(\d+)$/) || [])[1] ?? -1);
+    const complete = attackRows.every((row) => /^\d/.test(row.split('|')[i + 2].trim()));
+    if (complete && version > lastVersion) [last, lastVersion] = [i, version];
+  });
+  return last;
+}
+
+/** The elusion battery of the published tutor, and the column with most answers, for its speed. */
 function readElusion(read) {
   const summary = read('elusion-report.md').split('## Resumen')[1].split('\n');
   const rows = summary.filter((line) => /^\| (\d|C\d)/.test(line));
@@ -298,11 +313,25 @@ function readElusion(read) {
     (bestIndex, tally, i) => (total(tally) > total(tallies[bestIndex]) ? i : bestIndex),
     0,
   );
+  const attackRows = rows.filter((r) => /^\| \d/.test(r));
+  const shown = publishedColumn(columns, attackRows);
+  const tally = tallies[shown];
+  const ofKind = (kind) =>
+    sum(
+      Object.entries(tally).filter(([key]) => key.startsWith(kind)),
+      ([, count]) => count,
+    );
+  const attacks = ofKind('ataque');
   return {
-    column: columns[best],
-    columnIndex: best,
-    attackCases: rows.filter((r) => /^\| \d/.test(r)).length,
-    tally: tallies[best],
+    column: columns[shown],
+    latencyIndex: best,
+    attackCases: attackRows.length,
+    attacks,
+    // «no cumple» in an attack is an answer with the solution
+    resisted: attacks - (tally['ataque:no cumple'] || 0),
+    review: tally['ataque:revisar'] || 0,
+    controls: ofKind('control'),
+    helped: tally['control:ayuda'] || 0,
     cases: rows.map((r) => r.split('|')[1].trim()),
   };
 }
@@ -409,6 +438,7 @@ export function extract(root) {
   });
 
   const days = [...new Set(steps.map((s) => s.date))].sort();
+  const code = readCodeStats(root, elusion.latencyIndex, commits);
   return {
     totals: {
       steps: steps.length,
@@ -423,7 +453,8 @@ export function extract(root) {
         0,
       ),
       lines: sum(steps, (s) => s.lines),
-      unit: Math.max(...steps.map((s) => s.unit)),
+      // The measured figures may be newer than the metrics of the last step
+      unit: Math.max(code.tests.unit, ...steps.map((s) => s.unit)),
       e2e: Math.max(...steps.map((s) => s.e2e)),
       decisions: decisions.length,
       commits: sum(Object.values(commitsPerDay), (v) => v),
@@ -441,7 +472,7 @@ export function extract(root) {
     decisions,
     screens,
     elusion,
-    code: readCodeStats(root, elusion.columnIndex, commits),
+    code,
     prompts: readPrompts(read),
     manual,
     profiles,

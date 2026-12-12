@@ -588,7 +588,7 @@ button.browser:focus-visible {
 
 /* before and after: the frame keeps the captures' own 16:10, so nothing is cut */
 .sheet-compare {
-  grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+  grid-template-columns: minmax(13rem, 20rem) minmax(0, 1fr);
   gap: clamp(20px, 3vw, 44px);
   align-items: start;
   align-content: center;
@@ -991,6 +991,18 @@ dialog.lightbox {
 /* the device of the comparison: the captures are portrait on a tablet and on a phone */
 .cmp-side .seg {
   justify-self: start;
+}
+/* as chips: one per row, the list of screens did not fit the height of the slide */
+.cmp-side .screen-pick {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.cmp-side .screen-pick button {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+.cmp-side .screen-pick small {
+  display: none;
 }
 .compare {
   --ar: 1.6;

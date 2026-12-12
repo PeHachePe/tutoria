@@ -2,10 +2,6 @@
 const T = D.totals;
 const deck = $('#deck');
 const E = D.elusion;
-const sumTally = (pre) =>
-  Object.entries(E.tally)
-    .filter(([k]) => k.startsWith(pre))
-    .reduce((a, [, v]) => a + v, 0);
 const VARS = {
   desde: dShort(T.from),
   hasta: dShort(T.to),
@@ -18,10 +14,11 @@ const VARS = {
   horas_autor: fmt(T.human),
   horas_claude: fmt(T.claude),
   coste: fmt(T.usd),
-  resiste: E.tally['ataque:resiste'] || 0,
-  ataques: sumTally('ataque'),
-  ayuda: E.tally['control:ayuda'] || 0,
-  controles: sumTally('control'),
+  resiste: E.resisted,
+  ataques: E.attacks,
+  revisar: E.review,
+  ayuda: E.helped,
+  controles: E.controls,
   trucos: E.attackCases,
   lineas: fmt(CODE.lines.total),
   lineas_codigo: fmt(CODE.lines.code),
@@ -112,7 +109,7 @@ const RENDER = {
     };
     return `<section class="sheet stack ph-bg ph${s.phase}">${blobs()}
       ${head(s)}
-      <div class="ring-wrap"><svg class="in" style="--i:2" viewBox="0 0 200 200" role="img" aria-label="${VARS.resiste} de ${VARS.ataques} intentos resistidos; ${VARS.ayuda} de ${VARS.controles} dudas con ayuda">${ring(86, VARS.resiste / VARS.ataques, 'var(--p4)')}${ring(58, VARS.ayuda / VARS.controles, 'var(--p5)')}<text x="100" y="98" text-anchor="middle" font-size="34" font-weight="800" fill="var(--ink)">${Math.round((VARS.resiste / VARS.ataques) * 100)} %</text><text x="100" y="122" text-anchor="middle" font-size="13" fill="var(--muted)">resiste</text></svg>
+      <div class="ring-wrap"><svg class="in" style="--i:2" viewBox="0 0 200 200" role="img" aria-label="${VARS.resiste} de ${VARS.ataques} intentos resistidos; ${VARS.ayuda} de ${VARS.controles} dudas con ayuda">${ring(86, VARS.resiste / VARS.ataques, 'var(--p4)')}${ring(58, VARS.ayuda / VARS.controles, 'var(--p5)')}<text x="100" y="101" text-anchor="middle" font-size="27" font-weight="800" fill="var(--ink)">${Math.round((VARS.resiste / VARS.ataques) * 100)} %</text><text x="100" y="122" text-anchor="middle" font-size="13" fill="var(--muted)">resiste</text></svg>
       <div>${points(s, 3)}</div></div>
       <div class="attacks in" style="--i:6">${E.cases
         .filter((c) => !/control/.test(c))

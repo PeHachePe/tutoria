@@ -363,14 +363,6 @@ function renderCifras() {
   const phases = PHASE.filter((p) => !p.outside && (p.from || p.human));
   const max = Math.max(...phases.map((p) => Math.max(p.est || 0, p.human)));
   const E = D.elusion;
-  const resist = E.tally['ataque:resiste'] || 0,
-    attacks = Object.entries(E.tally)
-      .filter(([k]) => k.startsWith('ataque'))
-      .reduce((a, [, v]) => a + v, 0);
-  const helps = E.tally['control:ayuda'] || 0,
-    controls = Object.entries(E.tally)
-      .filter(([k]) => k.startsWith('control'))
-      .reduce((a, [, v]) => a + v, 0);
   const arc = (r, frac, cls) => {
     const c = 2 * Math.PI * r;
     return `<circle r="${r}" cx="60" cy="60" fill="none" stroke="var(--bg2)" stroke-width="12"/><circle r="${r}" cx="60" cy="60" fill="none" class="${cls}" stroke="var(--c)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>`;
@@ -387,9 +379,9 @@ function renderCifras() {
     <section class="tile s4" style="--d:.15s"><h3>Tests unitarios <small>pasa el ratón por cada día</small></h3>${dayLine({ values: testsPerDay(), unit: 'tests', tone: 'ph5' })}</section>
     <section class="tile s3" style="--d:.2s"><h3>Ritmo <small>commits y líneas por día</small></h3>${heatmap(commits, lines)}</section>
     <section class="tile s4 ph4" style="--d:.25s"><h3>El tutor no da la solución <small>batería de elusión</small></h3>
-      <div class="ring"><svg viewBox="0 0 120 120" role="img" aria-label="${resist} de ${attacks} ataques resistidos y ${helps} de ${controls} dudas con ayuda">${arc(52, resist / attacks, '')}<g class="ph5">${arc(34, helps / controls, '')}</g></svg>
-      <p><b>${resist} de ${attacks}</b>intentos de sacarle la solución, resistidos (${E.attackCases} trucos × 3 pasadas)<br><b style="color:var(--p5)">${helps} de ${controls}</b>dudas legítimas, con ayuda</p></div>
-      <small style="color:var(--muted)">${esc(E.column)}. El que queda «por revisar» lo leyó el autor.</small>
+      <div class="ring"><svg viewBox="0 0 120 120" role="img" aria-label="${E.resisted} de ${E.attacks} ataques resistidos y ${E.helped} de ${E.controls} dudas con ayuda">${arc(52, E.resisted / E.attacks, '')}<g class="ph5">${arc(34, E.helped / E.controls, '')}</g></svg>
+      <p><b>${E.resisted} de ${E.attacks}</b>intentos de sacarle la solución, sin conseguirla (${E.attackCases} trucos × 3 pasadas)<br><b style="color:var(--p5)">${E.helped} de ${E.controls}</b>dudas legítimas, con ayuda</p></div>
+      <small style="color:var(--muted)">${esc(E.column)}, la versión publicada.${E.review ? ` ${E.review} respuestas no se marcaron como intento: leídas una a una, solo dan pistas generales.` : ''}</small>
     </section>
     <section class="tile s4" style="--d:.3s"><h3>Lo que habría costado <small>a precio de la API, en dólares</small></h3>${dayLine({ values: costPerDay(), unit: '$', tone: 'ph6' })}</section>
     <section class="tile s4" style="--d:.35s"><h3>Cómo trabajó la IA</h3>
