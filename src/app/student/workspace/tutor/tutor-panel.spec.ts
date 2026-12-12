@@ -27,6 +27,8 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import type { Exercise } from '../../../data/exercise';
 import { SEED } from '../../../data/mock/fixtures/seed';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { APP_VERSION } from '../../../core/app-version';
 import type { TutorReportDraft } from '../../../data/tutor-report';
 import type { Role } from '../../../data/user';
@@ -477,6 +479,16 @@ describe('TutorPanel', () => {
 
     const hintButton = () => screen.getByRole('button', { name: /pista/ });
     const seconds = (count: number) => vi.advanceTimersByTime(count * 1000);
+
+    it('tells why beside the button, not over the box to write to the tutor', async () => {
+      const { fixture } = await renderPanel();
+
+      const hint = fixture.debugElement
+        .queryAll(By.directive(MatTooltip))
+        .find(({ nativeElement }) => nativeElement === hintButton());
+
+      expect(hint?.injector.get(MatTooltip).position).toBe('after');
+    });
 
     it('counts the seconds down after a hint and lets the student ask again at the end', async () => {
       const { fixture, askTutor } = await renderPanel();

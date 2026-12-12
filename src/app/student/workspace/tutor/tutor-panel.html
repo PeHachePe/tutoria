@@ -533,6 +533,7 @@
       }
     }
     <!-- disabledInteractive: while the tutor answers, the button keeps the focus and says why.
+         Its tooltip opens to the side: below, it covered the box to write and took its click.
          No hints outside an exercise (D-139) -->
     @if (!store.general) {
       <button
@@ -542,6 +543,7 @@
         disabledInteractive
         [disabled]="!store.canAsk() || hintSeconds() > 0"
         [matTooltip]="hintTooltip()"
+        matTooltipPosition="after"
         [appGuideAnchor]="anchors.hint"
         [attr.aria-describedby]="hintSeconds() > 0 ? 'hint-wait-note' : null"
         (click)="requestHint()"
