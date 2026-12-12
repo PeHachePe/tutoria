@@ -25,6 +25,14 @@
       "continue": true
     },
     {
+      "src": "/worker-(.*)\\.js",
+      "has": [{ "type": "host", "value": "tutoria-demo.vercel.app" }],
+      "headers": {
+        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-eval'"
+      },
+      "continue": true
+    },
+    {
       "src": "/reactions/(.*)",
       "headers": {
         "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"

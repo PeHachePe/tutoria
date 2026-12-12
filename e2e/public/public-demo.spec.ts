@@ -20,6 +20,10 @@ function watchOtherOrigins(page: Page): string[] {
   return others;
 }
 
+/** A solution of «Año bisiesto», to see that the published demo can run it. */
+const SOLUTION =
+  'function isLeapYear(year) {\n  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;\n}\n';
+
 // The public demo (7.4h3, D-129) as a visitor finds it: the `demo-public` build, with
 // `npm run e2e:public`. The rest of the app is the same as `demo`, which the e2e project covers
 test.describe('la demo pública', () => {
@@ -62,6 +66,25 @@ test.describe('la demo pública', () => {
     await expect(ribbon(page)).toBeAttached();
     await expect(ribbon(page).getByText('DEMO', { exact: true })).toBeVisible();
     expect(others).toEqual([]);
+  });
+
+  test('las pruebas de un ejercicio se ejecutan con la política de seguridad de la web publicada', async ({
+    page,
+  }) => {
+    await startAs(page, USERS.student);
+    await page.goto('/alumno');
+    await page
+      .getByRole('link', { name: /^Empezar.*Año bisiesto/s })
+      .first()
+      .click();
+
+    const editor = page.getByRole('textbox', { name: 'Código' });
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText(SOLUTION);
+    await page.getByRole('button', { name: 'Ejecutar pruebas' }).click();
+    // The worker evaluates the code under the policy of `vercel.json`, which this server applies
+    await expect(page.getByText(/Todas superadas/).first()).toBeVisible();
   });
 
   test(
