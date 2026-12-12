@@ -6,6 +6,7 @@
 // gathers everything; nothing here is published by itself (step 7.0d, D-099).
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -106,6 +107,8 @@ for (const profile of MANUAL_PROFILES) {
   const pdf = join(ROOT, 'docs', 'manual', `${profile}.pdf`);
   if (existsSync(pdf)) copyFileSync(pdf, join(OUT, 'manuales', `${profile}.pdf`));
 }
+// The thesis document, exported from Word by hand: the version of the last delivery.
+cpSync(join(ROOT, 'docs', 'memoria'), join(OUT, 'memoria'), { recursive: true });
 for (const file of ['common.css', 'theme.js', 'favicon.svg'])
   copyFileSync(join(DIARY_OUT, file), join(OUT, file));
 const manuals = await writeManualSites({ root: ROOT, out: OUT, sharp });

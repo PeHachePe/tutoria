@@ -92,7 +92,7 @@ export const COVER = {
       ],
     },
     { id: 'repo', label: 'Código', url: 'https://github.com/PeHachePe/tutoria' },
-    { id: 'thesis', label: 'Memoria', url: null },
+    { id: 'thesis', label: 'Memoria (PDF)', url: 'memoria/tutoria-memoria.pdf' },
   ],
 };
 

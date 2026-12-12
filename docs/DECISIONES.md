@@ -4655,7 +4655,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Alternativas:** una cuadrícula de tarjetas (se descartó por recargada); una portada con selector claro/oscuro; publicar el diario dentro de la aplicación.
 
-**Consecuencias:** hasta que existan la memoria y las versiones web de los manuales, esos enlaces salen como «próximamente» o apuntan al PDF.
+**Consecuencias:** hasta que existan la memoria y las versiones web de los manuales, esos enlaces salen como «próximamente» o apuntan al PDF. La memoria se enlaza desde el paso 3.2 (`docs/memoria/tutoria-memoria.pdf`); en cada entrega se sustituye el fichero.
 
 ## D-170 · Los manuales en la web: páginas estáticas hechas del Markdown, dentro de `npm run diary` (10/12/2026)
 
