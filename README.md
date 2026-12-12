@@ -99,3 +99,7 @@ Cada cambio posterior: `db push` si hay migraciones, `functions deploy` si cambi
 ### Si se continúa el desarrollo
 
 La versión 1.0 se cerró sin nada pendiente, así que las listas de trabajo ya no están en el repositorio. Quien lo retome puede volver a crearlas: `docs/PENDIENTES.md` para lo que se aplace o quede a medias, y `docs/E2E-PENDIENTES.md` para los e2e por escribir. La forma de trabajar está en `CLAUDE.md` y en el [plan](docs/PLAN.md).
+
+## Licencia
+
+El código se publica con la licencia [MIT](LICENSE). Las bibliotecas, las tipografías, los iconos y los emojis de terceros conservan la suya, recogida en el anexo 7.3 de la [memoria](https://tutoria-docs.vercel.app/memoria/tutoria-memoria.pdf).
