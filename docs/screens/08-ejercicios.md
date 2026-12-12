@@ -138,7 +138,7 @@ Que el docente encuentre en el banco común los ejercicios de sus asignaturas, l
 
 ## Fuera de alcance
 
-- Probar como alumno desde el banco, sin abrir el formulario ([PENDIENTES](../PENDIENTES.md)).
+- Probar como alumno desde el banco, sin abrir el formulario.
 
 ## Pulido pendiente
 

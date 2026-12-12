@@ -41,9 +41,8 @@ async function openInAnotherTab(context: BrowserContext): Promise<Page> {
 }
 
 /**
- * The tests of ficha 03 that must pass with both versions of the data (rows 2.2 and 2.5c of
- * E2E-PENDIENTES): two tabs on one exercise, the session ended or expired, and the draft that
- * survives a lost connection.
+ * The tests of ficha 03 that must pass with both versions of the data (steps 2.2 and 2.5c): two tabs
+ * on one exercise, the session ended or expired, and the draft that survives a lost connection.
  */
 export function tabAndSessionTests(data: DataVersion): void {
   test('el mismo ejercicio en dos pestañas deja la primera en solo lectura y «Seguir aquí» la recupera', async ({

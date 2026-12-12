@@ -95,3 +95,7 @@ Cada cambio posterior: `db push` si hay migraciones, `functions deploy` si cambi
 - [Registro de trabajo y de uso de IA](docs/REGISTRO.md) y [bitácora](docs/bitacora/) de cada paso, con sus [capturas](docs/capturas/).
 - [Fichas de pantalla](docs/screens/), [despliegue](docs/DESPLIEGUE.md) y [cobertura de los e2e](docs/COBERTURA-E2E.md).
 - **[Diario del proyecto](https://tutoria-docs.vercel.app):** todo lo anterior en una web (un tablero con cada paso, las cifras, la evolución de las pantallas y las decisiones), la presentación con su PDF y los manuales.
+
+### Si se continúa el desarrollo
+
+La versión 1.0 se cerró sin nada pendiente, así que las listas de trabajo ya no están en el repositorio. Quien lo retome puede volver a crearlas: `docs/PENDIENTES.md` para lo que se aplace o quede a medias, y `docs/E2E-PENDIENTES.md` para los e2e por escribir. La forma de trabajar está en `CLAUDE.md` y en el [plan](docs/PLAN.md).

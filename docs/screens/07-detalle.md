@@ -93,9 +93,9 @@ Ya cumplidos en el 4.2, y que siguen valiendo:
 
 ## Fuera de alcance
 
-- Reproducir el código en cada ejecución: el evento `run` no guarda el código (ver `PENDIENTES.md`). Cuando se guarde, cada columna de la evolución podrá abrir el código de esa ejecución.
+- Reproducir el código en cada ejecución: el evento `run` no guarda el código. Cuando se guarde, cada columna de la evolución podrá abrir el código de esa ejecución.
 - Comentarios o notas del docente sobre el intento.
-- La ficha del alumno, con sus intentos de todos los bloques (ver `PENDIENTES.md`, después del 4.4).
+- La ficha del alumno, con sus intentos de todos los bloques.
 
 ## Pulido pendiente
 

@@ -56,7 +56,7 @@ const BUGGY = `function sum(numbers) {
   return total;
 }`;
 
-/** Only the loop is wrong (it skips the first element): the total is already 0 (PENDIENTES, 2.4). */
+/** Only the loop is wrong (it skips the first element): the total is already 0 (2.4). */
 const SKIPS_FIRST = `function sum(numbers) {
   let total = 0;
   for (let i = 1; i < numbers.length; i++) {

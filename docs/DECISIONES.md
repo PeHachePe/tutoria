@@ -1653,7 +1653,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 - **Hacer todo el paso en una sesión:** más de 10 horas, en contra de los pasos cortos.
 - **Traer el banco entero:** con miles de ejercicios de otras asignaturas, la mayor parte de lo descargado no le sirve al docente.
-- **Búsqueda y paginación en el servidor:** sin necesidad con el tamaño de una asignatura y con más complejidad (búsqueda sin tildes en JSON, una espera tras cada tecla y esperas a cada filtro). Queda en [PENDIENTES](PENDIENTES.md) si una asignatura llega a miles.
+- **Búsqueda y paginación en el servidor:** sin necesidad con el tamaño de una asignatura y con más complejidad (búsqueda sin tildes en JSON, una espera tras cada tecla y esperas a cada filtro). Queda en `PENDIENTES.md` si una asignatura llega a miles.
 - **Editar cualquier ejercicio del banco:** un docente cambiaría las pruebas de los grupos de otro sin saberlo.
 - **Mostrar el nombre del autor:** obliga a abrir la RLS de `app_user` a todos los docentes, y para elegir un ejercicio basta saber si es propio.
 - **«Probar mi solución» en el navegador:** con los datos simulados funciona, pero en producción la CSP prohíbe `new Function` y el sandbox de verdad está en el servidor. Pasa al 4.3c con la Edge Function `execute`.
@@ -1695,7 +1695,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - Migración `blocks_and_assignments`, con 19 tests de pgTAP, y `SEED_VERSION` 10, con fechas de entrega en cinco bloques.
 - El catálogo, el panel en vivo y el detalle del ejercicio ordenan por la posición de la asignación, no por su id.
 - `MatDialog` crea su contenido con el inyector raíz: los diálogos de la pantalla se abren con el de la página para recibir los valores por defecto del área.
-- Quedan para un paso posterior (propuestos, en [PENDIENTES](PENDIENTES.md)): fecha de apertura de un bloque y duplicar un bloque en otro grupo.
+- Quedan para un paso posterior (propuestos, en `PENDIENTES.md`): fecha de apertura de un bloque y duplicar un bloque en otro grupo.
 
 **Aprobación:** el plan, aprobado por el autor; el detalle técnico y las mejoras (asignar desde el banco, fecha para todo el bloque, «También en», «Deshacer»), por delegación del autor.
 
@@ -1724,7 +1724,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 - Migración `staff_requests` (tabla, tipo y `claim_staff_request`), con 9 tests de pgTAP. `config.toml` sirve la función `translate`; con Supabase ya arrancado, hay que reiniciarlo.
 - Las traducciones usan la misma clave y cuota que el tutor (`AI_API_KEY` y respaldos).
-- Probado con `gemini-3.5-flash-lite` en cuatro casos, todos a la primera y con el código intacto. Queda en [PENDIENTES](PENDIENTES.md) medir cuántas traducciones rechaza `keepsCode()` con más ejercicios. «Probar como alumno» es el 4.3e.
+- Probado con `gemini-3.5-flash-lite` en cuatro casos, todos a la primera y con el código intacto. Queda en `PENDIENTES.md` medir cuántas traducciones rechaza `keepsCode()` con más ejercicios. «Probar como alumno» es el 4.3e.
 
 **Aprobación:** el plan, con «Probar como alumno» en el 4.3e, aprobado por el autor. La comprobación del servidor responde a un requisito suyo: la traducción no puede tocar los nombres de las funciones ni de las variables. El detalle técnico, por delegación del autor.
 
@@ -1738,7 +1738,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - **Archivar, no borrar, lo que alguien empezó:** `exercise.archived_at`, que cambia quien puede editar el ejercicio (la misma política, con su `grant update` de columna). El menú del banco ofrece «Archivar» y «Borrar» si nadie lo ha empezado, y solo «Archivar» si alguien lo hizo. Un archivado sale del banco (hay un interruptor «Archivados», en la URL, que los muestra en lugar de los demás), de «Añadir ejercicios» y de «Asignar a un bloque…», y en su menú tiene «Desarchivar». Sigue en los bloques donde ya estaba, con «Archivado» en Bloques: sus alumnos lo siguen viendo y trabajando. El formulario añade «Archivar» al aviso de un ejercicio empezado y un aviso propio con «Desarchivar». Archivar tiene «Deshacer» y no pregunta, porque se deshace.
 - **Lo archivado se filtra en el cliente:** `listBank` sigue trayendo los archivados, y `filterBank()` enseña unos u otros. El servidor no impide asignar un archivado: es una forma de ordenar el banco, no una regla de seguridad, y desarchivarlo lo arregla.
 - **Mover un ejercicio a otro bloque, empezado o no:** `move_assignment(asignación, bloque, posición)`, con seguridad del invocador (la RLS decide quién mueve), cierra el hueco en el bloque de origen y hace sitio en el de destino en una transacción (restricción de orden diferida). Los intentos apuntan a la asignación, que solo cambia de bloque, así que nadie pierde su trabajo. Un ejercicio está una sola vez en cada bloque (23505). En la pantalla, «Mover a otro bloque» abre un submenú con los demás bloques del grupo (desactivados los que ya lo tienen) y lo lleva al final; también se arrastra de un bloque a otro (listas de la CDK conectadas y un predicado que rechaza el bloque que ya lo tiene), al sitio donde se suelta. Se ve al momento, se anuncia, vuelve atrás si falla y el aviso tiene «Deshacer», que lo devuelve en el servidor y recarga los bloques.
-- **Duplicar un bloque, fuera del paso:** pasa a [PENDIENTES](PENDIENTES.md) como copiar los bloques de un grupo en otro, para la fase 5 (gestión de grupos) o trabajo futuro.
+- **Duplicar un bloque, fuera del paso:** pasa a `PENDIENTES.md` como copiar los bloques de un grupo en otro, para la fase 5 (gestión de grupos) o trabajo futuro.
 
 **Alternativas:**
 
@@ -1753,7 +1753,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 - Migración `block_opening_and_archive`, con 18 tests de pgTAP. `BlockDraft.opensAt`, `BlockService.moveAssignment()` y `ExerciseService.setArchived()`, en simulado y Supabase. Seed v11: «Tabla de multiplicar» archivado y «Examen de los temas 5 y 6», que se abre el 23 de noviembre.
 - El catálogo del alumno no necesita cambios: la RLS (y su imitación en `mock-access.ts`) ya le quita el bloque.
-- Queda en [PENDIENTES](PENDIENTES.md) copiar los bloques de un grupo en otro.
+- Queda en `PENDIENTES.md` copiar los bloques de un grupo en otro.
 
 **Aprobación:** el autor dejó duplicar un bloque para más adelante y aprobó archivar y mover. El detalle técnico, por delegación del autor.
 
@@ -1791,7 +1791,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - Migración `tutor_preview` (`staff_request_kind` con `tutor`), con 4 tests de pgTAP. El de `staff_requests` cuenta ya solo las filas de su tipo.
 - `TutorService.tryOut()`, en simulado (el guion, sin registrar nada) y en Supabase. Los turnos del guion aceptan los de una prueba.
 - Probado contra Supabase local con el modelo real: una pista de nivel 1 con su acción, sin filas en `tutor_interaction`, y 403 para un alumno.
-- Queda en [PENDIENTES](PENDIENTES.md) probar desde el banco sin abrir el formulario.
+- Queda en `PENDIENTES.md` probar desde el banco sin abrir el formulario.
 
 **Iteración 1 (revisión del autor):** «Ver como el alumno» resultaba redundante, y se revisó la posición de la X a la izquierda. Se quita «Ver como el alumno» y su diálogo: «Probar como alumno» ya muestra el enunciado como lo leerá el alumno, y ahora se abre en el idioma de la pestaña abierta del formulario (`TryoutExercise.locale`, `openLocale` de `ExerciseTexts`), que era lo único que aportaba el otro. Solo se pierde ver el enunciado antes de tener pruebas válidas, que ya está en el formulario. La zona del enunciado pone `lang` siempre que el texto no está en el idioma de la interfaz, no solo cuando falta la traducción (WCAG 3.1.2). La X se queda a la izquierda: es la pauta de Material 3 para los diálogos a pantalla completa y el sitio de «Volver» en la pantalla del alumno. Lo aprobó el autor.
 
@@ -1827,7 +1827,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 - Migración `security_review` y tests de pgTAP en los ficheros de cada tema (211 en total), con uno nuevo, `function_privileges`. Los servicios simulados imitan las reglas nuevas (`canReadAttempt`, `findOpenableAssignment` y el borrado en `mock-access.ts` y sus servicios).
 - §2.3 del plan dice ya «de las asignaciones de sus grupos».
-- Si en la nube hay intentos abiertos por docentes antes del 4.3e, siguen contando como alumnos: hay que mirarlo al publicar la migración. Queda en [PENDIENTES](PENDIENTES.md), con el cierre de un bloque (ocultarlo no impide entregar a quien ya lo tenía abierto), la configuración de Auth y la revisión de las Edge Functions.
+- Si en la nube hay intentos abiertos por docentes antes del 4.3e, siguen contando como alumnos: hay que mirarlo al publicar la migración. Queda en `PENDIENTES.md`, con el cierre de un bloque (ocultarlo no impide entregar a quien ya lo tenía abierto), la configuración de Auth y la revisión de las Edge Functions.
 
 **Aprobación:** el autor encargó la revisión y, vistos los hallazgos, aprobó la migración con los arreglos propuestos. Acotar la lectura del docente, decisión de producto, se hace como se recomendó y queda a su revisión. El detalle técnico, por delegación del autor.
 
@@ -2271,7 +2271,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 - Migración `20261119150000_school_year_setup.sql`, con 31 tests de pgTAP (`school_year_setup.test.sql`) y la lista de funciones de `function_privileges` ampliada. Tipos regenerados.
 - `GroupService` gana `createGroups()`, `duplicateGroups()` y el tercer argumento de `enroll()`; `BlockService`, `copyBlocks()`. En las dos versiones; la copia simulada imita la del servidor (`copy-group-blocks.ts`).
-- Sale de [PENDIENTES](PENDIENTES.md) copiar los bloques de un grupo en otro (4.3d) y preparar un curso nuevo (5.2b).
+- Sale de `PENDIENTES.md` copiar los bloques de un grupo en otro (4.3d) y preparar un curso nuevo (5.2b).
 - Para la memoria (añadido al probar el 5.2f, 20/11/2026): las fechas se mueven 52 semanas y no un año de calendario, así que una entrega conserva su día de la semana y su hora. Por ejemplo, el viernes 7/11/2025 a las 23:59 pasa al viernes 6/11/2026 a las 23:59, cuando el 7/11/2026 es sábado. Es un detalle pequeño que ahorra al docente corregir cada fecha a mano al reutilizar un curso, y desde el 5.2f sirve también para traer los bloques de una clase cerrada.
 
 **Aprobación:** el diseño, por el autor, que aprobó las cuatro piezas; el detalle técnico (semanas enteras, zona horaria del navegador, alumnado sin marcar), por delegación del autor.
@@ -2441,7 +2441,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Consecuencias:**
 
-- Sale de [PENDIENTES](PENDIENTES.md) la fila del 5.2e sobre los bloques de una clase cerrada. La evaluación final, que el 5.2e llamaba 5.2f, pasa a ser el 5.2g.
+- Sale de `PENDIENTES.md` la fila del 5.2e sobre los bloques de una clase cerrada. La evaluación final, que el 5.2e llamaba 5.2f, pasa a ser el 5.2g.
 - Para la memoria: las fechas copiadas conservan el día de la semana (D-079).
 
 **Aprobación:** el autor aprobó el plan y la numeración. Al probarlo se aclaró el aviso (dos iteraciones, hasta nombrar el curso), y se aprobaron el aviso de repetidos, «Deshacer» y «Seleccionar» para borrar los no empezados. Queda documentado para el manual de funcionalidades.
@@ -2486,7 +2486,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Consecuencias:**
 
-- Sale de [PENDIENTES](PENDIENTES.md) la fila del 5.2e sobre la evaluación final; entra el 5.2h, el alta de varios alumnos.
+- Sale de `PENDIENTES.md` la fila del 5.2e sobre la evaluación final; entra el 5.2h, el alta de varios alumnos.
 - `docs/DESPLIEGUE.md`: `db push --remote` y volver a desplegar `admin-users`.
 - Para la memoria: el cierre de curso real de un centro de FP (promociona, repite, titula, baja) se definió con el autor, y por qué la evaluación informa pero no bloquea.
 
@@ -2535,7 +2535,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Consecuencias:**
 
-- Sale de [PENDIENTES](PENDIENTES.md) la fila del 5.2h; entran tres: matricular aquí a quien ya tenía cuenta, la fila de cabecera y que el primer acceso pida cambiar la contraseña cuando exista esa opción.
+- Sale de `PENDIENTES.md` la fila del 5.2h; entran tres: matricular aquí a quien ya tenía cuenta, la fila de cabecera y que el primer acceso pida cambiar la contraseña cuando exista esa opción.
 - `docs/DESPLIEGUE.md`: volver a desplegar `admin-users`.
 - Para la memoria: lo que pesa en un centro no es crear las cuentas, sino entregarlas; por eso el paso acaba en un CSV y en tiras para recortar.
 
@@ -2574,7 +2574,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 **Consecuencias:**
 
 - El 6.2b llama a `setDrafting()` también desde lo dictado (anotado en su plan).
-- Entra en [PENDIENTES](PENDIENTES.md) la tabla de motores con un dictado real en cada navegador, y en [E2E-PENDIENTES](E2E-PENDIENTES.md) el e2e del dictado con un reconocimiento falso.
+- Entra en `PENDIENTES.md` la tabla de motores con un dictado real en cada navegador, y en `E2E-PENDIENTES.md` el e2e del dictado con un reconocimiento falso.
 
 **Aprobación:** el autor aprobó el plan y los cinco ajustes propuestos. En la prueba, Chrome no devolvía texto; se diagnosticó como un fallo de su reconocimiento, no de la app, y se aprobaron las dos mejoras que salieron: el aviso de no haber entendido nada y un «Te escucho…» más visible. El detalle técnico, por delegación del autor.
 
@@ -2617,7 +2617,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 - El 6.2b conecta el silencio de la proactividad mientras el alumno habla en una llamada (anotado en su plan).
 - La medición de los diez turnos la hace el autor y decide el 6.1d (`PENDIENTES.md`); también si Chrome de Android pita al reabrir el micrófono.
-- En [E2E-PENDIENTES](E2E-PENDIENTES.md), el e2e de la llamada con un reconocimiento falso y axe en cada estado.
+- En `E2E-PENDIENTES.md`, el e2e de la llamada con un reconocimiento falso y axe en cada estado.
 
 **Aprobación:** el autor aprobó la tarjeta C y las propuestas. De su revisión salieron la llamada sin `effect()` y el aviso en lugar del sondeo de la pregunta que espera (se quedan los tres temporizadores de tiempo sin voz). Para interrumpir con una sola tecla se valoraron Esc y Control sola; el agente eligió Control sola, con Ctrl + . para pausar, por delegación del autor. Probado en el navegador y aprobado.
 
@@ -3392,7 +3392,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 ## D-115 · Qué quiere decir que los pendientes queden vacíos en la versión 1.0 (02/12/2026, propuesta)
 
-> **Actualización (12/12/2026, paso 3.2):** `TRABAJO-FUTURO.md` se retira. Lo que aporta al producto está en el apartado de trabajo futuro de la memoria; el resto, en el historial de git. Las menciones de otras decisiones y bitácoras se dejan como registro.
+> **Actualización (12/12/2026, paso 3.2):** `TRABAJO-FUTURO.md` se retira. Lo que aporta al producto está en el apartado de trabajo futuro de la memoria; el resto, en el historial de git. Las menciones de otras decisiones y bitácoras se dejan como registro. Con la versión 1.0 cerrada y sus listas vacías, se retiran también `PENDIENTES.md` y `E2E-PENDIENTES.md`.
 
 **Contexto:** el 7.4 pide dejar `PENDIENTES.md` y `E2E-PENDIENTES.md` vacíos, con todo lo aplazado hecho. Al empezarlo, `PENDIENTES.md` tenía 132 filas de todo tipo: unas ya estaban hechas y nadie las había borrado, otras eran texto de la memoria, otras comprobaciones que solo puede hacer el autor (un móvil Android, Windows, la nube con sus contraseñas) y muchas, ideas apuntadas «si el autor lo ve útil» o «trabajo futuro en la memoria». Hacerlas todas no cabe antes de la PEC4, y varias ni siquiera tienen sentido sin un uso real con alumnos.
 
@@ -4554,7 +4554,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - `SettingsStore` gana `ringStyle`, y la tabla `user_preferences`, su clave (migración `20261209140000_ring_style.sql`).
 - El 7.4n7b añade el interruptor de «Interrumpir hablando» en la tarjeta, el micrófono con cancelación de eco y su banco de pruebas en `/dev`. La fila de voz de `TRABAJO-FUTURO.md` se cierra al acabarlo.
-- En [E2E-PENDIENTES](E2E-PENDIENTES.md), el e2e de las órdenes, el resaltado y «Dictar» tachado.
+- En `E2E-PENDIENTES.md`, el e2e de las órdenes, el resaltado y «Dictar» tachado.
 - Las fichas 04 y 05 lo recogen.
 
 **Aprobación:** el autor aprobó el plan partido en dos subpasos. Del primero salió el ajuste del tono, que fue propuesta suya al no convencerle un tono único; se probaron los tonos de oído en `/dev/ui` hasta dejar estos cuatro.
@@ -4589,7 +4589,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - En Edge se pierde la primera palabra de lo que el alumno dice encima del tutor, mientras se confirma que es su voz y arranca el reconocimiento. Una muletilla («oye…») basta.
 - En Safari y Chrome de Android, que no leen pistas, la llamada escucha como antes, con `isEcho()`.
 - La fila de voz de `TRABAJO-FUTURO.md` queda cerrada.
-- En [E2E-PENDIENTES](E2E-PENDIENTES.md), el e2e del menú.
+- En `E2E-PENDIENTES.md`, el e2e del menú.
 - Las fichas 04 y 05 lo recogen.
 
 **Aprobación:** el autor aprobó el plan y probó cada cambio en Chrome y Edge, con micrófono y sin auriculares. Sus pruebas en el banco y en llamadas reales llevaron a dejar la cancelación automática, a detectar la voz por el volumen en Edge con un reconocimiento nuevo al cortar, a usar la cancelación de todo el sistema con las voces del sistema y a mantener la del navegador con las de red, que cortaban antes al tutor.

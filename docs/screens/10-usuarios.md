@@ -79,8 +79,8 @@ Escritorio, tablet y móvil en una columna:
 
 ## Fuera de alcance
 
-- Cambiar el correo de una cuenta (es su identidad en Auth, D-072) y que cada usuario cambie su contraseña ([PENDIENTES](../PENDIENTES.md)).
-- Más de 1000 usuarios, con la lista paginada en el servidor ([PENDIENTES](../PENDIENTES.md)).
+- Cambiar el correo de una cuenta (es su identidad en Auth, D-072) y que cada usuario cambie su contraseña.
+- Más de 1000 usuarios, con la lista paginada en el servidor.
 - Reasignar los grupos de un docente o dar de baja a un alumno de sus grupos: es la pantalla de grupos (5.2b).
 
 ## Pulido pendiente

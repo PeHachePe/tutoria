@@ -149,7 +149,7 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 - [x] Plegado, una respuesta nueva asoma en el bocadillo, se anuncia y abre el tutor.
 - [ ] Ejecutar con todo superado lanza la fiesta, y volver a ejecutar sin romper nada, aplausos; mejorar lanza el ánimo; con fallos no sale nada.
 - [ ] Cada respuesta nueva lanza su reacción con su emoji y mueve la mascota; dos seguidas se suman sin cortarse; sin «Emojis animados», los mismos emojis estáticos; reducidas, su emoji pequeño; desactivadas, nada; con «reducir movimiento», su emoji se desvanece sin moverse.
-- [ ] axe sin infracciones en claro y oscuro, con conversación, vacía, cargando, con error y entregada. Hecho en el 7.1a3 salvo «con error al cargar la conversación», que la barra de desarrollo no provoca de forma fiable (`E2E-PENDIENTES.md`).
+- [ ] axe sin infracciones en claro y oscuro, con conversación, vacía, cargando, con error y entregada. Hecho en el 7.1a3 salvo «con error al cargar la conversación», que la barra de desarrollo no provoca de forma fiable.
 - [x] «¿Cuántos me quedan?» responde con los datos del alumno y dice «Ha consultado tu progreso»; «pon el modo oscuro» lo aplica con «Deshacer»; «ponme el siguiente» deja el botón (2.5e).
 - [x] «Arréglame el código» con un `retrun` deja «Aplicar la corrección» con «Línea 5: retrun → return»; «formatéalo», «ejecuta las pruebas» y «entrégalo» dejan su botón y dicen qué pasó; sin despiste, no hay arreglo (2.5f, con datos simulados).
 - [x] Tres ejecuciones seguidas con la misma prueba fallando traen una intervención con «El tutor te escribe»; no se repite hasta otros tres fallos ni antes de tres minutos, y recargar no la repite (6.2b).
@@ -186,9 +186,9 @@ Que el alumno pida ayuda al tutor por escrito y reciba pistas graduadas en tres 
 ## Fuera de alcance
 
 - Los ajustes de las reacciones (modo y emojis 3D) en la pantalla de ajustes (1.9): hasta entonces se cambian en el muestrario.
-- Las capturas del bocadillo en sus estados: el script de capturas solo carga la página (`PENDIENTES.md`, fila del 6.1a). Están en el muestrario (`/dev/ui`, «Bocadillo del tutor»).
-- La voz llega en el 6.1a (escuchar), el 6.1b (dictar) y el 6.1c (llamada); las órdenes de voz («cuelga», «repite») y resaltar la frase que se está diciendo quedan en `PENDIENTES.md`. Las intervenciones proactivas llegan en el 6.2b (lógica), el 6.2c (servidor) y el 6.2d (bocadillo y atajo). La conversación ya muestra las de las fixtures.
-- El atajo «Pregúntale al tutor» en la línea del error del editor: fase 7 (`PENDIENTES.md`).
+- Las capturas del bocadillo en sus estados: el script de capturas solo carga la página. Están en el muestrario (`/dev/ui`, «Bocadillo del tutor»).
+- La voz llega en el 6.1a (escuchar), el 6.1b (dictar) y el 6.1c (llamada); las órdenes de voz («cuelga», «repite») y resaltar la frase que se está diciendo, en el 7.4n7. Las intervenciones proactivas llegan en el 6.2b (lógica), el 6.2c (servidor) y el 6.2d (bocadillo y atajo). La conversación ya muestra las de las fixtures.
+- El atajo «Pregúntale al tutor» en la línea del error del editor: fase 7.
 - El streaming real (2.4, D-017): el tutor simulado ya escribe poco a poco y el cliente no cambiará.
 
 ## Pulido pendiente

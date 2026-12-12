@@ -206,7 +206,7 @@ test.describe('detalle del intento', () => {
   test('un intento de otro grupo dice «No encontramos este intento»', async ({ page }) => {
     await startAs(page, USERS.teacher);
     await page.goto(attemptUrl(ATTEMPTS.foreign));
-    // The title of an empty state is a paragraph for now (PENDIENTES.md, 7.1a1)
+    // The title of an empty state is a paragraph for now (7.1a1)
     await expect(page.getByText('No encontramos este intento')).toBeVisible();
     await expect(page).toHaveTitle('Detalle del intento · TutorIA');
   });

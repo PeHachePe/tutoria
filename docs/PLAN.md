@@ -1121,10 +1121,10 @@ Se rellena si se agota el tiempo.
 3. Es responsive a 375, 768 y 1280 px, sin scroll horizontal. Si su contenido cabe, tampoco tiene scroll vertical a 375×667, 768×1024 y 1280×720: lo largo (listas, tablas, el chat) se desplaza dentro de su propia zona, no la página entera (a petición del autor).
 4. Se usa entera con teclado, el foco es visible y los diálogos atrapan el foco; el orden de tabulación es lógico. Al llegar a la pantalla, el foco va a su encabezado principal y la pestaña del navegador muestra su título.
 5. Tiene contraste AA en modo claro y oscuro y respeta `prefers-reduced-motion`.
-6. Pasa axe sin ninguna infracción, con todas sus reglas, en modo claro y oscuro. Durante el paso se comprueba en el navegador; los e2e (comportamiento y accesibilidad) no se escriben ni se ejecutan en los pasos: cada paso apunta los suyos en `docs/E2E-PENDIENTES.md` y se hacen en el cierre (7.1, D-026).
+6. Pasa axe sin ninguna infracción, con todas sus reglas, en modo claro y oscuro. Durante el paso se comprueba en el navegador; los e2e (comportamiento y accesibilidad) no se escriben ni se ejecutan en los pasos: cada paso apunta los suyos y se hacen en el cierre (7.1, D-026).
 7. Textos en español, marcados para traducir y traducidos al inglés y al catalán (D-023), y sin errores ni avisos en la consola.
 8. Su código tiene tests con una cobertura del 100 % (D-010) y `npm run check` está en verde.
-9. La bitácora del paso y `REGISTRO.md` están actualizados y, si hubo alguna decisión, también `DECISIONES.md`. Todo lo que quede por hacer va a `docs/PENDIENTES.md`: lo aplazado o a medias, las consecuencias de una decisión para pasos futuros, las mejoras que hará otro paso y lo aceptado de forma provisional (los e2e, a `docs/E2E-PENDIENTES.md`; las ideas que no entran en la versión 1.0, a `docs/TRABAJO-FUTURO.md`, D-115).
+9. La bitácora del paso y `REGISTRO.md` están actualizados y, si hubo alguna decisión, también `DECISIONES.md`. Todo lo que quede por hacer se apunta: lo aplazado o a medias, las consecuencias de una decisión para pasos futuros, las mejoras que hará otro paso y lo aceptado de forma provisional (D-115). Las listas se retiraron al cerrar la versión 1.0, ya vacías (3.2); si se continúa el desarrollo, se vuelven a crear: `docs/PENDIENTES.md` y, para los e2e, `docs/E2E-PENDIENTES.md`.
 
 ### 5.5 MCP y herramientas del agente
 
@@ -4588,7 +4588,7 @@ Se parte al empezarlo, como el 7.1, para que cada subpaso quepa en una sesión. 
 
 **7.4 · Versión 1.0 (≈18,5 h, en ocho subpasos)**
 
-- `docs/PENDIENTES.md` y `docs/E2E-PENDIENTES.md`, vacíos: todo lo aplazado está hecho.
+- `docs/PENDIENTES.md` y `docs/E2E-PENDIENTES.md`, vacíos: todo lo aplazado está hecho. Los dos ficheros se retiraron después (3.2).
 - e2e finales de los flujos de alumno, docente y administrador.
 - README con la instalación en local y el despliegue.
 - Despliegue final y cuenta de administración para el tribunal.

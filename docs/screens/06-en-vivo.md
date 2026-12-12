@@ -151,9 +151,9 @@ Ya cumplidos en el 4.1 y el 4.1b, y que siguen valiendo:
 - El detalle del intento (ficha 07).
 - El ritmo respecto a la fecha de entrega (4.4).
 - Rankings automáticos o etiquetas sobre la persona (D-054).
-- El ritmo de escritura como indicio de código que no llega como pegado: descartado en el 4.1c por frágil y por su tono de vigilancia (D-068; trabajo futuro en `PENDIENTES.md`).
-- «Llamar al profesor» desde la pantalla del alumno (`PENDIENTES.md`): cuando se haga, será el primer motivo de la cola.
+- El ritmo de escritura como indicio de código que no llega como pegado: descartado en el 4.1c por frágil y por su tono de vigilancia (D-068).
+- «Llamar al profesor» desde la pantalla del alumno: cuando se haga, será el primer motivo de la cola.
 
 ## Pulido pendiente
 
-- «Atendido» vive en memoria: se pierde al recargar y no lo ve otro dispositivo del docente (ver `PENDIENTES.md`).
+- «Atendido» vive en memoria: se pierde al recargar y no lo ve otro dispositivo del docente.

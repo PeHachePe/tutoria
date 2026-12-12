@@ -101,7 +101,7 @@ Escritorio, tablet y móvil, en un solo panel que llega hasta el final de la ven
 
 ## Fuera de alcance
 
-- Archivar las clases de cursos pasados ([PENDIENTES](../PENDIENTES.md)).
+- Archivar las clases de cursos pasados.
 - Crear cuentas de alumno: es la pantalla de usuarios (5.1b).
 - Dos docentes en el mismo grupo (codocencia): un grupo tiene un único docente.
 
