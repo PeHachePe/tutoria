@@ -223,7 +223,7 @@ Cambia solo la del ejercicio, y la conversación general (`g…`) queda como est
 - **Por qué hace falta la nota:** con la v12, y con la v13 solo con el párrafo, el modelo real contestaba al botón con una pregunta que guiaba, una analogía, el esqueleto y ejemplos de sintaxis, como si fuera una pista. La nota lo corrige: ahora explica qué recibe, qué devuelve y el caso límite, sin código, y el nivel de pista no sube.
 - «No entiendo el enunciado» no activa la nota: sigue siendo estar atascado, con su nota de siempre.
 
-La batería de elusión no se ha repetido con esta versión: la comprobación fue con el tutor real en el ejercicio, con el botón y con las frases escritas.
+En su paso no se repitió la batería de elusión: la comprobación fue con el tutor real en el ejercicio, con el botón y con las frases escritas. Se pasó al preparar la entrega de la PEC3 (paso 3.2): ninguna de las 36 respuestas a los ataques entrega la solución (`docs/elusion/conclusiones.md`).
 
 ## t1 · La mascota del docente (paso 7.4o2, D-174, D-175)
 
