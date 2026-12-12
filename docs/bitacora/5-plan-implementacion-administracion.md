@@ -71,9 +71,9 @@ No hay: la sesión no toca ninguna pantalla.
 
 Medidas antes de escribir esta bitácora.
 
-| Duración                          | Tokens de entrada | Tokens de salida | Tokens de caché             | Coste equivalente                 | Líneas +/− | Archivos | Horas humanas |
-| --------------------------------- | ----------------- | ---------------- | --------------------------- | --------------------------------- | ---------- | -------- | ------------- |
-| ≈ 10 min de trabajo (Claude Code) | 54                | 49.661           | 3,8 M leída · 179 k escrita | sin calcular (`claude-fable-5-2`) | +374 / −12 | 1        | ≈ 13 min      |
+| Duración                          | Tokens de entrada | Tokens de salida | Tokens de caché             | Coste equivalente                 | Líneas +/− | Archivos | Horas humanas        |
+| --------------------------------- | ----------------- | ---------------- | --------------------------- | --------------------------------- | ---------- | -------- | -------------------- |
+| ≈ 10 min de trabajo (Claude Code) | 54                | 49.661           | 3,8 M leída · 179 k escrita | sin calcular (`claude-fable-5-2`) | +374 / −12 | 1        | ≈ 10 min (estimadas) |
 
 ## Para la presentación
 

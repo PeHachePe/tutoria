@@ -53,16 +53,17 @@ Sin ella, todo funciona menos las respuestas del tutor. `npm run db:stop` lo par
 
 ### Comandos
 
-| Comando               | Qué hace                                                                                              |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `npm run check`       | Formato, lint, tests unitarios (cobertura del 100 %), de los scripts y de las Edge Functions          |
-| `npm run e2e`         | Tests end-to-end con Playwright y axe, contra los datos simulados                                     |
-| `npm run e2e:public`  | Los e2e de la demo pública                                                                            |
-| `npm run e2e:local`   | Los e2e contra Supabase local (borra lo que haya en la base local)                                    |
-| `npm run db:test`     | Tests de la base de datos con pgTAP: RLS, funciones y disparadores                                    |
-| `npm run manual`      | Vuelve a generar los manuales de usuario, en Markdown y PDF (`-- alumno` para uno solo)               |
-| `npm run diary`       | Genera en `dist/diary/` el diario del proyecto y su portada (`-- --pdf` añade la presentación en PDF) |
-| `npm run screenshots` | Capturas de las pantallas para la memoria                                                             |
+| Comando                | Qué hace                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run check`        | Formato, lint, tests unitarios (cobertura del 100 %), de los scripts y de las Edge Functions          |
+| `npm run e2e`          | Tests end-to-end con Playwright y axe, contra los datos simulados                                     |
+| `npm run e2e:public`   | Los e2e de la demo pública                                                                            |
+| `npm run e2e:local`    | Los e2e contra Supabase local (borra lo que haya en la base local)                                    |
+| `npm run e2e:coverage` | Qué parte del código recorren los e2e con los datos simulados: informe en `coverage/e2e/`             |
+| `npm run db:test`      | Tests de la base de datos con pgTAP: RLS, funciones y disparadores                                    |
+| `npm run manual`       | Vuelve a generar los manuales de usuario, en Markdown y PDF (`-- alumno` para uno solo)               |
+| `npm run diary`        | Genera en `dist/diary/` el diario del proyecto y su portada (`-- --pdf` añade la presentación en PDF) |
+| `npm run screenshots`  | Capturas de las pantallas para la memoria                                                             |
 
 La cobertura de los e2e por requisitos y casos de uso está en [COBERTURA-E2E.md](docs/COBERTURA-E2E.md).
 
@@ -93,5 +94,4 @@ Cada cambio posterior: `db push` si hay migraciones, `functions deploy` si cambi
 - [Decisiones](docs/DECISIONES.md): cada decisión técnica y de producto, con su contexto y sus alternativas.
 - [Registro de trabajo y de uso de IA](docs/REGISTRO.md) y [bitácora](docs/bitacora/) de cada paso, con sus [capturas](docs/capturas/).
 - [Fichas de pantalla](docs/screens/), [despliegue](docs/DESPLIEGUE.md) y [cobertura de los e2e](docs/COBERTURA-E2E.md).
-- [Trabajo futuro](docs/TRABAJO-FUTURO.md): lo que queda fuera de la versión 1.0.
 - **[Diario del proyecto](https://tutoria-docs.vercel.app):** todo lo anterior en una web (un tablero con cada paso, las cifras, la evolución de las pantallas y las decisiones), la presentación con su PDF y los manuales.

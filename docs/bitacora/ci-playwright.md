@@ -64,11 +64,11 @@ No aplica.
 
 ## Métricas
 
-| Duración   | Tokens de entrada | Tokens de salida | Tokens de caché                    | Coste equivalente | Líneas +/− | Archivos | Horas humanas |
-| ---------- | ----------------- | ---------------- | ---------------------------------- | ----------------- | ---------- | -------- | ------------- |
-| 5 h 10 min | 121               | 38.793           | 5.675.364 leídos / 86.254 escritos | 2,60 $            | +64 / −5   | 5        | ≈ 1 h 30 min  |
+| Duración   | Tokens de entrada | Tokens de salida | Tokens de caché                    | Coste equivalente | Líneas +/− | Archivos | Horas humanas        |
+| ---------- | ----------------- | ---------------- | ---------------------------------- | ----------------- | ---------- | -------- | -------------------- |
+| 5 h 10 min | 121               | 38.793           | 5.675.364 leídos / 86.254 escritos | 2,60 $            | +64 / −5   | 5        | ≈ 55 min (estimadas) |
 
-La duración es la de la sesión, con las esperas del autor (entre ellas, liberar espacio); el trabajo de Claude fue de unos 45 min. Las horas humanas son una estimación: el doble de ese tiempo.
+La duración es la de la sesión, con las esperas del autor (entre ellas, liberar espacio); el trabajo de Claude fue de unos 45 min. Las horas humanas son una estimación: el doble de ese tiempo. Después se ajustaron al máximo de 12 h al día (D-182).
 
 ## Para la presentación
 

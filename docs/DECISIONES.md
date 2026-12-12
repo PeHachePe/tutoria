@@ -3392,6 +3392,8 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 ## D-115 · Qué quiere decir que los pendientes queden vacíos en la versión 1.0 (02/12/2026, propuesta)
 
+> **Actualización (12/12/2026, paso 3.2):** `TRABAJO-FUTURO.md` se retira. Lo que aporta al producto está en el apartado de trabajo futuro de la memoria; el resto, en el historial de git. Las menciones de otras decisiones y bitácoras se dejan como registro.
+
 **Contexto:** el 7.4 pide dejar `PENDIENTES.md` y `E2E-PENDIENTES.md` vacíos, con todo lo aplazado hecho. Al empezarlo, `PENDIENTES.md` tenía 132 filas de todo tipo: unas ya estaban hechas y nadie las había borrado, otras eran texto de la memoria, otras comprobaciones que solo puede hacer el autor (un móvil Android, Windows, la nube con sus contraseñas) y muchas, ideas apuntadas «si el autor lo ve útil» o «trabajo futuro en la memoria». Hacerlas todas no cabe antes de la PEC4, y varias ni siquiera tienen sentido sin un uso real con alumnos.
 
 **Decisión:**
@@ -4896,3 +4898,48 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **Crearla a mano desde Usuarios:** la borraría la siguiente vuelta a la semilla antes de una demo.
 
 **Consecuencias:** antes de la defensa, la vuelta a la semilla (`npm run seed -- --cloud --demo-day …`) deja los datos y las contraseñas como se entregaron, aunque el tribunal los haya cambiado. La cuenta de la administración es la del autor: si hace falta separarlas, una cuenta propia en la semilla sigue siendo la alternativa.
+
+## D-182 · Las horas del autor, estimadas y con un máximo de 12 h al día (12/12/2026, propuesta)
+
+**Contexto:** las horas del autor no se miden: se estiman al cerrar cada paso (`REGISTRO.md`). Al sumarlas por día salían días imposibles, de hasta 21 h. Cada paso se estimó por separado, sin descontar que varias sesiones del agente coincidían en el tiempo, y los pasos largos cuentan en el día en que se cerraron. La corrección de la PEC2 pide, además, no presentar estas horas como medidas.
+
+**Decisión:**
+
+- **Un máximo de 12 h al día** entre todos los pasos. En los días que lo superan, el recorte se reparte entre sus pasos en proporción a su estimación, redondeando a 5 minutos hacia abajo. Un paso de dos días cuenta la mitad en cada uno.
+- **Son estimaciones** y así se dice en el registro, el diario y la memoria, que distinguen las horas del autor (estimadas) del tiempo del agente (medido, o estimado donde lo indica el registro).
+- **El tiempo del agente se corrige en diez pasos** en los que la medida incluía largas esperas (el equipo suspendido, un límite de uso o un despliegue): pasa de unas 248,5 h a unas 198,5 h, y el registro conserva las dos cifras. El coste equivalente no depende del tiempo, pero el diario lo contaba dos veces en los pasos con un plan previo (el 4.1 y su plan, por ejemplo); ahora cada uno tiene el suyo.
+- **El total pasa de unas 289 h a unas 250 h,** con 1 h 30 min de dos sesiones que estaban sin estimar (la auditoría de las funciones y la revisión del 7.0b1), calculadas a la baja con su actividad en el registro de eventos. Los días corregidos:
+
+| Día        | Antes  | Después |
+| ---------- | ------ | ------- |
+| 07/11/2026 | 18,7 h | 11,6 h  |
+| 11/11/2026 | 19,6 h | 11,8 h  |
+| 17/11/2026 | 13,3 h | 11,8 h  |
+| 19/11/2026 | 15,4 h | 12,0 h  |
+| 20/11/2026 | 12,2 h | 11,0 h  |
+| 09/12/2026 | 21,2 h | 11,6 h  |
+| 10/12/2026 | 20,8 h | 11,5 h  |
+
+**Alternativas:**
+
+- **Un máximo de 10 h:** recortaba también días de 10 a 12 h, que sí se trabajaron, sobre todo en fines de semana y festivos.
+- **Calcular las horas con el registro de eventos** (`eventos.jsonl`): es local y le faltan días enteros, así que no sirve para el total. En los días registrados, la actividad con el agente no pasa de 9 h, sin contar el trabajo fuera de él.
+- **Dejar las cifras y avisar de que son estimadas:** un día de 21 h no es una estimación imprecisa, sino un error.
+
+**Consecuencias:** cambian las horas humanas de `REGISTRO.md` y de las bitácoras, y con ellas las cifras del diario. La memoria de la PEC2 (unas 53 h hasta el cierre de la fase 1) usaba las anteriores; la de la PEC3 lleva las corregidas y explica el cambio.
+
+## D-183 · La demostración pública ejecuta el código simulado con su propia política de seguridad (12/12/2026, propuesta)
+
+**Contexto:** en la demostración publicada, «Ejecutar pruebas» no funcionaba. El ejecutor simulado evalúa el código del alumno en un Web Worker con `new Function` (D-030), y la política de seguridad de contenido de `vercel.json`, que se añadió para toda la web, prohíbe `unsafe-eval`. La aplicación real no tiene el problema: allí el código se ejecuta en la Edge Function `execute`. Los e2e de la demostración no lo vieron porque `serve-demo.mjs` servía los ficheros sin las cabeceras de Vercel.
+
+**Decisión:**
+
+- **Una regla solo para el worker y solo en el dominio de la demostración:** `/worker-*.js` con `has: host` igual a `tutoria-demo.vercel.app` lleva `default-src 'none'; script-src 'self' 'unsafe-eval'`. Un worker sigue la política de su propia respuesta, no la de la página, así que la de la página no cambia. El código sigue sin poder usar la red.
+- **`serve-demo.mjs` aplica las rutas de `vercel.json`** cuando sirve `demo-public` (`scripts/demo/vercel-headers.mjs`), para que los e2e prueben la demostración con las mismas cabeceras que la publicada. Un e2e nuevo resuelve «Año bisiesto» en esas condiciones, y falla sin la regla.
+
+**Alternativas:**
+
+- **`unsafe-eval` en toda la demostración:** más sencillo, pero debilita también la página.
+- **QuickJS en el navegador:** evita `unsafe-eval`, pero necesita `wasm-unsafe-eval` y suma peso a la demostración por un ejecutor que solo sirve para ella.
+
+**Consecuencias:** si cambia el dominio de la demostración, hay que cambiarlo en `vercel.json` y en `PUBLIC_DEMO_HOST`. Otro despliegue de la demostración, como una vista previa de Vercel, no ejecutaría las pruebas.

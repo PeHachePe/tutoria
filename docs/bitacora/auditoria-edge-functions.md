@@ -75,9 +75,9 @@ No es una pantalla.
 
 | Duración                           | Tokens de entrada | Tokens de salida | Tokens de caché             | Coste equivalente                          | Líneas +/− | Archivos | Horas humanas            |
 | ---------------------------------- | ----------------- | ---------------- | --------------------------- | ------------------------------------------ | ---------- | -------- | ------------------------ |
-| 10 min, solo la revisión posterior | 47                | 19.868           | 3,5 M leída · 145 k escrita | sin calcular: el script no tiene su precio | +35 / −17  | 4        | ≈ 15 min, de la revisión |
+| 10 min, solo la revisión posterior | 47                | 19.868           | 3,5 M leída · 145 k escrita | sin calcular: el script no tiene su precio | +35 / −17  | 4        | ≈ 1 h 15 min (estimadas) |
 
-Modelo: `claude-fable-5-2`. La sesión de la auditoría se cerró sin tomar sus métricas y no se pueden recuperar desde otra: su duración, sus tokens y sus horas humanas quedan sin medir. Las de la tabla son las de la revisión posterior, tomadas antes de la documentación del cierre.
+Modelo: `claude-fable-5-2`. La sesión de la auditoría se cerró sin tomar sus métricas y no se pueden recuperar desde otra: su duración y sus tokens quedan sin medir. Las horas humanas se estimaron después, a la baja: ≈ 1 h de la auditoría, por la actividad de su sesión en el registro de eventos (62 min sin pausas), y ≈ 15 min de la revisión posterior. Las de la tabla son las de la revisión posterior, tomadas antes de la documentación del cierre.
 
 ## Commits
 
