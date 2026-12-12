@@ -82,6 +82,12 @@
                 }
               ]
             },
+            "e2e-coverage": {
+              "outputPath": "dist/e2e-coverage",
+              "budgets": [],
+              "optimization": false,
+              "sourceMap": true
+            },
             "demo-public": {
               "outputPath": "dist/demo-public",
               "budgets": [

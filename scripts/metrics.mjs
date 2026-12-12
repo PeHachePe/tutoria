@@ -8,10 +8,12 @@
 //   oldest commit (subject ending in "(step <step>)"), so it gives the same figures before and
 //   after committing the step; uncommitted and new files count too;
 // - the unit tests Vitest ran in the last `npm run check` (its JSON report, which counts each row
-//   of it.each), or else the it() calls in the specs; and the e2e tests in the specs.
+//   of it.each), or else the it() calls in the specs; and the e2e tests Playwright would run,
+//   counted the same way, or else the test() calls in the specs.
 // Without --session it measures the session whose log was written last: the current one.
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -37,6 +39,8 @@ const VITEST_REPORT = path.join('coverage', 'unit-tests.json');
 // Git's empty tree: the base of a step that goes back to the first commit.
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 const E2E_TESTS = ['e2e/**/*.spec.ts'];
+/** The e2e projects of playwright.config.ts and the E2E_TARGET each one runs with. */
+const E2E_PROJECTS = { e2e: '', public: 'demo-public', local: 'local' };
 const COLUMNS = [
   'step',
   'session',
@@ -169,7 +173,7 @@ function repoStats(step) {
     lines_deleted: tracked.deleted,
     files_changed: tracked.files.length + untracked.length,
     unit_tests: unitTestCount(),
-    e2e_tests: testCount(E2E_TESTS),
+    e2e_tests: e2eTestCount(),
   };
 }
 
@@ -182,6 +186,26 @@ function unitTestCount() {
   }
   console.warn('Aviso: sin informe de Vitest (npm run check); cuento los it() de los ficheros.');
   return testCount(UNIT_TESTS);
+}
+
+/** Every e2e test, listed without running it: simulated data, public demo and local Supabase. */
+function e2eTestCount() {
+  const cli = path.join(
+    path.dirname(createRequire(import.meta.url).resolve('@playwright/test/package.json')),
+    'cli.js',
+  );
+  try {
+    return Object.entries(E2E_PROJECTS).reduce((sum, [project, target]) => {
+      const list = execFileSync(process.execPath, [cli, 'test', '--list', `--project=${project}`], {
+        encoding: 'utf8',
+        env: { ...process.env, E2E_TARGET: target },
+      });
+      return sum + Number(/^Total: (\d+) tests?/m.exec(list)[1]);
+    }, 0);
+  } catch {
+    console.warn('Aviso: Playwright no da su lista; cuento los test() de los ficheros.');
+    return testCount(E2E_TESTS);
+  }
 }
 
 function testCount(patterns) {

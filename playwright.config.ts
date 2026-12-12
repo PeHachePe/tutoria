@@ -20,6 +20,12 @@ const LOCAL_PORT = 4301;
 const PUBLIC = process.env['E2E_TARGET'] === 'demo-public';
 const PUBLIC_PORT = 4302;
 
+/**
+ * `npm run e2e:coverage` (scripts/e2e-coverage.mjs) sets it: the same `e2e` project against a build
+ * with source maps, which that script has already made, to measure what code the tests run.
+ */
+const COVERAGE = process.env['E2E_TARGET'] === 'coverage';
+
 /** The static server of a build: demo (simulated data), local (local Supabase) or demo-public. */
 function serverOf(build: 'demo' | 'local' | 'demo-public', port: number) {
   return {
@@ -120,5 +126,7 @@ export default defineConfig({
       ? serverOf('local', LOCAL_PORT)
       : PUBLIC
         ? serverOf('demo-public', PUBLIC_PORT)
-        : serverOf('demo', PORT),
+        : COVERAGE
+          ? { ...serverOf('demo', PORT), command: `npm run serve:demo -- ${PORT} e2e-coverage` }
+          : serverOf('demo', PORT),
 });

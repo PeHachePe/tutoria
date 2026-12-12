@@ -26,6 +26,7 @@
     "db:types": "node scripts/db-types.mjs",
     "e2e": "playwright test --project=e2e",
     "e2e:a11y": "playwright test --project=e2e --grep @a11y",
+    "e2e:coverage": "node scripts/e2e-coverage.mjs",
     "e2e:local": "node scripts/e2e-local.mjs",
     "e2e:public": "node scripts/e2e-public.mjs",
     "smoke": "node scripts/smoke.mjs",

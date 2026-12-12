@@ -2,7 +2,9 @@
 
 Cada requisito funcional (RF) y cada caso de uso (CU) de la memoria (cap. 2.1), con los specs de Playwright que lo ejercitan. Los e2e van contra los datos simulados (`npm run e2e`, `e2e/`), la demo pública (`npm run e2e:public`, `e2e/public/`) y Supabase local (`npm run e2e:local`, `e2e/local/`). Los tests unitarios cubren el 100 % del código de la app (D-010); esta tabla mide otra cosa: qué recorridos del usuario se comprueban de punta a punta en un navegador.
 
-Estado en el 7.4h5 (11/12/2026): 554 e2e en 77 specs, los 550 del 7.4g y cuatro que añadió el 7.4h5 al hacer esta tabla (los umbrales, la elusión en el detalle, el streaming y las reacciones reducidas en el ejercicio).
+Estado en el 7.4h5 (11/12/2026): 554 e2e en 77 specs, los 550 del 7.4g y cuatro que añadió el 7.4h5 al hacer esta tabla (los umbrales, la elusión en el detalle, el streaming y las reacciones reducidas en el ejercicio). El 3.2 (12/12/2026) añadió otro, en la demo pública: 555.
+
+Además de por requisitos y casos de uso, `npm run e2e:coverage` mide qué parte del código de la aplicación ejecutan los 520 e2e con datos simulados: el 85,1 % de las sentencias y el 84,1 % de las funciones (12/12/2026), sin contar los servicios de Supabase, que tienen sus propios e2e. Es una medida sin umbral, para ver qué queda fuera: el informe, en `coverage/e2e/report.txt`, nombra cada función que ningún e2e ejecuta. Lo que falta son sobre todo ramas de error y piezas que ya cubren los tests unitarios, que exigen el 100 %.
 
 ## Requisitos funcionales
 
