@@ -55,6 +55,10 @@ export class SupabaseExerciseService extends ExerciseService {
           'id, due_at, exercise(*), class_block(*), class_group!inner(id, label, school_class(name, school_year), subject(*), enrollment!inner(user_id))',
         )
         .eq('class_group.enrollment.user_id', userId)
+        // By group, block and place in the block, as the catalog shows them: the place alone repeats
+        // in every block, and the next exercise would depend on how the table is stored
+        .order('group_id')
+        .order('class_block(position)')
         .order('position'),
       this.supabase
         .from('attempt')

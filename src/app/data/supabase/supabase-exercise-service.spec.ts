@@ -112,7 +112,10 @@ describe('SupabaseExerciseService', () => {
 
       const [assignments] = server.sentTo('GET', '/rest/v1/exercise_assignment');
       expect(assignments.params.get('class_group.enrollment.user_id')).toBe('eq.lucia');
-      expect(assignments.params.get('order')).toBe('position.asc');
+      // As the catalog shows them, so the next exercise is always the same
+      expect(assignments.params.get('order')).toBe(
+        'group_id.asc,class_block(position).asc,position.asc',
+      );
       const [attempts] = server.sentTo('GET', '/rest/v1/attempt');
       expect(attempts.params.get('user_id')).toBe('eq.lucia');
       expect(server.requests).toHaveLength(2);
