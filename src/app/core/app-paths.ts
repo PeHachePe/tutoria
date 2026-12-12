@@ -121,7 +121,12 @@ export const TEACHER_PARAMS = {
   page: 'pagina',
   /** The filter of the students of the live panel (4.1e): `ayuda`, `parados`… */
   filter: 'filtro',
+  /** Where the page of a student was opened from, to go back there: `OPENED_FROM_LIVE`. */
+  openedFrom: 'desde',
 } as const;
+
+/** The value of `TEACHER_PARAMS.openedFrom` in the links of the live panel. */
+export const OPENED_FROM_LIVE = 'en-vivo';
 
 /** Query parameters of the users of the administration (5.1b), part of the URL like the others. */
 export const ADMIN_PARAMS = {

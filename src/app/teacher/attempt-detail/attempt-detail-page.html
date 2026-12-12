@@ -21,7 +21,11 @@
     }
   </a>
   @if (view(); as view) {
-    <app-attempt-detail-view [view]="view" [attemptPathOf]="attemptPathOf()" />
+    <app-attempt-detail-view
+      [view]="view"
+      [attemptPathOf]="attemptPathOf()"
+      [underLive]="from() === undefined"
+    />
   } @else {
     <h1 class="text-headline-medium" i18n="@@detail.heading">Detalle del intento</h1>
     @if (notFound()) {

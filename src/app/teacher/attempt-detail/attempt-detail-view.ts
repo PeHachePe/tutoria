@@ -16,7 +16,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 
-import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
+import { APP_PATHS, OPENED_FROM_LIVE, TEACHER_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import { PageReloader } from '../../core/page-reloader';
 import type { Attempt } from '../../data/attempt';
@@ -108,6 +108,8 @@ export class AttemptDetailView {
    * to the same place (7.4j); the live panel by default.
    */
   readonly attemptPathOf = input<(attemptId: string) => string>(APP_PATHS.teacher.attempt);
+  /** Under the live panel: the page of the student goes back to the panel. */
+  readonly underLive = input(false);
 
   /** The page of the student (7.4j), in the group of the attempt. */
   protected readonly studentPath = computed(() =>
@@ -115,10 +117,12 @@ export class AttemptDetailView {
   );
   protected readonly studentQuery = computed(() => ({
     [TEACHER_PARAMS.group]: this.view().groupId,
+    ...(this.underLive() && { [TEACHER_PARAMS.openedFrom]: OPENED_FROM_LIVE }),
   }));
 
   /** The clock of the panel, which ticks: how long ago the latest help was. */
   protected readonly clock = this.store.now;
+  protected readonly examMode = this.store.examMode;
   protected readonly editorLabel = $localize`:@@detail.code.label:Código del alumno`;
   protected readonly timelineLabel = $localize`:@@detail.timeline.label:Línea temporal del intento`;
 

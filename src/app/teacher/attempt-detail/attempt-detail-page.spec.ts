@@ -397,6 +397,16 @@ describe('AttemptDetailPage', () => {
     expect(within(attempts).getAllByRole('link')[0].getAttribute('href')).toBe(path);
   });
 
+  it('from the live panel, the name opens the page of the student, which goes back to it', async () => {
+    await renderPage('/?grupo=g1&bloque=b2');
+
+    expect(
+      within(screen.getByRole('heading', { level: 1 }))
+        .getByRole('link', { name: 'Ana' })
+        .getAttribute('href'),
+    ).toBe('/docente/alumnos/ana?grupo=g1&bloque=b2&desde=en-vivo');
+  });
+
   it('goes back to the page of the student when opened from there, which the name also opens', async () => {
     const { fixture } = await renderPage('/?grupo=g1', 'a1', false, DETAIL_FROM_STUDENT);
     fixture.componentRef.setInput('studentId', 'ana');

@@ -30,6 +30,7 @@ type Part = { readonly link: ListLink } | { readonly text: string };
         class="text-primary underline underline-offset-2 hover:decoration-2"
         [routerLink]="part.link.path"
         [queryParams]="part.link.queryParams"
+        queryParamsHandling="merge"
         [attr.lang]="part.link.lang"
         >{{ part.link.label }}</a
       >

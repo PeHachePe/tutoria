@@ -47,6 +47,20 @@ describe('LiveReasonText', () => {
 
     expect(text(fixture.nativeElement)).toBe(sentence);
   });
+
+  it('in exam mode, with the tutor off, does not say that no hint was asked for', () => {
+    const fixture = TestBed.createComponent(LiveReasonText);
+    fixture.componentRef.setInput('reason', {
+      kind: 'stuck_failures',
+      failures: 3,
+      askedForHints: false,
+      since: 0,
+    });
+    fixture.componentRef.setInput('examMode', true);
+    fixture.detectChanges();
+
+    expect(text(fixture.nativeElement)).toBe('Falla 3 veces seguidas la misma prueba');
+  });
 });
 
 describe('LiveChip', () => {

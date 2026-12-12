@@ -92,6 +92,7 @@ const DAY_FORMAT = 'd MMM';
                         class="text-primary underline-offset-2 hover:underline"
                         [routerLink]="exercise.path"
                         [queryParams]="query()"
+                        queryParamsHandling="merge"
                         [attr.lang]="exercise.lang"
                         >{{ exercise.title }}</a
                       >

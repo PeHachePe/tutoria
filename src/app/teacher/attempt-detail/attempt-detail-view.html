@@ -6,6 +6,7 @@
         class="text-primary underline-offset-4 hover:underline"
         [routerLink]="studentPath()"
         [queryParams]="studentQuery()"
+        queryParamsHandling="merge"
         >{{ view().student.name }}</a
       >
     </h1>
@@ -75,7 +76,7 @@
   >
     <mat-icon aria-hidden="true">front_hand</mat-icon>
     <p class="flex-1 text-body-large">
-      <app-live-reason [reason]="row.reason" />
+      <app-live-reason [reason]="row.reason" [examMode]="examMode()" />
     </p>
     <button
       matButton="outlined"

@@ -98,7 +98,7 @@ export const TONE_CLASSES: Record<LiveTone, string> = {
         >
       }
       @case ('stuck_failures') {
-        @if (r.askedForHints) {
+        @if (r.askedForHints || examMode()) {
           <ng-container i18n="@@live.reason.stuckFailures"
             >Falla {{ r.failures }} veces seguidas la misma prueba</ng-container
           >
@@ -130,6 +130,8 @@ export const TONE_CLASSES: Record<LiveTone, string> = {
 })
 export class LiveReasonText {
   readonly reason = input.required<AttentionReason>();
+  /** The tutor is off, so nobody could ask for a hint: not having asked is no news. */
+  readonly examMode = input(false);
 }
 
 /** Something worth knowing of a student as a small pill, with its icon and its short label. */

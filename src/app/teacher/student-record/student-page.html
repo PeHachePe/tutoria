@@ -2,11 +2,16 @@
   <a
     matButton
     class="-ms-3 -mb-3 self-start"
-    [routerLink]="historyPath"
+    [routerLink]="backPath()"
     [queryParams]="backQuery()"
+    queryParamsHandling="merge"
   >
     <mat-icon>arrow_back</mat-icon>
-    <ng-container i18n="@@detail.backHistory">Volver al histórico</ng-container>
+    @if (fromLive()) {
+      <ng-container i18n="@@detail.back">Volver a la sesión</ng-container>
+    } @else {
+      <ng-container i18n="@@detail.backHistory">Volver al histórico</ng-container>
+    }
   </a>
 
   @if (data(); as data) {

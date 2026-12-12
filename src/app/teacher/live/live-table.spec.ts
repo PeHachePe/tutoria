@@ -158,10 +158,10 @@ describe('LiveTable', () => {
     );
     // Their page, from an icon next to the name or, without an attempt, from the name
     expect(within(table).getByRole('link', { name: 'Ficha de Ana' }).getAttribute('href')).toBe(
-      '/docente/alumnos/ana?grupo=g1',
+      '/docente/alumnos/ana?grupo=g1&desde=en-vivo',
     );
     expect(within(table).getByRole('link', { name: 'Cai' }).getAttribute('href')).toBe(
-      '/docente/alumnos/cai?grupo=g1',
+      '/docente/alumnos/cai?grupo=g1&desde=en-vivo',
     );
   });
 

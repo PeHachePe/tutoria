@@ -66,6 +66,11 @@ test.describe('ficha del alumno', () => {
     await expectRecord(page, 'Aya Benali Haddad');
     await expect.poll(() => groupOf(page)).toBe(GROUPS.web);
     await expect(page.getByRole('combobox', { name: 'Grupo' })).toHaveText(WEB);
+
+    // Back to the session it was opened from, not to the history
+    await page.getByRole('link', { name: 'Volver a la sesión' }).click();
+    await expectLiveLoaded(page);
+    await expect(page).toHaveURL(liveUrl(GROUPS.web, BLOCKS.validation));
   });
 
   test('se llega desde el alumnado del histórico y desde «Se atascaron en alguna prueba:»', async ({

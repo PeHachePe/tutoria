@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 
-import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
+import { APP_PATHS, OPENED_FROM_LIVE, TEACHER_PARAMS } from '../../core/app-paths';
 import { AppTitleStrategy } from '../../core/app-title-strategy';
 import { LanguageService } from '../../core/i18n/language-service';
 import { DataError } from '../../data/data-error';
@@ -63,7 +63,13 @@ export class StudentPage {
   /** The group of the URL. */
   readonly grupo = input<string>();
 
-  protected readonly historyPath = APP_PATHS.teacher.history;
+  /** From the URL: opened from the live panel, it goes back there; otherwise, to the history. */
+  readonly desde = input<string>();
+
+  protected readonly fromLive = computed(() => this.desde() === OPENED_FROM_LIVE);
+  protected readonly backPath = computed(() =>
+    this.fromLive() ? APP_PATHS.teacher.live : APP_PATHS.teacher.history,
+  );
 
   protected readonly record = resource({
     params: () => this.studentId(),
@@ -148,12 +154,16 @@ export class StudentPage {
     }
   });
 
-  /** «Volver al histórico» goes to the group shown. */
-  protected readonly backQuery = computed(() => ({ [TEACHER_PARAMS.group]: this.group()?.id }));
+  /** The group shown, merged with the block and the filter the live panel had. */
+  protected readonly backQuery = computed(() => ({
+    [TEACHER_PARAMS.group]: this.group()?.id,
+    [TEACHER_PARAMS.openedFrom]: null,
+  }));
 
   protected selectGroup(groupId: string): void {
     void this.router.navigate([], {
-      queryParams: { [TEACHER_PARAMS.group]: groupId },
+      // The block of the live panel was of the other group
+      queryParams: { [TEACHER_PARAMS.group]: groupId, [TEACHER_PARAMS.block]: null },
       queryParamsHandling: 'merge',
     });
   }

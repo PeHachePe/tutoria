@@ -111,6 +111,15 @@ describe('StudentPage', () => {
       );
     });
 
+    it('opened from the live panel, goes back to it, with its block and its filter', async () => {
+      await renderPage('/docente/alumnos/u-hugo?grupo=g1&bloque=b2&filtro=ayuda&desde=en-vivo');
+
+      expect(screen.queryByRole('link', { name: /Volver al histórico/ })).toBeNull();
+      expect(screen.getByRole('link', { name: /Volver a la sesión/ }).getAttribute('href')).toBe(
+        '/docente/en-vivo?grupo=g1&bloque=b2&filtro=ayuda',
+      );
+    });
+
     it('asks for the student of the URL', async () => {
       const asked: string[] = [];
       record = (id) => {

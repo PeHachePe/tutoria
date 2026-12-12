@@ -20,7 +20,7 @@ import {
 import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 
-import { APP_PATHS, TEACHER_PARAMS } from '../../core/app-paths';
+import { APP_PATHS, OPENED_FROM_LIVE, TEACHER_PARAMS } from '../../core/app-paths';
 import { LanguageService } from '../../core/i18n/language-service';
 import type { AttemptStatus } from '../../data/attempt';
 import type { ClassBlock } from '../../data/exercise';
@@ -137,7 +137,11 @@ export class LiveTable {
   /** The group followed: the page of a student opens in it (7.4j). */
   readonly groupId = input<string>();
 
-  protected readonly studentQuery = computed(() => ({ [TEACHER_PARAMS.group]: this.groupId() }));
+  /** Merged with the block and the filter of the URL, so the page of a student goes back to them. */
+  protected readonly studentQuery = computed(() => ({
+    [TEACHER_PARAMS.group]: this.groupId(),
+    [TEACHER_PARAMS.openedFrom]: OPENED_FROM_LIVE,
+  }));
   /** The block shown, or null with the whole class. */
   readonly blockId = input.required<string | null>();
   /** The clock of the panel, for «hace 5 min». */

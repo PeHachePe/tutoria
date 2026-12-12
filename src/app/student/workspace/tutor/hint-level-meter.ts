@@ -45,7 +45,7 @@ const STEPS = Array.from({ length: MAX_HINT_LEVEL }, (_, index) => index + 1);
       <span class="text-label-medium text-on-surface-variant">{{ text() }}</span>
     }
   `,
-  host: { class: 'flex items-center gap-2' },
+  host: { class: 'flex flex-wrap items-center gap-x-2 gap-y-1' },
 })
 export class HintLevelMeter {
   /** 0 before the first hint. */

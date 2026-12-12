@@ -13,6 +13,7 @@
         class="-my-2 size-8! p-1!"
         [routerLink]="studentPath(item.row.student.id)"
         [queryParams]="studentQuery()"
+        queryParamsHandling="merge"
         [matTooltip]="studentLabel(item.row.student.name)"
         [attr.aria-label]="studentLabel(item.row.student.name)"
       >
@@ -23,6 +24,7 @@
         class="font-medium text-primary underline-offset-2 hover:underline"
         [routerLink]="studentPath(item.row.student.id)"
         [queryParams]="studentQuery()"
+        queryParamsHandling="merge"
         >{{ item.row.student.name }}</a
       >
     }

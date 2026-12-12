@@ -90,7 +90,7 @@ const MINUTE_MS = 60_000;
             </div>
             <!-- The spaces between the reason, the exercise and the block, which Angular would remove -->
             <p class="text-body-medium text-on-surface-variant" ngPreserveWhitespaces>
-              <app-live-reason [reason]="item.row.reason" />
+              <app-live-reason [reason]="item.row.reason" [examMode]="examMode()" />
               <span [title]="item.exercise">
                 ·
                 <ng-container i18n="@@live.queue.exercise"
@@ -137,6 +137,7 @@ export class LiveQueue {
   readonly blockId = input.required<string | null>();
   /** The clock of the panel, for the waiting time. */
   readonly now = input.required<number>();
+  readonly examMode = input(false);
   readonly attend = output<LiveStudent>();
 
   protected readonly items = computed(() =>
