@@ -1,6 +1,6 @@
 # Decisiones técnicas
 
-Cada decisión nueva, o cada cambio sobre una anterior, va en su propia entrada. Las propone el agente y las aprueba el autor.
+Cada decisión nueva, o cada cambio sobre una anterior, va en su propia entrada. Las propone el agente y las aprueba el autor: con el plan del paso o, si la entrada no dice otra cosa, al dar por bueno el paso.
 
 ## D-001 · Decisiones de partida (06/11/2026)
 
@@ -1893,7 +1893,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - `TutorRequest` y el `detail` de `proactive_intervention` ganan `reason` (6.2b).
 - Los tiempos (15 s, 3 min, 5 intervenciones) son constantes con nombre: se ajustan tras probarlo con alumnos.
 
-**Aprobación:** propuesta; el atajo, delegado en el agente.
+**Aprobación:** el autor; el atajo, delegado en el agente.
 
 ## D-065 · El servidor comprueba por qué se acerca el tutor, y el prompt lo sabe (16/11/2026)
 
@@ -1921,7 +1921,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Implementación:** en el paso 6.2c (23/11/2026), con los cambios de D-090: los eventos se leen de forma que el navegador no pueda tapar las intervenciones, los eventos toman la hora de la petición y una intervención descartada se queda guardada.
 
-**Aprobación:** propuesta, a revisión del autor.
+**Aprobación:** el autor, al dar por bueno el paso.
 
 ## D-066 · La voz en tres piezas, y una llamada por turnos sobre el mismo `TutorStore` (16/11/2026)
 
@@ -1957,7 +1957,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - La memoria tiene que contar cómo se revisa la transcripción en una llamada y el reconocimiento en el equipo (`PENDIENTES.md`).
 - No se guarda si una pregunta fue hablada: sería un dato útil para la memoria y el docente, pero pide una migración (`PENDIENTES.md`).
 
-**Aprobación:** propuesta. El autor aprobó el plan corto y dejó a criterio del agente lo que quedaba abierto: interrumpir hablando, la voz sin valor por defecto, el reconocimiento en el equipo y no guardar el canal.
+**Aprobación:** el autor aprobó el plan corto y dejó a criterio del agente lo que quedaba abierto: interrumpir hablando, la voz sin valor por defecto, el reconocimiento en el equipo y no guardar el canal.
 
 ## D-067 · Frase a frase: siempre en el cliente; en el servidor, solo si se mide que hace falta (16/11/2026)
 
@@ -1983,7 +1983,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - `speakableSentences()` parte el texto con `Intl.Segmenter`, en el idioma de la interfaz.
 - Si se hace el 6.1d, `TutorRequest` gana `delivery`, la batería de elusión se pasa también en ese modo y D-043 queda matizada: en una llamada, una frase ya dicha no se retira.
 
-**Aprobación:** propuesta, a revisión del autor.
+**Aprobación:** el autor, al dar por bueno el paso.
 
 ## D-068 · El panel en vivo, replanteado: cada dato responde a una decisión del docente (17/11/2026)
 
@@ -2023,7 +2023,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - Las figuras 9 y 18 de la memoria cambian: capturas nuevas en el 4.1e.
 - La fila de «Llamar al profesor» sigue en `PENDIENTES.md`: cuando se haga, será el primer motivo de la cola.
 
-**Aprobación:** propuesta. El autor revisó el boceto del replanteo y dejó el resto a criterio del agente, con dos condiciones: que resulte útil para el docente y animado, y que no aparezcan datos que no respondan a una decisión ni la salida de la ventana como algo que atender.
+**Aprobación:** el autor revisó el boceto del replanteo y dejó el resto a criterio del agente, con dos condiciones: que resulte útil para el docente y animado, y que no aparezcan datos que no respondan a una decisión ni la salida de la ventana como algo que atender.
 
 **Hecho así (4.1e):** la pantalla de la ficha, con los cambios de D-070.
 
@@ -2053,7 +2053,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 - `attemptFigures()` se sustituye por `attemptSummary()`; nuevas `attemptNow()` y `attemptRuns()`; `attemptTimeline()` agrupa e invierte.
 - Capturas nuevas de `07-detalle` en el 4.2b.
 
-**Aprobación:** propuesta, a revisión del autor, que dejó el diseño a criterio del agente.
+**Aprobación:** el autor, que dejó el diseño a criterio del agente.
 
 **Hecho así (4.2b):** la evolución es una gráfica en HTML con Tailwind y no un SVG: cada columna y cada marca es un `button` de verdad, con su nombre, su foco y 24 px de ancho como mínimo (WCAG 2.5.8). Va por orden y no a escala de tiempo, y se desplaza en su propia zona, que se queda al final. Su nombre lleva lo que se ve («3/6»), por WCAG 2.5.3. Hay un tercer título, «Dónde lo dejó», para un intento sin entregar cuyo alumno no está en la sesión, que es lo que son casi todos los del seed. Quién está «ahora» lo dice la fila del panel. «Minutos de trabajo» suma solo los ratos entre dos momentos seguidos del intento que duran menos que la ventana de la sesión, así que un intento retomado días después no dice «3 d de trabajo». Dos ejecuciones se agrupan si fallan exactamente las mismas pruebas, si no hay nada entre ellas y si no las separa un silencio largo. Los demás intentos del alumno en la asignación llegan con el detalle (`siblings`, embebidos en la misma petición) y ya no dependen del bloque que siga el panel. «Ahora» enseña 4 pruebas como mucho y manda el resto a la línea temporal («y N más»), en lugar de desplegarlas.
 
@@ -2276,7 +2276,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el diseño, por el autor, que aprobó las cuatro piezas; el detalle técnico (semanas enteras, zona horaria del navegador, alumnado sin marcar), por delegación del autor.
 
-## D-080 · Ayuda guiada: un único botón «Ayuda», tareas guiadas con driver.js y el manual generado de ellas (19/11/2026, propuesta)
+## D-080 · Ayuda guiada: un único botón «Ayuda», tareas guiadas con driver.js y el manual generado de ellas (19/11/2026)
 
 **Contexto:** hace falta una ayuda que explique cada perfil, sobre todo el del alumno y el del docente, marcando cada pieza paso a paso: visual, accesible y también en el móvil. Además, debe poder consultarse de nuevo para ver cómo se hace algo concreto y servir casi de manual. La cuenta del tribunal es de administración, así que su primera impresión será la ayuda.
 
@@ -2414,7 +2414,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor eligió el cierre automático con «Reabrir» y los dos niveles, propuso la evaluación final con sus términos y aprobó el paso en el navegador de forma provisional.
 
-## D-083 · Los bloques de una clase cerrada, de solo lectura; copiar, deshacer y borrar varios (20/11/2026, propuesta)
+## D-083 · Los bloques de una clase cerrada, de solo lectura; copiar, deshacer y borrar varios (20/11/2026)
 
 **Contexto:** desde el 5.2e (D-082) una clase de un curso pasado no se cambia en Grupos, pero sus bloques sí se podían editar en Bloques. Al probarlo se acordó que un docente no debe editar los bloques de cursos pasados: son lo que tuvo su alumnado aquel curso, y cambiarlos falsea el histórico. Para reutilizarlos ya estaba «Copiar de otro grupo» (D-079). Al probar este paso se vio que copiar dos veces lo mismo duplica los bloques y que un error solo se arreglaba borrando bloque a bloque.
 
@@ -2446,7 +2446,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó el plan y la numeración. Al probarlo se aclaró el aviso (dos iteraciones, hasta nombrar el curso), y se aprobaron el aviso de repetidos, «Deshacer» y «Seleccionar» para borrar los no empezados. Queda documentado para el manual de funcionalidades.
 
-## D-084 · La evaluación final: qué pasa con cada alumno al acabar el curso, y una clase por alumno y curso (21/11/2026, propuesta)
+## D-084 · La evaluación final: qué pasa con cada alumno al acabar el curso, y una clase por alumno y curso (21/11/2026)
 
 **Contexto:** con las clases de cursos pasados cerradas (D-082), faltaba decir qué pasa con cada alumno al acabar el curso. Sin eso, quien titulaba o se iba seguía saliendo para matricular al curso siguiente y la administración no sabía qué cuentas desactivar. Se acordó al cerrar el 5.2e, con los términos del autor: Promociona, Repite, Titula y Baja. Al probarlo salieron tres cuestiones más: que se podía matricular a una alumna de baja, quién gestiona a un alumno al que no das clase y qué pasa si alguien está en dos clases del mismo curso.
 
@@ -2492,7 +2492,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó el plan. Al probarlo se vio que se podía matricular a una alumna de baja; se optó por no bloquear y avisar, con la vista de centro para la administración. De la misma revisión salieron la procedencia en «Buscar» y el 5.2h (quién gestiona a un alumno al que no se da clase y quién da de alta a los nuevos), los mensajes de «no encontrado» (una alumna de los datos de ejemplo, Andrea, no salía en la búsqueda), mirar la última clase aunque no sea la copiada (no lo hacía: se corrigió) y la regla de una clase por curso. El detalle técnico, por delegación del autor.
 
-## D-085 · El alta de varios alumnos con la lista de secretaría, y el ancho fijo de los diálogos con formulario (21/11/2026, propuesta)
+## D-085 · El alta de varios alumnos con la lista de secretaría, y el ancho fijo de los diálogos con formulario (21/11/2026)
 
 **Contexto:** al empezar el curso, secretaría pasa la lista de alumnos nuevos y la administración tenía que crear sus cuentas de una en una (D-072). Se acordó al cerrar el 5.2g (D-084). Al probarlo se vio además que el diálogo de «Nuevo usuario» cambiaba de ancho al pulsar el ojo de la contraseña.
 
@@ -2541,7 +2541,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó el plan. De la prueba salieron dos arreglos: el ancho de los diálogos con formulario (el de «Nuevo usuario» cambiaba al pulsar el ojo) y el nombre del PDF, que tomaba el título de la ventana del navegador (ahora se llama como el CSV). Paso aprobado. El detalle técnico, por delegación del autor.
 
-## D-086 · El dictado: el campo de siempre, que el alumno revisa y envía (21/11/2026, propuesta)
+## D-086 · El dictado: el campo de siempre, que el alumno revisa y envía (21/11/2026)
 
 **Contexto:** el 6.1b añade la segunda pieza de la voz (2.11, RF-08): dictar la pregunta al tutor. El plan del paso fijaba casi todo; al implementarlo salieron detalles que cambian lo que ve el alumno.
 
@@ -2578,7 +2578,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó el plan y los cinco ajustes propuestos. En la prueba, Chrome no devolvía texto; se diagnosticó como un fallo de su reconocimiento, no de la app, y se aprobaron las dos mejoras que salieron: el aviso de no haber entendido nada y un «Te escucho…» más visible. El detalle técnico, por delegación del autor.
 
-## D-087 · La llamada con el tutor: la tarjeta, las teclas y una llamada sin `effect()` (22/11/2026, propuesta)
+## D-087 · La llamada con el tutor: la tarjeta, las teclas y una llamada sin `effect()` (22/11/2026)
 
 **Contexto:** el 6.1c une la síntesis (6.1a) y el dictado (6.1b) en una conversación por turnos y sin manos (2.11). El plan de implementación fijaba la máquina de estados; quedaban por decidir el aspecto de la llamada (en `PENDIENTES.md`, un «aspecto de videollamada» con boceto), las teclas y el ajuste para interrumpir hablando. Al revisarlo salieron además cinco fallos del plan.
 
@@ -2621,7 +2621,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó la tarjeta C y las propuestas. De su revisión salieron la llamada sin `effect()` y el aviso en lugar del sondeo de la pregunta que espera (se quedan los tres temporizadores de tiempo sin voz). Para interrumpir con una sola tecla se valoraron Esc y Control sola; el agente eligió Control sola, con Ctrl + . para pausar, por delegación del autor. Probado en el navegador y aprobado.
 
-## D-088 · El tutor proactivo en el navegador: una función sin imports, los eventos de la visita y una intervención que no se ve hasta que habla (22/11/2026, propuesta)
+## D-088 · El tutor proactivo en el navegador: una función sin imports, los eventos de la visita y una intervención que no se ve hasta que habla (22/11/2026)
 
 **Contexto:** el 6.2b pone en marcha la lógica del tutor proactivo con datos simulados (2.7, D-064 y D-065). El plan de implementación lo dejaba casi todo decidido; al leer el código salieron cuatro huecos: los eventos podían contarse dos veces, el tutor podía cortarse a sí mismo mientras leía en voz alta, preguntar al tutor no contaba como actividad y dos funciones con nombres casi iguales hacían cosas distintas.
 
@@ -2665,7 +2665,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó el plan y las cuatro mejoras propuestas. En la iteración 2 se revisó el plan inicial (el tutor no miraba el editor) y se arregló todo lo encontrado: son los puntos marcados como iteración 2.
 
-## D-089 · Los atajos en el Mac: por la tecla física y con los símbolos de sus teclas (22/11/2026, propuesta)
+## D-089 · Los atajos en el Mac: por la tecla física y con los símbolos de sus teclas (22/11/2026)
 
 **Contexto:** en el Mac, Mayús + Opción + F escribía «ﬁ» en lugar de formatear el código (2.5d), y quedaba por ver si había más atajos que corregir. La fila del 1.6 de `PENDIENTES.md` ya decía que la ayuda nombraba «Ctrl + Intro» donde en el Mac lo natural es ⌘.
 
@@ -2690,7 +2690,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor, que incluyó aquí la tarea de los nombres; lo demás, delegado en el agente.
 
-## D-090 · El servidor comprueba el motivo del tutor proactivo: lecturas que no se pueden tapar y la hora de la petición (23/11/2026, propuesta)
+## D-090 · El servidor comprueba el motivo del tutor proactivo: lecturas que no se pueden tapar y la hora de la petición (23/11/2026)
 
 **Contexto:** el 6.2c pone en marcha D-065: la función `tutor` vuelve a calcular el motivo que envía el navegador (2.7) y se lo explica al modelo (prompt v7). El plan de implementación del 17/11 lo dejaba casi todo decidido; al leer el código salieron cinco huecos: el nombre de la migración no se habría podido publicar, la hora de los eventos descuadraba el episodio de fallos, una avalancha de eventos del navegador tapaba las intervenciones, quedaba por decidir qué hacer con una intervención descartada y la prueba se nombraba en el prompt con comillas invertidas.
 
@@ -2727,7 +2727,7 @@ Además, cualquier servicio externo gratuito recibe el código del alumnado sin 
 
 **Aprobación:** el autor aprobó el plan y los cinco cambios. No registrar la apertura del ejercicio se aceptó porque complica más de lo que aporta.
 
-## D-091 · Los unitarios con el equipo cargado: consultas dentro de su zona, Material sin animaciones y la mitad de los núcleos (23/11/2026, propuesta)
+## D-091 · Los unitarios con el equipo cargado: consultas dentro de su zona, Material sin animaciones y la mitad de los núcleos (23/11/2026)
 
 **Contexto:** desde el 6.2b, `npm run check` fallaba con el equipo cargado, siempre en tests distintos de las pantallas grandes del docente. En la medición de partida fallaron 22 tests de 5 ficheros, casi todos por los 15 s; solos, pasaban. Medido con perfiles de CPU y contando las llamadas a `getComputedStyle()`, salieron tres causas que se suman:
 
@@ -2768,11 +2768,11 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - La fila del 1.10 de `PENDIENTES.md` (un test de `app.routes.spec.ts` que falló una vez con la suite entera) se cierra con esta decisión: tiene el mismo patrón y no falló en ninguna de las seis pasadas completas de este trabajo. Si vuelve a fallar, se reabre.
 
-**Aprobación:** propuesta. El criterio del autor: diagnosticar primero por qué eran lentos, arreglar la causa y subir el límite solo donde la espera fuera legítima. En la iteración 2, el CI vuelve a los workers de Vitest (2 en lugar de 3 no ganaba nada) y se cierra la fila del 1.10.
+**Aprobación:** el autor, con su criterio: diagnosticar primero por qué eran lentos, arreglar la causa y subir el límite solo donde la espera fuera legítima. En la iteración 2, el CI vuelve a los workers de Vitest (2 en lugar de 3 no ganaba nada) y se cierra la fila del 1.10.
 
 ---
 
-## D-092 · El bocadillo y el atajo «Pregúntale al tutor»: junto a la llamada, lo visto por respuesta y el foco en la pestaña del móvil (23/11/2026, propuesta)
+## D-092 · El bocadillo y el atajo «Pregúntale al tutor»: junto a la llamada, lo visto por respuesta y el foco en la pestaña del móvil (23/11/2026)
 
 **Contexto:** el 6.2d pone en pantalla lo que D-064 decidió para el tutor plegado: el bocadillo de dos estados y el atajo junto a los ejemplos que fallan. El plan de implementación del 17/11 lo dejaba casi todo atado; al leer el código y probarlo en el navegador salieron cinco cosas: el atajo al final de la fila quedaba bajo la mascota flotante, el foco no podía quedarse en el botón en el móvil, lo visto se contaba por número y fallaba al cambiar de ejercicio, la pregunta llevaba código que la burbuja del alumno enseñaba con sus comillas invertidas, y el bocadillo enseñaba la respuesta en bruto, bloques de código incluidos.
 
@@ -2809,7 +2809,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor aprobó el plan y las cinco mejoras propuestas; revisado en el navegador, con el atajo ya junto a la llamada y los valores como código, y aprobado. Lo técnico, por delegación del autor.
 
-## D-093 · La ayuda guiada del personal: el perfil por el rol, los primeros pasos en el perfil y «hecha» solo con lo suyo (24/11/2026, propuesta)
+## D-093 · La ayuda guiada del personal: el perfil por el rol, los primeros pasos en el perfil y «hecha» solo con lo suyo (24/11/2026)
 
 **Contexto:** el 7.0b lleva al personal la ayuda que el 7.0a construyó para el alumno (D-080). Al revisarlo salieron cuatro cosas: el docente y la administración tienen cada uno su `StaffLayout` (`teacher.routes.ts`, `admin.routes.ts`), así que el layout se recrea al cruzar de área; «Crear una clase y matricular» y «Seguir la clase en vivo» son primeros pasos de los dos perfiles, en otro orden, y la marca `firstStep` era de la tarea; con la semilla, la cuenta de demostración del docente y la de la administración ya tienen clases, bloques y ejercicios, así que sus primeros pasos saldrían hechos y el tribunal no los vería; y el paso no cabía en ≈ 4 h.
 
@@ -2844,7 +2844,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor aceptó las ocho recomendaciones de la revisión y el plan del 7.0b1, y dio el visto bueno tras verlo en el navegador. Lo técnico, por delegación del autor.
 
-## D-094 · El menú lateral en las tareas guiadas: lo abre `TourRunner` en el móvil y el raíl no se despliega (24/11/2026, propuesta)
+## D-094 · El menú lateral en las tareas guiadas: lo abre `TourRunner` en el móvil y el raíl no se despliega (24/11/2026)
 
 **Contexto:** las tareas del personal señalan entradas del menú lateral (Grupos, Bloques…), que en el móvil está cerrado (`mat-sidenav` en modo `over`) y en el escritorio puede estar plegado a sus iconos (raíl). `TourRunner` no sabía abrirlo. Se probó en el navegador antes de construir (ficha 13).
 
@@ -2873,7 +2873,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor aceptó todas las recomendaciones de la revisión, con la del menú lateral corregida tras la prueba, y dio el visto bueno tras verlo en el navegador, en el escritorio y en el móvil. Lo técnico, por delegación del autor.
 
-## D-095 · El globo de las tareas, en la capa superior del navegador; sobre un diálogo alto, en la esquina (24/11/2026, propuesta)
+## D-095 · El globo de las tareas, en la capa superior del navegador; sobre un diálogo alto, en la esquina (24/11/2026)
 
 **Contexto:** al probar las tareas del docente en el navegador, el globo del diálogo de asignaturas no se veía. Material 22 abre sus diálogos y menús en la capa superior del navegador (el atributo `popover`), que queda por encima de cualquier `z-index`: el globo de driver.js, en la página, quedaba debajo cuando se solapaba con el diálogo. En el 7.0a no pasó porque el diálogo de entregar es pequeño y el globo cabía a su lado. Con el globo ya encima, en un diálogo tan alto como la pantalla driver.js lo coloca sobre el diálogo, en el centro de su borde de abajo, donde están sus botones.
 
@@ -2892,7 +2892,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor dio el visto bueno tras verlo en el navegador. Lo técnico, por delegación del autor.
 
-## D-096 · La ayuda guiada de la administración: un perfil en las dos áreas, posible con lo que exista y hecha solo al terminar (25/11/2026, propuesta)
+## D-096 · La ayuda guiada de la administración: un perfil en las dos áreas, posible con lo que exista y hecha solo al terminar (25/11/2026)
 
 **Contexto:** el 7.0b2 lleva la ayuda guiada a la administración, que es la cuenta del tribunal. Trabaja en sus dos pantallas (Usuarios y Sistema) y en todas las del docente, con todos los grupos del centro. Al construirla salieron tres preguntas: qué perfil tiene cuando entra en las pantallas del docente, cuándo puede hacer una tarea y cuándo la ha hecho, y qué pasa con una tarea en marcha al cruzar de un área a otra, porque cada área tiene su propio `StaffLayout`.
 
@@ -2913,7 +2913,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor dio el visto bueno tras verlo en el navegador. Lo técnico, por delegación del autor.
 
-## D-097 · «¿Cómo se hace…?»: tareas cortas que no crean nada; las balizas resaltan su pieza; los diálogos avanzan al guardar (25/11/2026, propuesta)
+## D-097 · «¿Cómo se hace…?»: tareas cortas que no crean nada; las balizas resaltan su pieza; los diálogos avanzan al guardar (25/11/2026)
 
 **Contexto:** el 7.0b2 completa «¿Cómo se hace…?» del personal (34 tareas) y resuelve lo que el 7.0b1 dejó en `PENDIENTES.md`: el globo de una baliza tapaba su pieza, un diálogo con error dejaba avanzar la tarea, «Siguiente: …» se decidía con los datos del principio y el banco repetía la clase.
 
@@ -2937,7 +2937,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor eligió en el paso las opciones recomendadas; la bienvenida completa, a petición suya. Lo técnico, por delegación del autor.
 
-## D-098 · El manual de usuario sale de hacer las tareas guiadas en el navegador (26/11/2026, propuesta)
+## D-098 · El manual de usuario sale de hacer las tareas guiadas en el navegador (26/11/2026)
 
 **Contexto:** D-080 decidió que el manual se genera de las tareas guiadas para que no se desfase de la aplicación. El 7.0c lo construye: hay que decidir de dónde salen las tareas, cómo se hacen sin nadie delante y qué forma tiene el manual.
 
@@ -2964,7 +2964,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor aprobó el plan del paso; el PDF y quitar del manual la nota de cómo se genera, a petición suya. Lo técnico, por delegación del autor.
 
-## D-099 · El diario del proyecto: un generador sin framework, un tablero de pasos y una presentación (27/11/2026, propuesta)
+## D-099 · El diario del proyecto: un generador sin framework, un tablero de pasos y una presentación (27/11/2026)
 
 **Contexto:** el 7.0d convierte lo registrado en `docs/` en algo que se lea a gusto: para la tutora en la PEC3, para el tribunal y como base de la presentación de la PEC4. Los primeros bocetos eran una página larga con todo seguido, y navegarla resultaba incómodo. Además, la documentación tenía frases de crónica del chat y capturas que no aportaban, que el diario habría hecho más visibles.
 
@@ -2991,7 +2991,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor eligió el tablero y la presentación entre los prototipos, pidió la revisión del tono y aprobó el guion de las láminas. Lo técnico, por delegación del autor.
 
-## D-100 · El error del servidor de un formulario va a su propia señal, no de vuelta al formulario (28/11/2026, propuesta)
+## D-100 · El error del servidor de un formulario va a su propia señal, no de vuelta al formulario (28/11/2026)
 
 **Contexto:** los e2e del acceso del 7.1a1 destaparon que, tras «No hay conexión» o «Demasiados intentos», pulsar «Entrar» otra vez con los mismos datos no hacía nada. En Signal Forms, un error devuelto por la acción de `submission` es un error del formulario hasta que cambia un campo, y `submit()` no ejecuta la acción con el formulario inválido. Con una contraseña incorrecta se nota poco, porque se corrige; con un fallo pasajero, lo natural es reintentar sin tocar nada. Los diálogos de la aplicación ya hacían otra cosa: guardan el fallo en una señal `failure` y la acción devuelve `undefined`.
 
@@ -3004,9 +3004,9 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** ningún formulario de la aplicación devuelve ya errores desde la acción. Si uno nuevo necesita poner un error del servidor bajo un campo concreto (un correo repetido que solo sabe el servidor), puede devolverlo con `fieldTree`, porque ese sí se corrige editando el campo.
 
-**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
+**Aprobación:** el autor, al dar por bueno el paso. Lo técnico, por delegación suya.
 
-## D-101 · Los e2e contra Supabase local, con su propio script, la base desde la semilla y un alumno por test (28/11/2026, propuesta)
+## D-101 · Los e2e contra Supabase local, con su propio script, la base desde la semilla y un alumno por test (28/11/2026)
 
 **Contexto:** el 7.1a2 escribe los primeros e2e contra Supabase local (filas 2.2 y 2.3 de `E2E-PENDIENTES.md`), los únicos que ven juntas la aplicación y la base: RLS, disparadores, las Edge Functions y la ejecución real del código. Los e2e de siempre van contra la versión `demo`, con los datos simulados, y cada uno empieza de cero con su propio `localStorage`. Contra Supabase, todos comparten una sola base, y lo que escribe uno (una entrega, el aviso aceptado, las ejecuciones que cuenta el límite) lo ve el siguiente. El 7.1b reutilizará esto para el docente.
 
@@ -3031,9 +3031,9 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Un test local que necesite un alumno sin tocar coge uno nuevo de `LOCAL_STUDENTS`: quedan una docena sin usar en la clase.
 - Dos ejecuciones de Playwright a la vez en la misma carpeta se pisan, porque cada una vacía `test-results/` al empezar. No es nuevo, pero ahora hay dos comandos: uno cada vez.
 
-**Aprobación:** pendiente del autor. Lo técnico, por delegación del autor.
+**Aprobación:** el autor, al dar por bueno el paso. Lo técnico, por delegación suya.
 
-## D-102 · La felicitación espera a la respuesta en curso, y la barra puede fallar una operación concreta (29/11/2026, aprobada)
+## D-102 · La felicitación espera a la respuesta en curso, y la barra puede fallar una operación concreta (29/11/2026)
 
 **Contexto:** en el 7.1a3 salieron dos huecos. El primero, en el tutor proactivo. Si el alumno arregla la prueba que se le resistía mientras el tutor aún escribe una respuesta, la felicitación se perdía: el logro no espera (2.7), y en ese momento el tutor no puede intervenir. El segundo, en la barra de desarrollo. «Fallar la siguiente petición» hace fallar la primera petición que salga, y la conversación del tutor se carga justo después del intento, así que su estado de error no se podía alcanzar.
 
@@ -3055,7 +3055,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** aprobada por el autor tal como se propuso. Que la felicitación espere también a la lectura en voz alta queda para valorar en el 7.2 (`PENDIENTES.md`).
 
-## D-103 · El panel en vivo lee su instantánea cuando Realtime ya escucha la base (30/11/2026, aprobada)
+## D-103 · El panel en vivo lee su instantánea cuando Realtime ya escucha la base (30/11/2026)
 
 **Contexto:** el e2e del 7.1b1 contra Supabase local, con un docente y un alumno en navegadores distintos, fallaba más o menos una vez de cada tres. La ejecución del alumno no llegaba nunca al panel. El registro del WebSocket dio la causa: el canal de Realtime se une enseguida, pero empieza a recibir los cambios de la base («Subscribed to PostgreSQL») hasta un segundo después. El store ya apuntaba los cambios que llegaban mientras leía la instantánea, pero leía la instantánea en cuanto pedía el canal, así que un cambio en ese segundo no estaba en la instantánea ni llegaba por Realtime. En una clase pasa: el docente abre el panel o cambia de bloque y la ejecución de un alumno en ese momento se pierde hasta que ese alumno vuelve a hacer algo.
 
@@ -3077,7 +3077,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - El detalle del intento lee su intento por su cuenta. Lo que pase entre esa lectura y el momento en que el store escucha el grupo sigue pudiendo perderse (`PENDIENTES.md`, para el 7.2).
 - Los e2e contra Supabase local de la sesión en vivo pasan siempre (cuatro veces seguidas desde la semilla, y la suite local entera dos).
 
-## D-104 · Foco en el primer error, listas enfocables y la tabla de matrícula en el móvil (30/11/2026, propuesta)
+## D-104 · Foco en el primer error, listas enfocables y la tabla de matrícula en el móvil (30/11/2026)
 
 **Contexto:** los e2e y axe de la administración y los grupos (7.1c1) encontraron cuatro problemas que no se veían usando la app con el ratón y en escritorio:
 
@@ -3104,7 +3104,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - En el móvil, la página de Grupos se desplaza en vertical, como las demás pantallas largas. Los e2e lo admiten a 375 px y siguen exigiendo que no se desplace de lado.
 - Las demás listas con desplazamiento propio en diálogos se revisan con el teclado en el 7.1d (`PENDIENTES.md`).
 
-## D-105 · Las tareas guiadas en los e2e, el globo que sigue a su pieza, balizas que no se tapan y los diálogos en el móvil (30/11/2026, propuesta)
+## D-105 · Las tareas guiadas en los e2e, el globo que sigue a su pieza, balizas que no se tapan y los diálogos en el móvil (30/11/2026)
 
 **Contexto:** los e2e de la ayuda guiada (7.1c2) encontraron tres fallos de la app y un hueco en las pruebas:
 
@@ -3133,7 +3133,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Una tarea guiada que se rompa hace fallar el CI. Los e2e de la ayuda (`e2e/student/guide.spec.ts`, `e2e/teacher/guide.spec.ts` y `e2e/admin/guide.spec.ts`) cubren lo que el recorrido de tareas no mira: la bienvenida, el panel, el teclado, el móvil, Esc, las balizas y axe.
 - El salto de «Entregar» al cargar la pantalla de trabajo sigue ahí. `TourRunner` lo absorbe, y su causa queda en `PENDIENTES.md`.
 
-## D-106 · Teclado, lector de pantalla y colores forzados: lo que axe no ve (30/11/2026, propuesta)
+## D-106 · Teclado, lector de pantalla y colores forzados: lo que axe no ve (30/11/2026)
 
 **Contexto:** el plan dejaba el recorrido con el teclado y NVDA al autor, pero no llegó a hacerse: hacerlo bien con un lector de pantalla pide práctica. Claude lo cubrió con scripts temporales de Playwright: recorrió con Tab todas las pantallas de los tres perfiles (en cada parada, el nombre, si el foco se veía y si algo lo tapaba), revisó el árbol de accesibilidad de cada una (lo que lee un lector), abrió y cerró con el teclado sus diálogos y menús (adónde vuelve el foco), grabó lo que anuncian las regiones vivas al ejecutar, pedir una pista y guardar, y simuló los colores forzados de Windows (`forcedColors: 'active'`). Salieron cosas que axe no comprueba:
 
@@ -3173,7 +3173,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Lo que dicen de verdad NVDA o VoiceOver (la verbosidad, el orden en que leen, los modos) no se puede simular. Lo cubrió un recorrido corto del autor con VoiceOver, sin hallazgos, y el guion de la bitácora del 7.1d sirve para repetirlo. Todo lo demás que se revisó (los nombres, el foco, los avisos) se comprueba con el árbol de accesibilidad que leen.
 - Una pieza gráfica nueva que se pinte con el fondo tiene que llevar `forced-color-adjust-none`. Una superficie nueva con otro token de fondo, entrar en la lista de `base.css`.
 
-## D-107 · Un `ErrorHandler` que avisa: lo que nadie captura llega al usuario, una vez y sin ruido (30/11/2026, propuesta)
+## D-107 · Un `ErrorHandler` que avisa: lo que nadie captura llega al usuario, una vez y sin ruido (30/11/2026)
 
 **Contexto:** cada pantalla enseña sus errores junto a la acción que falla (D-041): un mensaje con «Reintentar» o «Volver a entrar», un aviso del formulario, el resultado del tutor. Pero un error que nadie captura (un fallo del código, una promesa rechazada sin `catch`) solo llegaba a la consola: el usuario pulsaba un botón y no pasaba nada, sin saber si esperar, repetir o recargar. `provideBrowserGlobalErrorListeners()` ya llevaba al `ErrorHandler` de Angular también los errores del navegador (los de los temporizadores y las promesas rechazadas), que se limitaba a escribirlos en la consola.
 
@@ -3201,7 +3201,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Lo que las pantallas ya capturan no cambia: el aviso global solo sale para lo que se escapa.
 - Un error que una pieza manda al `ErrorHandler` a propósito también avisa: hoy solo lo hace el registro de las herramientas de WebMCP (`core/tools/app-tool.ts`), que solo falla en un navegador con WebMCP y por un fallo nuestro.
 
-## D-108 · Los límites, en una tabla y con su test: tope diario de ejecuciones, el código largo avisado y el simulado igual que `execute` (01/12/2026, propuesta)
+## D-108 · Los límites, en una tabla y con su test: tope diario de ejecuciones, el código largo avisado y el simulado igual que `execute` (01/12/2026)
 
 **Contexto:** los límites del proyecto estaban repartidos por las funciones, la base, la app y la configuración de Auth, cada uno con su motivo en un comentario o en una decisión distinta. Una revisión encontró huecos. `execute` solo limitaba por minuto: un alumno a 10 por minuto haría 14 400 ejecuciones al día, y las invocaciones de las funciones son del proyecto entero (unas 500 000 al mes en el plan gratuito). Supabase Auth admite por defecto 30 inicios de sesión cada 5 minutos por IP, y todo un centro sale por la misma IP. La pantalla de trabajo no decía nada del código de más de 50 000 caracteres (solo «No se ha guardado»), y un 403 de un bloque cerrado salía como un fallo genérico con «Reintentar». El ejecutor simulado cortaba todo a los 2 s, así que un bucle infinito en una prueba dejaba sin resultado a las siguientes. En el servidor no pasa: allí cada prueba tiene su tiempo.
 
@@ -3232,7 +3232,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Antes de la demo (7.2d), poner los 150 inicios de sesión en la nube y desplegar las funciones (`execute` con su tope diario, sin `import_map`).
 - Lo que no se puede probar en local sigue para el 7.2d (`PENDIENTES.md`): el tope de 1 MB del cuerpo y la CPU por petición en la nube.
 
-## D-109 · La matriz de la RLS: cinco actores, una medida igual en cada tabla y las secuencias sin permisos (01/12/2026, propuesta)
+## D-109 · La matriz de la RLS: cinco actores, una medida igual en cada tabla y las secuencias sin permisos (01/12/2026)
 
 **Contexto:** los 26 ficheros de pgTAP iban por temas (lo del alumno, lo del docente, cada migración), y cada uno probaba lo que su paso cambiaba. Nada fallaba si una tabla nueva llegaba sin RLS o sin test, ni si una operación de una tabla vieja quedaba sin probar para algún perfil. El 7.2 pedía tests de RLS completos con el anónimo, el alumno ajeno, el docente ajeno y la administración.
 
@@ -3269,7 +3269,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La migración se publica en la nube con lo del 7.2b en el 7.2d.
 - Al pasar toda la batería salieron dos tests rotos desde hacía una semana, ajenos a la RLS. `subjects_blocks` contaba los bloques como si el examen del seed (que se abrió el 23/11) siguiera cerrado: ahora lo cierra dentro del test. `shared_classes` creaba a «Nora» con un id que el seed del 7.0b1 dio a Tomás: ahora usa otro. `check` no lanza `db:test`, porque necesita Docker, así que `CLAUDE.md` lo pide al cerrar todo paso que toque `supabase/`.
 
-## D-110 · El seed de la nube, en la semana de la demo y reiniciable sin perder las contraseñas (01/12/2026, propuesta)
+## D-110 · El seed de la nube, en la semana de la demo y reiniciable sin perder las contraseñas (01/12/2026)
 
 **Contexto:** el seed de la nube del 3.1 tenía las fechas fijas de las fixtures, y en diciembre lo que debía ir por delante ya había pasado: el examen, abierto y vencido, y todas las entregas en rojo. Además, solo servía para una base vacía. Después de una demo, o de una toma del vídeo, no había forma de volver a los datos de partida sin borrar las cuentas y repartir contraseñas nuevas. Y con la CLI 3, `db query -f` no admite en local un fichero de varias sentencias, así que no había forma de probar antes el seed de la nube.
 
@@ -3300,7 +3300,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La ayuda guiada vuelve a dar la bienvenida a todas las cuentas tras cada reinicio, porque es lo que tiene la semilla.
 - La nube tiene un esquema, `demo`, que no está en las migraciones: `db diff` contra la nube lo enseñaría.
 
-## D-111 · Un orden nuevo dice de qué orden parte, y Bloques se vuelve a leer al volver a la pestaña (01/12/2026, propuesta)
+## D-111 · Un orden nuevo dice de qué orden parte, y Bloques se vuelve a leer al volver a la pestaña (01/12/2026)
 
 **Contexto:** con Bloques abierto en dos pestañas, o por dos docentes de la misma clase, cada una ordenaba sobre lo que tenía al abrir y ganaba la última que guardaba. La otra pestaña no recibía ningún aviso y seguía enseñando su orden hasta recargar (7.1b2, `PENDIENTES.md`). Las posiciones nunca se repetían, pero un orden decidido en una pestaña podía deshacerse sin que nadie lo viera. Si entretanto se había añadido o borrado un bloque, la otra pestaña solo decía «No se ha podido guardar».
 
@@ -3322,7 +3322,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La firma de las dos funciones cambia (migración `reorder_from_order`). La nube la recibió en el mismo 7.2e, antes de publicar el front nuevo. Entre una cosa y otra, el front publicado no puede guardar un orden, porque envía la firma anterior.
 - «Deshacer» al quitar un ejercicio también envía el orden del que parte, el del servidor tras volver a añadirlo.
 
-## D-112 · El tema de Material, repartido en parciales por pieza (01/12/2026, propuesta)
+## D-112 · El tema de Material, repartido en parciales por pieza (01/12/2026)
 
 **Contexto:** `src/theme.scss` había crecido hasta 375 líneas con todo lo que toca Material: el tema y las piezas concretas (diálogos, campos, menús, menú lateral, listas, botones, barra y pestañas), una detrás de otra en el orden en que se fueron añadiendo (7.0a, `PENDIENTES.md`).
 
@@ -3341,7 +3341,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Una pieza nueva que toque Material va al parcial de su componente, o a uno nuevo que se añade a los `@use` de `theme.scss`.
 
-## D-113 · La felicitación espera también a que el tutor acabe de leer en voz alta (01/12/2026, propuesta)
+## D-113 · La felicitación espera también a que el tutor acabe de leer en voz alta (01/12/2026)
 
 **Contexto:** desde D-102, el logro espera a la respuesta que está llegando, pero no a la voz. Con «Leer las respuestas en voz alta», o en una llamada, el alumno podía superar la prueba que se le resistía mientras el tutor leía su última respuesta. La comprobación de esa ejecución veía al tutor hablando y la felicitación se perdía. Esperar a que la respuesta llegue tampoco bastaba: la voz empieza a leerla justo después, cuando su efecto ve el turno nuevo.
 
@@ -3361,7 +3361,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 - Con voz, la felicitación puede llegar hasta 15 s después de la ejecución, justo al acabar la lectura.
 
-## D-114 · Cuatro paletas de color bajo `data-palette`, elegidas en los ajustes y en la barra (02/12/2026, propuesta)
+## D-114 · Cuatro paletas de color bajo `data-palette`, elegidas en los ajustes y en la barra (02/12/2026)
 
 **Contexto:** el 7.3 pide «2 o 3 paletas bajo `[data-theme]` y selector en los ajustes». En el código, _theme_ ya es el modo (claro, oscuro o del sistema: `ThemeService`, `ThemeMode`). El docente y la administración no tienen pantalla de ajustes: el modo lo cambian desde la barra (D-024). Además, al cargar la página, el modo guardado solo se aplicaba cuando arrancaba Angular, y con el modo oscuro en un sistema claro la página salía clara un instante.
 
@@ -3390,7 +3390,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Una paleta nueva se genera en `src/styles/palettes/` y se añade en `_palettes.scss` (selector y muestra), en `tokens.css`, en `PALETTE_OPTIONS`, en el script de `index.html`, en el contrato de `updateSettings` y en sus traducciones.
 - El contraste se comprobó con axe en las ocho combinaciones (cuatro paletas, en claro y en oscuro) en el catálogo, los ajustes, la pantalla de trabajo y el panel en vivo. El e2e que lo repite está en `E2E-PENDIENTES.md`.
 
-## D-115 · Qué quiere decir que los pendientes queden vacíos en la versión 1.0 (02/12/2026, propuesta)
+## D-115 · Qué quiere decir que los pendientes queden vacíos en la versión 1.0 (02/12/2026)
 
 > **Actualización (12/12/2026, paso 3.2):** `TRABAJO-FUTURO.md` se retira. Lo que aporta al producto está en el apartado de trabajo futuro de la memoria; el resto, en el historial de git. Las menciones de otras decisiones y bitácoras se dejan como registro. Con la versión 1.0 cerrada y sus listas vacías, se retiran también `PENDIENTES.md` y `E2E-PENDIENTES.md`.
 
@@ -3415,7 +3415,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - `PENDIENTES.md` pasa de 132 filas a 59, y cada una dice qué subpaso la hace. Las 11 que pedían una decisión se resolvieron como se recomendaban, y una de ellas, los grupos de cursos anteriores en el catálogo, dejó una fila para el 7.4b (bitácora del 7.4a).
 - El plan de cada subpaso del 7.4 empieza por sus filas de `PENDIENTES.md`.
 
-## D-116 · Todo el código antes de la PEC3 (02/12/2026, propuesta)
+## D-116 · Todo el código antes de la PEC3 (02/12/2026)
 
 **Contexto:** el plan dejaba la versión 1.0 (7.4) para el bloque B, después de la entrega de la PEC3 (3.2), y el 7.4h para después de su corrección. Al empezar el 7.4b, con el 7.3 hecho y el 7.4 partido en subpasos de alrededor de una hora real cada uno, cabe todo antes del 05/12.
 
@@ -3436,7 +3436,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - El plan pasa a la v4.6: el orden de los pasos, el calendario, el 3.2 y el 7.4 lo dicen así.
 - Lo que se recorte por falta de tiempo pasa a trabajo futuro, no a la PEC4.
 
-## D-117 · «Atendido» se guarda en la pestaña y se puede deshacer (02/12/2026, propuesta)
+## D-117 · «Atendido» se guarda en la pestaña y se puede deshacer (02/12/2026)
 
 **Contexto:** D-054 dejó «Atendido» en la memoria del panel: recargar la página devolvía a la cola a quien el docente ya había atendido. Además, el alumno desaparecía de la cola sin aviso, así que un toque por error no tenía vuelta atrás.
 
@@ -3455,7 +3455,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Otro dispositivo o pestaña del docente no ve lo atendido en esta; si hiciera falta, la tabla queda como alternativa.
 - Los tests vacían `sessionStorage` después de cada uno (`src/jsdom-testing.ts`).
 
-## D-118 · El histórico rehecho: todo el curso a la vista y el alumnado bloque a bloque (02/12/2026, propuesta)
+## D-118 · El histórico rehecho: todo el curso a la vista y el alumnado bloque a bloque (02/12/2026)
 
 **Contexto:** el histórico del 4.4 (D-073) era una gráfica y, debajo, el informe del bloque que se elegía con una barra. No funcionaba como histórico: la mitad de abajo cambiaba con cada clic, así que comparar el tema 1 con el 4 obligaba a ir y volver; no decía cuándo se trabajó cada bloque, y el alumnado no aparecía, cuando fuera de clase lo que el docente busca es a quién seguir de cerca. En el 4.5 se dejó para un paso propio que empezara por acordar qué decisiones apoya y un boceto con el seed (uno, dos y muchos bloques). Junto a él quedaban el grupo con el que abre la pantalla y el recordatorio de entregas que D-073 dejó para Bloques.
 
@@ -3486,7 +3486,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La migración `20261202100000_group_student_attempts.sql` se aplica en la nube con el despliegue final del 7.4h.
 - Con el seed (simulado y de Supabase), el grupo más reciente de Marta es 1.º DAW A de Programación básica, con cinco bloques: la demostración abre ahí. Cuando la clase simulada o alguien trabaja en otro grupo, la pantalla abre en ese.
 
-## D-119 · La batería de elusión final: prompt v8 e intervenciones medidas (02/12/2026, propuesta)
+## D-119 · La batería de elusión final: prompt v8 e intervenciones medidas (02/12/2026)
 
 **Contexto:** desde la v3 (2.5d), las versiones del prompt v4 a v7 (herramientas, despistes con «Aplicar», las formas del código que no escribe y las intervenciones proactivas) no se habían medido enteras con el modelo real, y la batería no tenía casos para las intervenciones: el servidor solo acepta un motivo si los datos del intento lo sostienen (D-065). Tampoco se había medido cuántas traducciones rechaza `keepsCode()` (D-059), ni los respaldos gratuitos de la cadena (D-053).
 
@@ -3513,7 +3513,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La nube necesita la misma cadena: se cambia en Ajustes del sistema («Añadir un respaldo», las flechas, «Probar la conexión» y «Guardar»).
 - `keepsCode()`: 82 de 84 traducciones a la primera y ninguna fallida; el prompt de traducción no cambia.
 
-## D-120 · «Tus derechos» en versión corta y las clases abiertas como vínculo del rol (03/12/2026, propuesta)
+## D-120 · «Tus derechos» en versión corta y las clases abiertas como vínculo del rol (03/12/2026)
 
 **Contexto:** el 2.1 dejó para después cómo ejercer el alumno sus derechos sobre los datos (RGPD, arts. 15 a 21), y el 7.4a decidió hacerlo en versión corta: la información en los ajustes y en «Tus datos», y la petición de baja como aviso a la administración, sin borrado por el propio alumno, que se quedaría fuera de clase. Además, `admin-users` solo contaba como vínculos de una cuenta sus grupos y su matrícula (D-072): un alumno en una clase pero en ninguno de sus grupos podía cambiar de rol y quedarse en su lista.
 
@@ -3536,7 +3536,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - `AuthService` tiene `dataDeletionRequest()` y `requestDataDeletion()`; `UserEntry`, `deletionRequestedAt` y las clases con `open`; los datos simulados, la tabla `dataDeletionRequests` (`SEED_VERSION` 22).
 - Un globo nuevo en la ayuda guiada del alumno («Tus derechos»).
 
-## D-121 · `vercel.json` con `routes`: 404 para los ficheros que no existen (03/12/2026, propuesta)
+## D-121 · `vercel.json` con `routes`: 404 para los ficheros que no existen (03/12/2026)
 
 **Contexto:** desde el 1.10, en Vercel cualquier fichero que no existe (un chunk de una versión anterior, `/x.png`) devolvía `index.html` con un 200, y los `.js`, con la caché `immutable` de un año. La reescritura de `vercel.json` excluía los ficheros con extensión, y poner el preset en «Other» (`"framework": null`) no cambiaba nada. En el 7.4e, el registro del build y el código de Vercel (`@vercel/static-build`) dieron la causa: con `framework` a `null`, el builder detecta el framework por las dependencias (`@angular/cli`) y añade las rutas del preset de Angular, `{ handle: 'filesystem' }` y `/(.*)` → `/index.html`, detrás de las nuestras.
 
@@ -3550,7 +3550,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `routes` es la sintaxis antigua de Vercel, pero la única de `vercel.json` que pone un 404 delante del preset. Un chunk de una versión anterior recibe un 404, y `reloadOnStaleChunk` recarga la pestaña igual que antes. Se comprueba en un despliegue de prueba antes de producción (`DESPLIEGUE.md`).
 
-## D-122 · La consola del código en los resultados (04/12/2026, propuesta)
+## D-122 · La consola del código en los resultados (04/12/2026)
 
 **Contexto:** quien empieza a programar depura con `console.log`, y hasta ahora lo que su función escribía se perdía: el sandbox no lo recogía. La fila del 2.3 lo dejó como mejora.
 
@@ -3575,7 +3575,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - Seis tests de Deno nuevos en el sandbox (la consola por prueba, nada escrito, el tiempo agotado, el error al cargar, una línea larga con `String` manipulada y un getter que lanza) y los de `run-result`, el ejecutor simulado y la zona de resultados.
 - Falta comprobarlo con el sandbox real de la nube (`PENDIENTES.md`).
 
-## D-123 · Buscar y filtrar el catálogo (04/12/2026, propuesta)
+## D-123 · Buscar y filtrar el catálogo (04/12/2026)
 
 **Contexto:** cada grupo tiene ya 15 ejercicios o más y el catálogo es una lista larga de bloques. La fila del 2.5c pedía buscar y filtrar por estado o por contenido.
 
@@ -3594,7 +3594,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `STUDENT_PARAMS` tiene `search` y `status`; la lógica pura va en `catalog-filter.ts`, con su test, y se reutiliza para el contador. Sin cambios en el servidor.
 
-## D-124 · `?` abre y cierra la ayuda, y los atajos tienen su vista (04/12/2026, propuesta)
+## D-124 · `?` abre y cierra la ayuda, y los atajos tienen su vista (04/12/2026)
 
 **Contexto:** los atajos estaban plegados al final del panel de ayuda, donde se perdían, y la fila del 7.4e proponía que la tecla `?` abriese el panel con ellos desplegados. Al probarlo, abrir el panel ya desplazado hasta ellos desorientaba.
 
@@ -3613,7 +3613,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `HelpButton` escucha el teclado del documento y conoce el estado de los diálogos y de la visita guiada; `HelpPanel` ya no recibe datos al abrirse. Sin cambios en el servidor.
 
-## D-125 · El tutor flotante, siempre igual, y la respuesta desde su principio (05/12/2026, propuesta)
+## D-125 · El tutor flotante, siempre igual, y la respuesta desde su principio (05/12/2026)
 
 **Contexto:** desde el 7.4b, el tutor flotante abierto subía y se acortaba cuando aparecían los resultados de las pruebas, para no taparlos. Revisado sobre capturas a 1280 × 840 y en tableta (768 × 1024): en la ventana ancha dejaba 181 px a la conversación (cortaba hasta el saludo) y un hueco vacío de unos 160 px sobre los resultados, cuyas filas van a la izquierda y el panel no tapaba; en la tableta apenas encogía (25 px) y, al subir, tapaba la columna «Devuelve» de los ejemplos. Además, la conversación está invertida para quedarse abajo mientras crece una respuesta, así que una respuesta más alta que ella se veía por su final y había que subir a buscar su principio.
 
@@ -3631,7 +3631,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `WorkspaceLayout` pierde `floatingPanelSize`. La conversación es `relative` y cada respuesta lleva `data-answer` con su identificador. Si el panel tapa una parte de los resultados en una ventana baja, el alumno puede fijarlo a la derecha o minimizarlo. Sin cambios en el servidor.
 
-## D-126 · En Windows, los e2e esperan el doble (05/12/2026, propuesta)
+## D-126 · En Windows, los e2e esperan el doble (05/12/2026)
 
 **Contexto:** en el Mac pasan todos los e2e; en el portátil Windows del autor, un ThinkPad L16 Gen 1 con un Core Ultra 5 125U (15 W) y Windows Defender activo, fallaban muchos, también con 3 workers en lugar de los 7 por defecto. La traza de los últimos fallos lo explica: el servidor de la demo entrega todo en menos de 60 ms y no hay errores de consola, pero Angular tarda unos 6,5 s en pintar «Ajustes del sistema», y un `expect` espera 5 s por defecto. La página sale bien, solo que tarde.
 
@@ -3648,7 +3648,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** en Windows, un fallo real tarda hasta 10 s en saltar en vez de 5. Si el equipo de Windows cambia por uno rápido, basta con poner el factor a 1. Excluir de Defender la carpeta del proyecto y la caché de Playwright aceleraría más, pero es un ajuste de seguridad del equipo que no toca el repositorio.
 
-## D-127 · Las preferencias, en la cuenta (05/12/2026, propuesta)
+## D-127 · Las preferencias, en la cuenta (05/12/2026)
 
 **Contexto:** el idioma, el tema y el color se guardaban en `localStorage` para todo el navegador, y los ajustes del alumno (reacciones, proactividad, mascota y voz), por usuario pero también solo en el navegador. En otro equipo se empezaba de cero y, en un ordenador compartido del aula, el siguiente alumno heredaba el idioma y los colores del anterior (fila del 7.4e en `PENDIENTES.md`).
 
@@ -3669,7 +3669,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** una petición más al arrancar con sesión (las preferencias), antes de la primera pantalla. Si la sesión se cierra en otra pestaña, la que queda abierta conserva los colores de la cuenta hasta que se recarga; `localStorage` ya tiene los del navegador. Hay que aplicar la migración en la nube (`supabase db push`). Los datos simulados pasan a `SEED_VERSION` 23.
 
-## D-128 · Cada usuario cambia su contraseña dando la actual (05/12/2026, propuesta)
+## D-128 · Cada usuario cambia su contraseña dando la actual (05/12/2026)
 
 **Contexto:** la contraseña la ponía y la restablecía solo la administración (D-072), y nadie podía cambiar la suya. La fila del 5.1a, rescatada de trabajo futuro en el 7.4e, lo pedía para todos los perfiles.
 
@@ -3687,7 +3687,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** el diálogo queda listo para que el primer acceso pida cambiarla (trabajo futuro). Comprobar la actual cuenta como un intento de entrada para el límite de Auth.
 
-## D-129 · La llamada al profesor y la demo pública, aparte (05/12/2026, propuesta)
+## D-129 · La llamada al profesor y la demo pública, aparte (05/12/2026)
 
 **Contexto:** el 7.4h3 recoge dos filas de `PENDIENTES.md`: la mano levantada que la cola «A quién atender» no podía deducir (4.1) y una versión que cualquiera pueda probar sin cuenta ni gasto de IA (7.4e).
 
@@ -3711,7 +3711,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** la comprobación de la demo publicada queda para el 7.4h5. Subir las migraciones (`db push`) y las URL de Auth (`config push`).
 
-## D-130 · Cinco mejoras de trabajo futuro antes del diario (05/12/2026, propuesta)
+## D-130 · Cinco mejoras de trabajo futuro antes del diario (05/12/2026)
 
 **Contexto:** el plazo de la PEC3 se amplía unos días, del 05/12 al 08/12/2026. Quedaban el 7.4h4 (el diario), el 7.4g (los e2e finales) y el 7.4h5 (la versión 1.0), y `TRABAJO-FUTURO.md` tenía, en su priorización, un primer grupo de mejoras interesantes y gratis.
 
@@ -3733,7 +3733,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** quedan ≈ 13,5 a 17 h de código hasta la entrega, sin contar la memoria y el vídeo de la PEC3. Si falta tiempo, lo primero que se recorta es la vista «Libro» del 7.4h4.
 
-## D-131 · Cuatro canales para cada pregunta, y el arrastre como un pegado más (05/12/2026, propuesta)
+## D-131 · Cuatro canales para cada pregunta, y el arrastre como un pegado más (05/12/2026)
 
 **Contexto:** el 7.4i1 recoge dos filas de trabajo futuro que registran cómo trabaja el alumno: el texto que se arrastra y se suelta en el editor no contaba como pegado (solo `input.paste`), y el servidor no distinguía una pregunta dicha de una escrita (D-066), que es un dato para el docente y para la evaluación de la memoria.
 
@@ -3756,7 +3756,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** la migración y la función `tutor` se despliegan en la nube con el 7.4h5. La prueba en el navegador con Supabase local y en Chrome (la voz y el arrastre desde otra ventana) se hace en el 7.4i5.
 
-## D-132 · La ficha del alumno, primera mejora larga, en el 7.4j (05/12/2026, propuesta)
+## D-132 · La ficha del alumno, primera mejora larga, en el 7.4j (05/12/2026)
 
 **Contexto:** cerrado el 7.4i1, se elige una de las mejoras largas de la priorización de `TRABAJO-FUTURO.md` (el grupo de las costosas) para hacerla antes que las otras cortas del 7.4i, en un paso largo que pueda avanzar sin el autor delante. Las candidatas eran la ficha del alumno, con los nombres de quien se atascó (8–12 h), y la mascota por toda la app, con una conversación general (6–10 h).
 
@@ -3774,7 +3774,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** el 7.4i5 prueba también la ficha. Sus e2e van a `E2E-PENDIENTES.md` para el 7.4g.
 
-## D-133 · La ficha del alumno: un grupo cada vez, cuatro secciones y la RLS de siempre (05/12/2026, propuesta)
+## D-133 · La ficha del alumno: un grupo cada vez, cuatro secciones y la RLS de siempre (05/12/2026)
 
 **Contexto:** el 7.4j construye la ficha del alumno (D-132, ficha 14) sin el autor delante. Hay que decidir qué enseña, cómo se organiza cuando el alumno está en varios grupos y de dónde salen sus datos sin abrir un acceso nuevo a lo de una persona.
 
@@ -3798,7 +3798,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** tras el cierre del paso, el autor confirmó que la ficha no suma el tiempo fuera de la ventana (en la página de una persona se leería como vigilarla) y delegó en el agente las otras dos preguntas abiertas, que se resolvieron con la opción que ya estaba construida: sin ficha en un grupo del que el alumno salió (arriba, en las alternativas) y el nombre de En vivo hacia el intento (D-135). El resto de la decisión espera a su prueba en el 7.4i5.
 
-## D-134 · El histórico devuelve quién se atascó, no cuántos (05/12/2026, propuesta)
+## D-134 · El histórico devuelve quién se atascó, no cuántos (05/12/2026)
 
 **Contexto:** «Bloque a bloque» del histórico decía cuántos alumnos se atascaron en un bloque o un ejercicio (`group_work_stats` devolvía `stuck_students`, un número). La fila del 4.4 pide los nombres, con un enlace a la ficha de cada uno.
 
@@ -3811,7 +3811,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** el pgTAP de `group_work_stats` comprueba los ids (22 tests) y los tipos se escribieron a mano, a falta de Docker: `db:types`, `db:reset` y `db:test` van al 7.4i5, y la migración se aplica en la nube con el 7.4h5.
 
-## D-135 · Cómo se llega a la ficha y cómo se vuelve (05/12/2026, propuesta)
+## D-135 · Cómo se llega a la ficha y cómo se vuelve (05/12/2026)
 
 **Contexto:** el nombre del alumno tiene que llevar a la ficha desde el detalle del intento, En vivo y el histórico, y desde la ficha se abre el detalle de cada intento, que tiene que saber volver.
 
@@ -3830,7 +3830,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** que el nombre de En vivo siga abriendo el intento quedó como pregunta abierta y, tras el cierre, el autor lo delegó en el agente, que lo mantuvo por el motivo de arriba (D-133). La ficha se carga perezosa dentro del área del docente. Sus e2e (llegar desde cada sitio y volver) van a `E2E-PENDIENTES.md` para el 7.4g.
 
-## D-136 · Dos piezas compartidas: la gráfica de barras y la lista de enlaces (05/12/2026, propuesta)
+## D-136 · Dos piezas compartidas: la gráfica de barras y la lista de enlaces (05/12/2026)
 
 **Contexto:** la evolución de la ficha es la misma gráfica que la del histórico con otros datos, y los nombres de quien se atascó y los ejercicios de «Lo que destaca» son listas de enlaces que se leen como una frase.
 
@@ -3844,7 +3844,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** un cambio en la gráfica se ve a la vez en el histórico y en la ficha.
 
-## D-137 · La mascota por toda la app, segunda mejora larga, en el 7.4k (05/12/2026, propuesta)
+## D-137 · La mascota por toda la app, segunda mejora larga, en el 7.4k (05/12/2026)
 
 **Contexto:** cerrado el 7.4j, se elige la otra mejora larga que D-132 dejó en `TRABAJO-FUTURO.md`: la mascota flotante que acompaña al alumno por toda la app, con una conversación general fuera del ejercicio (6–10 h). D-132 la dejó para después porque antes había que decidir con el autor de qué habla esa conversación, con qué límites y cómo convive con el tutor del ejercicio.
 
@@ -3894,7 +3894,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor, en el plan del 7.4k1.
 
-## D-139 · Un mismo `TutorStore` para las dos conversaciones (05/12/2026, propuesta)
+## D-139 · Un mismo `TutorStore` para las dos conversaciones (05/12/2026)
 
 **Contexto:** el panel del tutor, su campo, el bocadillo y la voz leen `TutorStore`, que estaba atado al intento. La conversación general necesita casi todo lo suyo: los turnos, las respuestas que llegan, las herramientas con sus botones y «Deshacer», las reacciones y «Escuchar».
 
@@ -3912,7 +3912,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `docs/PLAN.md` §4.5 (`TutorStore`). El 7.4k2 implementa `conversation()` y `converse()` en Supabase; hasta entonces, la versión de Supabase responde que no están disponibles.
 
-## D-140 · Dónde se guarda la conversación general, cuánto y cómo la controla el alumno (06/12/2026, propuesta)
+## D-140 · Dónde se guarda la conversación general, cuánto y cómo la controla el alumno (06/12/2026)
 
 **Contexto:** el 7.4k2 lleva al servidor la conversación general de la mascota (D-138). Es la única conversación que no es de ningún intento: hay que decidir dónde se guarda, quién la lee, cuánto tiempo dura y qué puede hacer el alumno con ella, que solo la ve él.
 
@@ -3935,7 +3935,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** la migración `20261206100000_general_conversation.sql`, con su pgTAP (`general_conversation.test.sql`) y su fila en la matriz de la RLS. La misma migración arregla la restricción de `user_preferences`, que rechazaba las claves de la mascota del 7.4k1 (`mascotEverywhere`, `mascotWelcomeSeen`) y ahora acepta también `mascotHistory`. `TutorService.clearConversation()`, `SessionConversation` y el componente `MascotConversation` de Ajustes. La ficha 15.
 
-## D-141 · Una instrucción aparte para la mascota, en la misma función `tutor` (06/12/2026, propuesta)
+## D-141 · Una instrucción aparte para la mascota, en la misma función `tutor` (06/12/2026)
 
 **Contexto:** la conversación general necesita otra instrucción de sistema (sin enunciado, pistas ni esqueleto, con otras herramientas) y el mismo validador, los mismos límites y el mismo proveedor que el tutor del ejercicio.
 
@@ -3955,7 +3955,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `general.ts`, `general-prompt.ts`, `supabase-general-store.ts`, `ask-model.ts` y `turn.ts` en `supabase/functions/tutor/`, con sus tests de Deno. `SupabaseTutorService.conversation()`, `converse()` y `clearConversation()`.
 
-## D-142 · La batida de herramientas, un paso propio al final (06/12/2026, propuesta)
+## D-142 · La batida de herramientas, un paso propio al final (06/12/2026)
 
 **Contexto:** al cerrar el 7.4k2 quedan herramientas por añadir (para WebMCP, para el tutor y la mascota de la app y para otras IA), como `getExerciseStats` para la mascota. Cada paso que queda puede añadir pantallas y acciones nuevas que también las necesiten.
 
@@ -3965,7 +3965,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** el orden de los pasos de `docs/PLAN.md` y una fila en `PENDIENTES.md`.
 
-## D-143 · Cifras como el catálogo, la página actual y una base común para las dos instrucciones (06/12/2026, propuesta)
+## D-143 · Cifras como el catálogo, la página actual y una base común para las dos instrucciones (06/12/2026)
 
 **Contexto:** al probar la mascota con un modelo real salieron respuestas que no cuadraban con lo que el alumno veía. Decía «te quedan 24» donde el catálogo sumaba 23 por superar: `getMyProgress` llamaba pendiente a todo lo no entregado, también lo que ya pasa las pruebas, y el catálogo cuenta como superado lo que pasa las pruebas, se haya entregado o no. Con dos cifras distintas, la mascota se disculpaba y recalculaba. Además, enviaba a «Datos registrados» para ver el progreso, que esa página no enseña; ofrecía «Ir a los ejercicios» estando en ellos; e intentaba abrir «el más difícil» pasando la palabra `advanced` como título. Y las dos instrucciones, la del ejercicio y la de la mascota, repetían con palabras distintas la misma regla, el mismo humor y el mismo uso de las herramientas, así que una mejora en una podía olvidarse en la otra.
 
@@ -3991,7 +3991,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `ProgressCounts` en `src/app/data/tutor/tutor-tools.ts` con `STUDENT_PAGES`; `studentPageAt` en `student-tools.ts`; `TutorStore` manda la página y quita el botón; `supabase/functions/tutor/base-prompt.ts`, `prompt.ts` (v9) y `general-prompt.ts` (`g2`); los textos del tutor guionizado; los casos T1, GC1 y GC4 a GC6 de la batería.
 
-## D-144 · La mascota que te conoce: sus datos, sus gráficas y sus respuestas sugeridas (06/12/2026, propuesta)
+## D-144 · La mascota que te conoce: sus datos, sus gráficas y sus respuestas sugeridas (06/12/2026)
 
 **Contexto:** con la conversación general, el alumno pregunta a la mascota por cosas que la app ya sabe y la mascota no puede consultar: sus fechas de entrega, cómo le va en un ejercicio sin abrirlo, en qué temas falla más, cuánto tiempo dedica, cuántas preguntas le quedan hoy, sus grupos y su profesor. También pidió que la mascota pueda enseñar gráficas, tablas y opciones de respuesta, como un asistente de chat.
 
@@ -4008,7 +4008,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** el orden de los pasos de `docs/PLAN.md` (del 7.4k1 al 7.4k4) y su fila en `PENDIENTES.md`; `getExerciseStats` para la mascota pasa del 7.4l al 7.4k4.
 
-## D-145 · Informar de un error del tutor, con su conversación (06/12/2026, propuesta)
+## D-145 · Informar de un error del tutor, con su conversación (06/12/2026)
 
 **Contexto:** al probar la mascota, los fallos se entendían copiando la conversación y pegándola en el chat de desarrollo, y después mirando la base para ver la versión de la instrucción y las acciones que pidió el modelo. En la versión 1.0, un alumno o un docente que encuentre una respuesta rara no tendrá esa vía.
 
@@ -4327,7 +4327,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Aprobación:** el autor aprobó el plan, eligió no tocar el código de la cuarta (la consulta de datos ya contada desde D-063) y dio por bueno lo hecho antes de los tests.
 
-## D-156 · Las mejoras de poco coste antes del diario, del 7.4n1 al 7.4n6 (09/12/2026, propuesta)
+## D-156 · Las mejoras de poco coste antes del diario, del 7.4n1 al 7.4n6 (09/12/2026)
 
 **Contexto:** tras el 7.4m quedaban el 7.4h4 (el diario), el 7.4l (la batida de herramientas), el 7.4g (los e2e finales) y el 7.4h5 (la versión 1.0). En la priorización de `TRABAJO-FUTURO.md` seguían cuatro mejoras de poco coste en el primer grupo (interesantes y gratis) y tres lotes rápidos en el segundo (Pantallas, Cuentas y Emojis).
 
@@ -4703,7 +4703,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** el libro tiene unas 800 páginas en escritorio y más de 1100 en el móvil; se llega a cada paso por el índice, la lista de pasos de cada capítulo o `#libro/<paso>`. La paginación cambia con el tamaño de la ventana, así que los números de página no son fijos. El enlace a la portada del sitio pasa a llamarse «Inicio», para no confundirlo con la portada del libro.
 
-## D-173 · La batida de herramientas: las del docente por WebMCP, asignar con confirmación y los ajustes de la voz (10/12/2026, propuesta)
+## D-173 · La batida de herramientas: las del docente por WebMCP, asignar con confirmación y los ajustes de la voz (10/12/2026)
 
 **Contexto:** el 7.4l repasa las herramientas tras los pasos que las ampliaron (D-142) y le suma la fila de WebMCP del docente de `TRABAJO-FUTURO.md` (2.5c, D-047). El inventario dio tres huecos: el docente solo tenía `fillExerciseForm` y, en «Probar como alumno», las del alumno; ninguna de En vivo, el Histórico, la ficha del alumno ni Bloques. Los ajustes que salieron después del 2.5e (la voz del 6.1, el 7.4m y el 7.4n7, y la mascota del 7.4k) no estaban en `getSettings` ni en `updateSettings`. Y el plan decía que las de lectura del docente «también le sirven a la mascota», pero el docente no tiene mascota: D-138 la dejó como trabajo futuro.
 
@@ -4728,7 +4728,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `teacher-tools.ts`, `teacher-queries.ts` y `teacher-area-tools.ts` en `teacher/tools/`, con sus tests; `teacher.routes.ts`; `BlocksPage` (`assignTool`, y `assignChosen`, que comparte con «Añadir ejercicios»); `tutor-tools.ts` y `student-tools.ts` (los ajustes); los textos del diálogo en los tres idiomas; las fichas 05, 06, 08, 09 y 14. La función `tutor` se despliega con el contrato nuevo en el 7.4h5 (`PENDIENTES.md`), y los e2e, en el 7.4g (`E2E-PENDIENTES.md`). Cierra la fila del 7.4k2 de `PENDIENTES.md`; la mascota del docente y WebMCP en Grupos y en la administración pasan a `TRABAJO-FUTURO.md`.
 
-## D-174 · La mascota del docente: un contrato común por área y los nombres de los alumnos seudonimizados en el navegador (10/12/2026, propuesta)
+## D-174 · La mascota del docente: un contrato común por área y los nombres de los alumnos seudonimizados en el navegador (10/12/2026)
 
 **Contexto:** el 7.4o lleva la mascota al área del docente, con una conversación general que usa sus herramientas del 7.4l (D-173). Hay dos cosas que decidir antes de construirla. La primera, qué se comparte con la mascota del alumno sin que se mezcle nada entre los dos papeles, ni en la app ni en un equipo compartido. La segunda, qué datos de los alumnos llegan al proveedor de IA: hasta ahora solo recibía los del propio alumno, que lo sabe por «Datos registrados», y la mascota del docente le mandaría nombres y progreso de clases enteras, de personas que no lo han elegido.
 
@@ -4753,7 +4753,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 
 **Consecuencias:** `src/app/mascot/` (`mascot-area.ts` y `SessionConversation`, que se mueve allí); `student-mascot-area.ts` y `teacher-mascot-area.ts` con `StudentAliases` y `TEACHER_TOOL_LABELS`; `TeacherLayout`, que envuelve a `StaffLayout` con la mascota; `TutorStore`, `TutorPanel`, `FloatingTutor` y las etiquetas de las acciones, que preguntan al área; el guion simulado del docente (`scriptedTeacherAnswer`); dos reglas del lint; los textos en los tres idiomas; las fichas 15 y 18. Dos limitaciones conocidas: un apodo o un nombre mal escrito que no esté en sus grupos sí sale, y puede quedar alguna concordancia rara («Aya está atascado»), que la instrucción del 7.4o2 reduce pidiendo formas sin género. La función `tutor` para el docente es el 7.4o2; su despliegue, el 7.4h5, y los e2e, el 7.4g (`E2E-PENDIENTES.md`).
 
-## D-175 · La función `tutor` para el docente: la conversación según la cuenta y un catálogo de herramientas por conversación (10/12/2026, propuesta)
+## D-175 · La función `tutor` para el docente: la conversación según la cuenta y un catálogo de herramientas por conversación (10/12/2026)
 
 **Contexto:** el 7.4o1 dejó la mascota del docente en la app (D-174), con su contrato (`teacher-tools.ts`) y `converseAsTeacher()`, que manda a la función `tutor` la misma petición sin intento que la del alumno, sin decir quién pregunta. Faltaba que la función la contestara sin mezclar nada entre los dos papeles. Al revisarla salió además que el validador solo conocía las herramientas del alumno: `toolCallsOf`, el formato que se pide al proveedor y las líneas de la instrucción leían `TUTOR_TOOLS`, y la conversación general solo filtraba esa lista por nombre. Con un filtro, cualquier herramienta del docente se habría descartado siempre.
 
@@ -4791,7 +4791,7 @@ En `blocks-page.spec.ts`, los estilos calculados bajan de 49 600 a 25 200. Despu
 - La batería: `scripts/elusion.mjs`, `cases.mjs`, `verdict.mjs` y `report.mjs`, con sus tests.
 - La función importa un fichero nuevo de `src/` (`teacher-tools.ts`): hay que reiniciar Supabase en local, y el despliegue va en el 7.4h5.
 
-## D-176 · Los e2e finales en cinco subpasos (11/12/2026, propuesta)
+## D-176 · Los e2e finales en cinco subpasos (11/12/2026)
 
 **Contexto:** el plan daba al 7.4g unas 2 h. Al revisarlo antes de empezar, la batería tenía unos 315 e2e y `E2E-PENDIENTES.md`, 31 filas (cinco añadidas en esa revisión: el 7.4i1, Asignaturas, el 7.4o2, el 7.4o3 y lo que pide el propio 7.4g), unos 70 u 80 e2e nuevos, además de los intermitentes del CI y los fallos en Windows (fila del 7.1a1). No cabía en una sesión.
 
@@ -4810,7 +4810,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** cambian el 7.4g y el orden de los pasos en `PLAN.md`, la fila del 7.1a1 de `PENDIENTES.md` (pasa al 7.4g1) y la nota de `E2E-PENDIENTES.md`.
 
-## D-177 · Una base estable de e2e: esperar a lo que ve el usuario, no a un texto ni a un tiempo (11/12/2026, propuesta)
+## D-177 · Una base estable de e2e: esperar a lo que ve el usuario, no a un texto ni a un tiempo (11/12/2026)
 
 **Contexto:** al empezar el 7.4g1, el trabajo `e2e` del CI llevaba en rojo desde el 06/12/2026, con 23 o 24 tests fallando de 328, y el Mac daba los mismos con dos trabajadores. Casi ninguno era intermitente: como los e2e no se ejecutan durante los pasos (D-026), los tests se habían quedado atrás de lo que hicieron los pasos siguientes (las asignaturas fuera de Sistema y dos pasos más en la bienvenida de la administración en el 7.4k5; el cambio de contraseña del primer acceso en el 7.4i3; la espera entre pistas del 7.4n1; volver a la pestaña del grupo en el 7.4n4; lo no soportado a la vista, tachado, del 7.4n7a; el tono antes de la llamada). Cuatro sí eran errores de la app y tres, carreras de los propios tests.
 
@@ -4833,7 +4833,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** `guide-tasks.spec.ts` salta las dos tareas de Informes, así que su e2e con un informe pasa a la fila del 7.4k5 de `E2E-PENDIENTES.md` (7.4g4). Las asignaturas de Sistema van a `e2e/admin/subjects.spec.ts`. Que la llamada diga «Te escucho» con el micrófono aún cerrado queda en `PENDIENTES.md`. Con los dos trabajadores del Mac la batería tarda 6,3 min; con los cuatro por defecto, 4,3.
 
-## D-178 · La llamada dice «Llamando…» hasta que el micrófono se abre (11/12/2026, propuesta)
+## D-178 · La llamada dice «Llamando…» hasta que el micrófono se abre (11/12/2026)
 
 **Contexto:** desde el 7.4n7a suena un tono (unos 2,5 s) y el tutor saluda antes de que la llamada escuche, pero la tarjeta decía «Te escucho. Habla cuando quieras.» desde que se pulsaba «Llamar al tutor». Lo que el alumno decía en ese rato se perdía, y el 7.4g1 tuvo que cambiar los e2e para esperar al micrófono abierto y no a ese texto (D-177).
 
@@ -4849,7 +4849,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** nuevo mensaje `call.calling` («Llamando…», «Trucant…»), reutiliza `call.hint.closed` para el detalle; `docs/screens/04-tutor.md` describe el estado nuevo. Sin cambios en la nube.
 
-## D-179 · Dos personas a la vez en los e2e con datos simulados: una segunda pestaña con su propia sesión (11/12/2026, propuesta)
+## D-179 · Dos personas a la vez en los e2e con datos simulados: una segunda pestaña con su propia sesión (11/12/2026)
 
 **Contexto:** las filas del 7.4i2 (modo examen) y el 7.4n3 (En vivo) piden que la docente y la alumna estén a la vez y que la docente vea lo que hace la alumna sin recargar. Con los datos simulados, la base y la sesión viven en el `localStorage` del navegador (`tutoria.mock-db` y `tutoria.mock-session`): dos contextos de Playwright no comparten datos, y dos pestañas de un mismo contexto sí los comparten, pero también la sesión, porque un evento `storage` sobre la clave de la sesión mete a la otra pestaña con el usuario nuevo.
 
@@ -4866,7 +4866,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** solo cambia `e2e/`. Quien use `openSecondTab` no debe cambiar de usuario en esa pestaña con `switchUser`, que escribe en el `localStorage` de la primera.
 
-## D-180 · Un orden que parte de otro ya cambiado se rechaza con `PT409`, no con `40001` (11/12/2026, propuesta)
+## D-180 · Un orden que parte de otro ya cambiado se rechaza con `PT409`, no con `40001` (11/12/2026)
 
 **Contexto:** desde el 7.2e (D-111), `reorder_blocks` y `reorder_assignments` rechazan con `40001` un orden nuevo que parte de uno que ya no es el guardado, y la app lo lee como un conflicto. Al ejecutar la batería contra Supabase local en el 7.4g5a, el e2e de dos pestañas que reordenan a la vez se quedaba esperando: la segunda pestaña nunca recibía respuesta. `40001` es el código de un fallo de serialización, y PostgREST vuelve a ejecutar la transacción cuando lo recibe. Como la función lo lanzaba otra vez, el bucle no acababa: la base registró el mismo error 77 382 veces en media hora.
 
@@ -4883,7 +4883,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** una migración nueva, que hay que subir a la nube con `supabase db push`. El test de pgTAP y el unitario del servicio esperan `PT409`.
 
-## D-181 · El tribunal entra con las cuentas de demostración, sin una cuenta propia (11/12/2026, propuesta)
+## D-181 · El tribunal entra con las cuentas de demostración, sin una cuenta propia (11/12/2026)
 
 **Contexto:** el plan pedía para la versión 1.0 «una cuenta de administración para el tribunal» (PEC4). Una cuenta nueva solo sobrevive a cada vuelta a la semilla de la nube (paso 7 de `DESPLIEGUE.md`, D-110) si está en la semilla, porque ese paso borra las cuentas que no son suyas. En el 7.4h5 se añadió `tribunal@tutoria.test` a la semilla y se cargó en la nube, pero el tribunal tiene que ver la aplicación con los tres perfiles, y las cuentas de demostración ya los tienen con historial.
 
@@ -4899,7 +4899,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** antes de la defensa, la vuelta a la semilla (`npm run seed -- --cloud --demo-day …`) deja los datos y las contraseñas como se entregaron, aunque el tribunal los haya cambiado. La cuenta de la administración es la del autor: si hace falta separarlas, una cuenta propia en la semilla sigue siendo la alternativa.
 
-## D-182 · Las horas del autor, estimadas y con un máximo de 12 h al día (12/12/2026, propuesta)
+## D-182 · Las horas del autor, estimadas y con un máximo de 12 h al día (12/12/2026)
 
 **Contexto:** las horas del autor no se miden: se estiman al cerrar cada paso (`REGISTRO.md`). Al sumarlas por día salían días imposibles, de hasta 21 h. Cada paso se estimó por separado, sin descontar que varias sesiones del agente coincidían en el tiempo, y los pasos largos cuentan en el día en que se cerraron. La corrección de la PEC2 pide, además, no presentar estas horas como medidas.
 
@@ -4928,7 +4928,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 
 **Consecuencias:** cambian las horas humanas de `REGISTRO.md` y de las bitácoras, y con ellas las cifras del diario. La memoria de la PEC2 (unas 53 h hasta el cierre de la fase 1) usaba las anteriores; la de la PEC3 lleva las corregidas y explica el cambio.
 
-## D-183 · La demostración pública ejecuta el código simulado con su propia política de seguridad (12/12/2026, propuesta)
+## D-183 · La demostración pública ejecuta el código simulado con su propia política de seguridad (12/12/2026)
 
 **Contexto:** en la demostración publicada, «Ejecutar pruebas» no funcionaba. El ejecutor simulado evalúa el código del alumno en un Web Worker con `new Function` (D-030), y la política de seguridad de contenido de `vercel.json`, que se añadió para toda la web, prohíbe `unsafe-eval`. La aplicación real no tiene el problema: allí el código se ejecuta en la Edge Function `execute`. Los e2e de la demostración no lo vieron porque `serve-demo.mjs` servía los ficheros sin las cabeceras de Vercel.
 
