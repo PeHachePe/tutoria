@@ -4,7 +4,7 @@
 
 Cómo se usa TutorIA desde la administración: las cuentas de usuario, el proveedor de IA y las asignaturas. La administración puede hacer además todo lo que hace un docente.
 
-_Edición del 11/12/2026._
+_Edición del 12/12/2026._
 
 Todo lo que cuenta este manual está también dentro de la aplicación: el botón «Ayuda» (?), arriba a la derecha, hace estas mismas tareas contigo sobre tus propios datos.
 
