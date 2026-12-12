@@ -28,7 +28,8 @@
       "src": "/worker-(.*)\\.js",
       "has": [{ "type": "host", "value": "tutoria-demo.vercel.app" }],
       "headers": {
-        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-eval'"
+        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-eval'",
+        "Cache-Control": "public, max-age=0, must-revalidate"
       },
       "continue": true
     },

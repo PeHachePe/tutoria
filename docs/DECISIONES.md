@@ -4935,6 +4935,7 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 **Decisión:**
 
 - **Una regla solo para el worker y solo en el dominio de la demostración:** `/worker-*.js` con `has: host` igual a `tutoria-demo.vercel.app` lleva `default-src 'none'; script-src 'self' 'unsafe-eval'`. Un worker sigue la política de su propia respuesta, no la de la página, así que la de la página no cambia. El código sigue sin poder usar la red.
+- **El worker de la demostración se revalida siempre** (`max-age=0, must-revalidate`) y cambia de nombre. El navegador guarda cada fichero con las cabeceras con las que llegó, y el `immutable` de un año mantenía la política antigua en quien ya hubiera abierto la demostración. Se vio al comprobar la web publicada.
 - **`serve-demo.mjs` aplica las rutas de `vercel.json`** cuando sirve `demo-public` (`scripts/demo/vercel-headers.mjs`), para que los e2e prueben la demostración con las mismas cabeceras que la publicada. Un e2e nuevo resuelve «Año bisiesto» en esas condiciones, y falla sin la regla.
 
 **Alternativas:**

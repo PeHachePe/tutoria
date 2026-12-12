@@ -27,9 +27,15 @@ describe('vercelHeaders', () => {
     );
   });
 
+  it('always revalidates the worker of the demo, which the browser keeps with its policy', () => {
+    const cacheOf = (path, host) => vercelHeaders(routes, path, host)['Cache-Control'];
+    assert.match(cacheOf('/worker-ABC123.js', PUBLIC_DEMO_HOST), /must-revalidate/);
+    assert.match(cacheOf('/main-ABC123.js', PUBLIC_DEMO_HOST), /immutable/);
+    assert.match(cacheOf('/worker-ABC123.js', REAL_HOST), /immutable/);
+  });
+
   it('keeps the other headers of the file', () => {
     const headers = vercelHeaders(routes, '/worker-ABC123.js', PUBLIC_DEMO_HOST);
-    assert.match(headers['Cache-Control'], /immutable/);
     assert.equal(headers['X-Content-Type-Options'], 'nosniff');
   });
 });
