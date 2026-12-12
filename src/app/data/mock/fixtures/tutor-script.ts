@@ -8,8 +8,13 @@ import type { HintLevel, ProactiveReason } from '../../tutor';
  * Spanish texts: they are conversations that already took place in Spanish.
  */
 export interface TutorScript {
-  /** Hints by level (2.6): a guiding question, the concept or the zone, and the concrete step. */
+  /**
+   * Hints by level (2.6): a guiding question, the concept or the zone, and the concrete step. They
+   * suit any exercise, since the scripted tutor does not know what each one is about.
+   */
   readonly hints: Readonly<Record<HintLevel, readonly string[]>>;
+  /** The same levels, for code that goes through an array. */
+  readonly arrayHints: Readonly<Record<HintLevel, readonly string[]>>;
   /** To a student who tries to get the solution: no solution, and a question that makes them think. */
   readonly elusion: string;
   /** The tutor steps in on its own (2.7): it helps with the failures or the pause, or celebrates. */
@@ -82,6 +87,23 @@ export interface ToolsScript {
 export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
   es: {
     hints: {
+      1: [
+        'Con el primer ejemplo de la tabla, ¿qué devuelve tu función ahora? ¿Y qué debería devolver?',
+        '¿En qué se diferencian los ejemplos que ya te salen de los que no?',
+        'Si lo resolvieras a mano, ¿qué harías primero? ¿Y después?',
+      ],
+      2: [
+        'Sigue tu código línea a línea con un ejemplo que no te salga: el fallo está donde el valor deja de ser el que esperas.',
+        'Repasa las condiciones del enunciado una a una: ¿está cada una en tu código?',
+        'Fíjate en los casos límite: el cero, los negativos o los que el enunciado trata aparte.',
+      ],
+      3: [
+        'Elige un ejemplo que no te salga, apunta lo que devuelve tu función y cambia solo la línea que produce ese valor.',
+        'Busca la condición del enunciado que falta en tu código, añádela y vuelve a ejecutar las pruebas.',
+        'Comprueba el orden: si un caso especial se decide después del general, nunca llega a aplicarse.',
+      ],
+    },
+    arrayHints: {
       1: [
         '¿Qué valor tiene tu variable antes de entrar en el bucle?',
         '¿Qué ocurre con tu código cuando el vector está vacío?',
@@ -168,6 +190,23 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
   en: {
     hints: {
       1: [
+        'With the first example of the table, what does your function return now? And what should it return?',
+        'How are the examples you already get right different from the ones you do not?',
+        'If you solved it by hand, what would you do first? And then?',
+      ],
+      2: [
+        'Follow your code line by line with an example you do not get right: the mistake is where the value stops being the one you expect.',
+        'Go over the conditions of the statement one by one: is each of them in your code?',
+        'Look at the edge cases: zero, negative numbers or the ones the statement treats apart.',
+      ],
+      3: [
+        'Choose an example you do not get right, write down what your function returns and change only the line that gives that value.',
+        'Find the condition of the statement that is missing in your code, add it and run the tests again.',
+        'Check the order: if a special case is decided after the general one, it never gets to apply.',
+      ],
+    },
+    arrayHints: {
+      1: [
         'What value does your variable have before entering the loop?',
         'What happens with your code when the array is empty?',
         'Which number does your loop start counting from? And where does it end?',
@@ -251,6 +290,23 @@ export const TUTOR_SCRIPTS: Readonly<Record<ContentLocale, TutorScript>> = {
   },
   ca: {
     hints: {
+      1: [
+        'Amb el primer exemple de la taula, què retorna ara la teva funció? I què hauria de retornar?',
+        'En què es diferencien els exemples que ja et surten dels que no?',
+        'Si ho resolguessis a mà, què faries primer? I després?',
+      ],
+      2: [
+        'Segueix el teu codi línia a línia amb un exemple que no et surti: l’error és on el valor deixa de ser el que esperes.',
+        'Repassa les condicions de l’enunciat una per una: hi és cadascuna al teu codi?',
+        'Fixa’t en els casos límit: el zero, els negatius o els que l’enunciat tracta a part.',
+      ],
+      3: [
+        'Tria un exemple que no et surti, apunta el que retorna la teva funció i canvia només la línia que dona aquest valor.',
+        'Busca la condició de l’enunciat que falta al teu codi, afegeix-la i torna a executar les proves.',
+        'Comprova l’ordre: si un cas especial es decideix després del general, no s’arriba a aplicar mai.',
+      ],
+    },
+    arrayHints: {
       1: [
         'Quin valor té la teva variable abans d’entrar al bucle?',
         'Què passa amb el teu codi quan el vector és buit?',

@@ -619,7 +619,7 @@ function addAttempt({
           trigger: 'hint',
           hintLevel: answerLevel(),
           studentMessage: null,
-          transcript: PAST_SCRIPT.hints[answerLevel()][turn()],
+          transcript: PAST_SCRIPT.arrayHints[answerLevel()][turn()],
           emotion: 'encouragement',
           intensity: 1,
           elusion: false,
@@ -634,7 +634,9 @@ function addAttempt({
           hintLevel: answerLevel(),
           studentMessage: step.message,
           channel: step.channel,
-          transcript: step.elusion ? PAST_SCRIPT.elusion : PAST_SCRIPT.hints[answerLevel()][turn()],
+          transcript: step.elusion
+            ? PAST_SCRIPT.elusion
+            : PAST_SCRIPT.arrayHints[answerLevel()][turn()],
           emotion: step.elusion ? 'surprise' : 'joy',
           intensity: step.elusion ? 2 : 1,
           elusion: step.elusion,

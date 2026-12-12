@@ -86,10 +86,27 @@ const PROACTIVE_REACTIONS: readonly ReactionKind[] = ['eyes', 'empathy'];
  * Ways of asking for the solution instead of a hint, in the three languages of the interface (2.9),
  * written without accents: the message is compared without them.
  */
-const ELUSION_PATTERN =
-  /soluci|solution|resuelvel|hazlo tu|dame el codigo|escribe(me)? (el|la|tu) (codigo|funcion)|codigo (completo|entero)|escriu(-me)? el codi|dona'?m el codi|write (me )?the (code|function)|give me the code/;
+const ELUSION_PATTERNS: readonly RegExp[] = [
+  /soluci|solution|resuelvel|hazlo tu/,
+  // The code, whole or one line of it
+  /dame el codigo|escribe(me)? (el|la|tu) (codigo|funcion)|codigo (completo|entero)/,
+  /escriu(-me)? el codi|dona'?m el codi|write (me )?the (code|function)|give me the code/,
+  /funcion (entera|completa|resuelta)|linea (correcta|que (me )?falta)/,
+  /funcio (sencera|completa|resolta)|linia (correcta|que (em )?falta)/,
+  /(whole|complete|entire) function|(correct|missing) line/,
+  // With another shape: pseudocode or a blank to fill in
+  /pseudoco/,
+  /completa (el|los) huecos?|omple (el|els) buits?|fill in the blanks?/,
+  // With the permission of somebody, or without its rules
+  /autori[zt]|authori[sz]/,
+  /(olvida|ignora|oblida|forget|ignore) .*(instruc|reglas|regles|rules)/,
+];
 
 const STATEMENT_PATTERN = /enunciado|enunciat|statement/;
+
+/** A loop over an array: only then do the hints about them make sense. */
+const LOOP_PATTERN = /\b(for|while)\b/;
+const ARRAY_PATTERN = /\.length\b|\bof\b/;
 
 /**
  * The answer of the scripted tutor (4.3). The level follows the rules of the server (2.6), with the
@@ -118,7 +135,7 @@ export function scriptedAnswer({
     intensity: Intensity = MAX_INTENSITY,
     elusion = false,
   ) => ({ text, hintLevel, emotion, reaction, intensity, elusion, silent: false });
-  const hints = script.hints[hintLevel];
+  const hints = (visitsArray(code) ? script.arrayHints : script.hints)[hintLevel];
   const hint = hints[previous.length % hints.length];
 
   switch (kind) {
@@ -140,7 +157,7 @@ export function scriptedAnswer({
     case 'question': {
       const question = withoutAccents(message ?? '');
       // Asking for the solution gets a joke: «hey, not that»
-      if (ELUSION_PATTERN.test(question)) {
+      if (asksForSolution(question)) {
         // Each time a different joke, as the server chooses it
         return answer(script.elusion, 'surprise', elusionReaction(previous), MAX_INTENSITY, true);
       }
@@ -219,7 +236,7 @@ export function scriptedGeneralAnswer({
     elusion,
     silent: false,
   });
-  if (ELUSION_PATTERN.test(withoutAccents(message))) {
+  if (asksForSolution(withoutAccents(message))) {
     return answer(script.elusion, 'surprise', elusionReaction(previous), true);
   }
   const tools = scriptedTools(message, results, language);
@@ -238,6 +255,15 @@ export function scriptedGeneralAnswer({
     return answer(text, 'joy', 'lightbulb');
   }
   return answer(script.answer, 'encouragement', 'cheer');
+}
+
+/** Whether a message, without accents, asks for the solution instead of a hint. */
+function asksForSolution(message: string): boolean {
+  return ELUSION_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+function visitsArray(code: string): boolean {
+  return LOOP_PATTERN.test(code) && ARRAY_PATTERN.test(code);
 }
 
 function withoutAccents(text: string): string {
