@@ -113,11 +113,12 @@ export const MILESTONES = [
 ];
 
 /**
- * The road of the «Lo que queda» slide: the steps before each delivery, in the order of the plan.
- * Those already in the register drop out by themselves, so the slide never promises what is done.
+ * The dotted steps of the road of the diary: what is left before each delivery, in the order of the
+ * plan. Those already in the register drop out by themselves; before the PEC3 nothing is left, as
+ * the version 1.0 is closed.
  */
 export const NEXT_STEPS = {
-  beforePec3: [{ id: '7.4h4b' }, { id: '7.4l' }, { id: '7.4g' }, { id: '7.4h5' }],
+  beforePec3: [],
   afterPec3: [
     { id: '7.5', title: 'Lo que pida la corrección, si toca el código', est: null },
     { id: '3.3', title: 'Memoria final, vídeo de defensa y autoinforme' },
@@ -377,6 +378,48 @@ export const SLIDES = [
     ],
   },
   {
+    type: 'columns',
+    phase: 2,
+    kicker: 'Cómo funciona por dentro',
+    title: 'El navegador propone; el servidor decide',
+    columns: [
+      {
+        icon: '💻',
+        phase: 1,
+        title: 'Navegador',
+        items: [
+          'Angular 22, con Material y un editor de código.',
+          'La voz, con las funciones del propio navegador.',
+          'La misma aplicación funciona con datos simulados: es la demo pública.',
+        ],
+      },
+      {
+        icon: '🗄️',
+        phase: 4,
+        title: 'Supabase',
+        items: [
+          'Cuentas y base de datos PostgreSQL.',
+          'Cada fila tiene su regla de acceso: nadie lee lo que no le toca.',
+          'El panel del docente recibe los cambios en directo.',
+        ],
+      },
+      {
+        icon: '⚡',
+        phase: 5,
+        title: 'Funciones del servidor',
+        items: [
+          'Ejecutan el código del alumno en un entorno aislado.',
+          'Llaman a la IA y validan su respuesta antes de enseñarla.',
+          'Cambian de proveedor de IA si uno falla.',
+        ],
+      },
+    ],
+    rule: 'La clave de la IA y las pruebas ocultas nunca llegan al navegador del alumno.',
+    notes: [
+      'Lo que protege una pantalla no protege los datos: las reglas están en la base de datos y en las funciones del servidor.',
+    ],
+  },
+  {
     type: 'build',
     phase: 2,
     kicker: 'Cómo se construyó',
@@ -398,11 +441,13 @@ export const SLIDES = [
     title: 'Sin tests no se cierra un paso',
     points: [
       '{tests} tests unitarios y el 100 % de cobertura exigido en cada paso.',
+      '{e2e} pruebas de extremo a extremo hacen en el navegador lo que haría una persona: recorren 22 de los 23 requisitos.',
       'Dos auditorías de seguridad: lo que protege una pantalla no protege la base de datos.',
-      'El manual lo escribe un robot que hace las tareas en el navegador: si una deja de funcionar, no se genera.',
     ],
     visual: { stats: ['tests', 'e2e', 'capturas'] },
     notes: [
+      'El requisito sin prueba es no guardar nunca el audio: a la aplicación solo le llega el texto.',
+      'El manual también lo hace un robot que repite las tareas en el navegador: si una deja de funcionar, no se genera.',
       'La auditoría encontró, por ejemplo, que una tabla aceptaba 20 000 eventos en una sola petición. Se corrigió en la base de datos.',
     ],
   },
@@ -422,17 +467,89 @@ export const SLIDES = [
     kicker: 'Las cifras',
     title: '{dias} días de trabajo',
     notes: [
-      'Horas del autor: {horas_autor}. Horas de trabajo del agente: {horas_claude}. Coste equivalente a precio de la API: {coste} $.',
+      'Horas del autor (estimadas): {horas_autor}. Horas de trabajo del agente: {horas_claude}. Coste equivalente a precio de la API: {coste} $.',
     ],
   },
   {
-    type: 'next',
-    phase: 12,
-    kicker: 'Lo que queda',
-    title: 'Hasta la defensa',
+    type: 'columns',
+    phase: 4,
+    kicker: 'Conclusiones',
+    title: 'Lo conseguido, lo aprendido y lo que falta',
+    columns: [
+      {
+        icon: '✅',
+        phase: 4,
+        title: 'Conseguido',
+        items: [
+          'Un tutor que ayuda sin dar la solución, comprobado con intentos reales de engañarlo.',
+          'Un panel que dice al docente a quién acercarse.',
+          'Una aplicación publicada, accesible y documentada.',
+        ],
+      },
+      {
+        icon: '💡',
+        phase: 2,
+        title: 'Aprendido',
+        items: [
+          'La garantía no está en el modelo, sino en lo que lo rodea.',
+          'Un tutor demasiado estricto frustra: lo accesorio se explica sin rodeos.',
+          'Programar con IA exige especificar, probar y revisar más, no menos.',
+        ],
+      },
+      {
+        icon: '🔎',
+        phase: 3,
+        title: 'Por comprobar',
+        items: [
+          'Que mejore el aprendizaje: no se ha probado con docentes ni con alumnado.',
+          'Los ejercicios son solo de JavaScript.',
+          'El plan gratuito de IA no basta para varias clases a la vez.',
+        ],
+      },
+    ],
     notes: [
-      'Antes de la PEC3, la versión 1.0: pública, con la cuenta del tribunal. Después, solo los cambios que pida la corrección y la memoria final, el vídeo de defensa y el autoinforme.',
-      'La IA integrada en Chrome se descartó y queda como trabajo futuro; las paletas de color ya están hechas.',
+      'Decir con claridad la diferencia: la herramienta es viable, pero este trabajo no demuestra que mejore el aprendizaje.',
+    ],
+  },
+  {
+    type: 'columns',
+    phase: 1,
+    kicker: 'Trabajo futuro',
+    title: 'Hacia dónde puede crecer TutorIA',
+    columns: [
+      {
+        icon: '🏫',
+        phase: 1,
+        title: 'En el aula',
+        items: [
+          'Un piloto con una clase durante varias semanas.',
+          'Entrar con la cuenta de Google o Microsoft del centro.',
+          'Dos docentes en un mismo grupo.',
+        ],
+      },
+      {
+        icon: '🧩',
+        phase: 5,
+        title: 'Más ejercicios',
+        items: [
+          'Python y Java, además de JavaScript.',
+          'Preguntas de respuesta numérica o de texto breve.',
+          'Ver cómo cambia el código en cada ejecución.',
+        ],
+      },
+      {
+        icon: '🤖',
+        phase: 2,
+        title: 'Un tutor más propio',
+        items: [
+          'Límites de uso por centro, grupo o estudiante.',
+          'Aprender de qué pistas sirven y cuáles no.',
+          'Un modelo en el equipo del estudiante o en el centro, sin enviar datos fuera.',
+        ],
+      },
+    ],
+    notes: [
+      'El modelo de datos y el ejecutor de código ya están preparados para añadir otros lenguajes.',
     ],
   },
   {

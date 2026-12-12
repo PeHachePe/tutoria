@@ -54,6 +54,9 @@ export function languageShares(files) {
   return { languages, code, tests, total };
 }
 
+/** A guided task in a manual: its heading with an anchor, or the welcome, which has its steps inside. */
+const MANUAL_TASK = /^(?:### <a id=|## <a id="bienvenida")/gm;
+
 /** The tests a pgTAP file plans: `select plan(30)`. */
 export const countPgTapTests = (sql) => Number(sql.match(/\bplan\s*\(\s*(\d+)\s*\)/i)?.[1] ?? 0);
 
@@ -197,21 +200,30 @@ export function initialAssets(html) {
   return assets;
 }
 
-const FIGURE_KEYS = ['coverage', 'bundle', 'unitTests'];
+const FIGURE_KEYS = ['coverage', 'bundle', 'unitTests', 'pgtapTests', 'scriptTests'];
 
 /**
  * The figures that only a machine with test reports and a build can calculate, as saved in the
  * repository for the host that has neither (the published diary); empty without a usable file.
  */
 export function parseFigures(json) {
-  const empty = { coverage: null, bundle: null, unitTests: null };
+  const empty = {
+    coverage: null,
+    bundle: null,
+    unitTests: null,
+    pgtapTests: null,
+    scriptTests: null,
+  };
+  const numberOrNull = (value) => (Number.isFinite(value) ? value : null);
   try {
     const saved = JSON.parse(json);
     if (!saved || typeof saved !== 'object') return empty;
     return {
       coverage: saved.coverage && typeof saved.coverage === 'object' ? saved.coverage : null,
       bundle: saved.bundle && typeof saved.bundle === 'object' ? saved.bundle : null,
-      unitTests: Number.isFinite(saved.unitTests) ? saved.unitTests : null,
+      unitTests: numberOrNull(saved.unitTests),
+      pgtapTests: numberOrNull(saved.pgtapTests),
+      scriptTests: numberOrNull(saved.scriptTests),
     };
   } catch {
     return empty;
@@ -276,7 +288,7 @@ export function readCodeStats(root, elusionColumn, commits) {
   const unitReport = tryRead(join(root, 'coverage', 'unit-tests.json'));
   const migrations = sourceOf(/^supabase\/migrations\/.*\.sql$/).sort();
   const manualTasks = ['alumno', 'docente', 'administracion'].reduce(
-    (total, profile) => total + (read(`docs/manual/${profile}.md`).match(/^### /gm) ?? []).length,
+    (total, profile) => total + (read(`docs/manual/${profile}.md`).match(MANUAL_TASK) ?? []).length,
     0,
   );
   const locale = (suffix) =>
@@ -310,15 +322,23 @@ export function readCodeStats(root, elusionColumn, commits) {
     );
   }
 
+  // What `npm run db:test` and `npm run test:scripts` report, saved by hand: a loop or a plan worked
+  // out in SQL writes more tests than the code shows.
   const tests = {
     unit: figures.unitTests || countIn(specs, countTests),
     e2e: countIn(
       e2eSpecs.filter((path) => !/^e2e\/(?:smoke|manual)\//.test(path)),
       countTests,
     ),
-    pgtap: countIn(sourceOf(/^supabase\/tests\/.*\.test\.sql$/), countPgTapTests),
+    pgtap: Math.max(
+      countIn(sourceOf(/^supabase\/tests\/.*\.test\.sql$/), countPgTapTests),
+      figures.pgtapTests ?? 0,
+    ),
     deno: countIn(sourceOf(/^supabase\/functions\/.*\.test\.ts$/), countDenoTests),
-    scripts: countIn(sourceOf(/^(?:scripts|\.claude)\/.*\.test\.mjs$/), countTests),
+    scripts: Math.max(
+      countIn(sourceOf(/^(?:scripts|\.claude)\/.*\.test\.mjs$/), countTests),
+      figures.scriptTests ?? 0,
+    ),
     smoke: countIn(sourceOf(/^e2e\/smoke\/.*\.spec\.ts$/), countTests),
     manual: manualTasks,
   };

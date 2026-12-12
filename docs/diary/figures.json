@@ -10,5 +10,7 @@
     "raw": 516054,
     "gzip": 129027
   },
-  "unitTests": 4693
+  "unitTests": 4696,
+  "pgtapTests": 692,
+  "scriptTests": 330
 }

@@ -42,6 +42,8 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(DIARY_OUT, { recursive: true });
 
 const data = extract(ROOT);
+// The measured figure counts every test a loop writes; the one read from the specs, only its code
+data.code.tests.e2e = Math.max(data.code.tests.e2e, data.totals.e2e);
 const { screens, skipped } = await selectCaptures(data.screens, sharp);
 data.screens = screens;
 const images = await writeImages(screens, sharp, DIARY_OUT);

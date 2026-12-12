@@ -285,12 +285,20 @@ describe('parseFigures', () => {
       coverage: { lines: 100 },
       bundle: { files: 3, raw: 10, gzip: 5 },
       unitTests: 7,
+      pgtapTests: 8,
+      scriptTests: 9,
     };
     assert.deepEqual(parseFigures(JSON.stringify(saved)), saved);
   });
 
   it('is empty without a file or with a broken one', () => {
-    const empty = { coverage: null, bundle: null, unitTests: null };
+    const empty = {
+      coverage: null,
+      bundle: null,
+      unitTests: null,
+      pgtapTests: null,
+      scriptTests: null,
+    };
     assert.deepEqual(parseFigures(null), empty);
     assert.deepEqual(parseFigures('{'), empty);
     assert.deepEqual(parseFigures('[1]'), empty);
@@ -299,7 +307,13 @@ describe('parseFigures', () => {
 });
 
 describe('mergeFigures', () => {
-  const saved = { coverage: { lines: 90 }, bundle: { gzip: 1 }, unitTests: 5 };
+  const saved = {
+    coverage: { lines: 90 },
+    bundle: { gzip: 1 },
+    unitTests: 5,
+    pgtapTests: 6,
+    scriptTests: 7,
+  };
 
   it('prefers what this machine has and fills the rest from the saved figures', () => {
     const local = { coverage: { lines: 100 }, bundle: null, unitTests: 0 };
@@ -307,11 +321,19 @@ describe('mergeFigures', () => {
       coverage: { lines: 100 },
       bundle: { gzip: 1 },
       unitTests: 5,
+      pgtapTests: 6,
+      scriptTests: 7,
     });
   });
 
   it('keeps the saved figures when there is nothing local', () => {
-    const none = { coverage: null, bundle: null, unitTests: null };
+    const none = {
+      coverage: null,
+      bundle: null,
+      unitTests: null,
+      pgtapTests: null,
+      scriptTests: null,
+    };
     assert.deepEqual(mergeFigures(none, saved), saved);
     assert.deepEqual(mergeFigures(none, none), none);
   });

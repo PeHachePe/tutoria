@@ -164,7 +164,7 @@ const RENDER = {
   build: (s) => `<section class="sheet stack ph-bg ph${s.phase}">${blobs()}
     ${head(s)}
     <div class="duo">
-      <div class="side in" style="--i:2"><h3>🧑‍💻 El autor</h3><ul><li><span>horas de trabajo</span><b data-count="${T.human}">0</b></li><li><span>pasos validados</span><b data-count="${T.planSteps}">0</b></li><li><span>commits</span><b data-count="${T.commits}">0</b></li></ul></div>
+      <div class="side in" style="--i:2"><h3>🧑‍💻 El autor</h3><ul><li><span>horas (estimadas)</span><b data-count="${T.human}">0</b></li><li><span>pasos validados</span><b data-count="${T.planSteps}">0</b></li><li><span>commits</span><b data-count="${T.commits}">0</b></li></ul></div>
       <div class="mid in" style="--i:3"><div><b data-count="${T.decisions}">0</b><span class="lbl">decisiones</span></div><div style="background:var(--t4)"><b data-count="${T.problems}">0</b><span class="lbl">problemas resueltos</span></div></div>
       <div class="side in" style="--i:4"><h3>🤖 El agente</h3><ul><li><span>horas de trabajo</span><b data-count="${T.claude}">0</b></li><li><span>sesiones</span><b data-count="${T.tokens.sessions}">0</b></li><li><span>peticiones al modelo</span><b data-count="${T.tokens.requests}">0</b></li></ul></div>
     </div>
@@ -193,7 +193,7 @@ const RENDER = {
       })
       .join('');
     const kp = [
-      [T.human, 'horas del autor'],
+      [T.human, 'horas estimadas del autor'],
       [T.claude, 'horas del agente'],
       [T.commits, 'commits'],
       [T.usd, '$ a precio de la API'],
@@ -209,27 +209,16 @@ const RENDER = {
     </section>`;
   },
 
-  next: (s) => {
-    const [pec3, pec4] = TEXT.milestones;
-    const { beforePec3, afterPec3 } = D.next;
-    const ms = (m, i) =>
-      `<div class="milestone in" style="--i:${i}"><span class="flag" aria-hidden="true">🏁</span><div><b>Hito · ${esc(m.label)}</b><span>${dLong(m.date)}</span><p>${esc(m.text)}</p></div></div>`;
-    const steps = (list, from) =>
-      list.length
-        ? `<div class="next2">${list.map((x, i) => `<div class="in" style="--i:${from + i}"><b>${esc(x.id)}</b>${esc(x.title)}${x.est ? ` <small style="color:var(--muted)">≈ ${fmt(x.est)} h</small>` : ''}</div>`).join('')}</div>`
-        : '';
-    const n = beforePec3.length;
-    return `<section class="sheet stack ph-bg ph${s.phase}">${blobs(1)}
-      ${head(s)}
-      <div class="road">
-        ${steps(beforePec3, 2)}
-        ${ms(pec3, 2 + n)}
-        ${steps(afterPec3, 3 + n)}
-        ${ms(pec4, 3 + n + afterPec3.length)}
-      </div>
-      <p class="hint in" style="--i:${4 + n + afterPec3.length}">Y ${D.pending.total} tareas anotadas por el camino (despliegues en la nube, revisiones y comprobaciones), que se cierran con la versión 1.0.</p>
-    </section>`;
-  },
+  columns: (s) => `<section class="sheet stack ph-bg ph${s.phase}">${blobs(1)}
+    ${head(s)}
+    <div class="cards3">${s.columns
+      .map(
+        (c, i) =>
+          `<div class="in ph${c.phase}" style="--i:${2 + i}"><span class="ico" aria-hidden="true">${c.icon}</span><h3 style="color:var(--c)">${esc(c.title)}</h3><ul>${c.items.map((x) => `<li>${fill(x)}</li>`).join('')}</ul></div>`,
+      )
+      .join('')}</div>
+    ${s.rule ? `<div class="rule in" style="--i:5"><span style="font-size:30px" aria-hidden="true">🔒</span> ${fill(s.rule)}</div>` : ''}
+  </section>`,
 
   thanks: (s) => `<section class="sheet center ph-bg ph${s.phase}">${blobs()}
     <img class="cover-pug in" src="${IMG.pug}" alt="" style="--i:0">

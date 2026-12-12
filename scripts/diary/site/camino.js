@@ -212,7 +212,7 @@ function renderDetail() {
       <div class="big">
         <div><b data-count="${T.planSteps}">0</b><span>pasos del plan</span></div>
         <div><b data-count="${T.days}">0</b><span>días</span></div>
-        <div><b data-count="${T.human}">0</b><span>horas del autor</span></div>
+        <div><b data-count="${T.human}">0</b><span>horas estimadas del autor</span></div>
         <div><b data-count="${T.commits}">0</b><span>commits</span></div>
         <div><b data-count="${T.problems}">0</b><span>problemas resueltos</span></div>
         <div><b data-count="${T.decisions}">0</b><span>decisiones</span></div>
@@ -220,7 +220,7 @@ function renderDetail() {
         <div><b data-count="${T.e2e}">0</b><span>pruebas e2e</span></div>
       </div>
       <button class="btn primary" type="button" data-go="1">Empezar el camino →</button>
-      <p>Usa <kbd>←</kbd> <kbd>→</kbd> para avanzar. 🏁 es la entrega de la PEC3, las casillas punteadas lo que queda hasta ella y hasta la PEC4 (🎓); 📝 marca los pasos de planificación y 🔧 el trabajo fuera del plan.</p>
+      <p>Usa <kbd>←</kbd> <kbd>→</kbd> para avanzar. 🏁 es la entrega de la PEC3, las casillas punteadas lo que queda hasta la PEC4 (🎓); 📝 marca los pasos de planificación y 🔧 el trabajo fuera del plan.</p>
     </div>`;
     for (const b of $$('[data-count]', detail)) countUp(b, +b.dataset.count);
   } else if (it.kind === 'milestone' || it.kind === 'goal') {
@@ -229,7 +229,7 @@ function renderDetail() {
       <span class="chip plain">${it.kind === 'goal' ? '🎓 Meta' : '🏁 Hito'} · ${dLong(m.date)}</span>
       <h2>${esc(m.label)}</h2>
       <p>${esc(m.text)}</p>
-      ${it.kind === 'goal' ? `<p>Antes, ${D.next.afterPec3.length} pasos del plan tras la PEC3.</p><a class="btn" href="#guion">🎤 Preparar la defensa con el guion →</a>` : `<p>Antes del hito, ${D.next.beforePec3.length} pasos del plan y ${D.pending.total} tareas anotadas (despliegues en la nube, revisiones y comprobaciones), que se cierran con la versión 1.0.</p>`}
+      ${it.kind === 'goal' ? `<p>Antes, ${D.next.afterPec3.length} pasos del plan tras la PEC3.</p><a class="btn" href="#guion">🎤 Preparar la defensa con el guion →</a>` : ''}
     </div>${nav(it.kind === 'goal' ? 'Meta' : 'Hito')}`;
   } else if (it.kind === 'ghost') {
     detail.innerHTML = `${close}<div class="welcome">
@@ -352,7 +352,7 @@ function renderCifras() {
   const kp = [
     [T.planSteps, 'pasos del plan'],
     [T.days, 'días de trabajo'],
-    [T.human, 'horas del autor'],
+    [T.human, 'horas estimadas del autor'],
     [T.claude, 'horas de Claude'],
     [T.commits, 'commits'],
     [T.unit, 'tests unitarios'],
@@ -381,7 +381,7 @@ function renderCifras() {
   $('#v-cifras').innerHTML = `<div class="bento">
     <div class="kpirow">${kp.map(([v, l], i) => `<div class="ph${i}" style="--d:${i * 0.05}s"><b data-count="${v}">0</b><span>${l}</span></div>`).join('')}</div>
     <section class="tile s5" style="--d:.1s"><h3>Plan frente a realidad <small>horas por fase</small></h3>
-      <div class="legend2"><span><i></i>horas del autor</span><span><i class="d"></i>estimado en el plan</span></div>
+      <div class="legend2"><span><i></i>horas estimadas del autor</span><span><i class="d"></i>estimado en el plan</span></div>
       <div class="planrows">${phases.map((p) => `<div class="planrow ph${p.i}"><span class="nm">${p.icon} ${esc(p.short)}</span><span class="tr"><u style="width:${((p.est || 0) / max) * 100}%"></u><i style="width:0" data-w="${(p.human / max) * 100}%"></i></span><span class="v">${fmt(p.human, 1)} / ${p.est ? fmt(p.est) : '—'} h</span></div>`).join('')}</div>
     </section>
     <section class="tile s4" style="--d:.15s"><h3>Tests unitarios <small>pasa el ratón por cada día</small></h3>${dayLine({ values: testsPerDay(), unit: 'tests', tone: 'ph5' })}</section>
@@ -403,7 +403,7 @@ function renderCifras() {
       <div class="bignums"><div><b>${fmt(T.manualShots)}</b><span>capturas</span></div><div><b>3</b><span>manuales en PDF</span></div>${D.manual.map((m) => `<div><b>${m.sections}</b><span>apartados · ${m.profile === 'administracion' ? 'administración' : m.profile}</span></div>`).join('')}</div>
     </section>
     <section class="tile s3" style="--d:.5s"><h3>Lo que queda</h3>
-      <div class="bignums"><div><b>${D.pending.total}</b><span>pendientes anotados</span></div><div><b>${NEXT.length}</b><span>pasos del plan</span></div></div>
+      <div class="bignums"><div><b>${NEXT.length}</b><span>pasos del plan</span></div></div>
       <div class="next">${NEXT.map((n) => `<span>${esc(n.id)} · ${esc(n.title)}</span>`).join('')}</div>
     </section>
   </div>`;

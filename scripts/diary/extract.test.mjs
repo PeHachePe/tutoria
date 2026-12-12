@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   OUTSIDE_PLAN,
   parseHours,
+  metricsKey,
   parseEstimate,
   parseNumber,
   parsePromptHeading,
@@ -70,6 +71,21 @@ describe('parseHours', () => {
 
   it('is 0 when there is no time', () => {
     assert.equal(parseHours('—'), 0);
+  });
+});
+
+describe('metricsKey', () => {
+  it('keeps the id of a step', () => {
+    assert.equal(metricsKey('7.4n7a'), '7.4n7a');
+  });
+
+  it('tells a plan from its step, so its cost does not count twice', () => {
+    assert.equal(metricsKey('4.1 (plan)'), '4.1-plan');
+  });
+
+  it('finds the audits', () => {
+    assert.equal(metricsKey('auditoría (BD)'), 'auditoria-bd');
+    assert.equal(metricsKey('auditoría (funciones)'), 'auditoria-edge-functions');
   });
 });
 

@@ -346,6 +346,16 @@ button.browser:focus-visible {
   margin: 0;
   font: 800 24px var(--display);
 }
+.cards3 ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 18px;
+}
+.cards3 li::marker {
+  color: var(--c);
+}
 .cards3 p {
   margin: 0;
   color: var(--muted);
@@ -574,61 +584,6 @@ button.browser:focus-visible {
   font-size: 13px;
   color: var(--muted);
   font-weight: 600;
-}
-
-/* what is left: milestones and steps */
-.road {
-  display: grid;
-  gap: 12px;
-  margin-top: 8px;
-  max-width: 54rem;
-}
-.milestone {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: 20px;
-  padding: 10px 18px;
-}
-.milestone .flag {
-  font-size: 30px;
-  line-height: 1;
-}
-.milestone b {
-  display: block;
-  font: 800 19px var(--display);
-}
-.milestone span {
-  font-size: 14px;
-  opacity: 0.8;
-}
-.milestone p {
-  margin: 4px 0 0;
-}
-.next2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin: 0 0 0 28px;
-  padding-left: 18px;
-  border-left: 3px dashed var(--line);
-}
-.next2 div {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  background: var(--paper);
-  border: 2px dashed var(--line);
-  border-radius: 18px;
-  padding: 8px 14px;
-  font-size: 16px;
-}
-.next2 b {
-  font: 800 20px var(--mono);
-  color: var(--accent);
-  min-width: 3.2rem;
 }
 
 /* before and after: the frame keeps the captures' own 16:10, so nothing is cut */

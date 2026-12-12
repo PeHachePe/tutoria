@@ -125,6 +125,6 @@ function codeTile() {
         <p class="cf-note"><b>${fmt(CODE.docsWords / lines.code, 1)}</b> palabras de documentación por cada línea de código (${fmt(CODE.docsWords)} palabras en <code>docs/</code>).</p></div>
       <div><h4>Tamaño de los commits <small>líneas cambiadas</small></h4>${commitBoxes()}</div>
     </div>
-    <div class="cf-cols cf-foot"><div>${factGrid(objectFacts())}</div><div>${factGrid([...qualityFacts(), [D.totals.decisions, 'decisiones'], [D.pending.total, 'pendientes anotados']])}</div></div>
+    <div class="cf-cols cf-foot"><div>${factGrid(objectFacts())}</div><div>${factGrid([...qualityFacts(), [D.totals.decisions, 'decisiones']])}</div></div>
   </section>`;
 }

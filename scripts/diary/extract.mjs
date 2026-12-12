@@ -39,6 +39,16 @@ export function parseHours(text) {
   return minutes ? Number(minutes[1]) / 60 : 0;
 }
 
+/** The name of a register id in metricas.csv: «4.1 (plan)» → «4.1-plan», «auditoría (BD)» → «auditoria-bd». */
+export function metricsKey(id) {
+  if (id === 'auditoría (funciones)') return 'auditoria-edge-functions';
+  return id
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/\s*\((.*)\)$/, '-$1');
+}
+
 /** The phase of a register id: «4.1e» → 4, «7.4a» → its row, «auditoría (BD)» → outside the plan. */
 export function phaseOf(id) {
   const rule = PHASE_RULES.find(([pattern]) => pattern.test(id));
@@ -164,7 +174,8 @@ function readSteps(read, logs, plan, metrics) {
           : (what.match(/como `([^`]+)`/) || [null, 'extra'])[1]
         : rawId;
     const planId = id.replace(/\s*\(.*\)$/, '');
-    const measured = metrics.byStep[planId] || metrics.byStep[id] || {};
+    // By its own id: «4.1 (plan)» is «4.1-plan» in the metrics, not the 4.1, whose cost would count twice.
+    const measured = metrics.byStep[metricsKey(id)] || {};
     steps.push({
       id,
       phase: phaseOf(id),
@@ -371,9 +382,6 @@ export function extract(root) {
   const { commitsPerDay, linesPerDay } = perWorkday(commits);
   const elusion = readElusion(read);
 
-  const pendingRows = read('PENDIENTES.md')
-    .split('\n')
-    .filter((l) => /^\| [\d.a-z]/.test(l) && !l.startsWith('| Desde'));
   const manual = MANUAL_PROFILES.map((profile) => ({
     profile,
     sections: (read('manual', `${profile}.md`).match(/^### /gm) || []).length,
@@ -435,7 +443,6 @@ export function extract(root) {
     elusion,
     code: readCodeStats(root, elusion.columnIndex, commits),
     prompts: readPrompts(read),
-    pending: { total: pendingRows.length },
     manual,
     profiles,
     next: Object.fromEntries(
