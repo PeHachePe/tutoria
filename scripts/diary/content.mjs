@@ -133,7 +133,7 @@ export const NEXT_STEPS = {
       title: 'Cambios en la aplicación, si los pide la corrección de la PEC3',
       est: null,
     },
-    { id: '3.3', title: 'Memoria final, presentación, vídeo de defensa y autoinforme' },
+    { id: '3.3', title: 'Memoria final, vídeo de defensa y autoinforme' },
   ],
 };
 
