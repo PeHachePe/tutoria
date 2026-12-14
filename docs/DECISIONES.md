@@ -4944,3 +4944,17 @@ Cada subpaso borra sus filas de `E2E-PENDIENTES.md`; una fila con una parte cont
 - **QuickJS en el navegador:** evita `unsafe-eval`, pero necesita `wasm-unsafe-eval` y suma peso a la demostración por un ejecutor que solo sirve para ella.
 
 **Consecuencias:** si cambia el dominio de la demostración, hay que cambiarlo en `vercel.json` y en `PUBLIC_DEMO_HOST`. Otro despliegue de la demostración, como una vista previa de Vercel, no ejecutaría las pruebas.
+
+## D-184 · La presentación para el público general, una página propia dentro del sitio del diario (14/12/2026)
+
+**Contexto:** la PEC4 pide una presentación escrita-visual para el público general que se entienda sin nadie que la explique. Las láminas del diario (7.0d) cuentan el proyecto a un tribunal, con notas del orador y cifras del proceso, así que no sirven para un centro o un docente que quiere saber qué le aporta la aplicación.
+
+**Decisión:**
+
+- **Una página estática propia,** `scripts/diary/pitch/`: 18 láminas en HTML, CSS y JavaScript sin dependencias, con la mascota como hilo conductor. Los textos están en `index.html`, porque cada lámina tiene su composición.
+- **Se publica con el diario:** `npm run diary` la copia a `presentacion/` y la portada la enlaza como «Presentación»; las láminas del diario pasan a llamarse «Presentación técnica».
+- **El PDF sale de la misma página:** con `?print`, cada lámina ocupa una hoja en su estado final. `npm run diary -- --pdf` lo genera y lo guarda en `docs/diary/`, como el de las láminas (D-171), y la presentación lo ofrece con un botón.
+
+**Alternativas:** adaptar las láminas del diario (otro público y otro tono); hacerla en PowerPoint (sin la animación y con dos originales que mantener); generar el PDF en el navegador de quien la visita (el resultado depende de su navegador y de sus ajustes de impresión); publicarla también en inglés y catalán (tres textos que mantener y capturas en cada idioma, para una entrega que solo pide un documento).
+
+**Consecuencias:** si se cambia una lámina, hay que volver a ejecutar `npm run diary -- --pdf` antes del commit para que el PDF publicado no quede viejo. Sus capturas de la aplicación son ficheros fijos: no se regeneran con `npm run screenshots`.

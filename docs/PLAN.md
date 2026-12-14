@@ -1674,7 +1674,7 @@ Etiqueta: `v0.9` (la versión entregada en la PEC3).
 - Los cambios que pida el consultor en la corrección de la PEC3, en la memoria y en el guion.
 - **Memoria final:** la versión 1.0 tal como quedó, el seguimiento cerrado con las horas (las del autor, estimadas; las del agente, medidas) de `REGISTRO.md` y el trabajo futuro, en su propio apartado.
 - Vídeo de defensa de unos 20 minutos: 15 de presentación y 5 de demostración en directo, sin cortes, con el guion del 3.2.
-- Presentación escrita-visual, a partir de las láminas del diario (7.0d, `npm run diary -- --pdf`).
+- Presentación escrita-visual para el público general: `scripts/diary/pitch/`, publicada con el diario en `presentacion/` y en PDF con `npm run diary -- --pdf` (D-184). Se entrega `docs/diary/tutoria-presentacion-publico.pdf` con el nombre `PAC_FINAL_prs_FontanaRoyo_Abraham.pdf`.
 - Autoinforme de competencias transversales.
 - La versión 1.0 pública sigue en marcha el día de la entrega: la cuenta de administración del tribunal entra, el smoke semanal está en verde y Supabase no está pausado.
 - **Todo regenerado y publicado (D-171), lo último antes de entregar:** `npm run check` (la cobertura), `npm run build` (el peso de la carga inicial), `npm run manual` y `npm run diary -- --pdf`, que reescriben `docs/manual/` y `docs/diary/` (las cifras y el PDF de la presentación); el agente prepara el commit y el autor lo hace y sube (`git push`). Después, comprobar en `tutoria-docs.vercel.app` que la portada, el diario, la presentación con su PDF, los manuales y las cifras (cobertura, carga inicial y tests) están al día, con el PDF que se entrega como presentación.
