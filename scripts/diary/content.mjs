@@ -75,8 +75,14 @@ export const COVER = {
   /** The rest, smaller, under them. */
   links: [
     {
-      id: 'slides',
+      id: 'pitch',
       label: 'Presentación',
+      url: 'presentacion/',
+      pdf: 'presentacion/tutoria-presentacion-publico.pdf',
+    },
+    {
+      id: 'slides',
+      label: 'Presentación técnica',
       url: 'diario/laminas.html',
       pdf: 'diario/tutoria-presentacion.pdf',
     },

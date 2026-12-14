@@ -1,0 +1,1159 @@
+@font-face {
+  font-family: 'Roboto Deck';
+  src: url('fonts/roboto-latin-wdth-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-stretch: 75% 100%;
+}
+:root {
+  --green: #04473a;
+  --mint: #b4efdc;
+  --coral: #ff8f63;
+  --cream: #fff5e3;
+  --amber: #ffca62;
+  --ink: #0b2b24;
+  --brown: #5b4b45;
+  --blue: #2f6fd6;
+  --spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+  background: var(--start, var(--mint));
+  color: var(--ink);
+  font:
+    400 24px/1.4 'Roboto Deck',
+    Roboto,
+    sans-serif;
+}
+.mint {
+  --bg: var(--mint);
+}
+.coral {
+  --bg: var(--coral);
+}
+.cream {
+  --bg: var(--cream);
+}
+.amber {
+  --bg: var(--amber);
+}
+.green {
+  --bg: var(--green);
+  color: var(--cream);
+}
+
+/* The stage is always 1280 x 720 and scales to the window, so the web and the PDF are the same page */
+#wipe {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+}
+.slide {
+  position: absolute;
+  inset: 0;
+}
+.live .slide {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.18s,
+    visibility 0s 0.18s;
+}
+.live .slide.on {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s 0.25s;
+}
+.abs {
+  position: absolute;
+}
+/* Nothing on stage until the first slide is ready, with its font */
+.live body:not(.started) :is(#stage, #nav) {
+  visibility: hidden;
+}
+
+h1,
+h2,
+.big {
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 0.97;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 158px;
+}
+h2 {
+  font-size: 112px;
+}
+p {
+  text-wrap: pretty;
+}
+.note {
+  font-size: 17px;
+  line-height: 1.4;
+  opacity: 0.82;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  font-size: 28px;
+}
+.brand svg {
+  width: 44px;
+  height: 44px;
+}
+
+/* Entrances: the final state is the default one, so the PDF and reduced motion need nothing else */
+.rise {
+  transition:
+    opacity 0.5s var(--out),
+    transform 0.7s var(--out);
+  transition-delay: calc(0.3s + var(--i, 0) * 0.11s);
+}
+.live .slide:not(.on) .rise {
+  opacity: 0;
+  transform: translateY(46px);
+  transition: none;
+}
+.pop {
+  transition:
+    opacity 0.3s,
+    transform 0.55s var(--spring);
+  transition-delay: calc(0.4s + var(--i, 0) * 0.08s);
+}
+.live .slide:not(.on) .pop {
+  opacity: 0;
+  transform: scale(0.4);
+  transition: none;
+}
+
+/* ---------- the pug ---------- */
+#pug {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200px;
+  height: 200px;
+  transform-origin: 0 0;
+  transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1);
+}
+#pug .hopper {
+  width: 100%;
+  height: 100%;
+}
+#pug.hopping .hopper {
+  animation: travel 0.85s ease-in-out;
+}
+#pug.running .hopper {
+  animation: run 0.36s ease-in-out infinite;
+}
+#pug {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.pug-still {
+  position: absolute;
+}
+.pug-still svg,
+#pug svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes travel {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-46px) rotate(-7deg);
+  }
+  85% {
+    transform: translateY(5px) scale(1.05, 0.94);
+  }
+}
+@keyframes run {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(5deg);
+  }
+}
+.pug-tongue {
+  transform-box: fill-box;
+  transform-origin: 35% 0%;
+  transform: scale(0.6, 0.24);
+  transition: transform 0.4s var(--spring);
+}
+.pug-head {
+  transform-box: view-box;
+  transform-origin: 100px 170px;
+  transition: transform 0.45s var(--spring);
+}
+.chat .pug-tongue {
+  transform: scale(1) rotate(-10deg);
+}
+.chat .pug-head {
+  transform: rotate(6deg);
+}
+.tilt .pug-head {
+  transform: rotate(-9deg);
+}
+.pug-bone {
+  display: none;
+}
+.bone .pug-bone {
+  display: block;
+}
+.bone .pug-tongue {
+  display: none;
+}
+.live .pug-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5s infinite;
+}
+.live .pug-ear {
+  transform-box: fill-box;
+  transform-origin: 85% 15%;
+  animation: ear 7s infinite;
+}
+.live .lick .pug-head {
+  animation: lick 1s ease-out;
+}
+.live .shake .pug-head {
+  animation: shake 0.7s ease-in-out;
+}
+.live .no .pug-head {
+  animation: no 5s ease-in-out 1.3s infinite;
+}
+#pug.front {
+  z-index: 5;
+}
+@keyframes no {
+  0%,
+  22%,
+  100% {
+    transform: rotate(6deg);
+  }
+  4%,
+  12% {
+    transform: rotate(-11deg);
+  }
+  8%,
+  16% {
+    transform: rotate(13deg);
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes ear {
+  0%,
+  88%,
+  100% {
+    transform: none;
+  }
+  91% {
+    transform: rotate(-12deg);
+  }
+  94% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes lick {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  20%,
+  70% {
+    transform: translateY(-18px) rotate(-4deg);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: rotate(-11deg);
+  }
+  40%,
+  80% {
+    transform: rotate(11deg);
+  }
+}
+
+/* ---------- the generic assistant ---------- */
+.chat-card {
+  background: #fff;
+  border-radius: 30px;
+  padding: 30px;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.msg {
+  border-radius: 24px;
+  padding: 18px 24px;
+  font-size: 27px;
+  line-height: 1.25;
+  max-width: 84%;
+}
+.msg.me {
+  align-self: flex-end;
+  background: var(--green);
+  color: var(--cream);
+  border-bottom-right-radius: 6px;
+}
+.msg.ai {
+  background: #eceeed;
+  border-bottom-left-radius: 6px;
+  width: 84%;
+}
+.code {
+  display: grid;
+  gap: 11px;
+  background: #17211e;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 14px;
+}
+.code i {
+  height: 12px;
+  border-radius: 6px;
+  background: #6fd3b4;
+  transform-origin: left;
+  transition: transform 0.35s var(--out);
+  transition-delay: calc(1.1s + var(--k) * 0.12s);
+}
+.code i:nth-child(3n) {
+  background: #ffca62;
+}
+.live .slide:not(.on) .code i {
+  transform: scaleX(0);
+  transition: none;
+}
+
+/* ---------- the classroom ---------- */
+.room {
+  display: grid;
+  grid-template-columns: repeat(6, 92px);
+  gap: 22px 18px;
+}
+.mini .room {
+  row-gap: 12px;
+}
+.desk {
+  position: relative;
+  width: 92px;
+  height: 78px;
+}
+.desk svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.desk .scr {
+  fill: #dfd3bd;
+}
+.desk .ln {
+  stroke: #b3a48a;
+}
+.desk .ft {
+  fill: #cbbd9f;
+}
+.lit .done .scr {
+  fill: #0f8a5f;
+}
+.lit .done .ln {
+  stroke: #fff;
+}
+.lit .busy .scr {
+  fill: #2f6fd6;
+}
+.lit .busy .ln {
+  stroke: #fff;
+}
+.lit .fail .scr {
+  fill: #e2541c;
+}
+.lit .fail .ln {
+  stroke: #fff;
+}
+.lit .none .scr {
+  fill: #fff;
+}
+.lit .none .ln {
+  stroke: #8fb9ac;
+}
+.lit .ft {
+  fill: #5f9c8b;
+}
+.desk .ring {
+  display: none;
+}
+.lit .call .ring {
+  display: block;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+.live .on .lit .call .ring {
+  animation: ring 1.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ring {
+  50% {
+    transform: scale(1.13);
+  }
+}
+.live .on .idle .desk .ln {
+  animation: type 2.6s steps(6) infinite;
+  animation-delay: calc(var(--k) * -0.37s);
+  stroke-dasharray: 60;
+}
+@keyframes type {
+  0% {
+    stroke-dashoffset: 60;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+.legend {
+  display: flex;
+  gap: 15px;
+  font-size: 16.5px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.legend i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+.callout {
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: 14px;
+  padding: 11px 18px;
+  font-size: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.callout::before {
+  content: '';
+  position: absolute;
+  left: 289px;
+  top: -13px;
+  margin-left: -16px;
+  border: 16px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--ink);
+}
+.callout b {
+  display: block;
+  font-size: 25px;
+}
+
+/* ---------- the stairs ---------- */
+.step {
+  position: absolute;
+  bottom: 0;
+  width: 300px;
+  padding: 20px 26px;
+  background: var(--green);
+  color: var(--cream);
+}
+.step::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 600px;
+  background: inherit;
+}
+.step.s4 p {
+  width: 262px;
+}
+.step b {
+  display: block;
+  font-size: 30px;
+  font-weight: 900;
+  font-stretch: 75%;
+}
+.step p {
+  font-size: 20px;
+  line-height: 1.32;
+  margin-top: 6px;
+}
+.step.s2 {
+  background: #0a5b4b;
+}
+.step.s3 {
+  background: #10705d;
+}
+.step.s4 {
+  background: var(--cream);
+  color: var(--ink);
+}
+.live .slide:not(.on) .step {
+  transform: translateY(100%);
+  transition: none;
+}
+.step {
+  transition: transform 0.7s var(--out);
+  transition-delay: calc(0.25s + var(--i) * 0.1s);
+}
+
+/* ---------- screens ---------- */
+.frame {
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+}
+.frame img {
+  display: block;
+  width: 100%;
+}
+.cap {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  margin-top: 14px;
+}
+
+/* ---------- the coffee ---------- */
+.live .on .steam path {
+  animation: steam 2.4s ease-in-out infinite;
+}
+.live .on .steam path:nth-child(2) {
+  animation-delay: -0.8s;
+}
+.live .on .steam path:nth-child(3) {
+  animation-delay: -1.6s;
+}
+@keyframes steam {
+  0%,
+  100% {
+    transform: translateY(6px);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(-8px);
+    opacity: 1;
+  }
+}
+
+/* ---------- numbered notes over a screenshot ---------- */
+.notes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+  counter-reset: n;
+}
+.notes li {
+  counter-increment: n;
+  position: relative;
+  padding-left: 54px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.notes li::before {
+  content: counter(n);
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.notes li::before,
+.mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: var(--ink);
+  font: 900 22px/38px 'Roboto Deck';
+  text-align: center;
+}
+.notes b {
+  display: block;
+  font-size: 30px;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1.25;
+}
+.mark {
+  position: absolute;
+  margin: -19px 0 0 -19px;
+  outline: 4px solid #fff;
+}
+.crop {
+  height: 486px;
+  position: relative;
+}
+.frame.crop img {
+  position: absolute;
+  width: 1003px;
+  max-width: none;
+  left: -207px;
+  top: -66px;
+}
+
+/* ---------- the tricks ---------- */
+.tricks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 12px;
+}
+.trick {
+  position: relative;
+  background: #fff;
+  border-radius: 14px;
+  padding: 8px 14px 8px 44px;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    opacity 0.25s,
+    transform 0.5s var(--spring);
+  transition-delay: calc(0.5s + var(--i) * 0.09s);
+}
+.trick::before,
+.trick::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 20px;
+  width: 17px;
+  height: 4px;
+  border-radius: 2px;
+  background: #c8400f;
+  transform: rotate(45deg);
+}
+.trick::after {
+  transform: rotate(-45deg);
+}
+.live .slide:not(.on) .trick {
+  opacity: 0;
+  transform: translateX(-60px);
+  transition: none;
+}
+.real {
+  gap: 14px;
+  padding: 22px 24px 26px;
+}
+.real .msg {
+  font-size: 20px;
+  line-height: 1.35;
+  padding: 14px 20px;
+  max-width: 90%;
+}
+.real .msg.ai {
+  width: auto;
+}
+.cardhead {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ---------- today and with TutorIA ---------- */
+.panel {
+  width: 565px;
+  height: 496px;
+  border-radius: 28px;
+  background: #fff;
+}
+.panel.dim {
+  background: #e6dcc6;
+}
+.panel h3 {
+  position: absolute;
+  left: 28px;
+  top: 20px;
+  font-size: 34px;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1.1;
+}
+.panel.dim .scr {
+  fill: #cfc2a6;
+}
+.panel.dim .ln {
+  stroke: #a3947a;
+}
+.panel.dim .ft {
+  fill: #bcae90;
+}
+.mini {
+  position: absolute;
+  left: 30px;
+  top: 74px;
+  transform: scale(0.8);
+  transform-origin: 0 0;
+}
+.panel .lit .none .scr {
+  fill: #e4f3ee;
+}
+
+/* ---------- what it does not do ---------- */
+.nots {
+  display: grid;
+  gap: 46px;
+}
+.nots > div {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 30px;
+  align-items: center;
+}
+.nots b {
+  font-size: 68px;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--amber);
+  position: relative;
+  justify-self: start;
+}
+.nots b::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: 54%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--coral);
+  transform-origin: left;
+  transition: transform 0.5s var(--out);
+  transition-delay: calc(0.9s + var(--i) * 0.3s);
+}
+.live .slide:not(.on) .nots b::after {
+  transform: scaleX(0);
+  transition: none;
+}
+.nots p {
+  font-size: 24px;
+  line-height: 1.35;
+}
+
+/* ---------- what it helps with ---------- */
+.helps {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px 28px;
+}
+.helps > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.helps .msg.me {
+  font-size: 23px;
+  font-weight: 600;
+  padding: 12px 22px;
+  max-width: none;
+}
+.helps .msg.ans {
+  background: #fff;
+  font-size: 20px;
+  line-height: 1.35;
+  padding: 14px 20px;
+  max-width: none;
+  margin-right: 20px;
+  border-bottom-left-radius: 6px;
+}
+
+/* ---------- the comparison ---------- */
+.cmp {
+  display: grid;
+  grid-template-columns: 230px 1fr 1fr 1.15fr;
+  font-size: 21px;
+  line-height: 1.3;
+}
+.cmp > * {
+  padding: 12px 22px;
+  display: flex;
+  align-items: center;
+  min-height: 84px;
+  border-bottom: 2px solid #e3d5ba;
+}
+.cmp > b {
+  font-size: 27px;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1.1;
+}
+.cmp em {
+  font-style: normal;
+  font-weight: 700;
+  padding-left: 0;
+}
+.cmp .us {
+  background: var(--green);
+  color: var(--cream);
+  font-weight: 600;
+  border-color: #1d6152;
+}
+.cmp b.us {
+  border-radius: 20px 20px 0 0;
+  font-size: 32px;
+}
+.cmp .us.last {
+  border-radius: 0 0 20px 20px;
+  border-bottom: 0;
+}
+
+/* ---------- how to start ---------- */
+.start {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+}
+.start svg {
+  display: block;
+  width: 100%;
+}
+.start h3 {
+  font-size: 38px;
+  font-weight: 900;
+  font-stretch: 75%;
+  margin: 18px 0 6px;
+  line-height: 1.1;
+}
+.start p {
+  font-size: 21px;
+  line-height: 1.38;
+}
+/* ---------- technologies and licences ---------- */
+.logos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+}
+.logos > div {
+  position: relative;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 22px;
+  padding: 18px 20px 0 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.logos :is(svg, img) {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.logos b {
+  font-size: 27px;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1.15;
+}
+.logos span {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.logos em,
+.ours em {
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--mint);
+  color: var(--ink);
+  border-radius: 99px;
+  padding: 3px 13px;
+  position: absolute;
+  left: 88px;
+  bottom: 18px;
+}
+.ours {
+  background: var(--mint);
+  color: var(--ink);
+  border-radius: 22px;
+  padding: 22px 26px;
+}
+.ours [data-logo] {
+  display: block;
+  width: 92px;
+}
+.ours b {
+  display: block;
+  font-size: 46px;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1.1;
+  margin-top: 6px;
+}
+.ours p {
+  font-size: 20px;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+.ours em {
+  left: 26px;
+  bottom: 22px;
+  background: var(--green);
+  color: var(--cream);
+}
+
+/* ---------- the last slide ---------- */
+.paw {
+  width: 46px;
+  fill: #7fd6bb;
+}
+.roles {
+  display: flex;
+  gap: 14px;
+}
+.roles span {
+  background: #fff;
+  border-radius: 99px;
+  padding: 9px 24px;
+  font-size: 23px;
+  font-weight: 700;
+}
+.tag {
+  width: 360px;
+  background: #fff;
+  border-radius: 44px;
+  padding: 14px;
+}
+.tag > svg {
+  display: block;
+  width: 100%;
+}
+
+/* ---------- ticked notes and devices ---------- */
+.ticks li::before {
+  content: '';
+  background: var(--coral)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cpath d='M11 20l6 6 11-13' fill='none' stroke='%230b2b24' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.frame.device {
+  border: 4px solid var(--cream);
+}
+.cap {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- controls ---------- */
+#nav {
+  position: fixed;
+  right: 18px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 9;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+#nav button {
+  font: inherit;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.75);
+  color: var(--ink);
+  cursor: pointer;
+}
+#nav a {
+  background: rgb(255 255 255 / 0.75);
+  border-radius: 22px;
+  padding: 8px 13px;
+  color: inherit;
+  text-decoration: none;
+}
+#nav :is(a, button):hover {
+  background: #fff;
+}
+#nav button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+#nav output {
+  background: rgb(255 255 255 / 0.75);
+  border-radius: 22px;
+  padding: 8px 13px;
+}
+a {
+  color: inherit;
+}
+
+/* ---------- PDF: one slide per page, everything in its final state ---------- */
+@page {
+  size: 1280px 720px;
+  margin: 0;
+}
+.print,
+.print body {
+  height: auto;
+  overflow: visible;
+  background: none;
+}
+.print #nav,
+.print #wipe,
+.print #pug {
+  display: none;
+}
+.print #stage {
+  position: static;
+  width: auto;
+  height: auto;
+  transform: none !important;
+}
+.print .slide {
+  position: relative;
+  inset: auto;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background: var(--bg);
+  break-after: page;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.print .slide:last-of-type {
+  break-after: auto;
+}
+.print * {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  #pug .hopper {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------- what she says ---------- */
+.say {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 5px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.32;
+  transform-origin: 0 100%;
+}
+.say.right {
+  border-radius: 20px 20px 5px 20px;
+  transform-origin: 100% 100%;
+}
+.say.mint {
+  background: var(--mint);
+}
+.say.hello {
+  display: grid;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 11px 0;
+}
+.hello span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: greet 6s infinite;
+}
+.hello span:nth-child(1) {
+  opacity: 1;
+}
+.hello span:nth-child(2) {
+  animation-delay: 2s;
+}
+.hello span:nth-child(3) {
+  animation-delay: 4s;
+}
+.print .hello span {
+  grid-area: auto;
+  opacity: 1;
+  animation: none;
+}
+.print .say.hello {
+  top: 48px !important;
+  padding: 10px 0;
+  line-height: 1.4;
+}
+@keyframes greet {
+  0%,
+  31% {
+    opacity: 1;
+  }
+  34%,
+  97% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.legend.two {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px 34px;
+  font-size: 17.5px;
+}

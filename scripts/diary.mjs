@@ -1,7 +1,8 @@
 // npm run diary [-- --pdf]
 // The project diary: reads docs/ and writes a static site to dist/diary/ (ignored by git), with the
 // cover (index.html), the diary as a board of steps (diario/index.html) and the presentation
-// (diario/laminas.html), plus the manuals as PDF (manuales/). With --pdf, also the slides as a PDF.
+// (diario/laminas.html), plus the manuals as PDF (manuales/) and the presentation for the general
+// public (presentacion/). With --pdf, also both presentations as a PDF.
 // It is meant to be run when the project is closed (the PEC deliveries), so it
 // gathers everything; nothing here is published by itself (step 7.0d, D-099).
 import {
@@ -35,6 +36,11 @@ const COVER_SITE = join(ROOT, 'scripts', 'diary', 'cover');
 const PDF_NAME = 'tutoria-presentacion.pdf';
 /** The slides as a PDF are kept in the repository, so the published diary offers them without Chromium. */
 const SAVED_PDF = join(ROOT, 'docs', 'diary', PDF_NAME);
+/** The presentation for the general public: a static page of its own, with its PDF saved likewise. */
+const PITCH_SITE = join(ROOT, 'scripts', 'diary', 'pitch');
+const PITCH_OUT = join(OUT, 'presentacion');
+const PITCH_PDF_NAME = 'tutoria-presentacion-publico.pdf';
+const SAVED_PITCH_PDF = join(ROOT, 'docs', 'diary', PITCH_PDF_NAME);
 /** The slides are drawn at this size and printed one per page. */
 const SLIDE = { width: 1280, height: 720 };
 const withPdf = process.argv.includes('--pdf');
@@ -79,29 +85,44 @@ console.log(
 );
 if (skipped.length) console.log(`Capturas que no se muestran: ${skipped.join(', ')}.`);
 
-if (withPdf) {
-  const browser = await chromium.launch();
+cpSync(PITCH_SITE, PITCH_OUT, { recursive: true });
+copyFileSync(join(ROOT, 'public', 'favicon.svg'), join(PITCH_OUT, 'favicon.svg'));
+
+/** Prints a deck, one slide per page, and keeps a copy of the PDF in the repository. */
+async function printDeck(browser, html, pdf, saved) {
   const page = await browser.newPage({ viewport: SLIDE, colorScheme: 'light' });
-  await page.goto(`${pathToFileURL(join(DIARY_OUT, 'laminas.html')).href}?print`, {
-    waitUntil: 'load',
-  });
+  await page.goto(`${pathToFileURL(html).href}?print`, { waitUntil: 'load' });
   await page.waitForSelector('html[data-ready="true"]');
   await page.evaluate(() => document.fonts.ready);
   await page.pdf({
-    path: join(DIARY_OUT, PDF_NAME),
+    path: pdf,
     width: `${SLIDE.width}px`,
     height: `${SLIDE.height}px`,
     printBackground: true,
     tagged: true,
   });
-  await browser.close();
-  mkdirSync(dirname(SAVED_PDF), { recursive: true });
-  copyFileSync(join(DIARY_OUT, PDF_NAME), SAVED_PDF);
-  console.log(`Presentación en PDF: dist/diary/diario/${PDF_NAME}.`);
+  await page.close();
+  mkdirSync(dirname(saved), { recursive: true });
+  copyFileSync(pdf, saved);
 }
 
-// The cover goes last: it only offers the PDF of the slides if it has been made or saved.
+if (withPdf) {
+  const browser = await chromium.launch();
+  await printDeck(browser, join(DIARY_OUT, 'laminas.html'), join(DIARY_OUT, PDF_NAME), SAVED_PDF);
+  await printDeck(
+    browser,
+    join(PITCH_OUT, 'index.html'),
+    join(PITCH_OUT, PITCH_PDF_NAME),
+    SAVED_PITCH_PDF,
+  );
+  await browser.close();
+  console.log(`Presentaciones en PDF: diario/${PDF_NAME} y presentacion/${PITCH_PDF_NAME}.`);
+}
+
+// The cover goes last: it only offers the PDF of a presentation if it has been made or saved.
 if (!withPdf && existsSync(SAVED_PDF)) copyFileSync(SAVED_PDF, join(DIARY_OUT, PDF_NAME));
+if (!withPdf && existsSync(SAVED_PITCH_PDF))
+  copyFileSync(SAVED_PITCH_PDF, join(PITCH_OUT, PITCH_PDF_NAME));
 mkdirSync(join(OUT, 'manuales'), { recursive: true });
 for (const profile of MANUAL_PROFILES) {
   const pdf = join(ROOT, 'docs', 'manual', `${profile}.pdf`);
